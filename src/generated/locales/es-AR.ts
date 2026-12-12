@@ -52,7 +52,7 @@
 's5e8250fb85d64c23': `Cerrar`,
 's60ffc59f3283ac08': `Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.`,
 's6330df4cd692475c': `Dos motores, una prenda`,
-'s663678c56bb15cd2': `Satén con encaje`,
+'s663678c56bb15cd2': `Satén con puntilla`,
 's6aa9b3839f05bd43': `cargando…`,
 's6d81fb2bf707e95b': `Camisola`,
 's6fcdc5b446c47448': `Para comparar hacen falta los dos motores, y NeDO necesita WebGPU`,
@@ -113,6 +113,6 @@
 'sfd3f715fc9b4329c': `Guardar foto`,
 'sfe62631d98277bc2': `Descargá un video corto en loop de la prenda, con la cámara girando a su alrededor`,
 'sfebb69bee8b5102d': `Código fuente`,
-'sffa21d3c7d252df8': `Vichy`,
+'sffa21d3c7d252df8': `Cuadrillé`,
     };
   
