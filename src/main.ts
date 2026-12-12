@@ -36,8 +36,13 @@ const status = document.getElementById('status') as HTMLDivElement;
 const panel = document.querySelector('cloth-panel')!;
 const overlay = document.querySelector('stage-overlay')!;
 
-/** Turntable speed for the Spin button (OrbitControls units: 2.0 is one turn per 30 s at 60 fps). */
-const SPIN_SPEED = 1.5;
+/**
+ * One turn of the Spin button, seconds, at any frame rate (the speed it had on a 120 Hz display
+ * when OrbitControls still turned a fixed angle per frame).
+ */
+const SPIN_SECONDS_PER_TURN = 20;
+/** The same in OrbitControls units, given a frame time: `speed` turns per minute. */
+const SPIN_SPEED = 60 / SPIN_SECONDS_PER_TURN;
 /** Where the camera starts, seen from the focus: in front, a touch above (as in `createStudio`). */
 const CAMERA_DIRECTION = new THREE.Vector3(0, 0.1, 3.1).normalize();
 
@@ -619,7 +624,8 @@ async function main(): Promise<void> {
     resolution.frame(dt);
     for (const s of showcases()) s.step(dt);
     turnForClip(dt);
-    controls.update();
+    // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
+    controls.update(dt);
     faceCamera();
     if (overlay.tags.length > 0) overlay.placeTags(tagPoints());
     renderer.render(studio.scene, studio.camera);
