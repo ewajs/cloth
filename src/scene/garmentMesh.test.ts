@@ -13,13 +13,20 @@ describe('garment mesh', () => {
     expect(mesh.geometry.getAttribute('position').array).not.toBe(garment.positions);
   });
 
-  it('cuts lace holes only for lace, and undoes them when the fabric changes', () => {
+  it('makes only lace see-through, and undoes it when the fabric changes', () => {
     const mesh = createGarmentMesh(garment, 'lace', '#efe7dc');
     const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
     expect(material.opacityNode).not.toBeNull();
-    expect(material.alphaTest).toBe(0.5);
+    expect(material.transparent).toBe(true);
+    expect(material.alphaTest).toBeGreaterThan(0);
     applyLook(mesh, 'satin', '#efe7dc');
     expect(material.opacityNode).toBeNull();
+    expect(material.transparent).toBe(false);
     expect(material.alphaTest).toBe(0);
+  });
+
+  it('carries where each vertex sits around the garment', () => {
+    const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
+    expect(mesh.geometry.getAttribute('around').count).toBe(garment.positions.length / 3);
   });
 });

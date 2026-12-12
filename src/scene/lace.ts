@@ -1,0 +1,103 @@
+import {
+  abs,
+  atan,
+  attribute,
+  cos,
+  float,
+  floor,
+  fract,
+  fwidth,
+  length,
+  max,
+  min,
+  mix,
+  mod,
+  smoothstep,
+  sqrt,
+  uniform,
+  vec2,
+} from 'three/tsl';
+import type { Node } from 'three/webgpu';
+
+/**
+ * Lace, drawn in the garment's fragment shader as an opacity mask (no image textures to license).
+ *
+ * Three layers, from finest to coarsest:
+ * 1. **Tulle**: a net of fine threads in three directions (triangular holes, the look of bobbinet).
+ *    At a distance its holes are smaller than a pixel, so it fades to its average coverage instead
+ *    of shimmering (moiré).
+ * 2. **Flowers**: five-petal motifs on a staggered grid, solid with a small open eye, plus a small
+ *    leaf between them.
+ * 3. **Scalloped hem**: the bottom edge is cut into arcs, as lace trims are.
+ *
+ * Pattern coordinates come from the `rest` and `around` attributes (see `createGarmentMesh`), so
+ * the lace stays glued to the fabric while the engine moves `position`. Each count below is a whole
+ * number per turn so the pattern meets itself seamlessly at the back.
+ */
+
+/** Tulle cells per turn around the garment (about 3 mm each on a ~1.6 m circumference). */
+const NET_PER_TURN = 520;
+/** Thread half-width as a fraction of a tulle cell. */
+const NET_THREAD = 0.12;
+/** Flower motifs per turn (13 tulle cells each), and per meter up the garment. */
+const MOTIFS_PER_TURN = 40;
+const MOTIFS_PER_METER = 24;
+/** Scallops per turn along the hem, and how tall each one is, meters. */
+const SCALLOPS_PER_TURN = 52;
+const SCALLOP_HEIGHT = 0.012;
+/** Opacity of a thread and of a solid motif. */
+const THREAD_OPACITY = 0.75;
+const MOTIF_OPACITY = 0.96;
+/** Approximate garment circumference, meters, to keep tulle cells square going up the garment. */
+const TURN_LENGTH = 1.6;
+
+/**
+ * Builds the lace opacity node. `hemY` is the rest height of the hem (lowest rest vertex); it is a
+ * uniform so a rebuilt garment can reuse the same material.
+ */
+export function laceOpacity(hemY: number) {
+  const hem = uniform(hemY);
+  const rest = attribute('rest', 'vec3');
+  // 0..1 once around the garment, and meters up from the hem.
+  const turn = atan(rest.z, rest.x)
+    .div(2 * Math.PI)
+    .add(0.5);
+  const up = rest.y.sub(hem);
+
+  // 1. Tulle: distance to the nearest thread in three directions 60 degrees apart.
+  const net = vec2(turn.mul(NET_PER_TURN), up.mul(NET_PER_TURN / TURN_LENGTH));
+  const lineDistance = (coordinate: Node<'float'>) => abs(fract(coordinate.add(0.5)).sub(0.5));
+  const a = net.y;
+  const b = net.x.mul(0.866).add(net.y.mul(0.5));
+  const c = net.x.mul(0.866).sub(net.y.mul(0.5));
+  const nearest = min(min(lineDistance(a), lineDistance(b)), lineDistance(c));
+  const aa = fwidth(a).add(fwidth(b)).mul(0.5);
+  const sharpThread = float(1).sub(
+    smoothstep(float(NET_THREAD).sub(aa), float(NET_THREAD).add(aa), nearest),
+  );
+  // Coverage of a cell by threads, used when cells shrink below a couple of pixels.
+  const averageThread = float(Math.min(1, NET_THREAD * 2 * 3 * 0.8));
+  const tulle = mix(sharpThread, averageThread, smoothstep(0.2, 0.6, aa)).mul(THREAD_OPACITY);
+
+  // 2. Flowers on a staggered grid, and a small leaf halfway between neighbours.
+  const motifGrid = vec2(turn.mul(MOTIFS_PER_TURN), up.mul(MOTIFS_PER_METER));
+  const stagger = mod(floor(motifGrid.y), 2).mul(0.5);
+  const cell = fract(vec2(motifGrid.x.add(stagger), motifGrid.y)).sub(0.5);
+  const r = length(cell).mul(2);
+  const angle = atan(cell.y, cell.x);
+  const petalEdge = cos(angle.mul(5)).mul(0.18).add(0.62);
+  const petals = float(1).sub(smoothstep(petalEdge.sub(0.04), petalEdge, r));
+  const eye = smoothstep(0.1, 0.14, r);
+  const leafCell = fract(vec2(motifGrid.x.add(stagger).add(0.5), motifGrid.y.add(0.5))).sub(0.5);
+  const leaf = float(1).sub(smoothstep(0.1, 0.13, length(leafCell.mul(vec2(1, 1.8)))));
+  const motif = max(petals.mul(eye), leaf).mul(MOTIF_OPACITY);
+
+  // 3. Scalloped hem: arcs hanging from the hem line; below the arc there is no fabric.
+  const scallop = fract(turn.mul(SCALLOPS_PER_TURN)).sub(0.5).mul(2); // -1..1 across one arc
+  const arcBottom = float(SCALLOP_HEIGHT).mul(
+    float(1).sub(sqrt(max(float(0), float(1).sub(scallop.mul(scallop))))),
+  );
+  const keep = smoothstep(arcBottom, arcBottom.add(0.0015), up);
+
+  return max(tulle, motif).mul(keep);
+}
