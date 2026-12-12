@@ -6,7 +6,7 @@ const SETTLE_MS = 5000;
 
 const ENGINES = ['nedo', 'jolt'] as const;
 const DISPLAYS = ['hanger', 'form'] as const;
-const STYLES = ['slip', 'long-v', 'babydoll', 'maxi', 'chemise'] as const;
+const STYLES = ['slip', 'long-v', 'babydoll', 'maxi', 'chemise', 'tank'] as const;
 
 /** Lets the cloth settle from rest at `query`, then checks it is finite, outside colliders and not stretched. */
 async function expectSettlesSanely(page: Page, engine: string, query: string, label: string) {

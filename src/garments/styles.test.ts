@@ -10,7 +10,8 @@ describe.each(STYLES)('style $id', ({ params }) => {
 
   it('builds a valid manifold mesh pinned at the anchor', () => {
     expect(validateClothMesh(mesh.positions, mesh.triangles).issues).toEqual([]);
-    expect(mesh.pinned.length).toBe(12);
+    // 2 straps x one rail per strap column x 3 rows.
+    expect(mesh.pinned.length).toBe(2 * (params.strapColumns ?? 2) * 3);
     const ys = [...mesh.pinned].map((i) => mesh.positions[3 * i + 1]);
     expect(Math.max(...ys)).toBeCloseTo(ANCHOR[1], 6);
   });

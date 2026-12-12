@@ -32,6 +32,8 @@ export function styleLabel(id: StyleId): string {
       return msg('Maxi', { desc: 'Nightgown style: long and flowing, back longer than the front' });
     case 'chemise':
       return msg('Chemise', { desc: 'Nightgown style: short, with side slits' });
+    case 'tank':
+      return msg('Tank', { desc: 'Nightgown style: wide straps, like a tank top' });
   }
 }
 

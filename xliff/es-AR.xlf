@@ -562,6 +562,11 @@
   <source>Compare with <x id="0" equiv-text="${label}"/></source>
   <target>Comparar con <x id="0" equiv-text="${label}"/></target>
 </trans-unit>
+<trans-unit id="s03c254fb08f4b409">
+  <source>Tank</source>
+  <target>Musculosa</target>
+  <note from="lit-localize">Nightgown style: wide straps, like a tank top</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
