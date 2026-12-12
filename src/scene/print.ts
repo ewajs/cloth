@@ -27,10 +27,17 @@ import {
  */
 
 /** The prints any fabric can carry; `none` is plain (names: src/ui/labels.ts). */
-export type PrintId = 'none' | 'dots' | 'stripes' | 'gingham' | 'floral';
+export type PrintId = 'none' | 'dots' | 'stripes' | 'gingham' | 'floral' | 'leopard';
 
 /** Prints offered in the panel, plain first (the default). */
-export const PRINTS: readonly PrintId[] = ['none', 'dots', 'stripes', 'gingham', 'floral'];
+export const PRINTS: readonly PrintId[] = [
+  'none',
+  'dots',
+  'stripes',
+  'gingham',
+  'floral',
+  'leopard',
+];
 
 /** Where the print shows its second color (0 the fabric color, 1 the print color). */
 export function printMask(print: Exclude<PrintId, 'none'>) {
@@ -43,6 +50,8 @@ export function printMask(print: Exclude<PrintId, 'none'>) {
       return ginghamMask();
     case 'floral':
       return floralMask();
+    case 'leopard':
+      return leopardMask();
   }
 }
 
@@ -207,6 +216,111 @@ function floralMask() {
   const sharp = flower.max(bud);
   // Average coverage when flowers shrink toward a pixel, so the print never shimmers far away.
   return mix(sharp, float(0.15), smoothstep(0.15, 0.4, aa));
+}
+
+/** Rosettes per turn, around and up (5 to 7 cm apart). */
+const ROSETTES_PER_TURN = 18;
+/** Radius of a rosette's ring at its center line, as a fraction of the spacing. */
+const ROSETTE_RADIUS = 0.36;
+/** Half the ring's width, as a fraction of the spacing (it swells and thins around the ring). */
+const ROSETTE_RING = 0.075;
+/** How far each rosette may sit off its spot, as a fraction of the spacing. */
+const ROSETTE_JITTER = 0.18;
+/** Smallest rosette, as a fraction of the largest. */
+const ROSETTE_MIN_SCALE = 0.6;
+/** The tone inside a rosette, between the fabric color (0) and the ring's (1). */
+const ROSETTE_FILL = 0.32;
+/** Small spots per turn, around and up, on their own grid; about a third of the cells get one. */
+const SPOTS_PER_TURN = 41;
+/** Radius of a small spot, as a fraction of its spacing. */
+const SPOT_RADIUS = 0.13;
+
+/**
+ * Leopard: rosettes of broken, wobbly rings with a deeper tone inside, and small spots scattered
+ * between them (never inside one). Each ring's outline and thickness wave around it (whole numbers of lobes, so it
+ * closes) and two waves break it into the uneven C-shaped blotches of a real coat. A hash per cell
+ * nudges, sizes and turns each rosette, so no two match; they may cross into the next cell, so
+ * each pixel looks at the four nearest cells and keeps the strongest.
+ */
+function leopardMask() {
+  const grid = vec2(turnAround(), turnsUp()).mul(ROSETTES_PER_TURN);
+  // Antialiasing width in cell units.
+  const aa = fwidth(grid.y).add(turnPerPixel().mul(ROSETTES_PER_TURN)).mul(0.6);
+  const below = (value: Node<'float'>, edge: Node<'float'>) =>
+    float(1).sub(smoothstep(edge.sub(aa), edge.add(aa), value));
+
+  // The 2 × 2 cells whose centers are nearest: any rosette reaching this pixel is in one of them.
+  const corner = floor(grid.sub(0.5));
+  let sharp: Node<'float'> = float(0);
+  let covered: Node<'float'> = float(0);
+  for (const [i, j] of [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ] as const) {
+    const id = corner.add(vec2(i, j));
+    const a = hash(id, [12.9898, 78.233, 43758.5453]);
+    const b = hash(id, [39.3468, 11.135, 24634.6345]);
+    const c = hash(id, [73.156, 52.235, 15731.743]);
+    const d = hash(id, [45.164, 94.673, 35412.237]);
+    const center = id.add(0.5).add(
+      vec2(c, d)
+        .sub(0.5)
+        .mul(2 * ROSETTE_JITTER),
+    );
+    const p = grid.sub(center);
+    const angle = atan(p.y, p.x);
+    const turn = a.mul(2 * Math.PI);
+    const scale = b.mul(1 - ROSETTE_MIN_SCALE).add(ROSETTE_MIN_SCALE);
+    // The outline waves with three and five lobes, the thickness with two.
+    const radius = float(ROSETTE_RADIUS)
+      .mul(scale)
+      .mul(
+        sin(angle.mul(3).add(turn))
+          .mul(0.14)
+          .add(sin(angle.mul(5).add(turn.mul(2.3))).mul(0.07))
+          .add(1),
+      );
+    const halfWidth = float(ROSETTE_RING)
+      .mul(scale)
+      .mul(
+        sin(angle.mul(2).add(turn.mul(1.7)))
+          .mul(0.35)
+          .add(1),
+      );
+    const r = length(p);
+    // Two waves peak together in two to four uneven places: gaps that break the ring apart.
+    const wave = sin(angle.mul(2).add(turn.mul(3.1)))
+      .mul(0.6)
+      .add(sin(angle.mul(3).add(turn.mul(5.3))).mul(0.5));
+    const gaps = smoothstep(0.56, 0.66, wave);
+    const ring = below(abs(r.sub(radius)), halfWidth).mul(float(1).sub(gaps));
+    const inside = below(r, radius.sub(halfWidth));
+    sharp = sharp.max(ring).max(inside.mul(ROSETTE_FILL));
+    covered = covered.max(below(r, radius.add(halfWidth)));
+  }
+
+  // Small, slightly oval spots on a finer grid, in about a third of its cells, outside rosettes.
+  const spots = vec2(turnAround(), turnsUp()).mul(SPOTS_PER_TURN);
+  const spotId = floor(spots);
+  const sa = hash(spotId, [27.619, 57.583, 31415.9265]);
+  const sb = hash(spotId, [91.317, 23.719, 27182.8182]);
+  const q = fract(spots).sub(0.5).sub(vec2(sa, sb).sub(0.5).mul(0.5));
+  const spotAa = aa.mul(SPOTS_PER_TURN / ROSETTES_PER_TURN);
+  const spot = float(1)
+    .sub(
+      smoothstep(
+        float(SPOT_RADIUS).sub(spotAa),
+        float(SPOT_RADIUS).add(spotAa),
+        length(q.mul(vec2(0.8, 1.2))),
+      ),
+    )
+    .mul(sb.greaterThan(0.65).select(1, 0))
+    .mul(float(1).sub(covered));
+
+  // Average coverage when rosettes shrink toward a pixel, so the print never shimmers far away.
+  return mix(sharp.max(spot), float(0.3), smoothstep(0.15, 0.4, aa));
 }
 
 /** Relative luminance (0 dark to 1 light) of an sRGB color. */

@@ -66,6 +66,8 @@ export function printLabel(id: PrintId): string {
       return msg('Gingham', { desc: 'Print: a small two-tone woven check' });
     case 'floral':
       return msg('Floral', { desc: 'Print: small scattered flowers' });
+    case 'leopard':
+      return msg('Leopard', { desc: 'Print: leopard rosettes (an animal print)' });
   }
 }
 

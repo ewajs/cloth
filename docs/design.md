@@ -79,8 +79,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
-- **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Stripes, Gingham and
-  Floral
+- **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Stripes, Gingham,
+  Floral and Leopard
   (`?print=`; `src/scene/print.ts`). They are drawn in the shader on the same coordinates as the
   lace, so a print is glued to the fabric, lines up with the hem and meets itself at the back. Edges are antialiased
   with `fwidth`, and each print fades to its average coverage as it shrinks toward a pixel, so it
@@ -101,6 +101,15 @@ the subject, everything else is quiet. Values live in code as named constants (s
     its spot, turned and sized by a hash of its cell, so the print reads as tossed rather than in
     rows, and buds fill about half the gaps. The buds' grid has its own stagger that switches at its
     own row edges: sharing the flowers' stagger cut buds in half where it switched.
+  - **Leopard**: rosettes (18 per turn, 5 to 7 cm apart) of broken, wobbly rings with a deeper
+    tone inside (a third of the print color), and small oval spots between them. Each ring's radius
+    waves with three and five lobes and its thickness with two (whole numbers, so it closes); two
+    more waves, added, peak in two to four uneven places, and those are the gaps that break the ring
+    into C-shaped blotches. A hash per cell nudges (up to 0.18 of a cell), sizes and turns each
+    rosette. Rosettes may reach into the next cell, so each pixel checks the four nearest cells and
+    keeps the strongest: a single cell, as the floral does, cut big jittered rosettes off in
+    straight lines, or forced them into a tidy grid. Spots sit on a finer grid of their own, in a
+    third of its cells, and never inside a rosette. On dark swatches it reads as a snow leopard.
 - **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon
