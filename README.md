@@ -11,7 +11,7 @@ demo starts on Jolt, which runs anywhere WebAssembly does.
 
 ## Status
 
-Work in progress. See [docs/architecture.md](docs/architecture.md) for the design and the milestone plan.
+Work in progress. See [docs/architecture.md](docs/architecture.md) for the design and the milestone plan, and [CLAUDE.md](CLAUDE.md) for the decisions behind it and how to contribute.
 
 | Milestone | What | State |
 | --- | --- | --- |
