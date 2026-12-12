@@ -145,6 +145,17 @@ two optional cuts:
   measurements"), because a slip smaller than the form would start inside it; larger ones stay
   open, to see how a looser size falls. Everything is in the URL (`?body=95-76-100`), so a shared
   link opens on that body and the dialog starts from it.
+- **Fit map** (`src/scene/fitMap.ts`): the button under the sizes recolors the garment by how far
+  each point of the cloth is from the dress form, like the fit maps of garment design tools: raspberry
+  where it rests on the body (up to 8 mm, the engines' cloth thickness), peach where it is close but
+  free (about 2.5 cm), pale where it hangs away (7 cm and more). The gap is measured in the vertex
+  shader against the form's capsules, baked into the shader as constants, so it costs nothing
+  measurable and needs no read-back from the GPU. A legend (Snug, a gradient, Loose) sits next to the
+  button; its colors are tokens (`--fit-snug`, `--fit-fitted`, `--fit-loose`) kept equal to
+  `FIT_COLORS`. The map replaces color and print but keeps the fabric's sheen and lace, and is in
+  the URL (`?fit`). It only means something on the dress form: turning it on from the hanger brings
+  the form, and going back to the hanger turns it off. Picking a larger size on a try-on body shows
+  the bust and waist easing from snug to fitted.
 - **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
   frames from farther away and lower, so the longest styles show whole, hem included.
 

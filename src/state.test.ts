@@ -29,13 +29,14 @@ describe('readState', () => {
       print: 'none',
       color: 'ivory',
       compare: false,
+      fit: false,
       body: null,
     });
   });
 
   it('reads every field', () => {
     const state = readState(
-      '?engine=jolt&display=form&style=long-v&size=xl&fabric=lace&print=floral&color=blush&compare',
+      '?engine=jolt&display=form&style=long-v&size=xl&fabric=lace&print=floral&color=blush&compare&fit',
       OPTIONS,
     );
     expect(state).toEqual({
@@ -47,6 +48,7 @@ describe('readState', () => {
       print: 'floral',
       color: 'blush',
       compare: true,
+      fit: true,
       body: null,
     });
   });
@@ -91,9 +93,9 @@ describe('stateToSearch', () => {
     expect(stateToSearch(state, OPTIONS)).toBe('?fabric=cotton&print=gingham&color=blush');
   });
 
-  it('writes the compare switch before debug', () => {
-    const state = { ...defaultState(OPTIONS), compare: true };
-    expect(stateToSearch(state, OPTIONS, true)).toBe('?compare&debug');
+  it('writes the compare and fit switches before debug', () => {
+    const state = { ...defaultState(OPTIONS), compare: true, fit: true };
+    expect(stateToSearch(state, OPTIONS, true)).toBe('?compare&fit&debug');
   });
 
   it('keeps the debug switch', () => {

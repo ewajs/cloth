@@ -44,6 +44,11 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --press-scale: 0.95;
 
+  /* Fit map legend: the same colors the garment shader uses (FIT_COLORS in src/scene/fitMap.ts) */
+  --fit-snug: #c4455f;
+  --fit-fitted: #f0b27e;
+  --fit-loose: #e6ecf1;
+
   /* Colors: light theme (the default) */
   color-scheme: light;
   --bg: #b9b5b0;

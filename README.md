@@ -2,7 +2,7 @@
 
 A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
 engines: drag it, change the style, fabric, print and color, put it on a hanger or a dress form in sizes
-XS to XL, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
+XS to XL, try it on your own measurements and see where it fits with a fit map, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
 Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
 
