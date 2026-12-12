@@ -65,3 +65,28 @@ export const COLORS: readonly FabricColor[] = [
 export function colorById(id: ColorId): FabricColor {
   return COLORS.find((c) => c.id === id) ?? COLORS[0];
 }
+
+/** A color the visitor mixed with the color picker, as lowercase `#rrggbb`. */
+export type CustomColor = `#${string}`;
+
+/** The garment's color: one of the swatches, or a custom one. */
+export type ColorChoice = ColorId | CustomColor;
+
+/** Whether this is a custom color rather than a swatch. */
+export function isCustomColor(color: ColorChoice): color is CustomColor {
+  return color.startsWith('#');
+}
+
+/** The color as a CSS hex string. */
+export function colorHex(color: ColorChoice): string {
+  return isCustomColor(color) ? color : colorById(color).hex;
+}
+
+/**
+ * Reads a custom color as the URL writes it (`c45a3b`, without `#` so it needs no escaping) or as
+ * a color input gives it (`#C45A3B`). Returns `null` for anything else.
+ */
+export function parseCustomColor(text: string): CustomColor | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(text);
+  return match ? `#${match[1].toLowerCase()}` : null;
+}

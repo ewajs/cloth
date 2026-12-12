@@ -1,14 +1,21 @@
 import { LitElement, css, html } from 'lit';
-import { updateWhenLocaleChanges } from '@lit/localize';
-import type { ColorId, FabricColor } from '../fabrics';
+import { msg, updateWhenLocaleChanges } from '@lit/localize';
+import {
+  colorHex,
+  isCustomColor,
+  parseCustomColor,
+  type ColorChoice,
+  type FabricColor,
+} from '../fabrics';
 import { colorLabel } from './labels';
 import { sharedStyles } from './shared';
 
 /**
- * The color swatches, with the picked color's name next to the label.
+ * The color swatches, with the picked color's name next to the label. The last swatch is a color
+ * wheel that opens the browser's color picker for any color; the garment follows while dragging.
  *
- * Properties: `label`, `colors`, `value` (picked id).
- * Events: `pick` (`CustomEvent<ColorId>`; not fired for the current one).
+ * Properties: `label`, `colors`, `value` (a swatch id or a custom `#rrggbb`).
+ * Events: `pick` (`CustomEvent<ColorChoice>`; not fired for the current one).
  */
 export class SwatchPicker extends LitElement {
   static override properties = {
@@ -19,7 +26,7 @@ export class SwatchPicker extends LitElement {
 
   declare label: string;
   declare colors: readonly FabricColor[];
-  declare value: ColorId | null;
+  declare value: ColorChoice | null;
 
   constructor() {
     super();
@@ -30,9 +37,12 @@ export class SwatchPicker extends LitElement {
   }
 
   override render() {
-    const picked = this.colors.find((c) => c.id === this.value);
+    const value = this.value;
+    const custom = value !== null && isCustomColor(value) ? value : null;
+    const picked =
+      value === null ? '' : isCustomColor(value) ? value.toUpperCase() : colorLabel(value);
     return html`<div class="label" id="label">
-        ${this.label}<span class="picked">${picked ? colorLabel(picked.id) : ''}</span>
+        ${this.label}<span class="picked">${picked}</span>
       </div>
       <div class="swatches" role="group" aria-labelledby="label">
         ${this.colors.map(
@@ -46,10 +56,30 @@ export class SwatchPicker extends LitElement {
               @click=${() => this.#pick(c.id)}
             ></button>`,
         )}
+        <label
+          class="swatch custom"
+          title=${msg('Any color', { desc: 'Opens a color picker to choose any garment color' })}
+          ?data-picked=${custom !== null}
+          style=${custom ? `--swatch: ${custom}` : ''}
+        >
+          <input
+            type="color"
+            aria-label=${msg('Any color', {
+              desc: 'Opens a color picker to choose any garment color',
+            })}
+            .value=${value ? colorHex(value) : '#000000'}
+            @input=${this.#pickCustom}
+          />
+        </label>
       </div>`;
   }
 
-  #pick(id: ColorId): void {
+  #pickCustom = (e: Event): void => {
+    const color = parseCustomColor((e.target as HTMLInputElement).value);
+    if (color) this.#pick(color);
+  };
+
+  #pick(id: ColorChoice): void {
     if (id === this.value) return;
     this.dispatchEvent(new CustomEvent('pick', { detail: id, bubbles: true, composed: true }));
   }
@@ -78,6 +108,7 @@ export class SwatchPicker extends LitElement {
       }
       .swatches {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--sp-2);
       }
       .swatch {
@@ -107,6 +138,55 @@ export class SwatchPicker extends LitElement {
           inset 0 0 0 1px var(--line-strong),
           0 0 0 3px var(--surface-solid),
           0 0 0 4.5px var(--ink);
+      }
+      /* Any color: a color wheel; once picked, the color sits inside the wheel's rim. */
+      .custom {
+        position: relative;
+        display: block;
+        cursor: pointer;
+        background: conic-gradient(
+          from 90deg,
+          #e35d5b,
+          #e3b23c,
+          #8fc45a,
+          #4fb3c4,
+          #6a6fd6,
+          #c45ab3,
+          #e35d5b
+        );
+      }
+      .custom::after {
+        content: '';
+        position: absolute;
+        inset: var(--custom-rim);
+        border-radius: inherit;
+        background: var(--swatch, transparent);
+        box-shadow: inset 0 0 0 1px var(--line-strong);
+        opacity: 0;
+        transition: opacity var(--duration-base) var(--ease-out);
+      }
+      .custom[data-picked] {
+        box-shadow:
+          0 0 0 3px var(--surface-solid),
+          0 0 0 4.5px var(--ink);
+      }
+      .custom[data-picked]::after {
+        opacity: 1;
+      }
+      .custom:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      /* The real input covers the swatch, invisible, so a tap opens the native picker everywhere. */
+      .custom input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: none;
+        opacity: 0;
+        cursor: pointer;
       }
     `,
   ];

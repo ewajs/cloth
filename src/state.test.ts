@@ -40,8 +40,14 @@ describe('readState', () => {
   });
 
   it('ignores unknown values instead of failing', () => {
-    const state = readState('?engine=physx&style=tutu&size=xxxl&color=%23ff0000', OPTIONS);
+    const state = readState('?engine=physx&style=tutu&size=xxxl&color=ff00', OPTIONS);
     expect(state).toEqual(defaultState(OPTIONS));
+  });
+
+  it('reads a custom color, with or without its #', () => {
+    expect(readState('?color=C45A3B', OPTIONS).color).toBe('#c45a3b');
+    expect(readState('?color=%23c45a3b', OPTIONS).color).toBe('#c45a3b');
+    expect(readState('?color=red', OPTIONS).color).toBe('ivory');
   });
 });
 
@@ -66,6 +72,12 @@ describe('stateToSearch', () => {
 
   it('round-trips through readState', () => {
     const state = readState('?display=form&style=babydoll&size=l&color=midnight', OPTIONS);
+    expect(readState(stateToSearch(state, OPTIONS), OPTIONS)).toEqual(state);
+  });
+
+  it('writes a custom color without its #, and reads it back', () => {
+    const state = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('?color=c45a3b');
     expect(readState(stateToSearch(state, OPTIONS), OPTIONS)).toEqual(state);
   });
 });

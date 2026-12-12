@@ -17,7 +17,7 @@ import {
 } from 'lucide';
 import type { IconNode } from 'lucide';
 import type { FabricId } from '../engines/types';
-import { COLORS, FABRICS, type ColorId } from '../fabrics';
+import { COLORS, FABRICS, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
@@ -66,7 +66,7 @@ const TAP_SLOP_PX = 8;
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId),
- * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `locale-change`
+ * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
@@ -112,7 +112,7 @@ export class ClothPanel extends LitElement {
   /** Size the form and garment are graded to. */
   declare size: SizeId;
   declare fabric: FabricId;
-  declare color: ColorId;
+  declare color: ColorChoice;
   declare loading: boolean;
   declare fps: number | null;
   declare themePreference: ThemePreference;
@@ -280,7 +280,7 @@ export class ClothPanel extends LitElement {
         label=${msg('Color')}
         .colors=${COLORS}
         .value=${this.color}
-        @pick=${(e: CustomEvent<ColorId>) => this.#emit('color-change', e.detail)}
+        @pick=${(e: CustomEvent<ColorChoice>) => this.#emit('color-change', e.detail)}
       ></swatch-picker>
       <div class="actions">
         <button

@@ -9,6 +9,11 @@ describe('photoFileName', () => {
       'nightgown-maxi-trim-dusty-blue-compare.png',
     );
   });
+
+  it('names a custom color by its hex digits', () => {
+    const setup = { style: 'slip', fabric: 'satin', color: '#c45a3b', compare: false } as const;
+    expect(photoFileName(setup)).toBe('nightgown-slip-satin-c45a3b.png');
+  });
 });
 
 describe('photoCrop', () => {

@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installDebugApi, startDebugOverlay } from './debug';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
-import { COLORS, FABRICS, colorById } from './fabrics';
+import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
@@ -46,6 +46,8 @@ const MAX_DISTANCE = 6;
 const TAG_HEIGHT = 1.9;
 /** How long the Copy link button says the link was copied, ms. */
 const LINK_COPIED_MS = 1800;
+/** Least time between URL updates, ms (Safari throws after about 100 in 10 s). */
+const URL_WRITE_INTERVAL_MS = 150;
 /** How long the first cloth gets to fall before the one-time drag hint appears, ms. */
 const DRAG_HINT_DELAY_MS = 1200;
 
@@ -136,7 +138,7 @@ async function main(): Promise<void> {
     displayOf(state),
     state.style,
     state.fabric,
-    colorById(state.color).hex,
+    colorHex(state.color),
     tween,
   );
   /** When comparing engines: the second stage, on the right, running the other engine. */
@@ -169,7 +171,29 @@ async function main(): Promise<void> {
     panel.fabric = s.fabric;
     panel.color = s.color;
     panel.comparing = s.compare;
-    history.replaceState(null, '', `${location.pathname}${stateToSearch(s, options, debug)}`);
+    writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
+  }
+
+  /** The URL waiting for its turn, while writes are held back (see `URL_WRITE_INTERVAL_MS`). */
+  let pendingUrl: string | null = null;
+  let urlHeld = false;
+  /**
+   * Replaces the URL at most once per interval, the last one always landing: dragging in the color
+   * picker changes the state on every move, and Safari throws after about 100 URL updates in 10 s.
+   */
+  function writeUrl(url: string): void {
+    if (urlHeld) {
+      pendingUrl = url;
+      return;
+    }
+    history.replaceState(null, '', url);
+    urlHeld = true;
+    setTimeout(() => {
+      urlHeld = false;
+      const next = pendingUrl;
+      pendingUrl = null;
+      if (next !== null) writeUrl(next);
+    }, URL_WRITE_INTERVAL_MS);
   }
 
   /** Applies a change to the stage. The one place where the visitor's choices take effect. */
@@ -193,7 +217,7 @@ async function main(): Promise<void> {
     } else if (next.fabric !== prev.fabric) {
       for (const s of showcases()) s.setFabric(next.fabric);
     } else if (next.color !== prev.color) {
-      for (const s of showcases()) s.setColor(colorById(next.color).hex);
+      for (const s of showcases()) s.setColor(colorHex(next.color));
     }
   }
 
@@ -216,7 +240,7 @@ async function main(): Promise<void> {
         displayOf(state, partnerDisplaysFor),
         state.style,
         state.fabric,
-        colorById(state.color).hex,
+        colorHex(state.color),
         tween,
       );
       partner.setOffset(COMPARE_OFFSET);
@@ -424,7 +448,8 @@ async function main(): Promise<void> {
   panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
-    copyText(location.href).then(
+    // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
+    copyText(`${location.origin}${location.pathname}${stateToSearch(state, options)}`).then(
       () => {
         panel.linkCopied = true;
         clearTimeout(linkCopiedTimer);
