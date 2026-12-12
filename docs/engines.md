@@ -80,12 +80,13 @@ pass through each other.
 | chiffon | 2 | 0.25 | 0.3 |
 | modal | 3 | 0.15 | 0.45 |
 | cotton | 1 | 0.2 | 0.6 |
-| lace | 0.3 | 0.2 | 0.4 |
+| lace | 0.7 | 0.2 | 0.4 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
 the slip as a smooth cone. At 1 both fall like cloth; cotton differs from satin by gripping (friction)
-and settling sooner (damping). Gingham and polka dots share cotton's and satin's rows.
+and settling sooner (damping). Gingham and polka dots share cotton's and satin's rows. Lace had
+the same bell at 0.3; 0.7 is a little stiffer than satin and still falls.
 
 Shared by every fabric:
 

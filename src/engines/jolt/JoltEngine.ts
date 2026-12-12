@@ -26,7 +26,8 @@ interface JoltFabric {
  * Per-fabric Jolt parameters, tuned by eye in the browser: satin slides, cotton grips and settles
  * sooner (more friction and damping). Bend compliance below 1 makes a flared style keep its cut
  * shape: the babydoll stood out from the dress form as a stiff bell even at 0.5, so cotton bends
- * as freely as satin and is told apart by how it moves.
+ * as freely as satin and is told apart by how it moves. Lace, at 0.7, is the stiffest that still
+ * falls (at 0.3 it stood out as a bell too).
  */
 const FABRICS: Record<FabricId, JoltFabric> = {
   satin: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 },
@@ -36,7 +37,7 @@ const FABRICS: Record<FabricId, JoltFabric> = {
   cotton: { bendCompliance: 1, iterations: 4, linearDamping: 0.2, friction: 0.6 },
   gingham: { bendCompliance: 1, iterations: 4, linearDamping: 0.2, friction: 0.6 }, // moves like cotton
   chiffon: { bendCompliance: 2, iterations: 4, linearDamping: 0.25, friction: 0.3 },
-  lace: { bendCompliance: 0.3, iterations: 4, linearDamping: 0.2, friction: 0.4 },
+  lace: { bendCompliance: 0.7, iterations: 4, linearDamping: 0.2, friction: 0.4 },
 };
 
 /**
