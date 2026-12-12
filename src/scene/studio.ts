@@ -16,8 +16,8 @@ export function createStudio(aspect: number): Studio {
   scene.background = new THREE.Color(0x0d0d0f);
 
   const camera = new THREE.PerspectiveCamera(32, aspect, 0.05, 50);
-  camera.position.set(0, 1.15, 3.1);
-  camera.lookAt(0, 1.0, 0);
+  camera.position.set(0, 1.3, 3.1);
+  camera.lookAt(0, 1.2, 0);
 
   scene.add(new THREE.HemisphereLight(0xfff4ea, 0x1a1a22, 0.6));
 

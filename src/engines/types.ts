@@ -1,0 +1,85 @@
+import type * as THREE from 'three/webgpu';
+
+export type Vec3 = readonly [number, number, number];
+
+/** Engine-neutral fabric ids. Each engine maps them to its own parameters. */
+export type FabricId = 'satin' | 'cotton';
+
+/** A cloth to simulate, described independently of any engine. Units: meters. */
+export interface ClothSpec {
+  /** Rest positions [x0, y0, z0, ...] of a welded, manifold simulation mesh. */
+  readonly positions: Float32Array;
+  /** Triangle vertex indices [i0, j0, k0, ...]. */
+  readonly triangles: Uint32Array;
+  /** Vertices held in place (e.g. where the straps sit on the hanger). */
+  readonly pinned: Uint32Array;
+  readonly fabric: FabricId;
+}
+
+export type ColliderSpec =
+  | { readonly type: 'plane'; readonly normal: Vec3; readonly offset: number }
+  | { readonly type: 'sphere'; readonly center: Vec3; readonly radius: number };
+
+export interface EngineInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly backend: 'webgpu' | 'wasm-worker' | 'js';
+  /** Browser feature the engine cannot run without; the UI explains how to get it. */
+  readonly requires: 'webgpu' | null;
+  readonly capabilities: {
+    /** Whether the cloth collides with itself (front panel vs back panel). */
+    readonly selfCollision: boolean;
+  };
+  readonly license: {
+    readonly code: string;
+    /** License or terms of pretrained weights, for learned engines. */
+    readonly weights?: string;
+    readonly commercialUse: boolean;
+  };
+}
+
+/** Opaque handle to a cloth inside an engine. */
+export interface ClothHandle {
+  readonly id: number;
+}
+
+/**
+ * The contract every cloth engine implements. The scene, garments and UI only talk to this.
+ *
+ * Output goes through the mesh bound in `addCloth` instead of a positions array, so GPU engines can
+ * copy buffer to buffer and CPU engines can upload from wherever they run.
+ */
+export interface ClothEngine {
+  readonly info: EngineInfo;
+  /** Adds a cloth and binds `mesh` so its geometry follows the simulation. */
+  addCloth(spec: ClothSpec, mesh: THREE.Mesh): ClothHandle;
+  /** Removes a cloth and unbinds its mesh (the caller owns and disposes the mesh). */
+  removeCloth(cloth: ClothHandle): void;
+  addCollider(spec: ColliderSpec): void;
+  /** Advances by one render frame; the engine picks its own substeps. Also syncs bound meshes. */
+  step(frameDt: number): void;
+  /**
+   * Latest positions known on the CPU (may lag a few frames behind), for picking.
+   * `null` until the first snapshot arrives.
+   */
+  latestPositions(cloth: ClothHandle): Float32Array | null;
+  /** Starts dragging `vertex` towards `target`. Only one grab at a time; a new grab replaces it. */
+  grab(cloth: ClothHandle, vertex: number, target: Vec3): void;
+  moveGrab(target: Vec3): void;
+  release(): void;
+  /** Puts the cloth back in its rest pose. */
+  reset(cloth: ClothHandle): void;
+  dispose(): void;
+}
+
+export interface EngineContext {
+  readonly renderer: THREE.WebGPURenderer;
+}
+
+export interface EngineFactory {
+  readonly info: EngineInfo;
+  /** Cheap capability check (e.g. WebGPU present) before loading anything heavy. */
+  isSupported(ctx: EngineContext): boolean;
+  /** Loads the engine (code split: nothing heavy is fetched before this is called). */
+  create(ctx: EngineContext): Promise<ClothEngine>;
+}

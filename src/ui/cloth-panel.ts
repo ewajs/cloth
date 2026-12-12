@@ -1,0 +1,286 @@
+import { LitElement, css, html, nothing } from 'lit';
+import type { EngineInfo, FabricId } from '../engines/types';
+import { COLORS, FABRICS } from '../fabrics';
+
+export interface EngineOption {
+  readonly info: EngineInfo;
+  readonly supported: boolean;
+}
+
+/** How to get each browser feature an engine may require. */
+const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
+  webgpu:
+    'Needs WebGPU. Try a recent Chrome or Edge on a computer, Chrome on Android, or Safari 26+ on ' +
+    'iPhone, iPad or Mac. If you opened this link inside Instagram or another app, open it in your browser.',
+};
+
+/**
+ * The control panel: engine switch (with each engine's license note), fabric, color and reset.
+ * It only reports what the user picked through events; `main.ts` decides what to do with them.
+ *
+ * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `fabric-change`
+ * (detail: FabricId), `color-change` (detail: hex string), `reset-cloth`.
+ *
+ * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
+ * run them yet, so reactive properties are declared with `static properties`.
+ */
+export class ClothPanel extends LitElement {
+  static override properties = {
+    engines: { attribute: false },
+    engineId: { attribute: false },
+    fabric: { attribute: false },
+    color: { attribute: false },
+    loading: { attribute: false },
+    fps: { attribute: false },
+    collapsed: { state: true },
+  };
+
+  declare engines: readonly EngineOption[];
+  declare engineId: string | null;
+  declare fabric: FabricId;
+  declare color: string;
+  declare loading: boolean;
+  declare fps: number | null;
+  declare collapsed: boolean;
+
+  constructor() {
+    super();
+    this.engines = [];
+    this.engineId = null;
+    this.fabric = 'satin';
+    this.color = COLORS[0].hex;
+    this.loading = false;
+    this.fps = null;
+    this.collapsed = false;
+  }
+
+  override render() {
+    return html`
+      <header>
+        <h1>Nightgown, live</h1>
+        <span class="fps" aria-label="frames per second">${this.fps === null ? '' : `${this.fps} fps`}</span>
+        <button class="toggle" aria-expanded=${!this.collapsed} @click=${() => (this.collapsed = !this.collapsed)}>
+          ${this.collapsed ? 'Show controls' : 'Hide'}
+        </button>
+      </header>
+      ${this.collapsed ? nothing : this.renderControls()}
+    `;
+  }
+
+  private renderControls() {
+    return html`
+      <fieldset>
+        <legend>Engine</legend>
+        ${this.engines.map((e) => this.renderEngine(e))}
+        ${this.engines.every((e) => !e.supported)
+          ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
+          : nothing}
+      </fieldset>
+
+      <fieldset>
+        <legend>Fabric</legend>
+        <div class="chips">
+          ${FABRICS.map(
+            (f) => html`<button
+              class="chip"
+              aria-pressed=${f.id === this.fabric}
+              @click=${() => this.emit('fabric-change', f.id)}
+            >
+              ${f.name}
+            </button>`,
+          )}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Color</legend>
+        <div class="swatches">
+          ${COLORS.map(
+            (c) => html`<button
+              class="swatch"
+              title=${c.name}
+              aria-label=${c.name}
+              aria-pressed=${c.hex === this.color}
+              style="--swatch: ${c.hex}"
+              @click=${() => this.emit('color-change', c.hex)}
+            ></button>`,
+          )}
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button @click=${() => this.emit('reset-cloth', null)}>Reset cloth</button>
+        <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
+      </div>
+    `;
+  }
+
+  private renderEngine({ info, supported }: EngineOption) {
+    const selected = info.id === this.engineId;
+    return html`
+      <label class="engine" ?data-disabled=${!supported}>
+        <input
+          type="radio"
+          name="engine"
+          .checked=${selected}
+          ?disabled=${!supported || this.loading}
+          @change=${() => this.emit('engine-change', info.id)}
+        />
+        <span class="name">${info.name}</span>
+        <span class="meta">${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${selected && this.loading ? ' · loading…' : ''}</span>
+      </label>
+      ${!supported && info.requires
+        ? html`<p class="note warn">Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}</p>`
+        : nothing}
+      ${info.license.weights ? html`<p class="note">${info.license.weights}.</p>` : nothing}
+    `;
+  }
+
+  private emit(type: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
+
+  static override styles = css`
+    :host {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      width: 17rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 0.9rem 1rem;
+      border-radius: 14px;
+      background: rgb(20 20 24 / 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgb(255 255 255 / 0.08);
+      font-size: 0.85rem;
+      color: #e9e6e1;
+    }
+    @media (max-width: 640px) {
+      :host {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: auto;
+        max-height: 55vh;
+        border-radius: 16px 16px 0 0;
+        padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
+      }
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    h1 {
+      flex: 1;
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .fps {
+      opacity: 0.55;
+      font-variant-numeric: tabular-nums;
+    }
+    fieldset {
+      border: 0;
+      margin: 0.9rem 0 0;
+      padding: 0;
+    }
+    legend {
+      padding: 0;
+      margin-bottom: 0.4rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .engine {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      cursor: pointer;
+    }
+    .engine[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .engine .name {
+      flex: 1;
+    }
+    .meta {
+      opacity: 0.55;
+      font-size: 0.75rem;
+    }
+    .note {
+      margin: 0.1rem 0 0.5rem 1.6rem;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      opacity: 0.6;
+    }
+    .note.warn {
+      opacity: 0.85;
+      color: #f0c9a0;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: rgb(255 255 255 / 0.07);
+      border: 1px solid rgb(255 255 255 / 0.12);
+      border-radius: 999px;
+      padding: 0.3rem 0.8rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgb(255 255 255 / 0.13);
+    }
+    .toggle {
+      padding: 0.15rem 0.6rem;
+      font-size: 0.75rem;
+    }
+    .chips {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .chip[aria-pressed='true'] {
+      background: #e9e6e1;
+      color: #141418;
+    }
+    .swatches {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .swatch {
+      width: 1.6rem;
+      height: 1.6rem;
+      padding: 0;
+      background: var(--swatch);
+      border: 2px solid rgb(255 255 255 / 0.15);
+    }
+    .swatch[aria-pressed='true'] {
+      border-color: #e9e6e1;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+      margin-top: 1rem;
+    }
+    .hint {
+      font-size: 0.72rem;
+      opacity: 0.55;
+    }
+  `;
+}
+
+customElements.define('cloth-panel', ClothPanel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'cloth-panel': ClothPanel;
+  }
+}

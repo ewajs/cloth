@@ -1,8 +1,19 @@
 import * as THREE from 'three/webgpu';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ENGINES, defaultEngine } from './engines/registry';
+import type { EngineContext, EngineFactory, FabricId } from './engines/types';
+import { COLORS } from './fabrics';
+import { ClothGrabber } from './interaction/grabber';
 import { createStudio } from './scene/studio';
+import { Showcase } from './showcase';
+import './ui/cloth-panel';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
+const panel = document.querySelector('cloth-panel')!;
+
+/** Strap apexes rest on top of the hanger bar (bar radius 5 mm, slightly arched). */
+const STRAP_REST_HEIGHT = 0.006;
 
 async function main(): Promise<void> {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
@@ -13,6 +24,13 @@ async function main(): Promise<void> {
   await renderer.init();
 
   const studio = createStudio(window.innerWidth / window.innerHeight);
+  const controls = new OrbitControls(studio.camera, canvas);
+  controls.target.set(0, 1.2, 0);
+  controls.enableDamping = true;
+  controls.minDistance = 1;
+  controls.maxDistance = 6;
+  controls.maxPolarAngle = Math.PI * 0.55;
+  controls.update();
 
   window.addEventListener('resize', () => {
     studio.camera.aspect = window.innerWidth / window.innerHeight;
@@ -20,11 +38,68 @@ async function main(): Promise<void> {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  const backendIsWebGPU = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
-  status.textContent = backendIsWebGPU ? '' : 'WebGPU not available: rendering with WebGL 2.';
+  const ctx: EngineContext = { renderer };
+  const { x, y, z } = studio.hangPoint;
+  const showcase = new Showcase(ctx, studio.scene, studio.camera, [x, y + STRAP_REST_HEIGHT, z], 'satin', COLORS[0].hex);
+  const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
 
+  panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
+  panel.fabric = 'satin';
+  panel.color = COLORS[0].hex;
+
+  async function switchTo(factory: EngineFactory): Promise<void> {
+    grabber.cancel();
+    panel.engineId = factory.info.id;
+    panel.loading = true;
+    status.textContent = '';
+    try {
+      await showcase.useEngine(factory);
+    } catch (err) {
+      console.error(err);
+      status.textContent = `Could not start ${factory.info.name} on this device.`;
+    } finally {
+      panel.loading = false;
+    }
+  }
+
+  panel.addEventListener('engine-change', (e) => {
+    const factory = ENGINES.find((f) => f.info.id === (e as CustomEvent<string>).detail);
+    if (factory) void switchTo(factory);
+  });
+  panel.addEventListener('fabric-change', (e) => {
+    grabber.cancel();
+    const fabric = (e as CustomEvent<FabricId>).detail;
+    panel.fabric = fabric;
+    showcase.setFabric(fabric);
+  });
+  panel.addEventListener('color-change', (e) => {
+    const color = (e as CustomEvent<string>).detail;
+    panel.color = color;
+    showcase.setColor(color);
+  });
+  panel.addEventListener('reset-cloth', () => {
+    grabber.cancel();
+    showcase.reset();
+  });
+
+  const initial = defaultEngine(ctx);
+  if (initial) void switchTo(initial);
+
+  const clock = new THREE.Clock();
+  const fps = { frames: 0, elapsed: 0 };
   renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+    showcase.step(dt);
+    controls.update();
     renderer.render(studio.scene, studio.camera);
+
+    fps.frames++;
+    fps.elapsed += dt;
+    if (fps.elapsed >= 0.5) {
+      panel.fps = Math.round(fps.frames / fps.elapsed);
+      fps.frames = 0;
+      fps.elapsed = 0;
+    }
   });
 }
 

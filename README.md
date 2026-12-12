@@ -5,14 +5,17 @@ nightgown on a hanger (later a dress form), with a switch to compare different c
 
 Live demo: https://ewajs.github.io/cloth/ (deployed from `main` by GitHub Actions).
 
+NeDO needs WebGPU: a recent Chrome or Edge on desktop, Chrome on Android, or Safari 26+ on iOS and
+macOS. Inside Instagram and other in-app browsers, open the link in your browser.
+
 ## Status
 
 Work in progress. See [docs/architecture.md](docs/architecture.md) for the design and the milestone plan.
 
 | Milestone | What | State |
 | --- | --- | --- |
-| 0 | Scaffold, CI, Pages deploy; `ClothEngine` interface; NeDO engine; hanging slip nightgown | in progress |
-| 1 | Jolt engine (WASM, in a worker); live engine switch; per-engine fabric presets | planned |
+| 0 | Scaffold, CI, Pages deploy; `ClothEngine` interface; NeDO engine; hanging slip nightgown; panel | in progress |
+| 1 | Jolt engine (WASM, in a worker); fallback when WebGPU is missing | planned |
 | 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | planned |
 | 3 | Our own XPBD engine on WebGPU | planned |
 | 4 | Credits and licenses page, polish | planned |
@@ -29,9 +32,10 @@ Work in progress. See [docs/architecture.md](docs/architecture.md) for the desig
 pretrained checkpoint should be treated as non-commercial / research-only, because its training data
 (AMASS motions, SMPL bodies) is not cleared for commercial use
 ([zhojyu/nedo#3](https://github.com/zhojyu/nedo/issues/3)). This demo is free, non-commercial and shows
-generic garments. The weights are not stored in this repository: the browser downloads them at runtime
-from the public `nedo-web-sim` npm package through a CDN, pinned to a version and checked against the
-SHA-256 published in the package manifest.
+generic garments, and the panel says next to the engine switch that NeDO's weights are for
+non-commercial research use. The weights are not stored in this repository: they come from the public
+`nedo-web-sim` npm package at install time and are served as a separate file, downloaded only when
+NeDO is selected.
 
 ## Development
 
