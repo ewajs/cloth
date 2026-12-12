@@ -25,8 +25,10 @@ for (const engine of ENGINES) {
         test.info().annotations.push({ type: 'metrics', description: metrics });
         console.log(`${engine} ${display} ${style}: ${metrics}`);
 
-        // Hard limits: nothing sinks into the floor or the dress form more than a few mm.
+        // Hard limits: nothing sinks into the floor or the dress form more than a few mm, and the
+        // fabric does not stretch on average (it did by up to 70% in NeDO's straps before #18).
         expect(depth, 'deepest point inside a collider (m)').toBeLessThan(0.01);
+        expect(s.mean, 'mean edge stretch').toBeLessThan(1.03);
       });
     }
   }

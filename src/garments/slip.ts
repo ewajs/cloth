@@ -35,6 +35,12 @@ export interface SlipParams {
   readonly neckDepth?: number;
 }
 
+/**
+ * Strap rows pinned on each side of the apex: the strap rests on the hanger bar or the shoulder
+ * along a short stretch, not at a single row, which spreads the garment's weight.
+ */
+const STRAP_PINNED_HALF_SPAN = 1;
+
 export const DEFAULT_SLIP: SlipParams = {
   length: 0.95,
   topHalfWidth: 0.2,
@@ -136,7 +142,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
         uvs.push(jf / n, 1 + s / k);
         around.push(around[front * 2], around[front * 2 + 1]);
         rail.push(idx);
-        if (s === k / 2) pinned.push(idx);
+        if (Math.abs(s - k / 2) <= STRAP_PINNED_HALF_SPAN) pinned.push(idx);
       }
       rail.push(back);
       return rail;

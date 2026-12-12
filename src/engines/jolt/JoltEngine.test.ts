@@ -66,11 +66,13 @@ describe('Jolt engine', () => {
     engine.dispose();
   });
 
-  it('resets to the rest pose', async () => {
-    const { engine, slip, cloth } = await setup();
+  it('resets to the starting pose (the rest pose plus the fold seed)', async () => {
+    const { engine, cloth } = await setup();
+    const start = engine.latestPositions(cloth)!.slice();
     run(engine, 1);
+    expect(engine.latestPositions(cloth)).not.toEqual(start);
     engine.reset(cloth);
-    expect(engine.latestPositions(cloth)).toEqual(slip.positions);
+    expect(engine.latestPositions(cloth)).toEqual(start);
     run(engine, 0.5);
     expect(engine.latestPositions(cloth)!.every(Number.isFinite)).toBe(true);
     engine.dispose();

@@ -8,10 +8,11 @@ const ANCHOR = [0, 1.75, 0] as const;
 describe.each(STYLES)('style $id', ({ params }) => {
   const mesh = buildSlip(ANCHOR, params);
 
-  it('builds a valid manifold mesh with four pins at the anchor', () => {
+  it('builds a valid manifold mesh pinned at the anchor', () => {
     expect(validateClothMesh(mesh.positions, mesh.triangles).issues).toEqual([]);
-    expect(mesh.pinned.length).toBe(4);
-    for (const i of mesh.pinned) expect(mesh.positions[3 * i + 1]).toBeCloseTo(ANCHOR[1], 6);
+    expect(mesh.pinned.length).toBe(12);
+    const ys = [...mesh.pinned].map((i) => mesh.positions[3 * i + 1]);
+    expect(Math.max(...ys)).toBeCloseTo(ANCHOR[1], 6);
   });
 
   it('keeps the hem above the floor', () => {
