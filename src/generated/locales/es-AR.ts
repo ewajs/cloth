@@ -100,5 +100,6 @@
 'sfb46036ef2c25a9e': `Uso comercial:`,
 'sfd3f715fc9b4329c': `Guardar foto`,
 'sfebb69bee8b5102d': `Código fuente`,
+'sffa21d3c7d252df8': `Vichy`,
     };
   

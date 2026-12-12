@@ -1,4 +1,5 @@
 import type { FabricId } from './engines/types';
+import type { PrintId } from './scene/print';
 
 /**
  * How each fabric looks. How it moves is up to each engine (see its own preset table), because
@@ -20,7 +21,7 @@ export interface Fabric {
    */
   readonly sheer?: number;
   /** A print on the fabric, drawn in the shader (see `src/scene/print.ts`). */
-  readonly print?: 'dots';
+  readonly print?: PrintId;
 }
 
 export const FABRICS: readonly Fabric[] = [
@@ -30,6 +31,7 @@ export const FABRICS: readonly Fabric[] = [
   { id: 'chiffon', roughness: 0.55, sheen: 1, sheenRoughness: 0.35, sheer: 0.62 },
   { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
   { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
+  { id: 'gingham', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75, print: 'gingham' },
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
 ];
 

@@ -384,6 +384,11 @@
   <target>Lunares</target>
   <note from="lit-localize">Fabric: satin printed with small round dots</note>
 </trans-unit>
+<trans-unit id="sffa21d3c7d252df8">
+  <source>Gingham</source>
+  <target>Vichy</target>
+  <note from="lit-localize">Fabric: cotton woven in a small two-tone check</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

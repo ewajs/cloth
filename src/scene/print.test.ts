@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { COLORS } from '../fabrics';
-import { dotColor } from './print';
+import { printColor as dotColor } from './print';
 
 const lightness = (c: THREE.Color) => c.getHSL({ h: 0, s: 0, l: 0 }).l;
 
-describe('dotColor', () => {
+describe('printColor', () => {
   it('puts darker dots on light fabric', () => {
     const ivory = new THREE.Color('#efe7dc');
     expect(lightness(dotColor('#efe7dc'))).toBeLessThan(lightness(ivory) - 0.2);
