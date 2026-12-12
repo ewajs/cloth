@@ -11,6 +11,7 @@ import type {
 } from './engines/types';
 import { styleById, type StyleId } from './garments/styles';
 import type { Display } from './scene/displays';
+import { hasBody } from './scene/fitMap';
 import {
   applyLook,
   createGarmentMesh,
@@ -75,6 +76,8 @@ export class Showcase {
   private stepMs = 0;
   /** Whether the engine was last told to push the cloth, so a calm stage tells it only once. */
   private windy = false;
+  /** Whether the garment shows the fit map (on a display with a body) instead of its colors. */
+  private fit = false;
 
   /**
    * Holds the display and the garment, shifted sideways by the stage offset. Engines simulate in
@@ -147,7 +150,13 @@ export class Showcase {
     }
     let added: ReturnType<Showcase['addGarment']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
-    const built = { style: this.style, fabric: this.fabric, color: this.color, print: this.print };
+    const built = {
+      style: this.style,
+      fabric: this.fabric,
+      color: this.color,
+      print: this.print,
+      fit: this.fit,
+    };
     try {
       for (const collider of this.colliders()) engine.addCollider(collider);
       added = this.addGarment(engine);
@@ -168,8 +177,8 @@ export class Showcase {
     this.stepMs = 0;
     if (built.style !== this.style || built.fabric !== this.fabric) this.rebuildGarment();
     else {
-      if (built.color !== this.color || built.print !== this.print)
-        applyLook(added.mesh, this.fabric, this.color, this.print);
+      if (built.color !== this.color || built.print !== this.print || built.fit !== this.fit)
+        this.restyle(added.mesh);
       this.appear(added.mesh);
     }
   }
@@ -203,13 +212,32 @@ export class Showcase {
 
   setColor(color: string): void {
     this.color = color;
-    if (this.loaded) applyLook(this.loaded.mesh, this.fabric, color, this.print);
+    if (this.loaded) this.restyle(this.loaded.mesh);
   }
 
   /** A print changes only how the fabric looks, so the running cloth just gets a new shader. */
   setPrint(print: PrintId): void {
     this.print = print;
-    if (this.loaded) applyLook(this.loaded.mesh, this.fabric, this.color, print);
+    if (this.loaded) this.restyle(this.loaded.mesh);
+  }
+
+  /**
+   * Shows the fit map (see `fitColor`) instead of the garment's color and print, while the display
+   * has a body to measure against; on the hanger the garment keeps its colors.
+   */
+  setFit(fit: boolean): void {
+    this.fit = fit;
+    if (this.loaded) this.restyle(this.loaded.mesh);
+  }
+
+  /** Applies the current color, print and fit map to `mesh` (the fabric's look comes with it). */
+  private restyle(mesh: THREE.Mesh): void {
+    applyLook(mesh, this.fabric, this.color, this.print, this.fitTo());
+  }
+
+  /** The body the fit map measures against, or `null` when it is off or there is no body. */
+  private fitTo(): readonly ColliderSpec[] | null {
+    return this.fit && hasBody(this.display.colliders) ? this.display.colliders : null;
   }
 
   reset(): void {
@@ -287,7 +315,7 @@ export class Showcase {
     mesh: THREE.Mesh;
   } {
     const garment = this.display.buildGarment(styleById(this.style).params);
-    const mesh = createGarmentMesh(garment, this.fabric, this.color, this.print);
+    const mesh = createGarmentMesh(garment, this.fabric, this.color, this.print, this.fitTo());
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,

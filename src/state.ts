@@ -30,6 +30,8 @@ export interface AppState {
   readonly color: ColorChoice;
   /** Two engines side by side: `engine` on the left, the other one on the right. */
   readonly compare: boolean;
+  /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
+  readonly fit: boolean;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -47,6 +49,8 @@ export interface StateOptions {
 const DEBUG_PARAM = 'debug';
 /** URL switch for comparing two engines side by side. */
 const COMPARE_PARAM = 'compare';
+/** URL switch for the fit map. */
+const FIT_PARAM = 'fit';
 
 /** Fabrics that were prints before prints had their own row, and what they mean now. */
 const LEGACY_PRINT_FABRICS: Partial<Record<string, { fabric: FabricId; print: PrintId }>> = {
@@ -66,6 +70,7 @@ export function defaultState(options: StateOptions): AppState {
     print: options.prints[0],
     color: options.colors[0],
     compare: false,
+    fit: false,
   };
 }
 
@@ -94,6 +99,7 @@ export function readState(search: string, options: StateOptions): AppState {
       params.has('print') || !legacy ? pick('print', options.prints, defaults.print) : legacy.print,
     color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
     compare: params.has(COMPARE_PARAM),
+    fit: params.has(FIT_PARAM),
     body: parseBody(params.get('body')),
   });
 }
@@ -120,6 +126,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
   if (state.compare) parts.push(COMPARE_PARAM);
+  if (state.fit) parts.push(FIT_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;
 }

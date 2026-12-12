@@ -25,7 +25,7 @@ console error or warning, a page error, or an HTTP error.
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
-| `try-on`      | Entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog |
+| `try-on`      | Entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
 
 ## Frame rate

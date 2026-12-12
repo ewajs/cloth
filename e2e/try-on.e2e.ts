@@ -44,3 +44,62 @@ test('a shared try-on link opens on that body, and the dialog starts from it', a
   await expect(dialog.getByRole('spinbutton', { name: /Waist/ })).toHaveValue('70');
   await expect(dialog).toContainText('Your size: M');
 });
+
+/** Share of the stage's middle that is the fit map's snug red (ivory satin has none). */
+async function snugShare(page: import('@playwright/test').Page): Promise<number> {
+  const box = page.viewportSize()!;
+  const png = await page.screenshot({
+    clip: {
+      x: box.width * 0.3,
+      y: box.height * 0.15,
+      width: box.width * 0.25,
+      height: box.height * 0.6,
+    },
+  });
+  return page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
+      );
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      let red = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] - data[i + 1] > 70) red++;
+      return red / (data.length / 4);
+    },
+    [...png],
+  );
+}
+
+test('the fit map colors the garment on the dress form, and goes off with it', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  const fit = panel(page).getByRole('button', { name: 'Fit map' });
+  await expect(fit).toHaveAttribute('aria-pressed', 'false');
+  expect(await snugShare(page)).toBeLessThan(0.01);
+
+  // From the hanger, the fit map brings the dress form.
+  await fit.click();
+  await expect(page).toHaveURL(/display=form.*&fit/);
+  await expect(fit).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel(page)).toContainText('Snug');
+  await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+  await expect.poll(() => snugShare(page), { timeout: 10_000 }).toBeGreaterThan(0.05);
+
+  // Back on the hanger there is no body to measure against.
+  await panel(page).getByRole('button', { name: 'Hanger', exact: true }).click();
+  await expect(page).not.toHaveURL(/fit/);
+  await expect(fit).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a shared fit map link opens with the map on, on Jolt too', async ({ page }) => {
+  await page.goto('./?engine=jolt&display=form&fit');
+  await expectEngineRunning(page, 'jolt');
+  await expect(panel(page).getByRole('button', { name: 'Fit map' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect.poll(() => snugShare(page), { timeout: 10_000 }).toBeGreaterThan(0.05);
+});

@@ -21,7 +21,7 @@ non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, display, style, size, body, fabric, print, color) and its URL form; pure
+  state.ts           AppState (engine, display, style, size, body, fabric, print, color, fit) and its URL form; pure
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
@@ -39,7 +39,7 @@ src/
   garments/          parametric garment mesh builder (slip.ts), the styles and sizes the panel offers,
                      and the try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
-                     drawn smooth inside its capsule colliders), garment mesh, lace, print and dissolve shaders
+                     drawn smooth inside its capsule colliders), garment mesh, lace, print, fit map and dissolve shaders
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)

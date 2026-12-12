@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
 import { fabricById } from '../fabrics';
-import type { FabricId } from '../engines/types';
+import type { ColliderSpec, FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
+import { fitColor } from './fitMap';
 import { laceOpacity } from './lace';
 import { printColor, printMask, type PrintId } from './print';
 
@@ -20,6 +21,7 @@ export function createGarmentMesh(
   fabric: FabricId,
   color: string,
   print: PrintId = 'none',
+  fitTo: readonly ColliderSpec[] | null = null,
 ): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
@@ -36,21 +38,24 @@ export function createGarmentMesh(
   mesh.userData.dissolve = createDissolve();
   const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
   mesh.userData.print = colors;
-  applyLook(mesh, fabric, color, print);
+  applyLook(mesh, fabric, color, print, fitTo);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 
 /**
- * Gives the garment a fabric's look, a color and a print. Rebuilds the shader only when the
- * pattern (lace, trim, sheer) or the print changes; a new color only updates uniforms.
+ * Gives the garment a fabric's look, a color and a print, or with `fitTo` (the colliders of the
+ * body it is on) the fit map in place of color and print (see `fitColor`). Rebuilds the shader only
+ * when the pattern (lace, trim, sheer), the print or the fit map changes; a new color only updates
+ * uniforms.
  */
 export function applyLook(
   mesh: THREE.Mesh,
   fabric: FabricId,
   color: string,
   print: PrintId = 'none',
+  fitTo: readonly ColliderSpec[] | null = null,
 ): void {
   const look = fabricById(fabric);
   const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
@@ -96,9 +101,14 @@ export function applyLook(
   const colors = mesh.userData.print as PrintColors;
   colors.base.value.set(color);
   colors.dot.value.copy(printColor(color));
-  if (print !== material.userData.print) {
+  if (print !== material.userData.print || fitTo !== material.userData.fitTo) {
     material.userData.print = print;
-    material.colorNode = print === 'none' ? null : mix(colors.base, colors.dot, printMask(print));
+    material.userData.fitTo = fitTo;
+    material.colorNode = fitTo
+      ? fitColor(fitTo)
+      : print === 'none'
+        ? null
+        : mix(colors.base, colors.dot, printMask(print));
     material.needsUpdate = true;
   }
 }

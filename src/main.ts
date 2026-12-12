@@ -14,7 +14,7 @@ import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
-import { createDisplays, type Display } from './scene/displays';
+import { createDisplays, type Display, type DisplayId } from './scene/displays';
 import { PRINTS } from './scene/print';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
@@ -155,6 +155,7 @@ async function main(): Promise<void> {
     state.print,
     tween,
   );
+  showcase.setFit(state.fit);
   /** When comparing engines: the second stage, on the right, running the other engine. */
   let partner: Showcase | null = null;
   /** How far the image is shifted left of center, as a fraction of the width (see `setViewShift`). */
@@ -195,6 +196,7 @@ async function main(): Promise<void> {
     panel.garmentStyle = s.style;
     panel.size = s.size;
     panel.body = s.body;
+    panel.fit = s.fit;
     panel.fabric = s.fabric;
     panel.print = s.print;
     panel.color = s.color;
@@ -229,6 +231,8 @@ async function main(): Promise<void> {
     const prev = state;
     state = next;
     show(next);
+    // The fit map only recolors, and goes along with whatever else changes (it comes with the form).
+    if (next.fit !== prev.fit) for (const s of showcases()) s.setFit(next.fit);
     if (next.engine !== prev.engine) {
       const factory = factoryOf(next);
       if (factory) await switchEngine(factory);
@@ -278,6 +282,7 @@ async function main(): Promise<void> {
         state.print,
         tween,
       );
+      partner.setFit(state.fit);
       partner.setOffset(COMPARE_OFFSET);
       slideTo(-COMPARE_OFFSET);
       easeView(displayOf(state));
@@ -507,7 +512,11 @@ async function main(): Promise<void> {
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
   panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));
-  panel.addEventListener('display-change', (e) => change({ display: detail(e) }));
+  panel.addEventListener('display-change', (e) => {
+    const display = detail<DisplayId>(e);
+    // The fit map measures against the dress form, so it goes off with it.
+    change(display === 'form' ? { display } : { display, fit: false });
+  });
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {
@@ -519,6 +528,10 @@ async function main(): Promise<void> {
   panel.addEventListener('print-change', (e) => change({ print: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
   panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
+  // The fit map is shown on the dress form, so turning it on from the hanger brings the form.
+  panel.addEventListener('fit-toggle', () =>
+    change(state.fit ? { fit: false } : { fit: true, display: 'form' }),
+  );
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
     // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).

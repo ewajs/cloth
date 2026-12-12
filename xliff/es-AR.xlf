@@ -515,9 +515,27 @@
   <source>widest point</source>
   <target>parte más ancha</target>
 </trans-unit>
-<trans-unit id="sfd5bae4df8b7e415">
-  <source>Try it on: enter your measurements and see your size on a dress form with your shape.</source>
-  <target>Probátelo: poné tus medidas y mirá tu talle en un maniquí con tu forma.</target>
+<trans-unit id="s0d8f84bd2017bee5">
+  <source>Color the nightgown by how close it sits to the body</source>
+  <target>Colorea el camisón según qué tan cerca del cuerpo queda</target>
+</trans-unit>
+<trans-unit id="s22292247c032a3ca">
+  <source>Fit map</source>
+  <target>Mapa de calce</target>
+</trans-unit>
+<trans-unit id="s80b71fc6f43c5ce1">
+  <source>Loose</source>
+  <target>Holgado</target>
+  <note from="lit-localize">Fit map legend: the cloth hangs away from the body</note>
+</trans-unit>
+<trans-unit id="s8315a224ee198dec">
+  <source>Snug</source>
+  <target>Ajustado</target>
+  <note from="lit-localize">Fit map legend: the cloth rests on the body</note>
+</trans-unit>
+<trans-unit id="s548baf901a71a5af">
+  <source>Try it on: enter your measurements, see your size on a dress form with your shape, and turn on the fit map.</source>
+  <target>Probátelo: poné tus medidas, mirá tu talle en un maniquí con tu forma y prendé el mapa de calce.</target>
 </trans-unit>
 </body>
 </file>
