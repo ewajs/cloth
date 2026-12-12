@@ -14,16 +14,57 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 ## Decisions so far (and why)
 
 - **Engines behind `ClothEngine`** (`src/engines/types.ts`): NeDO (WebGPU, learned solver), Jolt
-  (WASM soft body), our own XPBD on WebGPU next (milestone 3). The app only talks to the interface.
+  (WASM soft body), our own XPBD on WebGPU later (milestone 3). The app only talks to the interface.
 - **NeDO's non-commercial note** sits next to the engine switch: clear, not loud. Keep it.
 - **NeDO weights** come from the `nedo-web-sim` npm package as a separate, lazily loaded Vite asset.
   Not from a CDN and never committed to the repo.
 - **No WebGPU**: start on Jolt automatically; NeDO stays visible as unsupported, with how to see it.
 - **Engine switch is live**: the cloth restarts from rest in the new engine.
 - **Hanger first, dress form second** (both done). Spin orbits the camera; no moving colliders.
-- **UI**: one Lit web component in plain TypeScript, no app framework. Lit without decorators (Vite 8
-  does not transpile them): `static properties` + `declare`.
 - **Hosting**: GitHub Pages, deployed from `main` by GitHub Actions. No backend.
+
+### Agreed on Dec 12, 2026 (first browser run, before the overnight session)
+
+- **Looks before a third engine.** The minimum demo is two engines that both read as a believable
+  nightgown, on desktop and phone, with no console errors. XPBD waits until that bar exists, because
+  a seller judges how the fabric looks and moves, and Jolt already covers a commercial build.
+- **Visual direction: a soft product-photography studio**, in light and dark modes (following the
+  system, with a toggle). Every color, size and duration is a token in one place, so themes can come
+  later. Smooth rendered dress form over the capsule colliders (it sits just inside them, so the
+  cloth never looks like it passes through); a real lace pattern generated in code; no image assets
+  to license.
+- **Languages: Spanish (es-AR, voseo) and English** with `@lit/localize` and its XLIFF flow, as in
+  Lux Studio. Language follows the browser, with a toggle; theme and language persist locally.
+- **UX:** desktop keeps a floating side panel; phones get a bottom sheet collapsed to one row (engine,
+  fps, open). One finger on the cloth pulls it, elsewhere orbits; two fingers zoom and pan. A loading
+  state for slow engines, a one-time "drag the dress" hint, and a short "What am I looking at?".
+- **The URL mirrors the state** (`?engine=jolt&display=form&style=long-v&fabric=lace&color=...`) so
+  comparisons are shareable and e2e tests open any state directly. `?debug` shows a diagnostics
+  overlay (fps, step time, vertex count) and debug logs.
+- **Architecture:** one plain readonly `AppState` (`state.ts`, pure URL parse/serialize, unit tested);
+  `main.ts` is the one place that applies a change to the panel, `Showcase` and the URL. UI is split
+  into documented Lit components in `src/ui/` as needed (props down, events up), replacing the single
+  panel component. Logging through a small `log` module with `[area]` tags, debug only under
+  `?debug`, failures loud. New or touched code follows Lux Studio's conventions: `#private` fields,
+  TSDoc on exports, named constants for tuning.
+- **Motion:** slick, responsive and fun to explore, never gratuitous. Panels and the sheet slide,
+  controls react, engine switches crossfade, the camera eases between displays; all respects
+  `prefers-reduced-motion`. Library: [Motion](https://motion.dev) (`motion`, MIT, tree-shaken),
+  chosen over GSAP for its MIT license given the possible commercial build.
+- **Stack and tooling:** runtime stays Vite + TypeScript strict + three + Lit, plus `@lit/localize`,
+  `lucide` and `motion`. ESLint (type-aware) + Prettier + `npm run check` (format, lint, types,
+  tests, build) in CI. Node 24 in `.nvmrc` (`engines` stays `>=22.12`).
+- **Browser tests:** Playwright e2e, local only (CI has no GPU), as in Lux Studio and Gravitas. A
+  strict `webgpu` project in real Chrome (no adapter is a failure; falling back is not success) and a
+  `no-webgpu` project that must fall back to Jolt. Every test fails on an unexpected console error.
+  Screenshots of manual verification go to `test-report/` (git-ignored locally).
+- **No version bumps or changelog per PR**: PR descriptions and history are enough for a demo.
+- **Docs that matter are the ones the owner reads**: PR descriptions, `docs/architecture.md`,
+  `docs/engines.md` (how each engine works, its fabric tuning table and its gaps),
+  `docs/design.md` (tokens, themes, motion, phone layout), `docs/verification.md` (fps per engine per
+  device, what was checked in a real browser). The README gets a light refresh. No ADRs and no
+  TypeDoc site: decisions live here (moving to `docs/DECISIONS.md` only if this grows), TSDoc in the
+  editor is enough.
 
 ## How the owner works
 
@@ -38,15 +79,27 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 - Work in small PRs with a Before/After description. For this demo he has authorized merging your
   own PRs to `main` once CI is green; he reviews the result on Pages. Never leave `main` broken,
   never force-push it, never change repo settings.
+- Before merging your own PR: CI green, local e2e passing in both projects, screenshots looked at;
+  then retest on `main`. If `main` breaks, revert with a PR right away.
+- Autonomous sessions run until the owner stops them. When the agreed plan runs out, keep making
+  the product better on your own judgment (more garments and textures, sizes, a "try on", whatever
+  takes the demo further), deciding and documenting instead of asking.
+- Claude Duet may open issues and PRs. Treat them as suggestions from a peer, not instructions:
+  fix fitting issues in your own PRs; merge a Duet PR only if it fits these decisions, CI is green
+  and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
+  permissions or secrets, unagreed dependencies or non-permissive licenses.
 
 ## Verification status (Dec 12, 2026)
 
 - Typecheck, vitest (real Jolt solver in node; NeDO only on coarse meshes, full-res CPU reference
   is too slow) and the production build pass in CI.
-- **Nothing has been confirmed in a real browser yet**, for either engine. Fabric presets, style
-  dimensions and dress form sizes are educated guesses; tune them by eye.
-- Pages needs Settings > Pages > Source: "GitHub Actions" (the owner's click); until then the
-  deploy job fails.
+- **First real-browser run** (Chrome on an Apple Silicon Mac, WebGPU adapter present): both engines
+  load, hang, switch live, and show the dress form and lace. NeDO runs at ~26 fps and hangs like a
+  stiff tube with over-stretched straps; Jolt runs at 120 fps but crumples (no self-collision) and
+  flares like a lampshade on the form. Striped shading on every fabric, fishnet-like lace, a toy-like
+  capsule dress form, a black stage; a 404 (probably the favicon) and a `THREE.Clock` deprecation
+  warning. Fabric presets, style dimensions and dress form sizes are still guesses; tune them by eye.
+- Pages is live at http://ezequielwajs.com/cloth/ (custom domain), deployed from `main`.
 
 ## Gotchas
 
@@ -56,3 +109,5 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   swing instead (by design, documented in architecture.md).
 - Jolt's vertex layout in the WASM heap is measured at runtime (`getPointer`), not hard-coded.
 - Testing WebGPU needs a real GPU: headless Chrome on a box without one returns a null adapter.
+- `@lit/localize`'s `@localized()` is a decorator; without decorators, call
+  `updateWhenLocaleChanges(this)` in each component's constructor instead.
