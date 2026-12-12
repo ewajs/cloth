@@ -98,10 +98,16 @@ class NedoEngine implements ClothEngine {
   }
 
   addCollider(spec: ColliderSpec): void {
-    if (spec.type === 'plane') {
-      this.world.addCollider({ type: 'plane', normal: [...spec.normal], offset: spec.offset });
-    } else {
-      this.world.addCollider({ type: 'sphere', center: [...spec.center], radius: spec.radius });
+    switch (spec.type) {
+      case 'plane':
+        this.world.addCollider({ type: 'plane', normal: [...spec.normal], offset: spec.offset });
+        break;
+      case 'sphere':
+        this.world.addCollider({ type: 'sphere', center: [...spec.center], radius: spec.radius });
+        break;
+      case 'capsule':
+        this.world.addCollider({ type: 'capsule', a: [...spec.a], b: [...spec.b], radius: spec.radius });
+        break;
     }
   }
 

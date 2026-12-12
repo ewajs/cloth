@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildSlip } from '../../garments/slip';
 import { STYLES } from '../../garments/styles';
+import { DRESS_FORM } from '../../scene/dressForm';
+import { createDisplays } from '../../scene/displays';
+import { deepestPenetration } from '../../../test/geometry';
 import type { ClothSpec } from '../types';
 import { createJoltEngine } from './JoltEngine';
 
@@ -79,6 +82,23 @@ describe('Jolt engine', () => {
     const pos = engine.latestPositions(cloth)!;
     expect(pos.every(Number.isFinite)).toBe(true);
     expect(lowestY(pos)).toBeGreaterThan(0.05);
+    engine.dispose();
+  });
+
+  it.each(STYLES)('dresses the form in the $id style without sinking into it', async ({ params }) => {
+    const engine = createJoltEngine(await initJolt());
+    engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
+    for (const c of DRESS_FORM) engine.addCollider(c);
+    const garment = createDisplays()[1].buildGarment(params);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
+    const cloth = engine.addCloth({ ...garment, fabric: 'satin' }, new THREE.Mesh(geometry));
+    run(engine, 2);
+    const pos = engine.latestPositions(cloth)!;
+    expect(pos.every(Number.isFinite)).toBe(true);
+    expect(lowestY(pos)).toBeGreaterThan(-0.01);
+    // Contacts keep vertices on the surface, give or take Jolt's vertex radius and solver slack.
+    expect(deepestPenetration(pos, DRESS_FORM)).toBeLessThan(0.01);
     engine.dispose();
   });
 });

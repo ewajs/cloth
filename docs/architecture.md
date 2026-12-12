@@ -28,7 +28,8 @@ src/
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
-  scene/             studio, hanger, garment render mesh (lace net cut in the shader)
+  scene/             studio, displays (hanger, capsule dress form), garment render mesh (lace net
+                     cut in the shader)
   interaction/       pointer picking and dragging of the cloth
   ui/                <cloth-panel> Lit component
 test/                test helpers (read nedo-web-sim's packaged weights)
@@ -38,8 +39,8 @@ test/                test helpers (read nedo-web-sim's packaged weights)
 
 1. `registry.ts` lists `EngineFactory`s. Each has static `info` (name, backend, requirement,
    licenses) and a cheap `isSupported()`; heavy code loads only in `create()`.
-2. `Showcase.useEngine()` creates the engine, adds a floor collider, builds the garment (`buildSlip`
-   with the selected style's parameters)
+2. `Showcase.useEngine()` creates the engine, adds the floor and the display's colliders, builds
+   the garment (`display.buildGarment` with the selected style's parameters)
    and its render mesh, and hands both to `engine.addCloth()`. The engine binds the mesh and keeps
    it updated in `step()` (NeDO copies GPU buffer to GPU buffer, no CPU readback).
 3. Picking uses `engine.latestPositions()`: a CPU snapshot a few frames old for GPU engines, which
@@ -52,7 +53,15 @@ test/                test helpers (read nedo-web-sim's packaged weights)
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
   cloth starts from rest. Changing style or fabric rebuilds the cloth in the same engine; color is
-  render-only.
+  render-only. Changing display reloads the engine, because engines cannot remove colliders.
+
+### Displays
+
+A `Display` is what the garment is shown on: a visual, its colliders and a garment builder that fits
+the slip to it. The hanger has no colliders (the strap apexes are pinned to the bar). The dress form
+is a set of capsules, which every engine supports and which render exactly as they collide; the
+slip is built rounder around it and its strap apexes are pinned on the shoulders so nothing slides
+off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
 
 ### Jolt
 
@@ -75,8 +84,7 @@ it to `engines/nedo/weightsModuleStub.ts` so none of that reaches the bundle.
 Engines receive an engine-neutral description and own everything engine-specific:
 
 - **Input:** welded simulation mesh (positions + triangles), pinned vertex indices, a fabric preset id.
-- **Colliders:** plane and sphere today; capsule / box with kinematic transforms come with the
-  dress form (milestone 2).
+- **Colliders:** static plane, sphere and capsule.
 - **Interaction:** grab a surface point and drag it; release.
 - **Stepping:** `step(frameDt)`; each engine picks its own substeps.
 - **Output:** `addCloth(spec, mesh)` binds the render mesh rather than returning a positions array,

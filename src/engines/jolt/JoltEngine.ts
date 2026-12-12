@@ -129,23 +129,14 @@ class JoltEngine implements ClothEngine {
 
   addCollider(spec: ColliderSpec): void {
     const J = this.J;
-    const shape =
-      spec.type === 'plane'
-        ? new J.PlaneShape(new J.Plane(new J.Vec3(...spec.normal), -spec.offset), undefined, 50)
-        : new J.SphereShape(spec.radius);
-    const position = spec.type === 'sphere' ? new J.RVec3(...spec.center) : new J.RVec3(0, 0, 0);
-    const rotation = new J.Quat(0, 0, 0, 1);
-    const settings = new J.BodyCreationSettings(
-      shape,
-      position,
-      rotation,
-      J.EMotionType_Static,
-      LAYER_STATIC,
-    );
+    const { shape, center, rotation } = this.colliderShape(spec);
+    const position = new J.RVec3(...center);
+    const quat = new J.Quat(...rotation);
+    const settings = new J.BodyCreationSettings(shape, position, quat, J.EMotionType_Static, LAYER_STATIC);
     this.colliders.push(this.bodies.CreateAndAddBody(settings, J.EActivation_DontActivate));
     J.destroy(settings);
     J.destroy(position);
-    J.destroy(rotation);
+    J.destroy(quat);
   }
 
   step(frameDt: number): void {
@@ -214,6 +205,38 @@ class JoltEngine implements ClothEngine {
     }
     this.colliders.length = 0;
     this.J.destroy(this.jolt);
+  }
+
+  /** Jolt shape, position and rotation (x, y, z, w) for a collider. Capsules run along Jolt's Y. */
+  private colliderShape(spec: ColliderSpec): {
+    shape: Jolt.Shape;
+    center: Vec3;
+    rotation: [number, number, number, number];
+  } {
+    const J = this.J;
+    switch (spec.type) {
+      case 'plane': {
+        const normal = new J.Vec3(...spec.normal);
+        const plane = new J.Plane(normal, -spec.offset);
+        const shape = new J.PlaneShape(plane, undefined, 50);
+        J.destroy(normal);
+        J.destroy(plane);
+        return { shape, center: [0, 0, 0], rotation: [0, 0, 0, 1] };
+      }
+      case 'sphere':
+        return { shape: new J.SphereShape(spec.radius), center: spec.center, rotation: [0, 0, 0, 1] };
+      case 'capsule': {
+        const [a, b] = [spec.a, spec.b];
+        const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const len = Math.hypot(...d);
+        const center: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        return {
+          shape: new J.CapsuleShape(len / 2, spec.radius),
+          center,
+          rotation: rotationFromY(len > 0 ? [d[0] / len, d[1] / len, d[2] / len] : [0, 1, 0]),
+        };
+      }
+    }
   }
 
   private createBody(spec: ClothSpec): Jolt.Body {
@@ -333,4 +356,14 @@ class JoltEngine implements ClothEngine {
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
   }
+}
+
+/** Shortest rotation (x, y, z, w) taking +Y onto the unit vector `to`. */
+function rotationFromY(to: Vec3): [number, number, number, number] {
+  const [x, y, z] = to;
+  if (y < -0.999999) return [1, 0, 0, 0]; // opposite: half turn about X
+  // q = (cross(Y, to), 1 + dot(Y, to)), normalized; cross(Y, to) = (z, 0, -x).
+  const w = 1 + y;
+  const n = Math.hypot(z, x, w);
+  return [z / n, 0, -x / n, w / n];
 }
