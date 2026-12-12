@@ -19,6 +19,16 @@ export interface Fabric {
    * where the eye looks through more threads, as chiffon does.
    */
   readonly sheer?: number;
+  /**
+   * How far the sheen's color goes from the fabric's color toward white (0 to 1; 0.5 if unset).
+   * Velvet's pile glows in its own color at the rim, so it stays closer to it.
+   */
+  readonly sheenTint?: number;
+  /**
+   * Velvet's pile: the shader darkens the face seen straight on and lightens it toward grazing
+   * angles, where the eye runs along the fibers instead of into them (see `pileShade`).
+   */
+  readonly pile?: boolean;
 }
 
 export const FABRICS: readonly Fabric[] = [
@@ -28,6 +38,8 @@ export const FABRICS: readonly Fabric[] = [
   { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
   { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
+  // Velvet: no gloss on the face, a soft glow at the rim where the eye runs along the pile.
+  { id: 'velvet', roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenTint: 0.3, pile: true },
 ];
 
 export function fabricById(id: FabricId): Fabric {

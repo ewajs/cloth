@@ -51,6 +51,8 @@ export function fabricLabel(id: FabricId): string {
       return msg('Cotton');
     case 'lace':
       return msg('Lace');
+    case 'velvet':
+      return msg('Velvet', { desc: 'Fabric: a heavy fabric with a soft, short pile' });
   }
 }
 

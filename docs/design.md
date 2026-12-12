@@ -59,6 +59,7 @@ the subject, everything else is quiet. Values live in code as named constants (s
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
+  Seven fabrics: satin, lace trim, chiffon, modal, cotton, lace and velvet.
 - **Lace** is an opacity mask computed in the shader, no image textures: fine tulle (three thread
   directions, fading to its average coverage when its holes get smaller than a pixel, so it never
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
@@ -114,6 +115,13 @@ the subject, everything else is quiet. Values live in code as named constants (s
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon
   does. It is blended like lace (double-sided, back faces first).
+- **Velvet** has no gloss (roughness 0.95) and its pile is shaded in the color node (`pileShade`):
+  seen straight on the eye looks into the pile and its shadows, so the color is 35% deeper; toward
+  grazing angles it runs along the fibers, which catch the light, so the color goes 55% of the way
+  to white (`(1 − |n·v|)^1.6`). The flat front reads rich and dark and folds and the silhouette
+  glow, the way velvet photographs. three's sheen alone looked flat and matte; its tint stays nearer
+  the fabric's color too (`sheenTint` 0.3 instead of 0.5). Prints and the fit map get the same
+  shading.
 - **Colors** are seven swatches: ivory, blush, champagne, sage, dusty blue, wine and midnight,
   then a color wheel for any other color. The wheel wraps the browser's own color input, invisible
   over it, so a tap opens the native picker everywhere (phones included) and the garment follows

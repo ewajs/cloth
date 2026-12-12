@@ -572,6 +572,11 @@
   <target>Leopardo</target>
   <note from="lit-localize">Print: leopard rosettes (an animal print)</note>
 </trans-unit>
+<trans-unit id="sdbd2c711cd06754b">
+  <source>Velvet</source>
+  <target>Terciopelo</target>
+  <note from="lit-localize">Fabric: a heavy fabric with a soft, short pile</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

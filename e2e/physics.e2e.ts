@@ -78,6 +78,15 @@ for (const engine of ENGINES) {
       `${engine} chiffon`,
     );
   });
+  // The heaviest fabric, on the longest style hanging from its straps: the likeliest to stretch.
+  test(`${engine} on the hanger, maxi in velvet: settles sanely`, async ({ page }) => {
+    await expectSettlesSanely(
+      page,
+      engine,
+      'display=hanger&style=maxi&fabric=velvet',
+      `${engine} velvet`,
+    );
+  });
 }
 
 // The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.

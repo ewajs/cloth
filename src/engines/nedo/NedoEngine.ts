@@ -66,6 +66,18 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
     edgeKe: 2e-4,
     strainDamping: 0.001,
   },
+  // Velvet: as heavy as cotton (at 0.17 its worst edge stretched 95%), softer to bend, so it
+  // falls in rounded folds, and it grips what it rests on.
+  velvet: {
+    ...ClothPresets.cotton,
+    density: 0.14,
+    triKe: 50,
+    triKa: 100,
+    edgeKe: 2.5e-4,
+    friction: 0.7,
+    clothFriction: 0.7,
+    strainDamping: 0.001,
+  },
 };
 
 /**
