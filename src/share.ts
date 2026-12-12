@@ -8,7 +8,7 @@ export function photoFileName(
   state: Pick<AppState, 'style' | 'fabric' | 'color' | 'compare'>,
 ): string {
   const compare = state.compare ? '-compare' : '';
-  return `nightgown-${state.style}-${state.fabric}-${state.color}${compare}.png`;
+  return `nightgown-${state.style}-${state.fabric}-${state.color.replace('#', '')}${compare}.png`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */

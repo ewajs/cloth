@@ -32,6 +32,8 @@
   --sheet-max-height: 72dvh;
   --control-h: 2rem;
   --swatch-size: 1.75rem;
+  /* Width of the color wheel's rim around a custom color. */
+  --custom-rim: 0.3rem;
   --icon-size: 16px;
   --blur: 20px;
 

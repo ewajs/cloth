@@ -30,7 +30,7 @@ test('picking the other engine swaps the sides; turning it off leaves one', asyn
   const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
   await compare.click();
   await expectComparing(page, 'nedo', 'jolt');
-  expect(page.url()).toContain('compare');
+  await expect(page).toHaveURL(/[?&]compare/);
 
   await panel(page).getByRole('radio', { name: /Jolt/ }).click();
   await expectComparing(page, 'jolt', 'nedo');
@@ -45,7 +45,7 @@ test('picking the other engine swaps the sides; turning it off leaves one', asyn
   await compare.click();
   await expect.poll(() => engines(page)).toEqual(['jolt', null]);
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
-  expect(page.url()).not.toContain('compare');
+  await expect(page).not.toHaveURL(/compare/);
 });
 
 test('the cloth on the right can be dragged', async ({ page }) => {

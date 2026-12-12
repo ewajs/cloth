@@ -75,7 +75,11 @@ the subject, everything else is quiet. Values live in code as named constants (s
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon
   does. It is blended like lace (double-sided, back faces first).
-- **Colors** are seven swatches: ivory, blush, champagne, sage, dusty blue, wine and midnight.
+- **Colors** are seven swatches: ivory, blush, champagne, sage, dusty blue, wine and midnight,
+  then a color wheel for any other color. The wheel wraps the browser's own color input, invisible
+  over it, so a tap opens the native picker everywhere (phones included) and the garment follows
+  while dragging. Once picked, the color sits inside the wheel's rim (`--custom-rim`), and its hex
+  takes the place of the swatch name.
 
 ## Styles (`src/garments/styles.ts`, built by `buildSlip`)
 

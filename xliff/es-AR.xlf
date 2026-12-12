@@ -389,6 +389,11 @@
   <target>Vichy</target>
   <note from="lit-localize">Fabric: cotton woven in a small two-tone check</note>
 </trans-unit>
+<trans-unit id="sa2b81a0ba5e2a526">
+  <source>Any color</source>
+  <target>Cualquier color</target>
+  <note from="lit-localize">Opens a color picker to choose any garment color</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

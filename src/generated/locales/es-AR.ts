@@ -64,6 +64,7 @@
 's8d70927f94712aeb': str`No se pudo iniciar ${0} ni ${1} en este dispositivo.`,
 's91980f24f585506b': `Slip`,
 'sa28382de1ce45f62': `Arrastrá el camisón para tirar de él`,
+'sa2b81a0ba5e2a526': `Cualquier color`,
 'sa40e235674d20fbd': `Una demo gratuita y no comercial. La licencia de cada motor está en Créditos y licencias.`,
 'sa63f0988e0e3cb91': `Ocultar controles`,
 'sa8270107a32ae8b7': str`Tema: ${0}. Cambiar a ${1}`,

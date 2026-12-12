@@ -63,7 +63,7 @@ npm run i18n:build    # then regenerate src/generated/
 
 Any setup can be shared as a link, e.g.
 `?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush` (add `&compare` for
-both engines side by side).
+both engines side by side). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`

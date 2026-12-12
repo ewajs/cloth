@@ -34,3 +34,17 @@ test('?debug shows the diagnostics overlay and stays in the URL', async ({ page 
   await panel(page).getByRole('button', { name: 'Lace', exact: true }).click();
   await expect(page).toHaveURL(/\?fabric=lace&debug$/);
 });
+
+test('any color: the picker sets a custom color, mirrored in the URL', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  await panel(page).getByLabel('Any color').fill('#C45A3B');
+  await expect(page).toHaveURL(/\?color=c45a3b$/);
+  await expect(panel(page).locator('swatch-picker')).toContainText('#C45A3B');
+  // A shared link brings it back, and a swatch takes over again.
+  await page.goto('./?fabric=dots&color=c45a3b');
+  await expectEngineRunning(page, 'nedo');
+  expect(await panelProp(page, 'color')).toBe('#c45a3b');
+  await panel(page).getByRole('button', { name: 'Sage', exact: true }).click();
+  await expect(page).toHaveURL(/\?fabric=dots&color=sage$/);
+});

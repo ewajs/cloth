@@ -1,5 +1,5 @@
 import type { FabricId } from './engines/types';
-import type { ColorId } from './fabrics';
+import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
@@ -17,7 +17,8 @@ export interface AppState {
   /** Size the dress form and the garment are graded to. */
   readonly size: SizeId;
   readonly fabric: FabricId;
-  readonly color: ColorId;
+  /** A swatch id, or a custom `#rrggbb` (written in the URL without `#`: `?color=c45a3b`). */
+  readonly color: ColorChoice;
   /** Two engines side by side: `engine` on the left, the other one on the right. */
   readonly compare: boolean;
 }
@@ -62,13 +63,14 @@ export function readState(search: string, options: StateOptions): AppState {
     return allowed.find((id) => id === value) ?? fallback;
   };
   const engine = params.get('engine');
+  const color = params.get('color') ?? '';
   return {
     engine: options.engines.find((id) => id === engine) ?? null,
     display: pick('display', options.displays, defaults.display),
     style: pick('style', options.styles, defaults.style),
     size: pick('size', options.sizes, defaults.size),
     fabric: pick('fabric', options.fabrics, defaults.fabric),
-    color: pick('color', options.colors, defaults.color),
+    color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
     compare: params.has(COMPARE_PARAM),
   };
 }
@@ -82,7 +84,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   const parts: string[] = [];
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
   for (const key of ['display', 'style', 'size', 'fabric', 'color'] as const) {
-    if (state[key] !== defaults[key]) parts.push(`${key}=${state[key]}`);
+    if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
   }
   if (state.compare) parts.push(COMPARE_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
