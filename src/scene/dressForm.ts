@@ -13,31 +13,63 @@ type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
 
 const capsule = (a: Vec3, b: Vec3, radius: number): Capsule => ({ type: 'capsule', a, b, radius });
 
-/** A vertical capsule pair, mirrored left and right of the center line. */
-function pair(x: number, bottom: number, top: number, radius: number): Capsule[] {
-  return [
-    capsule([-x, SHOULDER_Y - bottom, 0], [-x, SHOULDER_Y - top, 0], radius),
-    capsule([x, SHOULDER_Y - bottom, 0], [x, SHOULDER_Y - top, 0], radius),
-  ];
+/**
+ * The torso's shape, from the shoulder line down: at each level, how far down (m), the half-width
+ * and half-depth of the body there (m), and how far forward its middle sits (m, the bust leans
+ * forward and the seat back). Roughly a size S dress form: bust 86 cm, waist 66 cm, hips 92 cm
+ * around, measured on the collider union.
+ */
+const PROFILE: readonly (readonly [
+  down: number,
+  halfWidth: number,
+  halfDepth: number,
+  forward: number,
+])[] = [
+  [0.06, 0.15, 0.06, 0], // upper chest, narrower than the shoulders (the armholes)
+  [0.1, 0.146, 0.075, 0.002],
+  [0.14, 0.15, 0.088, 0.004],
+  [0.18, 0.156, 0.095, 0.006], // bust
+  [0.22, 0.155, 0.096, 0.006],
+  [0.26, 0.148, 0.093, 0.005],
+  [0.3, 0.137, 0.086, 0.003], // under the bust
+  [0.34, 0.127, 0.079, 0.003],
+  [0.38, 0.121, 0.075, 0], // waist
+  [0.42, 0.122, 0.077, 0],
+  [0.46, 0.13, 0.082, 0],
+  [0.5, 0.142, 0.09, 0],
+  [0.54, 0.155, 0.098, -0.002],
+  [0.58, 0.164, 0.104, -0.004], // hips and seat
+  [0.62, 0.168, 0.107, -0.005],
+  [0.66, 0.168, 0.106, -0.004],
+  [0.7, 0.164, 0.102, -0.003],
+];
+
+/**
+ * One horizontal capsule per profile level: its cross-section is a stadium as wide and deep as the
+ * body there. Stacked 4 cm apart, the union is a smooth body: the dips between neighbours are about
+ * 2 mm deep, unlike vertical capsules, whose round ends bulge where bust, waist and hips meet.
+ */
+function torsoLevels(): Capsule[] {
+  return PROFILE.map(([down, halfWidth, halfDepth, forward]) => {
+    const half = Math.max(0, halfWidth - halfDepth);
+    const y = SHOULDER_Y - down;
+    return capsule([-half, y, forward], [half, y, forward], halfDepth);
+  });
 }
 
 /**
- * A stylized dress form made of capsules, which every engine supports as a collider. What is drawn
- * is a smooth torso fitted just inside them (`formRings`). Offsets are measured down from the
- * shoulder line.
+ * A dress form made of capsules, which every engine supports as a collider: the neck, the
+ * shoulders, and a stack of horizontal capsules that follows the body (`PROFILE`). What is drawn is
+ * a smooth torso fitted just inside them (`formRings`).
  */
 export const DRESS_FORM: readonly Capsule[] = [
   capsule([0, SHOULDER_Y - 0.02, 0], [0, SHOULDER_Y + 0.11, 0], 0.05), // neck
   capsule([-0.12, SHOULDER_Y, 0], [0.12, SHOULDER_Y, 0], SHOULDER_RADIUS), // shoulders
-  // Upper chest: fills the hollow above and between the bust so the yoke reads as one surface.
-  capsule([-0.08, SHOULDER_Y - 0.1, 0], [0.08, SHOULDER_Y - 0.1, 0], 0.085),
-  ...pair(0.06, 0.3, 0.12, 0.095), // bust
-  ...pair(0.05, 0.45, 0.3, 0.075), // waist
-  ...pair(0.06, 0.68, 0.5, 0.11), // hips
+  ...torsoLevels(),
 ];
 
-/** Bottom and top of the drawn torso, meters: just inside the hips' and the neck's round ends. */
-const TORSO_BOTTOM = SHOULDER_Y - 0.775;
+/** Bottom and top of the drawn torso, meters: a flat base just below the hips, and the neck. */
+const TORSO_BOTTOM = SHOULDER_Y - 0.74;
 const TORSO_TOP = SHOULDER_Y + 0.155;
 /** Torso mesh resolution and how far inside the colliders it sits. */
 const TORSO_RINGS = 140;
@@ -51,7 +83,7 @@ export const TORSO: FormRingOptions = {
   rings: TORSO_RINGS,
   segments: TORSO_SEGMENTS,
   inset: TORSO_INSET,
-  smoothRings: 3,
+  smoothRings: 4,
   smoothAroundPasses: 4,
   step: 0.0015,
   reach: 0.3,

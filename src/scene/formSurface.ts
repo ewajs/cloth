@@ -22,8 +22,8 @@ export interface FormRingOptions {
   /** Half-width of the vertical smoothing window, in rings. */
   readonly smoothRings: number;
   /**
-   * Passes of smoothing around each ring. Each one rounds off bumps where capsules meet; concave
-   * seams are clamped back to the capsules' edge.
+   * Passes of smoothing around each ring. Each one rounds off bumps where capsules meet; anything
+   * that would end up outside the capsules is clamped back to their edge.
    */
   readonly smoothAroundPasses: number;
   /** Ray-march step when searching for the edge. */
@@ -35,8 +35,9 @@ export interface FormRingOptions {
 /**
  * A smooth, star-shaped surface that follows a union of capsules from the inside: for each height
  * and angle it finds how far from the vertical axis the capsules reach, smooths that over
- * neighbouring heights and angles (never past the capsules), and pulls it in by `inset`. The dress form's capsules collide;
- * this surface is what is drawn, so the cloth can never look like it passes through the form.
+ * neighbouring heights and angles, pulls it in by `inset` and clamps it to the capsules. The dress
+ * form's capsules collide; this surface is what is drawn, so the cloth can never look like it
+ * passes through the form.
  */
 export function formRings(capsules: readonly Capsule[], options: FormRingOptions): FormRings {
   const { bottom, top, rings, segments, inset, step, reach } = options;
@@ -58,12 +59,13 @@ export function formRings(capsules: readonly Capsule[], options: FormRingOptions
   );
   let smoothed = smoothUp(raw, options.smoothRings);
   for (let pass = 0; pass < options.smoothAroundPasses; pass++) smoothed = smoothAround(smoothed);
-  // Smoothing lowers bumps but lifts concave seams (between the bust's lobes) outwards; never go
-  // past the capsules themselves, then pull in by the inset.
+  // Pull in by the inset, then never go past the capsules themselves. Clamping after the inset
+  // (not before) irons out every dip shallower than the inset, such as the shallow valleys between
+  // stacked capsules, while sharp convex corners still stay inside.
   return {
     heights,
     radii: smoothed.map((ring, r) =>
-      ring.map((radius, s) => Math.max(0, Math.min(radius, raw[r][s]) - inset)),
+      ring.map((radius, s) => Math.max(0, Math.min(radius - inset, raw[r][s]))),
     ),
     segments,
   };
