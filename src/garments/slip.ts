@@ -1,0 +1,141 @@
+import type { Vec3 } from '../engines/types';
+
+/**
+ * Parametric slip nightgown: an A-line tube (elliptical cross-section that widens towards the hem)
+ * with two shoulder straps that loop over the hanger bar.
+ *
+ * The tube is built in cylindrical coordinates: column j sits at angle theta_j around the body
+ * (x = a cos theta, z = b sin theta, front is z > 0) and row r goes from the neckline (r = 0) to the
+ * hem. Each strap is a strip two vertices wide that arches from the front neckline over the hanger
+ * to the back neckline; its apex vertices are the ones pinned to the hanger.
+ *
+ * The mesh is a single welded manifold with consistent winding, ready for any cloth engine.
+ */
+export interface SlipParams {
+  /** Neckline to hem, meters. */
+  readonly length: number;
+  readonly topHalfWidth: number;
+  readonly hemHalfWidth: number;
+  readonly topHalfDepth: number;
+  readonly hemHalfDepth: number;
+  /** Strap center distance from the middle, meters. */
+  readonly strapOffsetX: number;
+  /** Height of the strap apex above the neckline, meters. */
+  readonly strapHeight: number;
+  /** Vertices around the tube (even). */
+  readonly columns: number;
+  /** Rings from neckline to hem. */
+  readonly rows: number;
+  /** Segments along each strap (even, so there is an apex vertex). */
+  readonly strapSegments: number;
+}
+
+export const DEFAULT_SLIP: SlipParams = {
+  length: 0.95,
+  topHalfWidth: 0.2,
+  hemHalfWidth: 0.31,
+  topHalfDepth: 0.055,
+  hemHalfDepth: 0.075,
+  strapOffsetX: 0.115,
+  strapHeight: 0.15,
+  columns: 48,
+  rows: 38,
+  strapSegments: 8,
+};
+
+export interface GarmentMesh {
+  readonly positions: Float32Array;
+  readonly triangles: Uint32Array;
+  readonly uvs: Float32Array;
+  readonly pinned: Uint32Array;
+}
+
+/**
+ * Builds the slip so that the strap apexes sit at `anchor` height, centered on `anchor` in x/z.
+ */
+export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): GarmentMesh {
+  const { columns: n, rows, strapSegments: k } = params;
+  if (n % 2 !== 0 || k % 2 !== 0) throw new Error('columns and strapSegments must be even');
+
+  const necklineY = anchor[1] - params.strapHeight;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+
+  // Tube body.
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows;
+    // Ease the flare so the bodice stays narrow and the skirt opens up.
+    const flare = v * v * (3 - 2 * v);
+    const a = lerp(params.topHalfWidth, params.hemHalfWidth, flare);
+    const b = lerp(params.topHalfDepth, params.hemHalfDepth, flare);
+    const y = necklineY - v * params.length;
+    for (let j = 0; j < n; j++) {
+      const theta = (2 * Math.PI * j) / n;
+      positions.push(anchor[0] + a * Math.cos(theta), y, anchor[2] + b * Math.sin(theta));
+      uvs.push(j / n, 1 - v);
+    }
+  }
+  const bodyIndex = (r: number, j: number): number => r * n + (((j % n) + n) % n);
+
+  const triangles: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let j = 0; j < n; j++) {
+      const a = bodyIndex(r, j);
+      const b = bodyIndex(r, j + 1);
+      const c = bodyIndex(r + 1, j + 1);
+      const d = bodyIndex(r + 1, j);
+      // Alternate the diagonal so the mesh has no directional bias.
+      if ((r + j) % 2 === 0) triangles.push(a, b, c, a, c, d);
+      else triangles.push(a, b, d, b, c, d);
+    }
+  }
+
+  // Straps.
+  const pinned: number[] = [];
+  const topA = params.topHalfWidth;
+  const thetaStrap = Math.acos(clamp(params.strapOffsetX / topA, -1, 1));
+  for (const side of [1, -1] as const) {
+    // Front columns of this strap: the pair of columns around the strap angle.
+    const theta = side === 1 ? thetaStrap : Math.PI - thetaStrap;
+    const j0 = Math.floor((theta / (2 * Math.PI)) * n);
+    const frontCols = [j0, j0 + 1];
+    const rails = frontCols.map((jf) => {
+      const jb = (n - jf) % n; // mirror column on the back, same x
+      const front = bodyIndex(0, jf);
+      const back = bodyIndex(0, jb);
+      const fx = positions[front * 3];
+      const fz = positions[front * 3 + 2] - anchor[2];
+      const rail = [front];
+      for (let s = 1; s < k; s++) {
+        const phi = (Math.PI * s) / k;
+        const idx = positions.length / 3;
+        positions.push(fx, necklineY + params.strapHeight * Math.sin(phi), anchor[2] + fz * Math.cos(phi));
+        uvs.push(jf / n, 1 + s / k);
+        rail.push(idx);
+        if (s === k / 2) pinned.push(idx);
+      }
+      rail.push(back);
+      return rail;
+    });
+    const [r0, r1] = rails;
+    for (let s = 0; s < k; s++) {
+      // Winding matches the body so the shared neckline edges are traversed in opposite directions.
+      triangles.push(r0[s], r0[s + 1], r1[s + 1], r0[s], r1[s + 1], r1[s]);
+    }
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    triangles: new Uint32Array(triangles),
+    uvs: new Float32Array(uvs),
+    pinned: new Uint32Array(pinned),
+  };
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
