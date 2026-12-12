@@ -234,6 +234,9 @@ export class ClothPanel extends LitElement {
   }
 
   static override styles = css`
+    :host([hidden]) {
+      display: none;
+    }
     :host {
       position: fixed;
       top: 1rem;
@@ -336,6 +339,7 @@ export class ClothPanel extends LitElement {
     }
     .chips {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.4rem;
     }
     .chip[aria-pressed='true'] {
