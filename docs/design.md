@@ -153,6 +153,10 @@ them and never hard-codes a value. A new theme is one more `:root[data-theme='â€
 - **Type.** System UI sans for controls. A system serif (`--font-display`: New York on Apple,
   Georgia elsewhere) for the title and dialog headings gives the boutique feel with no font files
   to download or license. Group labels are small caps in `--text-faint`.
+- **Contrast.** Every text token passes WCAG AA (4.5:1) on the panel over the studio backdrop,
+  including the sunken engine cards where NeDO's license note sits: light `--text-faint` #645d57,
+  `--text-muted` #57504b; dark #9b948d and #aaa39c. Faint stays a step lighter than muted, so
+  labels still recede.
 - **Shape.** Pills (`--r-pill`) for every control, 12 px cards, a 20 px panel radius.
   `--control-h` (2 rem) is the height of every button.
 
@@ -160,8 +164,9 @@ them and never hard-codes a value. A new theme is one more `:root[data-theme='â€
 
 `ThemeController` resolves the visitor's preference (system, light or dark, stored in
 `localStorage` as `cloth.theme`) and sets `<html data-theme>`. The CSS tokens key off that
-attribute, and the 3D stage is told through `onChange`. It runs before the renderer starts, so
-the page never flashes the other theme. The theme button in the panel header cycles
+attribute, and the 3D stage is told through `onChange`. A few lines inline in `index.html`'s
+`<head>` set the same attribute by the same rules before the first paint, long before the app's
+script arrives, so a dark-mode visitor never sees the light page fade to dark. The theme button in the panel header cycles
 system â†’ light â†’ dark, and its icon (monitor, sun, moon) shows the current preference.
 
 ## Components (`src/ui/`)
@@ -193,8 +198,9 @@ command or a test can say either. "Link copied" is also read out from a hidden l
 resolution is running at, and downloads the centered 4:5 portrait of it (where the garment
 stands) as `nightgown-<style>-<fabric>-<color>.png`. The panel is HTML over the canvas, so it is
 never in the photo. **Copy link** copies the address, which already mirrors the whole setup; the
-button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, it
-falls back to the legacy copy command.
+button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, or
+when it refuses (a permissions policy, an unfocused page), it falls back to the legacy copy
+command, then gives focus back to the button. If both fail, the button says "Not copied".
 
 **Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 Ã— 1350 and 30 fps: MP4
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
@@ -204,7 +210,9 @@ into the first and the clip loops seamlessly (the studio turns with it, see abov
 angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. The clip
 owns the camera while it records: orbiting by hand is off, and so are the controls that would move
 the camera or swap the stage (engine, Compare, Display, Size), disabled as they are while an engine
-loads. The cloth can still be pulled and the breeze still blows, so a visitor can perform in the
+loads. Those lockouts use `aria-disabled` and ignore presses rather than `disabled`: a focused
+control that becomes disabled drops keyboard focus to the page, so pressing Enter on "Dress form"
+would lose your place. Only an engine this browser can't run is truly disabled. The cloth can still be pulled and the breeze still blows, so a visitor can perform in the
 clip; a grab held past the end gets orbiting back on release. Spin pressed during a clip only
 changes what the camera does after it. A hidden tab pauses the recorder (rendering and the clip's
 clock pause too), so the video has no frozen stretch. The button counts down,
@@ -219,7 +227,8 @@ slides left, and the other one weaves in on the right, while the camera eases ba
 name tag floats above each stage (`<stage-overlay>`, positioned every frame by projecting a point
 above the stage, never re-rendered for it). On a phone the camera backs off further, so both fit
 the portrait screen. Without WebGPU there is nothing to compare, so the button is disabled, with a
-tooltip saying why. Save photo and Record clip keep the whole frame while comparing, so both garments are in them.
+visible line under it saying why (also its accessible description, so keyboard, touch and screen
+reader visitors get it, not only a tooltip). Save photo and Record clip keep the whole frame while comparing, so both garments are in them.
 
 ## Phones
 

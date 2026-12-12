@@ -81,6 +81,35 @@ test('the theme button cycles system, light and dark, and the choice persists', 
   await expect(html).toHaveAttribute('data-theme', 'light');
 });
 
+test('the stored or system theme is set before the app loads, so dark mode never flashes', async ({
+  page,
+}) => {
+  // Without the app's JavaScript only the inline script in index.html can set the theme.
+  await page.route(/\.js$/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  const html = page.locator('html');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => localStorage.setItem('cloth.theme', 'light'));
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('a control pressed from the keyboard keeps focus while the stage reloads', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  const form = panel(page).getByRole('button', { name: 'Dress form', exact: true });
+  await form.focus();
+  await page.keyboard.press('Enter');
+  await expect(form).toBeDisabled(); // aria-disabled while it loads
+  await expect(form).toBeFocused();
+  await expectEngineRunning(page, 'nedo');
+  await expect(form).toBeEnabled();
+  await expect(form).toBeFocused();
+});
+
 test('the panel folds to its header and back', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');

@@ -499,13 +499,17 @@ async function main(): Promise<void> {
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
     // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
+    const said = (status: 'copied' | 'failed') => {
+      panel.linkStatus = status;
+      clearTimeout(linkCopiedTimer);
+      linkCopiedTimer = window.setTimeout(() => (panel.linkStatus = 'idle'), LINK_COPIED_MS);
+    };
     copyText(`${location.origin}${location.pathname}${stateToSearch(state, options)}`).then(
-      () => {
-        panel.linkCopied = true;
-        clearTimeout(linkCopiedTimer);
-        linkCopiedTimer = window.setTimeout(() => (panel.linkCopied = false), LINK_COPIED_MS);
+      () => said('copied'),
+      (err: unknown) => {
+        log.error('share', 'could not copy the link', err);
+        said('failed');
       },
-      (err: unknown) => log.error('share', 'could not copy the link', err),
     );
   });
   let photoRequested = false;

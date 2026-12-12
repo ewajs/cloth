@@ -450,6 +450,15 @@
   <target>Lunares</target>
   <note from="lit-localize">Print: small round polka dots</note>
 </trans-unit>
+<trans-unit id="sb883ac3a9ad4dae5">
+  <source>Couldn't copy the link</source>
+  <target>No se pudo copiar el enlace</target>
+</trans-unit>
+<trans-unit id="s21136de28ecda8c2">
+  <source>Not copied</source>
+  <target>No se copió</target>
+  <note from="lit-localize">Short button label: copying the link failed</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

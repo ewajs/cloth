@@ -1,4 +1,4 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
 import {
@@ -16,6 +16,7 @@ import {
   Sun,
   Video,
   Wind,
+  X,
 } from 'lucide';
 import type { IconNode } from 'lucide';
 import type { FabricId } from '../engines/types';
@@ -45,6 +46,9 @@ const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const THEME_ICONS: Record<ThemePreference, IconNode> = { system: Monitor, light: Sun, dark: Moon };
 const themeName = (preference: ThemePreference): string =>
   ({ system: msg('system'), light: msg('light'), dark: msg('dark') })[preference];
+
+/** How the last Copy link went: `idle` until pressed, then `copied` or `failed` for a moment. */
+export type LinkStatus = 'idle' | 'copied' | 'failed';
 
 /**
  * Each language's name and "switch to" phrase in that language itself, untranslated on purpose:
@@ -83,7 +87,7 @@ export class ClothPanel extends LitElement {
     displayId: { attribute: false },
     spinning: { attribute: false },
     breezing: { attribute: false },
-    linkCopied: { attribute: false },
+    linkStatus: { attribute: false },
     canRecord: { attribute: false },
     recording: { attribute: false },
     comparing: { attribute: false },
@@ -107,8 +111,8 @@ export class ClothPanel extends LitElement {
   declare spinning: boolean;
   /** Whether the breeze is blowing. */
   declare breezing: boolean;
-  /** Set briefly after the link was copied, to confirm it on the button. */
-  declare linkCopied: boolean;
+  /** Set briefly after Copy link, to confirm it (or say it failed) on the button. */
+  declare linkStatus: LinkStatus;
   /** Whether this browser can record a video of the canvas. */
   declare canRecord: boolean;
   /** Seconds left while a clip records, `null` otherwise. */
@@ -139,7 +143,7 @@ export class ClothPanel extends LitElement {
     this.displayId = null;
     this.spinning = false;
     this.breezing = false;
-    this.linkCopied = false;
+    this.linkStatus = 'idle';
     this.canRecord = false;
     this.recording = null;
     this.comparing = false;
@@ -256,16 +260,26 @@ export class ClothPanel extends LitElement {
       <button
         class="btn compare"
         aria-pressed=${this.comparing}
-        ?disabled=${!this.canCompare || this.#busy}
+        aria-disabled=${!this.canCompare || this.#busy ? 'true' : nothing}
+        aria-describedby=${this.canCompare ? nothing : 'compare-note'}
         title=${
           this.canCompare
             ? msg('Both engines at once: the picked one on the left, the other on the right')
-            : msg('Comparing needs both engines, and NeDO needs WebGPU')
+            : nothing
         }
-        @click=${() => this.#emit('compare-toggle', null)}
+        @click=${() => {
+          if (this.canCompare && !this.#busy) this.#emit('compare-toggle', null);
+        }}
       >
         ${icon(Columns2)} ${msg('Compare side by side')}
       </button>
+      ${
+        this.canCompare
+          ? nothing
+          : html`<p class="note compare-note" id="compare-note">
+              ${msg('Comparing needs both engines, and NeDO needs WebGPU')}
+            </p>`
+      }
       <chip-group
         label=${msg('Display')}
         .options=${displays}
@@ -336,14 +350,16 @@ export class ClothPanel extends LitElement {
         <button
           class="btn"
           title=${msg('Copy a link to exactly this setup')}
-          aria-label=${this.linkCopied ? msg('Link copied') : msg('Copy link')}
+          aria-label=${this.#linkName()}
           @click=${() => this.#emit('copy-link', null)}
         >
-          ${icon(this.linkCopied ? Check : Link)}
+          ${icon(this.linkStatus === 'copied' ? Check : this.linkStatus === 'failed' ? X : Link)}
           ${
-            this.linkCopied
+            this.linkStatus === 'copied'
               ? msg('Copied', { desc: 'Short button label: the link was copied' })
-              : msg('Link', { desc: 'Short button label: copies a link to this setup' })
+              : this.linkStatus === 'failed'
+                ? msg('Not copied', { desc: 'Short button label: copying the link failed' })
+                : msg('Link', { desc: 'Short button label: copies a link to this setup' })
           }
         </button>
         <button
@@ -356,7 +372,7 @@ export class ClothPanel extends LitElement {
         </button>
         ${this.canRecord ? this.#recordButton() : null}
         <span class="announce" aria-live="polite"
-          >${this.linkCopied ? msg('Link copied') : ''}</span
+          >${this.linkStatus === 'idle' ? '' : this.#linkName()}</span
         >
       </div>
       <footer>
@@ -392,6 +408,13 @@ export class ClothPanel extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
+  /** Copy link's accessible name, which says how the last copy went. */
+  #linkName(): string {
+    if (this.linkStatus === 'copied') return msg('Link copied');
+    if (this.linkStatus === 'failed') return msg("Couldn't copy the link");
+    return msg('Copy link');
+  }
+
   /** Record clip, which counts down while the camera turns. */
   #recordButton() {
     const recording = this.recording;
@@ -404,8 +427,10 @@ export class ClothPanel extends LitElement {
           : msg(str`Recording… ${recording} s`)
       }
       aria-pressed=${recording !== null}
-      ?disabled=${this.loading}
-      @click=${() => this.#emit('record-clip', null)}
+      aria-disabled=${this.loading ? 'true' : nothing}
+      @click=${() => {
+        if (!this.loading) this.#emit('record-clip', null);
+      }}
     >
       ${
         recording === null
@@ -567,7 +592,10 @@ export class ClothPanel extends LitElement {
         justify-self: start;
         margin-top: calc(var(--sp-2) - var(--sp-3));
       }
-      .btn:disabled {
+      .compare-note {
+        margin-top: calc(var(--sp-1) - var(--sp-3));
+      }
+      .btn[aria-disabled='true'] {
         opacity: 0.45;
         cursor: not-allowed;
       }

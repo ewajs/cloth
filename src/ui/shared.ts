@@ -53,7 +53,7 @@ export const sharedStyles = css`
   .btn:hover {
     background: var(--surface-hover);
   }
-  .btn:active,
+  .btn:active:not([aria-disabled='true']),
   .icon-btn:active {
     transform: scale(var(--press-scale));
   }
