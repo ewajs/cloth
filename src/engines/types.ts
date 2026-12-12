@@ -3,7 +3,7 @@ import type * as THREE from 'three/webgpu';
 export type Vec3 = readonly [number, number, number];
 
 /** Engine-neutral fabric ids. Each engine maps them to its own parameters. */
-export type FabricId = 'satin' | 'cotton';
+export type FabricId = 'satin' | 'modal' | 'cotton' | 'lace';
 
 /** A cloth to simulate, described independently of any engine. Units: meters. */
 export interface ClothSpec {
