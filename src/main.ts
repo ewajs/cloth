@@ -126,10 +126,14 @@ async function main(): Promise<void> {
   const initial = defaultEngine(ctx);
   if (initial) void switchTo(initial);
 
-  const clock = new THREE.Clock();
+  // Timer (not the deprecated Clock): with the Page Visibility API connected, coming back to a
+  // hidden tab does not report the whole time away as one huge frame.
+  const timer = new THREE.Timer();
+  timer.connect(document);
   const fps = { frames: 0, elapsed: 0 };
-  void renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
+  void renderer.setAnimationLoop((timestamp) => {
+    timer.update(timestamp);
+    const dt = timer.getDelta();
     showcase.step(dt);
     controls.update();
     renderer.render(studio.scene, studio.camera);

@@ -48,7 +48,13 @@ npm run dev        # local dev server
 npm run check      # format, lint, types, unit tests and production build (what CI runs)
 npm run format     # rewrite files with Prettier
 npm run build      # outputs dist/ (served under /cloth/; override with BASE_PATH=/)
+npm run test:e2e   # Playwright in your installed Chrome (needs a GPU; local only, not in CI)
 ```
+
+Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`
+project is strict: without a WebGPU adapter it fails instead of falling back. The `no-webgpu`
+project removes WebGPU from the page and expects the demo to start on Jolt. Every test fails on an
+unexpected console error or warning; a test that expects one declares it with `allowConsole`.
 
 ## Credits
 
