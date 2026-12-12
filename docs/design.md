@@ -32,12 +32,22 @@ the subject, everything else is quiet. Values live in code as named constants (s
 ## Displays
 
 - **Hanger** on a display arm coming out of the backdrop wall, so it does not float.
-- **Dress form.** The colliders are capsules (every engine supports them). What is drawn is a smooth
-  torso fitted **inside** them (`src/scene/formSurface.ts`): for each height and angle, march
-  inwards until inside a capsule, smooth over neighbouring heights and angles, never go past the
-  capsules, and pull in by 3 mm. A unit test checks the drawn surface never pokes out of the
-  colliders, so cloth resting on them never looks sunk into the form. Jersey-covered torso, turned
-  wooden neck cap, metal pole and base.
+- **Dress form.** The colliders are capsules, because every engine supports them. The body is a
+  stack of **horizontal** capsules 4 cm apart, one per level of a size S profile (`PROFILE` in
+  `src/scene/dressForm.ts`: half-width, half-depth and forward lean at each height). Each capsule's
+  cross-section is a stadium as wide and deep as the body there, plus a neck and a shoulder
+  capsule. An earlier version used vertical capsule pairs. Their round ends bulged where bust,
+  waist and hips met, and two side-by-side circles gave a figure-eight cross-section: the form
+  looked lumpy.
+- What is drawn is a smooth torso fitted **inside** the capsules (`src/scene/formSurface.ts`):
+  - for each height and angle, march inwards until inside a capsule;
+  - smooth over neighbouring heights and angles;
+  - pull in by 3 mm, then clamp to the capsules. Clamping after the inset irons out the ~2 mm
+    valleys between stacked capsules, which otherwise shade as horizontal ridges.
+
+  A unit test checks the drawn surface never pokes out of the colliders, so cloth resting on them
+  never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
+  metal pole and a base.
 
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 
