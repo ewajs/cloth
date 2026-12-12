@@ -11,7 +11,7 @@
   <target>Vista 3D de la tela</target>
 </trans-unit>
 <trans-unit id="s75c2ffe7311fd4a2">
-  <source>Could not start <x id="0" equiv-text="${factory.info.name}"/> on this device.</source>
+  <source>Could not start <x id="0" equiv-text="${failed.info.name}"/> on this device.</source>
   <target>No se pudo iniciar <x id="0" equiv-text="${factory.info.name}"/> en este dispositivo.</target>
 </trans-unit>
 <trans-unit id="sb6a754c39732a1d0">
@@ -237,6 +237,14 @@
   <source>Modal</source>
   <target>Modal</target>
   <note from="lit-localize">The fabric (a soft viscose jersey)</note>
+</trans-unit>
+<trans-unit id="sf27f2dca13c64d41">
+  <source>Could not start <x id="0" equiv-text="${failed.info.name}"/> on this device. Showing <x id="1" equiv-text="${fallback.info.name}"/> instead.</source>
+  <target>No se pudo iniciar <x id="0" equiv-text="${failed.info.name}"/> en este dispositivo. Te mostramos <x id="1" equiv-text="${fallback.info.name}"/>.</target>
+</trans-unit>
+<trans-unit id="s8d70927f94712aeb">
+  <source>Could not start <x id="0" equiv-text="${failed.info.name}"/> or <x id="1" equiv-text="${fallback.info.name}"/> on this device.</source>
+  <target>No se pudo iniciar <x id="0" equiv-text="${failed.info.name}"/> ni <x id="1" equiv-text="${fallback.info.name}"/> en este dispositivo.</target>
 </trans-unit>
 </body>
 </file>
