@@ -120,6 +120,10 @@ two optional cuts:
 | Maxi | 1.18 m | V | high-low hem: the back is 9 cm longer (`hemDrop`) |
 | Chemise | 0.78 m | scoop | side slits 24 cm high (`slitHeight`) |
 
+- **Armholes**: on every style the top edge dips 5 cm under each arm (`armholeDepth`), in a
+  rounded curve from each strap's front around the side seam to its back, as on a real camisole.
+  Without it the sides stood as high as the straps and, seen from the front, showed above the
+  neckline as the corners of a box.
 - **High-low hem**: each column's hem drops by `hemDrop × (1 − sin θ) / 2`, so it is highest at the
   center front and lowest at the center back, smoothly in between.
 - **Slits**: the tube is welded around, except over the slit rows at the two sides, where the
