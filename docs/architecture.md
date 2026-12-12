@@ -24,6 +24,7 @@ src/
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
+  theme.ts           light/dark: system setting or the visitor's stored choice
   fabrics.ts         fabric looks (render side) and color swatches
   engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
@@ -31,8 +32,9 @@ src/
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
-  scene/             studio, displays (hanger, capsule dress form), garment render mesh (lace net
-                     cut in the shader)
+  scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
+                     drawn smooth inside its capsule colliders), garment mesh, lace shader
+                     (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   ui/                <cloth-panel> and <debug-overlay> Lit components
 test/                unit test helpers (read nedo-web-sim's packaged weights)
@@ -76,7 +78,8 @@ collider, and reports edge stretch.
 
 A `Display` is what the garment is shown on: a visual, its colliders and a garment builder that fits
 the slip to it. The hanger has no colliders (the top of each strap is pinned to the bar). The dress form
-is a set of capsules, which every engine supports and which render exactly as they collide; the
+collides as a set of capsules, which every engine supports, and is drawn as a smooth torso fitted
+just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
 slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
 

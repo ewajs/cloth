@@ -1,4 +1,6 @@
 import * as THREE from 'three/webgpu';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { Theme } from '../theme';
 
 /** Shadow map resolution, texels per side. */
 const SHADOW_MAP_SIZE = 2048;
@@ -12,27 +14,58 @@ const SHADOW_BIAS = -0.0005;
 /** PCF blur radius, texels. */
 const SHADOW_SOFTNESS = 4;
 
+/**
+ * The seamless backdrop (a photographer's cyclorama): a floor that curves up into a wall behind the
+ * garment, so there is no horizon line. Meters; the garment stands at the origin, the camera at +z.
+ */
+const CYC = {
+  width: 14,
+  /** Floor runs from in front of the camera to where the cove starts. */
+  floorFront: 5,
+  coveStart: -1.4,
+  coveRadius: 1.4,
+  wallHeight: 7,
+  /** Samples along the cove's quarter circle. */
+  coveSegments: 24,
+} as const;
+
+/** Colors per theme: background, backdrop, and how strongly the soft environment light reflects. */
+const PALETTE: Record<Theme, { background: number; backdrop: number; environment: number }> = {
+  // A mid warm grey, so ivory and champagne still read as light fabrics against it.
+  light: { background: 0xb9b5b0, backdrop: 0xc4c0ba, environment: 0.3 },
+  dark: { background: 0x0f0e12, backdrop: 0x1a191e, environment: 0.2 },
+};
+
+/** Distance where the fog starts and where it fully hides the backdrop's far edges, meters. */
+const FOG_NEAR = 7;
+const FOG_FAR = 16;
+
+/** The stage: scene, camera, and a way to switch light and dark looks. */
 export interface Studio {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
+  setTheme(theme: Theme): void;
 }
 
 /**
- * A minimal dark studio: soft key + rim light and a floor that catches shadows. What the garment
- * hangs on (hanger or dress form) comes from `displays.ts`.
- * Units are meters, Y up, matching the cloth engines.
+ * A soft product-photography studio: a seamless backdrop, a warm key light that casts the only
+ * shadow, a cool rim light from behind to separate the garment from the backdrop, a soft pool of
+ * light on the wall, and a dim room environment so satin has something to reflect. What the garment
+ * hangs on (hanger or dress form) comes from `displays.ts`. Units are meters, Y up.
  */
-export function createStudio(aspect: number): Studio {
+export function createStudio(renderer: THREE.WebGPURenderer, aspect: number, theme: Theme): Studio {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0d0d0f);
-
   const camera = new THREE.PerspectiveCamera(32, aspect, 0.05, 50);
   camera.position.set(0, 1.3, 3.1);
   camera.lookAt(0, 1.2, 0);
 
-  scene.add(new THREE.HemisphereLight(0xfff4ea, 0x1a1a22, 0.6));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
 
-  const key = new THREE.DirectionalLight(0xfff1e0, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfff6ee, 0x3a342e, 0.25));
+
+  const key = new THREE.DirectionalLight(0xfff0de, 2.1);
   key.position.set(1.6, 3.2, 2.4);
   key.castShadow = true;
   key.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
@@ -52,17 +85,58 @@ export function createStudio(aspect: number): Studio {
   key.shadow.radius = SHADOW_SOFTNESS;
   scene.add(key);
 
-  const rim = new THREE.DirectionalLight(0xc9d6ff, 1.1);
-  rim.position.set(-2.2, 2.0, -2.5);
+  const rim = new THREE.DirectionalLight(0xd6e0ff, 1.4);
+  rim.position.set(-2.2, 2.4, -2.5);
   scene.add(rim);
 
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(4, 64),
-    new THREE.MeshStandardMaterial({ color: 0x161619, roughness: 0.95 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
+  // A soft pool of light on the backdrop behind the garment, as in a studio portrait.
+  const pool = new THREE.SpotLight(0xfff3e6, 9, 9, 0.5, 1, 1.6);
+  pool.position.set(0, 3.2, 1.5);
+  pool.target.position.set(0, 1.3, CYC.coveStart - CYC.coveRadius);
+  scene.add(pool, pool.target);
 
-  return { scene, camera };
+  const backdropMaterial = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+  const backdrop = new THREE.Mesh(cycloramaGeometry(), backdropMaterial);
+  backdrop.receiveShadow = true;
+  scene.add(backdrop);
+
+  const setTheme = (next: Theme): void => {
+    const colors = PALETTE[next];
+    scene.background = new THREE.Color(colors.background);
+    scene.fog = new THREE.Fog(colors.background, FOG_NEAR, FOG_FAR);
+    scene.environmentIntensity = colors.environment;
+    backdropMaterial.color.set(colors.backdrop);
+  };
+  setTheme(theme);
+
+  return { scene, camera, setTheme };
+}
+
+/** The backdrop: a profile (floor, quarter-circle cove, wall) swept across the stage's width. */
+function cycloramaGeometry(): THREE.BufferGeometry {
+  const profile: [number, number][] = [[CYC.floorFront, 0]];
+  const center: [number, number] = [CYC.coveStart, CYC.coveRadius];
+  for (let i = 0; i <= CYC.coveSegments; i++) {
+    const angle = -Math.PI / 2 - (Math.PI / 2) * (i / CYC.coveSegments);
+    profile.push([
+      center[0] + CYC.coveRadius * Math.cos(angle),
+      center[1] + CYC.coveRadius * Math.sin(angle),
+    ]);
+  }
+  profile.push([CYC.coveStart - CYC.coveRadius, CYC.wallHeight]);
+
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [z, y] of profile) {
+    positions.push(-CYC.width / 2, y, z, CYC.width / 2, y, z);
+  }
+  for (let i = 0; i < profile.length - 1; i++) {
+    const a = 2 * i;
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }

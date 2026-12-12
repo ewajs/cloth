@@ -21,6 +21,14 @@ export interface Display {
 const HANG_POINT: Vec3 = [0, 1.75, 0];
 const STRAP_REST_HEIGHT = 0.006;
 
+/**
+ * Top of the slip on the dress form, meters: just clear of the bust and chest (the torso is about
+ * 0.16 m to each side and 0.095 m to the front there), so it drapes from the bust instead of
+ * standing off it like a box.
+ */
+const FORM_TOP_HALF_WIDTH = 0.18;
+const FORM_TOP_HALF_DEPTH = 0.12;
+
 export function createDisplays(): readonly Display[] {
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
   return [
@@ -42,12 +50,22 @@ export function createDisplays(): readonly Display[] {
       buildGarment: (style) =>
         buildSlip(FORM_ANCHOR, {
           ...style,
-          topHalfDepth: 0.13,
+          topHalfWidth: FORM_TOP_HALF_WIDTH,
+          topHalfDepth: FORM_TOP_HALF_DEPTH,
           hemHalfDepth: style.hemHalfDepth + 0.1,
         }),
     },
   ];
 }
+
+/**
+ * The display arm, relative to the hang point: it rests in the top of the hook (hook center 0.07 m
+ * up, radius 0.035 m) and runs back into the backdrop wall.
+ */
+const ARM_RADIUS = 0.007;
+const ARM_HEIGHT = 0.07 + 0.035 - 0.004 - ARM_RADIUS;
+const ARM_FRONT = 0.06;
+const ARM_BACK = -2.9;
 
 function createHanger(center: THREE.Vector3): THREE.Group {
   const group = new THREE.Group();
@@ -67,6 +85,19 @@ function createHanger(center: THREE.Vector3): THREE.Group {
   hookMesh.position.set(0, 0.07, 0);
   hookMesh.rotation.z = -Math.PI * 0.2;
   group.add(hookMesh);
+
+  // A display arm out of the backdrop wall for the hook to hang on, so the hanger is not floating.
+  const arm = new THREE.MeshStandardMaterial({ color: 0x2c2c31, metalness: 0.85, roughness: 0.35 });
+  const armLength = ARM_FRONT - ARM_BACK;
+  const rod = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARM_RADIUS, ARM_RADIUS, armLength, 16),
+    arm,
+  );
+  rod.rotation.x = Math.PI / 2;
+  rod.position.set(0, ARM_HEIGHT, (ARM_FRONT + ARM_BACK) / 2);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(ARM_RADIUS * 1.6, 16, 8), arm);
+  cap.position.set(0, ARM_HEIGHT, ARM_FRONT);
+  group.add(rod, cap);
 
   group.position.copy(center);
   group.traverse((o) => {
