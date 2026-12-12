@@ -40,7 +40,7 @@ NeDO is selected.
 
 ## Development
 
-Requires Node 22.
+Requires Node 22.12 or newer (Vite 8 and its rolldown native binding need it; on older 22.x, npm silently skips the binding and `vite` fails to start).
 
 ```bash
 npm install
