@@ -14,7 +14,7 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   rests on the hanger bar or the shoulder over a few centimetres instead of hanging the whole slip
   from one row.
 - **The same colliders**: the floor and, on the dress form, its capsules.
-- **A fabric id** (`satin`, `trim`, `modal`, `cotton`, `lace`). Lace trim (`trim`) moves exactly
+- **A fabric id** (`satin`, `trim`, `chiffon`, `modal`, `cotton`, `lace`). Lace trim (`trim`) moves exactly
   like satin in both engines; only its look differs. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
 
@@ -34,6 +34,7 @@ the README). The panel says so next to the engine switch.
 | Fabric | density kg/m² | triKe / triKa N/m | edgeKe N·m | friction |
 | --- | --- | --- | --- | --- |
 | satin | 0.09 | 50 / 100 | 1e-4 (silk) | 0.35 |
+| chiffon | 0.05 | 45 / 90 | 5e-5 | 0.3 |
 | modal | 0.13 | 35 / 70 | 1.5e-4 | 0.45 |
 | cotton | 0.14 | 50 / 100 | 3e-4 (cotton) | 0.6 |
 | lace | 0.07 | 45 / 90 | 2e-4 | 0.35 |
@@ -76,6 +77,7 @@ pass through each other.
 | Fabric | bend compliance | linear damping | friction |
 | --- | --- | --- | --- |
 | satin | 1 | 0.1 | 0.2 |
+| chiffon | 2 | 0.25 | 0.3 |
 | modal | 3 | 0.15 | 0.45 |
 | cotton | 0.01 | 0.2 | 0.6 |
 | lace | 0.3 | 0.2 | 0.4 |

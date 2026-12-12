@@ -40,6 +40,8 @@ export function fabricLabel(id: FabricId): string {
       return msg('Satin');
     case 'trim':
       return msg('Lace trim', { desc: 'Fabric: satin with a band of lace at the hem' });
+    case 'chiffon':
+      return msg('Chiffon', { desc: 'Fabric: a light, sheer, see-through fabric' });
     case 'modal':
       return msg('Modal', { desc: 'The fabric (a soft viscose jersey)' });
     case 'cotton':

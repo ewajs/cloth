@@ -14,11 +14,17 @@ export interface Fabric {
   readonly lace?: boolean;
   /** A lace band this tall at the hem (meters), the rest solid: satin with a lace trim. */
   readonly trim?: number;
+  /**
+   * Sheer fabric: how opaque it is seen face-on (0 to 1). It gets denser toward grazing angles,
+   * where the eye looks through more threads, as chiffon does.
+   */
+  readonly sheer?: number;
 }
 
 export const FABRICS: readonly Fabric[] = [
   { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22 },
   { id: 'trim', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, trim: 0.11 },
+  { id: 'chiffon', roughness: 0.55, sheen: 1, sheenRoughness: 0.35, sheer: 0.62 },
   { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
   { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },

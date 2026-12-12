@@ -39,6 +39,7 @@
 's49b45eaecfdd1590': `Maxi`,
 's4d52da10d5084841': `Una demo gratuita y no comercial de simulación de tela en tiempo real, en el navegador.`,
 's4f6c903e66c3b38c': `Arrastrá la tela para tirar de ella; arrastrá alrededor para girar la vista.`,
+'s51f77a432036d418': `Gasa`,
 's564f08379d2a5db6': `Marfil`,
 's5aa35ce08c7ece5a': `Camisón`,
 's5d970af9b0774ede': `Modal`,
