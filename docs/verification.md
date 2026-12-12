@@ -106,6 +106,9 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
   hanger slip, the maxi on the form and XS: cells are square now; the shadow speckles away with
   the garment during a switch. Compare at 1400 × 900 resized to 420 × 900: both garments still
   fit. Contrast of the text tokens computed against the panel over the backdrop.
+- **Leopard print**: looked at zoomed in on champagne, midnight and blush satin on the form and wine
+  chiffon on the Jolt hanger; no rosette is cut off at a cell edge. NeDO on the form at pixel ratio
+  2: 85–87 fps with leopard, 87–89 with the floral (within the spread; chiffon with leopard 74).
 - **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.

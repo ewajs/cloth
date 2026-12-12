@@ -533,10 +533,6 @@
   <target>Ajustado</target>
   <note from="lit-localize">Fit map legend: the cloth rests on the body</note>
 </trans-unit>
-<trans-unit id="s548baf901a71a5af">
-  <source>Try it on: enter your measurements, see your size on a dress form with your shape, and turn on the fit map.</source>
-  <target>Probátelo: poné tus medidas, mirá tu talle en un maniquí con tu forma y prendé el mapa de calce.</target>
-</trans-unit>
 <trans-unit id="s4ff3746d9b055f1d">
   <source>Stripes</source>
   <target>Rayas</target>
@@ -566,6 +562,15 @@
   <source>Tank</source>
   <target>Musculosa</target>
   <note from="lit-localize">Nightgown style: wide straps, like a tank top</note>
+</trans-unit>
+<trans-unit id="sd142099eb5374298">
+  <source>Try it on: enter your measurements, see your size on a dress form with your shape, turn on the fit map and compare it with the next size.</source>
+  <target>Probátelo: poné tus medidas, mirá tu talle en un maniquí con tu forma, prendé el mapa de calce y comparalo con el talle siguiente.</target>
+</trans-unit>
+<trans-unit id="scb3be29d18437c22">
+  <source>Leopard</source>
+  <target>Leopardo</target>
+  <note from="lit-localize">Print: leopard rosettes (an animal print)</note>
 </trans-unit>
 </body>
 </file>

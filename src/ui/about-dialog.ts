@@ -50,7 +50,7 @@ export class AboutDialog extends ModalDialog {
           ${msg('Put chiffon or lace on the dress form, try it in another size, and spin around it.')}
         </li>
         <li>
-          ${msg('Try it on: enter your measurements, see your size on a dress form with your shape, and turn on the fit map.')}
+          ${msg('Try it on: enter your measurements, see your size on a dress form with your shape, turn on the fit map and compare it with the next size.')}
         </li>
         <li>
           ${msg('Try the prints, polka dots and gingham, in any color from the color wheel.')}

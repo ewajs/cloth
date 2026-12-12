@@ -132,7 +132,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - armholes on every style; Jolt's satin falls close to the form;
   - a fit map: the garment colored by how close it sits to the form (`?fit`);
   - a stripes print; compare two sizes side by side on one engine (`?compare=sizes`);
-  - a Tank style (wide straps).
+  - a Tank style (wide straps);
+  - a leopard print (rosettes, drawn in the shader like the others).
 - Known gaps:
   - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
