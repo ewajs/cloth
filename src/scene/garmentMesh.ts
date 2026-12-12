@@ -5,7 +5,7 @@ import type { FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
 import { laceOpacity } from './lace';
-import { dotColor, dotsMask } from './print';
+import { printColor, printMask } from './print';
 
 /**
  * The render mesh for a garment. It shares vertices with the simulation mesh one to one, so engines
@@ -80,11 +80,11 @@ export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): vo
   // A print colors the fabric through uniforms, so a new color never rebuilds the shader.
   const colors = mesh.userData.print as PrintColors;
   colors.base.value.set(color);
-  colors.dot.value.copy(dotColor(color));
+  colors.dot.value.copy(printColor(color));
   const print = look.print ?? 'none';
   if (print !== material.userData.print) {
     material.userData.print = print;
-    material.colorNode = print === 'dots' ? mix(colors.base, colors.dot, dotsMask()) : null;
+    material.colorNode = print === 'none' ? null : mix(colors.base, colors.dot, printMask(print));
     material.needsUpdate = true;
   }
 }

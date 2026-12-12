@@ -48,6 +48,8 @@ export function fabricLabel(id: FabricId): string {
       return msg('Modal', { desc: 'The fabric (a soft viscose jersey)' });
     case 'cotton':
       return msg('Cotton');
+    case 'gingham':
+      return msg('Gingham', { desc: 'Fabric: cotton woven in a small two-tone check' });
     case 'lace':
       return msg('Lace');
   }

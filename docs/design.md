@@ -66,6 +66,11 @@ the subject, everything else is quiet. Values live in code as named constants (s
   antialiased with `fwidth`, so the dots stay round and never shimmer. The dot color is derived
   from the swatch (`dotColor` in `print.ts`): a darker tone on light colors, near-white on dark ones.
   A color change only updates two uniforms; the shader is built once per print.
+- **Gingham** is cotton with a woven check, on the same coordinates: bands of the print color
+  half a check wide (2.5 cm checks: 64 around, 40 per meter), running around and up. Where both
+  cross it shows the full print color, where one runs alone half of it: the three tones of a real
+  gingham. As checks shrink toward a pixel the bands fade to their average, so it never shimmers.
+  On dark swatches the check is light on dark, which reads as the same pattern.
 - **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon

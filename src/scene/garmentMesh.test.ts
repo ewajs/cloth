@@ -48,6 +48,15 @@ describe('garment mesh', () => {
     expect(material.colorNode).toBeNull();
   });
 
+  it('swaps one print for another with a new shader', () => {
+    const mesh = createGarmentMesh(garment, 'dots', '#efe7dc');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    const dots = material.colorNode;
+    applyLook(mesh, 'gingham', '#efe7dc');
+    expect(material.colorNode).not.toBeNull();
+    expect(material.colorNode).not.toBe(dots);
+  });
+
   it('fades through a uniform, without touching the material setup', () => {
     const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
     const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
