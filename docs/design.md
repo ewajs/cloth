@@ -57,6 +57,31 @@ the subject, everything else is quiet. Values live in code as named constants (s
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
   the top of `lace.ts`. The pattern follows each vertex's rest position and its arc-length position
   around the garment, so it is glued to the fabric and tiles evenly around it.
+- **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
+  from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
+  `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
+- **Colors** are seven swatches: ivory, blush, champagne, sage, dusty blue, wine and midnight.
+
+## Styles (`src/garments/styles.ts`, built by `buildSlip`)
+
+Every style is one parametric tube with two straps; they differ in length, hem flare, neckline and
+two optional cuts:
+
+| Style | Length | Neckline | Special |
+| --- | --- | --- | --- |
+| Slip | 0.95 m | scoop | |
+| Long V | 1.3 m | deep V | |
+| Babydoll | 0.6 m | scoop | wide flare |
+| Maxi | 1.18 m | V | high-low hem: the back is 9 cm longer (`hemDrop`) |
+| Chemise | 0.78 m | scoop | side slits 24 cm high (`slitHeight`) |
+
+- **High-low hem**: each column's hem drops by `hemDrop × (1 − sin θ) / 2`, so it is highest at the
+  center front and lowest at the center back, smoothly in between.
+- **Slits**: the tube is welded around, except over the slit rows at the two sides, where the
+  seam column gets a second copy of each vertex. Both copies keep the same rest position, so the
+  slit closes at rest and opens only as the cloth moves.
+- **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
+  frames from farther away and lower, so the longest styles show whole, hem included.
 
 ## UI tokens (`src/tokens.css`)
 
@@ -164,8 +189,9 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   skirt says "Drag the nightgown to pull it", with a hand that tugs side to side. It leaves at
   the first touch anywhere or after 6.5 s, and `localStorage` (`cloth.hint-seen`) keeps it from
   coming back on that device.
-- **Camera.** Switching between hanger and dress form eases the orbit target to the new focus, and
-  moves the camera by the same amount so the framing holds (`tween` in `src/ui/motion.ts`).
+- **Camera.** Switching between hanger and dress form eases the orbit target to the new focus and
+  the camera to the display's distance, keeping the visitor's viewing angle (`tween` in
+  `src/ui/motion.ts`).
 
 **Reduced motion.** Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration to
 0 and `--press-scale` to 1. CSS transitions then jump. JS animations read the same tokens through

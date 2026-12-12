@@ -28,9 +28,19 @@ import { fetchNedoWeights } from './weightsSource';
  * How the fabric folds is `edgeKe` (bending), which is what tells the fabrics apart.
  * Strain damping is the guide's suggestion to settle flutter without dragging the drape.
  */
+const SATIN: ClothMaterial = {
+  ...ClothPresets.silk,
+  density: 0.09,
+  triKe: 50,
+  triKa: 100,
+  strainDamping: 0.001,
+};
+
 const MATERIALS: Record<FabricId, ClothMaterial> = {
   // Satin: light, slippery, folds freely.
-  satin: { ...ClothPresets.silk, density: 0.09, triKe: 50, triKa: 100, strainDamping: 0.001 },
+  satin: SATIN,
+  // Satin with a lace hem band: the band is too narrow to change how it moves.
+  trim: SATIN,
   // Modal jersey: heavier and a little stretchy, soft folds, grips more.
   modal: {
     ...ClothPresets.silk,

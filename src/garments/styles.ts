@@ -1,6 +1,6 @@
 import { DEFAULT_SLIP, type SlipParams } from './slip';
 
-export type StyleId = 'slip' | 'long-v' | 'babydoll';
+export type StyleId = 'slip' | 'long-v' | 'babydoll' | 'maxi' | 'chemise';
 
 export interface GarmentStyle {
   readonly id: StyleId;
@@ -31,6 +31,24 @@ export const STYLES: readonly GarmentStyle[] = [
     hemHalfDepth: 0.13,
     neckline: 'scoop',
     neckDepth: 0.06,
+  }),
+  // A long, flowing gown whose back falls lower than the front (a high-low hem).
+  style('maxi', {
+    length: 1.18,
+    hemHalfWidth: 0.42,
+    hemHalfDepth: 0.14,
+    neckline: 'v',
+    neckDepth: 0.09,
+    hemDrop: 0.09,
+  }),
+  // A short chemise with side slits that open as it moves.
+  style('chemise', {
+    length: 0.78,
+    hemHalfWidth: 0.35,
+    hemHalfDepth: 0.1,
+    neckline: 'scoop',
+    neckDepth: 0.05,
+    slitHeight: 0.24,
   }),
 ];
 

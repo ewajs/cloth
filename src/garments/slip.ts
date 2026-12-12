@@ -10,6 +10,10 @@ import type { Vec3 } from '../engines/types';
  * to the back neckline; its apex vertices are the ones pinned to the hanger. A V or scoop neckline
  * lowers the first ring between the straps; the rows below it spread evenly down to the hem.
  *
+ * A high-low hem lengthens the back columns; side slits leave the two side seams (the +x and -x
+ * columns) open from the hem up, by giving the quads on one side of each seam their own copy of the
+ * seam's vertices.
+ *
  * The mesh is a single welded manifold with consistent winding, ready for any cloth engine.
  */
 export interface SlipParams {
@@ -33,6 +37,10 @@ export interface SlipParams {
   readonly neckline?: 'straight' | 'v' | 'scoop';
   /** How far the front neckline dips at the center, meters. */
   readonly neckDepth?: number;
+  /** How much longer the back is than the front (a high-low hem), meters. Default: 0. */
+  readonly hemDrop?: number;
+  /** Side slits: how far up from the hem both side seams stay open, meters. Default: none. */
+  readonly slitHeight?: number;
 }
 
 /**
@@ -65,6 +73,12 @@ export interface GarmentMesh {
    * as lace can tile around the garment evenly.
    */
   readonly around: Float32Array;
+  /**
+   * Each vertex's rest height above its own column's hem, meters (along the strap, blended from
+   * the front column's to the back column's). Hem trims and scallops follow it, so they stay at the
+   * edge of a high-low hem too.
+   */
+  readonly fromHem: Float32Array;
   readonly pinned: Uint32Array;
 }
 
@@ -79,6 +93,11 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   const positions: number[] = [];
   const uvs: number[] = [];
   const around: number[] = [];
+  const fromHem: number[] = [];
+  const hemY = necklineY - params.length;
+  /** Rest height of column j's hem: the back hangs lower on a high-low hem. */
+  const hemOf = (j: number): number =>
+    hemY - ((params.hemDrop ?? 0) * (1 - Math.sin((2 * Math.PI * j) / n))) / 2;
 
   // Strap columns on the front: the pair of columns around each strap's angle. Side 1 is +x.
   const thetaStrap = Math.acos(clamp(params.strapOffsetX / params.topHalfWidth, -1, 1));
@@ -96,11 +115,12 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     const flare = v * v * (3 - 2 * v);
     const a = lerp(params.topHalfWidth, params.hemHalfWidth, flare);
     const b = lerp(params.topHalfDepth, params.hemHalfDepth, flare);
-    const hemY = necklineY - params.length;
     const arc = ringArcFractions(a, b, n);
     for (let j = 0; j < n; j++) {
       const theta = (2 * Math.PI * j) / n;
-      const y = lerp(necklineY - neckDip(j), hemY, v);
+      // The back (sin theta < 0) hangs lower on a high-low hem, easing in around the sides.
+      const y = lerp(necklineY - neckDip(j), hemOf(j), v);
+      fromHem.push(y - hemOf(j));
       positions.push(anchor[0] + a * Math.cos(theta), y, anchor[2] + b * Math.sin(theta));
       uvs.push(j / n, 1 - v);
       around.push(Math.cos(2 * Math.PI * arc[j]), Math.sin(2 * Math.PI * arc[j]));
@@ -108,13 +128,35 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   }
   const bodyIndex = (r: number, j: number): number => r * n + (((j % n) + n) % n);
 
+  // Side slits: rows from `slitRow` down get a second copy of the two side-seam vertices, used by
+  // the quads on the seam's +theta side, so the seam is open there.
+  const slitRows = Math.round(((params.slitHeight ?? 0) / params.length) * rows);
+  const slitRow = rows + 1 - slitRows;
+  const seams = [0, n / 2];
+  const seamCopy = new Map<number, number>();
+  for (let r = slitRow; r <= rows; r++) {
+    for (const j of seams) {
+      const original = bodyIndex(r, j);
+      seamCopy.set(original, positions.length / 3);
+      positions.push(...positions.slice(original * 3, original * 3 + 3));
+      uvs.push(...uvs.slice(original * 2, original * 2 + 2));
+      around.push(...around.slice(original * 2, original * 2 + 2));
+      fromHem.push(fromHem[original]);
+    }
+  }
+  /** A quad's vertex on its low-theta edge: the seam copy where a slit opens that seam. */
+  const leftIndex = (r: number, j: number): number => {
+    const original = bodyIndex(r, j);
+    return seamCopy.get(original) ?? original;
+  };
+
   const triangles: number[] = [];
   for (let r = 0; r < rows; r++) {
     for (let j = 0; j < n; j++) {
-      const a = bodyIndex(r, j);
+      const a = leftIndex(r, j);
       const b = bodyIndex(r, j + 1);
       const c = bodyIndex(r + 1, j + 1);
-      const d = bodyIndex(r + 1, j);
+      const d = leftIndex(r + 1, j);
       // Alternate the diagonal so the mesh has no directional bias.
       if ((r + j) % 2 === 0) triangles.push(a, b, c, a, c, d);
       else triangles.push(a, b, d, b, c, d);
@@ -139,11 +181,9 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       for (let s = 1; s < k; s++) {
         const phi = (Math.PI * s) / k;
         const idx = positions.length / 3;
-        positions.push(
-          fx,
-          necklineY + params.strapHeight * Math.sin(phi),
-          anchor[2] + fz * Math.cos(phi),
-        );
+        const y = necklineY + params.strapHeight * Math.sin(phi);
+        positions.push(fx, y, anchor[2] + fz * Math.cos(phi));
+        fromHem.push(y - lerp(hemOf(jf), hemOf(jb), s / k));
         uvs.push(jf / n, 1 + s / k);
         const angle = frontAngle + (sweep * s) / k;
         around.push(Math.cos(angle), Math.sin(angle));
@@ -165,6 +205,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     triangles: new Uint32Array(triangles),
     uvs: new Float32Array(uvs),
     around: new Float32Array(around),
+    fromHem: new Float32Array(fromHem),
     pinned: new Uint32Array(pinned),
   };
 }

@@ -81,3 +81,41 @@ describe('around', () => {
     expect(largest).toBeLessThan(3 * column);
   });
 });
+
+/** Edges used by only one triangle: the garment's open borders. */
+function borderEdges(triangles: Uint32Array): number {
+  const count = new Map<string, number>();
+  for (let t = 0; t < triangles.length; t += 3) {
+    for (let e = 0; e < 3; e++) {
+      const i = triangles[t + e];
+      const j = triangles[t + ((e + 1) % 3)];
+      const key = i < j ? `${i},${j}` : `${j},${i}`;
+      count.set(key, (count.get(key) ?? 0) + 1);
+    }
+  }
+  return [...count.values()].filter((c) => c === 1).length;
+}
+
+describe('hem and slits', () => {
+  it('drops the back of a high-low hem below the front', () => {
+    const params = { ...DEFAULT_SLIP, hemDrop: 0.06 };
+    const mesh = buildSlip([0, 1.75, 0], params);
+    const hem = params.rows * params.columns;
+    const y = (j: number) => mesh.positions[(hem + j) * 3 + 1];
+    const front = y(params.columns / 4); // theta = pi / 2, z > 0
+    const back = y((3 * params.columns) / 4);
+    expect(front - back).toBeCloseTo(0.06, 5);
+    expect(y(0)).toBeCloseTo(front - 0.03, 5); // the sides are halfway
+  });
+
+  it('opens both side seams from the hem up, and stays one valid mesh', () => {
+    const closed = buildSlip([0, 1.75, 0], DEFAULT_SLIP);
+    const params = { ...DEFAULT_SLIP, slitHeight: 0.25 };
+    const slit = buildSlip([0, 1.75, 0], params);
+    expect(validateClothMesh(slit.positions, slit.triangles).issues).toEqual([]);
+    const slitRows = Math.round((0.25 / params.length) * params.rows);
+    // Each slit row adds a copy of each seam vertex, and each slit adds two border edges per row.
+    expect(slit.positions.length - closed.positions.length).toBe(slitRows * 2 * 3);
+    expect(borderEdges(slit.triangles) - borderEdges(closed.triangles)).toBe(slitRows * 2 * 2);
+  });
+});

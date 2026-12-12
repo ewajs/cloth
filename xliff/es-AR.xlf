@@ -294,6 +294,31 @@
   <source>Drag the nightgown to pull it</source>
   <target>Arrastrá el camisón para tirar de él</target>
 </trans-unit>
+<trans-unit id="scd480f0253ee2e34">
+  <source>Wine</source>
+  <target>Bordó</target>
+  <note from="lit-localize">Color: a deep red, like red wine</note>
+</trans-unit>
+<trans-unit id="sc76e4e320d9fc410">
+  <source>Dusty blue</source>
+  <target>Azul empolvado</target>
+  <note from="lit-localize">Color: a muted grey blue</note>
+</trans-unit>
+<trans-unit id="s663678c56bb15cd2">
+  <source>Lace trim</source>
+  <target>Satén con encaje</target>
+  <note from="lit-localize">Fabric: satin with a band of lace at the hem</note>
+</trans-unit>
+<trans-unit id="s49b45eaecfdd1590">
+  <source>Maxi</source>
+  <target>Maxi</target>
+  <note from="lit-localize">Nightgown style: long and flowing, back longer than the front</note>
+</trans-unit>
+<trans-unit id="s6d81fb2bf707e95b">
+  <source>Chemise</source>
+  <target>Camisola</target>
+  <note from="lit-localize">Nightgown style: short, with side slits</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
