@@ -89,7 +89,10 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 | `<engine-picker>`  | Radio cards: where each engine runs, self-collision, license note, how to get |
 | `<chip-group>`     | A labelled row of toggle chips with a sliding pill (display, style, fabric)   |
 | `<swatch-picker>`  | Color swatches; the picked color's name sits next to the label                |
-| `<credits-dialog>` | Modal credits and licenses, with animated open and close                      |
+| `<modal-dialog>`   | Base for the dialogs: heading, close button, animated open and close          |
+| `<credits-dialog>` | Credits and licenses                                                          |
+| `<about-dialog>`   | "What am I looking at?": what the demo is, the two engines, what to try       |
+| `<stage-overlay>`  | Over the stage: the loading pill and the one-time drag hint                   |
 | `<debug-overlay>`  | `?debug` diagnostics (fps, step time, mesh size)                              |
 
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
@@ -139,6 +142,18 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   accessibility tree.
 - **Credits dialog.** It rises 12 px and grows from 97% as it fades in, and it drops back out
   faster than it came in.
+- **Garment dissolve.** On an engine or display switch the old garment dissolves (`base`) and the
+  new one weaves in (`slow`) while it falls from rest. A rebuilt garment (new style or fabric)
+  weaves in too. It is an alpha-tested mask in the garment's shader (`src/scene/dissolve.ts`): 6 mm
+  cells of the fabric appear in a hashed order that is fixed on the cloth, so it reads as weaving
+  rather than a fade. It is never blended, so no pipeline changes and no transparency sorting:
+  fading only moves a uniform, and at 1 every cell passes. Under reduced motion it jumps.
+- **Loading pill.** "Loading NeDO…" in the middle of the stage, but only when a load takes more
+  than 250 ms, so quick switches don't flash it. The spinner stops under reduced motion.
+- **Drag hint.** On the first visit, once the first cloth has had 1.2 s to fall, a pill over the
+  skirt says "Drag the nightgown to pull it", with a hand that tugs side to side. It leaves at
+  the first touch anywhere or after 6.5 s, and `localStorage` (`cloth.hint-seen`) keeps it from
+  coming back on that device.
 - **Camera.** Switching between hanger and dress form eases the orbit target to the new focus, and
   moves the camera by the same amount so the framing holds (`tween` in `src/ui/motion.ts`).
 

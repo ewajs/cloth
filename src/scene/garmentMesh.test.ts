@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { FABRICS } from '../fabrics';
 import { buildSlip } from '../garments/slip';
-import { applyLook, createGarmentMesh } from './garmentMesh';
+import { applyLook, createGarmentMesh, setGarmentFade } from './garmentMesh';
 
 describe('garment mesh', () => {
   const garment = buildSlip([0, 1.75, 0]);
@@ -19,10 +19,21 @@ describe('garment mesh', () => {
     expect(material.opacityNode).not.toBeNull();
     expect(material.transparent).toBe(true);
     expect(material.alphaTest).toBeGreaterThan(0);
+    const laceOpacity = material.opacityNode;
     applyLook(mesh, 'satin', '#efe7dc');
-    expect(material.opacityNode).toBeNull();
+    // Satin keeps only the dissolve mask: opaque, alpha-tested at one half.
+    expect(material.opacityNode).not.toBe(laceOpacity);
     expect(material.transparent).toBe(false);
-    expect(material.alphaTest).toBe(0);
+    expect(material.alphaTest).toBe(0.5);
+  });
+
+  it('fades through a uniform, without touching the material setup', () => {
+    const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    const version = material.version;
+    setGarmentFade(mesh, 0.3);
+    expect((mesh.userData.dissolve as { fade: { value: number } }).fade.value).toBe(0.3);
+    expect(material.version).toBe(version);
   });
 
   it('carries where each vertex sits around the garment', () => {
