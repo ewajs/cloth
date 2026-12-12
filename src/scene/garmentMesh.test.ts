@@ -37,6 +37,17 @@ describe('garment mesh', () => {
     expect(material.userData.pattern).toBe('none');
   });
 
+  it('prints dots through uniforms: a new color keeps the shader, plain satin drops the print', () => {
+    const mesh = createGarmentMesh(garment, 'dots', '#efe7dc');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    expect(material.colorNode).not.toBeNull();
+    const version = material.version;
+    applyLook(mesh, 'dots', '#25242b');
+    expect(material.version).toBe(version);
+    applyLook(mesh, 'satin', '#25242b');
+    expect(material.colorNode).toBeNull();
+  });
+
   it('fades through a uniform, without touching the material setup', () => {
     const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
     const material = mesh.material as THREE.MeshPhysicalNodeMaterial;

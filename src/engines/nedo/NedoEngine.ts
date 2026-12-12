@@ -42,6 +42,8 @@ const MATERIALS: Record<FabricId, ClothMaterial> = {
   satin: SATIN,
   // Satin with a lace hem band: the band is too narrow to change how it moves.
   trim: SATIN,
+  // Polka-dot satin: the print changes how it looks, not how it moves.
+  dots: SATIN,
   // Modal jersey: heavier and a little stretchy, soft folds, grips more.
   modal: {
     ...ClothPresets.silk,

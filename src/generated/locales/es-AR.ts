@@ -91,6 +91,7 @@
 'se50b7866f0d4f1d8': `Compará los dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.`,
 'sea8dbef5289bbd8c': `Arrastrá el camisón para tirar de él, y soltalo para ver cómo se acomoda.`,
 'sec2741806e44a967': `Necesita WebGPU. Probá con un Chrome o Edge recientes en una computadora, Chrome en Android, o Safari 26+ en iPhone, iPad o Mac. Si abriste este enlace dentro de Instagram u otra app, abrilo en tu navegador.`,
+'secf72faa1a0efdf0': `Lunares`,
 'see8c7648d2da0899': `No funciona en este navegador.`,
 'sefcf950b3cc4fc3b': `Idioma`,
 'sf27f2dca13c64d41': str`No se pudo iniciar ${0} en este dispositivo. Te mostramos ${1}.`,

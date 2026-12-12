@@ -379,6 +379,11 @@
   <source>Save a photo, or copy a link to exactly what you are looking at.</source>
   <target>Guardá una foto, o copiá un enlace a exactamente lo que estás viendo.</target>
 </trans-unit>
+<trans-unit id="secf72faa1a0efdf0">
+  <source>Polka dots</source>
+  <target>Lunares</target>
+  <note from="lit-localize">Fabric: satin printed with small round dots</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
