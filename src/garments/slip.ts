@@ -130,6 +130,11 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       const back = bodyIndex(0, jb);
       const fx = positions[front * 3];
       const fz = positions[front * 3 + 2] - anchor[2];
+      // The strap's place around the garment goes from its front column's to its back column's
+      // (the short way, over the side), so patterns keep an even density along it.
+      const frontAngle = Math.atan2(around[front * 2 + 1], around[front * 2]);
+      const backAngle = Math.atan2(around[back * 2 + 1], around[back * 2]);
+      const sweep = wrapAngle(backAngle - frontAngle);
       const rail = [front];
       for (let s = 1; s < k; s++) {
         const phi = (Math.PI * s) / k;
@@ -140,7 +145,8 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
           anchor[2] + fz * Math.cos(phi),
         );
         uvs.push(jf / n, 1 + s / k);
-        around.push(around[front * 2], around[front * 2 + 1]);
+        const angle = frontAngle + (sweep * s) / k;
+        around.push(Math.cos(angle), Math.sin(angle));
         rail.push(idx);
         if (Math.abs(s - k / 2) <= STRAP_PINNED_HALF_SPAN) pinned.push(idx);
       }
@@ -209,4 +215,9 @@ function lerp(a: number, b: number, t: number): number {
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
+}
+
+/** An angle difference wrapped into (-pi, pi]. */
+function wrapAngle(angle: number): number {
+  return angle - 2 * Math.PI * Math.ceil((angle - Math.PI) / (2 * Math.PI));
 }

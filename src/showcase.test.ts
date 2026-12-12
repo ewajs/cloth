@@ -1,0 +1,115 @@
+import * as THREE from 'three/webgpu';
+import { describe, expect, it, vi } from 'vitest';
+import type { ClothEngine, EngineContext, EngineFactory } from './engines/types';
+import { styleById } from './garments/styles';
+import { createDisplays } from './scene/displays';
+import { Showcase } from './showcase';
+
+/** A promise the test settles by hand. */
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (err: Error) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function fakeEngine(id: string): ClothEngine {
+  return {
+    info: { id } as ClothEngine['info'],
+    addCloth: vi.fn(() => ({ id: 1 })),
+    removeCloth: vi.fn(),
+    addCollider: vi.fn(),
+    step: vi.fn(),
+    latestPositions: () => null,
+    grab: vi.fn(),
+    moveGrab: vi.fn(),
+    release: vi.fn(),
+    reset: vi.fn(),
+    dispose: vi.fn(),
+  };
+}
+
+function fakeFactory(engine: ClothEngine, create?: () => Promise<ClothEngine>): EngineFactory {
+  return {
+    info: engine.info,
+    isSupported: () => true,
+    create: create ?? (() => Promise.resolve(engine)),
+  };
+}
+
+/** A showcase whose renderer compiles only when the test says so. */
+function setup() {
+  let compile = deferred();
+  const ctx = {
+    renderer: { compileAsync: () => compile.promise },
+  } as unknown as EngineContext;
+  const display = createDisplays()[0];
+  const showcase = new Showcase(
+    ctx,
+    new THREE.Scene(),
+    new THREE.PerspectiveCamera(),
+    display,
+    'slip',
+    'satin',
+    '#ffffff',
+  );
+  const vertices = () => (showcase.snapshot()?.spec.positions.length ?? 0) / 3;
+  const verticesOf = (style: 'slip' | 'babydoll') =>
+    display.buildGarment(styleById(style).params).positions.length / 3;
+  return {
+    showcase,
+    vertices,
+    verticesOf,
+    /** Settles the pending compile; the next one waits again. */
+    finishCompile: (err?: Error) => {
+      const current = compile;
+      compile = deferred();
+      if (err) current.reject(err);
+      else current.resolve();
+    },
+  };
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('Showcase', () => {
+  it('ends up with a style picked while the new engine was compiling', async () => {
+    const { showcase, vertices, verticesOf, finishCompile } = setup();
+    const loading = showcase.useEngine(fakeFactory(fakeEngine('a')));
+    await tick(); // create() resolved; the garment is built and compiling
+    showcase.setStyle('babydoll');
+    finishCompile();
+    await loading;
+    expect(vertices()).toBe(verticesOf('babydoll'));
+    expect(verticesOf('babydoll')).not.toBe(verticesOf('slip'));
+  });
+
+  it('keeps the old engine when the new one cannot be created', async () => {
+    const { showcase, finishCompile } = setup();
+    const old = fakeFactory(fakeEngine('old'));
+    const first = showcase.useEngine(old);
+    await tick();
+    finishCompile();
+    await first;
+    const broken = fakeFactory(fakeEngine('broken'), () => Promise.reject(new Error('no weights')));
+    await expect(showcase.useEngine(broken)).rejects.toThrow('no weights');
+    expect(showcase.engine).toBe(old);
+    expect(showcase.snapshot()?.engineId).toBe('old');
+  });
+
+  it('cleans up and runs nothing when the new engine fails to compile', async () => {
+    const { showcase, finishCompile } = setup();
+    const engine = fakeEngine('a');
+    const dispose = vi.spyOn(engine, 'dispose');
+    const loading = showcase.useEngine(fakeFactory(engine));
+    await tick();
+    finishCompile(new Error('pipeline rejected'));
+    await expect(loading).rejects.toThrow('pipeline rejected');
+    expect(dispose).toHaveBeenCalled();
+    expect(showcase.engine).toBeNull();
+    expect(showcase.snapshot()).toBeNull();
+  });
+});

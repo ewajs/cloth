@@ -65,4 +65,19 @@ describe('around', () => {
       4,
     );
   });
+
+  it('changes smoothly along every edge, straps included (no squeezed segment)', () => {
+    const params = { ...DEFAULT_SLIP };
+    const mesh = buildSlip([0, 1.75, 0], params);
+    const angle = (v: number) => Math.atan2(mesh.around[v * 2 + 1], mesh.around[v * 2]);
+    const column = (2 * Math.PI) / params.columns;
+    let largest = 0;
+    for (let t = 0; t < mesh.triangles.length; t += 3) {
+      for (let e = 0; e < 3; e++) {
+        const d = Math.abs(angle(mesh.triangles[t + e]) - angle(mesh.triangles[t + ((e + 1) % 3)]));
+        largest = Math.max(largest, Math.min(d, 2 * Math.PI - d));
+      }
+    }
+    expect(largest).toBeLessThan(3 * column);
+  });
 });

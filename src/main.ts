@@ -127,11 +127,17 @@ async function main(): Promise<void> {
     }
   }
 
+  /** Starts an engine; if it fails, keeps or starts another one and says so. */
   async function switchEngine(factory: EngineFactory): Promise<void> {
+    status.textContent = '';
+    if (!(await load(factory))) await recover(factory);
+  }
+
+  /** Loads an engine into the showcase. Resolves to whether it started. */
+  async function load(factory: EngineFactory): Promise<boolean> {
     grabber.cancel();
     panel.engineId = factory.info.id;
     panel.loading = true;
-    status.textContent = '';
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
@@ -140,11 +146,40 @@ async function main(): Promise<void> {
         'engine',
         `${factory.info.name} ready in ${Math.round(performance.now() - start)} ms`,
       );
+      return true;
     } catch (err) {
       log.error('engine', `could not start ${factory.info.name}`, err);
-      status.textContent = msg(str`Could not start ${factory.info.name} on this device.`);
+      return false;
     } finally {
       panel.loading = false;
+    }
+  }
+
+  /**
+   * After `failed` could not start: if another engine still runs, the state, panel and URL go back
+   * to it. If none does (the first load, or the old engine was already unloaded), the next
+   * supported engine starts, so the visitor still sees a cloth.
+   */
+  async function recover(failed: EngineFactory): Promise<void> {
+    const running = showcase.engine;
+    const fallback = running ?? ENGINES.find((f) => f !== failed && f.isSupported(ctx)) ?? null;
+    state = { ...state, engine: fallback?.info.id ?? null };
+    show(state);
+    panel.engineId = fallback?.info.id ?? null;
+    if (!fallback) {
+      status.textContent = msg(str`Could not start ${failed.info.name} on this device.`);
+      return;
+    }
+    status.textContent = msg(
+      str`Could not start ${failed.info.name} on this device. Showing ${fallback.info.name} instead.`,
+    );
+    if (running) return;
+    log.warn('engine', `falling back to ${fallback.info.name}`);
+    if (!(await load(fallback))) {
+      panel.engineId = null;
+      status.textContent = msg(
+        str`Could not start ${failed.info.name} or ${fallback.info.name} on this device.`,
+      );
     }
   }
 
@@ -169,6 +204,10 @@ async function main(): Promise<void> {
     } catch (err) {
       log.error('engine', 'could not set up the cloth on this display', err);
       status.textContent = msg('Could not set up the cloth on this display.');
+      panel.loading = false;
+      // Reloading for the new display failed after the old engine was unloaded: start another.
+      const failed = factoryOf(state);
+      if (!showcase.engine && failed) await recover(failed);
     } finally {
       panel.loading = false;
     }

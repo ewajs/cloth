@@ -14,6 +14,7 @@ import { applyLook, createGarmentMesh, disposeMesh } from './scene/garmentMesh';
 import type { GrabTarget } from './interaction/grabber';
 
 interface Loaded {
+  readonly factory: EngineFactory;
   readonly engine: ClothEngine;
   cloth: ClothHandle;
   spec: ClothSpec;
@@ -45,7 +46,6 @@ const STEP_MS_SMOOTHING = 0.05;
  */
 export class Showcase {
   private loaded: Loaded | null = null;
-  private factory: EngineFactory | null = null;
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
   private stepMs = 0;
@@ -62,8 +62,17 @@ export class Showcase {
     scene.add(display.object);
   }
 
+  /** The engine running now, or `null` before the first one loads (or after a failed load). */
+  get engine(): EngineFactory | null {
+    return this.loaded?.factory ?? null;
+  }
+
+  /**
+   * Loads `factory`'s engine and moves the garment to it. If `create` fails, the old engine keeps
+   * running. If the new engine fails after the old one was unloaded, nothing runs (`engine` is
+   * `null`) and the caller decides what to fall back to. Either way the error is rethrown.
+   */
   async useEngine(factory: EngineFactory): Promise<void> {
-    this.factory = factory;
     const generation = ++this.generation;
     const engine = await factory.create(this.ctx);
     if (generation !== this.generation) {
@@ -71,17 +80,28 @@ export class Showcase {
       return;
     }
     this.unload();
-    for (const collider of this.colliders()) engine.addCollider(collider);
-    const { cloth, spec, mesh } = this.addGarment(engine);
-    // Compile the garment's material and allocate its GPU buffers before the engine writes to them.
-    await this.ctx.renderer.compileAsync(this.scene, this.camera);
+    let added: ReturnType<Showcase['addGarment']> | null = null;
+    // What the garment is built from; the visitor may pick something else while it compiles.
+    const built = { style: this.style, fabric: this.fabric, color: this.color };
+    try {
+      for (const collider of this.colliders()) engine.addCollider(collider);
+      added = this.addGarment(engine);
+      // Compile the material and allocate GPU buffers before the engine writes to them.
+      await this.ctx.renderer.compileAsync(this.scene, this.camera);
+    } catch (err) {
+      engine.dispose();
+      if (added) disposeMesh(added.mesh);
+      throw err;
+    }
     if (generation !== this.generation) {
       engine.dispose();
-      disposeMesh(mesh);
+      disposeMesh(added.mesh);
       return;
     }
-    this.loaded = { engine, cloth, spec, mesh };
+    this.loaded = { factory, engine, ...added };
     this.stepMs = 0;
+    if (built.style !== this.style || built.fabric !== this.fabric) this.rebuildGarment();
+    else if (built.color !== this.color) applyLook(added.mesh, this.fabric, this.color);
   }
 
   /**
@@ -93,7 +113,7 @@ export class Showcase {
     this.display.object.removeFromParent();
     this.display = display;
     this.scene.add(display.object);
-    if (this.factory) await this.useEngine(this.factory);
+    if (this.loaded) await this.useEngine(this.loaded.factory);
   }
 
   /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */

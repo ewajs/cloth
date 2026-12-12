@@ -58,11 +58,17 @@ const TURN_LENGTH = 1.6;
 export function laceOpacity(hemY: number) {
   const hem = uniform(hemY);
   const rest = attribute('rest', 'vec3');
-  // 0..1 once around the garment, and meters up from the hem.
-  const turn = atan(rest.z, rest.x)
+  const around = attribute('around', 'vec2');
+  // 0..1 once around the garment by arc length (so motifs keep their size on the flat sides of an
+  // elliptical hem), and meters up from the hem.
+  const turn = atan(around.y, around.x)
     .div(2 * Math.PI)
     .add(0.5);
   const up = rest.y.sub(hem);
+  // How much `turn` changes across a pixel. Not fwidth(turn): turn wraps from 1 to 0 at one side,
+  // and the derivative across that wrap would draw a seam. `around` is a point on the unit circle,
+  // so the length of its change is the angle swept, and it never jumps.
+  const turnPerPixel = length(fwidth(around)).div(2 * Math.PI);
 
   // 1. Tulle: distance to the nearest thread in three directions 60 degrees apart.
   const net = vec2(turn.mul(NET_PER_TURN), up.mul(NET_PER_TURN / TURN_LENGTH));
@@ -71,7 +77,13 @@ export function laceOpacity(hemY: number) {
   const b = net.x.mul(0.866).add(net.y.mul(0.5));
   const c = net.x.mul(0.866).sub(net.y.mul(0.5));
   const nearest = min(min(lineDistance(a), lineDistance(b)), lineDistance(c));
-  const aa = fwidth(a).add(fwidth(b)).mul(0.5);
+  // Antialiasing width in cell units: fwidth(a) + fwidth(b), with b's wrapped part taken from
+  // turnPerPixel instead of a derivative.
+  const upPerPixel = fwidth(a);
+  const aa = upPerPixel
+    .mul(1.5)
+    .add(turnPerPixel.mul(NET_PER_TURN * 0.866))
+    .mul(0.5);
   const sharpThread = float(1).sub(
     smoothstep(float(NET_THREAD).sub(aa), float(NET_THREAD).add(aa), nearest),
   );
