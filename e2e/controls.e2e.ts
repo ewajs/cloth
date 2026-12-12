@@ -46,3 +46,32 @@ test('dragging the cloth and orbiting around it raise no errors', async ({ page 
   await page.mouse.up();
   await expectEngineRunning(page, 'nedo');
 });
+
+test('the theme button cycles system, light and dark, and the choice persists', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  const themeButton = panel(page).getByRole('button', { name: /^Theme:/ });
+  await themeButton.click(); // system -> light
+  await themeButton.click(); // light -> dark
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expectEngineRunning(page, 'nedo');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(themeButton).toHaveAttribute('title', 'Theme: dark');
+  await themeButton.click(); // dark -> system (light here)
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('the panel folds to its header and back', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  await panel(page).getByRole('button', { name: 'Hide controls' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await panel(page).getByRole('button', { name: 'Show controls' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
+});

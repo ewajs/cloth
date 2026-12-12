@@ -13,6 +13,7 @@ import { Showcase } from './showcase';
 import { ThemeController } from './theme';
 import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
+import { tween } from './ui/motion';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
@@ -27,6 +28,9 @@ const READOUT_INTERVAL = 0.5;
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
   setDebugLogging(debug);
+  // Before the renderer starts, so the page and panel never flash the other theme.
+  const theme = new ThemeController();
+  panel.themePreference = theme.preference;
 
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -36,7 +40,6 @@ async function main(): Promise<void> {
   renderer.toneMapping = THREE.NeutralToneMapping;
   await renderer.init();
 
-  const theme = new ThemeController();
   const studio = createStudio(renderer, window.innerWidth / window.innerHeight, theme.theme);
   theme.onChange((t) => studio.setTheme(t));
   const controls = new OrbitControls(studio.camera, canvas);
@@ -134,9 +137,20 @@ async function main(): Promise<void> {
     }
   }
 
+  /** Eases the orbit target (and the camera with it, keeping the framing) to a new focus point. */
+  function easeFocus(focus: Display['focus']): void {
+    const from = controls.target.clone();
+    const to = new THREE.Vector3(...focus);
+    const offset = studio.camera.position.clone().sub(from);
+    void tween(0, 1, (t) => {
+      controls.target.lerpVectors(from, to, t);
+      studio.camera.position.copy(controls.target).add(offset);
+    });
+  }
+
   async function setDisplay(display: Display): Promise<void> {
     grabber.cancel();
-    controls.target.set(...display.focus);
+    easeFocus(display.focus);
     panel.loading = true;
     try {
       await showcase.setDisplay(display);
@@ -164,6 +178,10 @@ async function main(): Promise<void> {
     controls.autoRotate = !controls.autoRotate;
     controls.autoRotateSpeed = SPIN_SPEED;
     panel.spinning = controls.autoRotate;
+  });
+  panel.addEventListener('theme-change', (e) => {
+    theme.setPreference(detail(e));
+    panel.themePreference = theme.preference;
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();

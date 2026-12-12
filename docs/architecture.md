@@ -9,8 +9,9 @@ non-commercial engine (NeDO) entirely.
 
 ## Stack
 
-- Vite + TypeScript (strict). UI is a single [Lit](https://lit.dev) web component (no app framework).
-  Lit is used without decorators: Vite 8 does not transpile standard decorators and browsers do not
+- Vite + TypeScript (strict). UI is a handful of small [Lit](https://lit.dev) web components (no app
+  framework), animated with [Motion](https://motion.dev) and drawn with [Lucide](https://lucide.dev)
+  icons. Lit is used without decorators: Vite 8 does not transpile standard decorators and browsers do not
   run them yet, so reactive properties use `static properties` + `declare`.
 - Three.js `WebGPURenderer` (falls back to WebGL 2 when WebGPU is missing).
 - Static site on GitHub Pages; no backend.
@@ -36,7 +37,10 @@ src/
                      drawn smooth inside its capsule colliders), garment mesh, lace shader
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
-  ui/                <cloth-panel> and <debug-overlay> Lit components
+  tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)
+  ui/                Lit components, props down and events up: <cloth-panel> (the shell) holds
+                     <engine-picker>, <chip-group>, <swatch-picker>, <credits-dialog>; plus
+                     <debug-overlay>, the icon helper and motion helpers that read the tokens
 test/                unit test helpers (read nedo-web-sim's packaged weights)
 e2e/                 Playwright browser tests (local only; see README, Development)
 ```
