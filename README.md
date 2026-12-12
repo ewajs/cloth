@@ -1,1 +1,56 @@
 # cloth
+
+An interactive cloth showcase that runs real-time cloth simulation in the browser: a generic
+nightgown on a hanger (later a dress form), with a switch to compare different cloth engines live.
+
+Live demo: https://ewajs.github.io/cloth/ (deployed from `main` by GitHub Actions).
+
+## Status
+
+Work in progress. See [docs/architecture.md](docs/architecture.md) for the design and the milestone plan.
+
+| Milestone | What | State |
+| --- | --- | --- |
+| 0 | Scaffold, CI, Pages deploy; `ClothEngine` interface; NeDO engine; hanging slip nightgown | in progress |
+| 1 | Jolt engine (WASM, in a worker); live engine switch; per-engine fabric presets | planned |
+| 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | planned |
+| 3 | Our own XPBD engine on WebGPU | planned |
+| 4 | Credits and licenses page, polish | planned |
+
+## Engines and licenses
+
+| Engine | Runs on | Code license | Weights | Commercial use |
+| --- | --- | --- | --- | --- |
+| [NeDO](https://github.com/zhojyu/nedo) via [nedo-web-sim](https://github.com/scottstts/NeDO-Web-Sim) | WebGPU | Apache-2.0 | Pretrained checkpoint, **non-commercial research use only** (see below) | No |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) (planned) | WASM (CPU) | MIT | n/a | Yes |
+| XPBD (ours, planned) | WebGPU | Apache-2.0 | n/a | Yes |
+
+**About NeDO's weights.** NeDO's code is Apache-2.0, but its authors state that the released
+pretrained checkpoint should be treated as non-commercial / research-only, because its training data
+(AMASS motions, SMPL bodies) is not cleared for commercial use
+([zhojyu/nedo#3](https://github.com/zhojyu/nedo/issues/3)). This demo is free, non-commercial and shows
+generic garments. The weights are not stored in this repository: the browser downloads them at runtime
+from the public `nedo-web-sim` npm package through a CDN, pinned to a version and checked against the
+SHA-256 published in the package manifest.
+
+## Development
+
+Requires Node 22.
+
+```bash
+npm install
+npm run dev        # local dev server
+npm run typecheck
+npm test
+npm run build      # outputs dist/ (served under /cloth/; override with BASE_PATH=/)
+```
+
+## Credits
+
+- NeDO: Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin, Anka He Chen (NVIDIA and Dalian University of Technology).
+- NeDO Web Sim (WebGPU port and Three.js bindings): [@scottstts](https://github.com/scottstts).
+- Inspired by [vercel-nedo](https://github.com/rauchg/vercel-nedo).
+
+## License
+
+Code in this repository: Apache-2.0 (see [LICENSE](LICENSE)). Third-party engines and weights keep their own licenses, listed above.
