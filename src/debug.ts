@@ -1,0 +1,79 @@
+import type { ColliderSpec } from './engines/types';
+import type { Showcase, ShowcaseSnapshot } from './showcase';
+import type { AppState } from './state';
+import './ui/debug-overlay';
+
+/** The overlay's handle: `main.ts` calls `update` whenever the fps readout refreshes. */
+export interface DebugOverlayHandle {
+  update(fps: number, backend: string, snapshot: ShowcaseSnapshot | null): void;
+}
+
+/** Adds the `?debug` diagnostics overlay to the page. */
+export function startDebugOverlay(): DebugOverlayHandle {
+  const overlay = document.createElement('debug-overlay');
+  document.body.append(overlay);
+  return {
+    update(fps, backend, snapshot) {
+      overlay.stats = [
+        { label: 'engine', value: snapshot?.engineId ?? 'loading' },
+        { label: 'renderer', value: backend },
+        { label: 'fps', value: String(fps) },
+        { label: 'step (CPU)', value: snapshot ? `${snapshot.stepMs.toFixed(2)} ms` : '-' },
+        { label: 'vertices', value: snapshot ? String(snapshot.spec.positions.length / 3) : '-' },
+        { label: 'triangles', value: snapshot ? String(snapshot.spec.triangles.length / 3) : '-' },
+        { label: 'pinned', value: snapshot ? String(snapshot.spec.pinned.length) : '-' },
+      ];
+    },
+  };
+}
+
+/**
+ * What `window.cloth` offers under `?debug`, so browser tests (and curious developers in the
+ * console) can check the cloth itself, not only the panel. Plain arrays, so it crosses
+ * Playwright's `page.evaluate` boundary as JSON.
+ */
+export interface ClothDebugApi {
+  state(): AppState;
+  /** Active engine id, or `null` while none is loaded. */
+  engineId(): string | null;
+  /** Latest cloth positions on the CPU (a few frames old on GPU engines), flat `[x, y, z, ...]`. */
+  positions(): number[] | null;
+  /** Rest positions the garment was built with, flat `[x, y, z, ...]`. */
+  restPositions(): number[] | null;
+  triangles(): number[] | null;
+  pinned(): number[] | null;
+  colliders(): readonly ColliderSpec[];
+}
+
+declare global {
+  interface Window {
+    /** Diagnostics API, present only with `?debug`. */
+    cloth?: ClothDebugApi;
+  }
+}
+
+/** Exposes `window.cloth` (only called with `?debug`). */
+export function installDebugApi(getState: () => AppState, showcase: Showcase): void {
+  const snap = () => showcase.snapshot();
+  window.cloth = {
+    state: getState,
+    engineId: () => snap()?.engineId ?? null,
+    positions: () => {
+      const p = snap()?.positions;
+      return p ? Array.from(p) : null;
+    },
+    restPositions: () => {
+      const s = snap();
+      return s ? Array.from(s.spec.positions) : null;
+    },
+    triangles: () => {
+      const s = snap();
+      return s ? Array.from(s.spec.triangles) : null;
+    },
+    pinned: () => {
+      const s = snap();
+      return s ? Array.from(s.spec.pinned) : null;
+    },
+    colliders: () => snap()?.colliders ?? [],
+  };
+}

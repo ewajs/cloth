@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { EngineInfo, FabricId } from '../engines/types';
-import { COLORS, FABRICS } from '../fabrics';
+import { COLORS, FABRICS, type ColorId } from '../fabrics';
 import { LIBRARIES, NEDO_WEIGHTS_NOTE, SOURCE_URL } from '../credits';
 import { STYLES, type StyleId } from '../garments/styles';
 
@@ -28,7 +28,7 @@ const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
- * `color-change` (detail: hex string), `reset-cloth`, `spin-toggle`.
+ * `color-change` (detail: ColorId), `reset-cloth`, `spin-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -56,7 +56,7 @@ export class ClothPanel extends LitElement {
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
   declare fabric: FabricId;
-  declare color: string;
+  declare color: ColorId;
   declare loading: boolean;
   declare fps: number | null;
   declare collapsed: boolean;
@@ -70,7 +70,7 @@ export class ClothPanel extends LitElement {
     this.spinning = false;
     this.garmentStyle = STYLES[0].id;
     this.fabric = 'satin';
-    this.color = COLORS[0].hex;
+    this.color = COLORS[0].id;
     this.loading = false;
     this.fps = null;
     this.collapsed = false;
@@ -165,9 +165,9 @@ export class ClothPanel extends LitElement {
                 class="swatch"
                 title=${c.name}
                 aria-label=${c.name}
-                aria-pressed=${c.hex === this.color}
+                aria-pressed=${c.id === this.color}
                 style="--swatch: ${c.hex}"
-                @click=${() => this.emit('color-change', c.hex)}
+                @click=${() => this.emit('color-change', c.id)}
               ></button>`,
           )}
         </div>

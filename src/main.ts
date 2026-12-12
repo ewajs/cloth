@@ -1,13 +1,16 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { installDebugApi, startDebugOverlay } from './debug';
 import { ENGINES, defaultEngine } from './engines/registry';
-import type { EngineContext, EngineFactory, FabricId } from './engines/types';
-import { COLORS } from './fabrics';
-import { STYLES, type StyleId } from './garments/styles';
+import type { EngineContext, EngineFactory } from './engines/types';
+import { COLORS, FABRICS, colorById } from './fabrics';
+import { STYLES } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
-import { createDisplays, type DisplayId } from './scene/displays';
+import { log, setDebugLogging } from './log';
+import { createDisplays, type Display } from './scene/displays';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
+import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
@@ -17,7 +20,13 @@ const panel = document.querySelector('cloth-panel')!;
 /** Turntable speed for the Spin button (OrbitControls units: 2.0 is one turn per 30 s at 60 fps). */
 const SPIN_SPEED = 1.5;
 
+/** How often the fps readout (and the debug overlay) refresh, seconds. */
+const READOUT_INTERVAL = 0.5;
+
 async function main(): Promise<void> {
+  const debug = isDebug(location.search);
+  setDebugLogging(debug);
+
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -27,12 +36,10 @@ async function main(): Promise<void> {
 
   const studio = createStudio(window.innerWidth / window.innerHeight);
   const controls = new OrbitControls(studio.camera, canvas);
-  controls.target.set(0, 1.2, 0);
   controls.enableDamping = true;
   controls.minDistance = 1;
   controls.maxDistance = 6;
   controls.maxPolarAngle = Math.PI * 0.55;
-  controls.update();
 
   window.addEventListener('resize', () => {
     studio.camera.aspect = window.innerWidth / window.innerHeight;
@@ -42,89 +49,132 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   const displays = createDisplays();
+  const options: StateOptions = {
+    engines: ENGINES.map((f) => f.info.id),
+    displays: displays.map((d) => d.id),
+    styles: STYLES.map((s) => s.id),
+    fabrics: FABRICS.map((f) => f.id),
+    colors: COLORS.map((c) => c.id),
+  };
+  let state: AppState = readState(location.search, options);
+  const displayOf = (s: AppState): Display => displays.find((d) => d.id === s.display)!;
+  const factoryOf = (s: AppState): EngineFactory | null => {
+    const asked = ENGINES.find((f) => f.info.id === s.engine);
+    if (asked?.isSupported(ctx)) return asked;
+    if (asked) log.warn('engine', `${asked.info.name} is not supported here; using the default`);
+    return defaultEngine(ctx);
+  };
+
   const showcase = new Showcase(
     ctx,
     studio.scene,
     studio.camera,
-    displays[0],
-    STYLES[0].id,
-    'satin',
-    COLORS[0].hex,
+    displayOf(state),
+    state.style,
+    state.fabric,
+    colorById(state.color).hex,
   );
   const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
+  controls.target.set(...displayOf(state).focus);
+  controls.update();
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
   panel.displays = displays.map((d) => ({ id: d.id, label: d.label }));
-  panel.displayId = displays[0].id;
-  panel.garmentStyle = STYLES[0].id;
-  panel.fabric = 'satin';
-  panel.color = COLORS[0].hex;
 
-  async function switchTo(factory: EngineFactory): Promise<void> {
+  /** Mirrors the state in the panel and the URL (without adding history entries). */
+  function show(s: AppState): void {
+    panel.displayId = s.display;
+    panel.garmentStyle = s.style;
+    panel.fabric = s.fabric;
+    panel.color = s.color;
+    history.replaceState(null, '', `${location.pathname}${stateToSearch(s, options, debug)}`);
+  }
+
+  /** Applies a change to the stage. The one place where the visitor's choices take effect. */
+  async function apply(next: AppState): Promise<void> {
+    const prev = state;
+    state = next;
+    show(next);
+    if (next.engine !== prev.engine) {
+      const factory = factoryOf(next);
+      if (factory) await switchEngine(factory);
+    } else if (next.display !== prev.display) {
+      await setDisplay(displayOf(next));
+    } else if (next.style !== prev.style) {
+      showcase.setStyle(next.style);
+    } else if (next.fabric !== prev.fabric) {
+      showcase.setFabric(next.fabric);
+    } else if (next.color !== prev.color) {
+      showcase.setColor(colorById(next.color).hex);
+    }
+  }
+
+  async function switchEngine(factory: EngineFactory): Promise<void> {
     grabber.cancel();
     panel.engineId = factory.info.id;
     panel.loading = true;
     status.textContent = '';
+    const start = performance.now();
+    log.debug('engine', `loading ${factory.info.name}`);
     try {
       await showcase.useEngine(factory);
+      log.debug(
+        'engine',
+        `${factory.info.name} ready in ${Math.round(performance.now() - start)} ms`,
+      );
     } catch (err) {
-      console.error(err);
+      log.error('engine', `could not start ${factory.info.name}`, err);
       status.textContent = `Could not start ${factory.info.name} on this device.`;
     } finally {
       panel.loading = false;
     }
   }
 
-  panel.addEventListener('engine-change', (e) => {
-    const factory = ENGINES.find((f) => f.info.id === (e as CustomEvent<string>).detail);
-    if (factory) void switchTo(factory);
-  });
-  panel.addEventListener('display-change', (e) => {
-    const display = displays.find((d) => d.id === (e as CustomEvent<DisplayId>).detail);
-    if (!display || panel.loading) return;
+  async function setDisplay(display: Display): Promise<void> {
     grabber.cancel();
-    panel.displayId = display.id;
     controls.target.set(...display.focus);
     panel.loading = true;
-    showcase
-      .setDisplay(display)
-      .catch((err: unknown) => {
-        console.error(err);
-        status.textContent = 'Could not set up the cloth on this display.';
-      })
-      .finally(() => {
-        panel.loading = false;
-      });
-  });
+    try {
+      await showcase.setDisplay(display);
+      log.debug('state', `display: ${display.id}`);
+    } catch (err) {
+      log.error('engine', 'could not set up the cloth on this display', err);
+      status.textContent = 'Could not set up the cloth on this display.';
+    } finally {
+      panel.loading = false;
+    }
+  }
+
+  const change = (patch: Partial<AppState>): void => {
+    if (panel.loading && (patch.engine !== undefined || patch.display !== undefined)) return;
+    grabber.cancel();
+    void apply({ ...state, ...patch });
+  };
+  const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
+  panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));
+  panel.addEventListener('display-change', (e) => change({ display: detail(e) }));
+  panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
+  panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
+  panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
   panel.addEventListener('spin-toggle', () => {
     controls.autoRotate = !controls.autoRotate;
     controls.autoRotateSpeed = SPIN_SPEED;
     panel.spinning = controls.autoRotate;
-  });
-  panel.addEventListener('style-change', (e) => {
-    grabber.cancel();
-    const style = (e as CustomEvent<StyleId>).detail;
-    panel.garmentStyle = style;
-    showcase.setStyle(style);
-  });
-  panel.addEventListener('fabric-change', (e) => {
-    grabber.cancel();
-    const fabric = (e as CustomEvent<FabricId>).detail;
-    panel.fabric = fabric;
-    showcase.setFabric(fabric);
-  });
-  panel.addEventListener('color-change', (e) => {
-    const color = (e as CustomEvent<string>).detail;
-    panel.color = color;
-    showcase.setColor(color);
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();
     showcase.reset();
   });
 
-  const initial = defaultEngine(ctx);
-  if (initial) void switchTo(initial);
+  show(state);
+  const initial = factoryOf(state);
+  if (initial) void switchEngine(initial);
+
+  const overlay = debug ? startDebugOverlay() : null;
+  if (debug) installDebugApi(() => state, showcase);
+  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
+    ? 'WebGPU'
+    : 'WebGL 2';
 
   // Timer (not the deprecated Clock): with the Page Visibility API connected, coming back to a
   // hidden tab does not report the whole time away as one huge frame.
@@ -140,8 +190,9 @@ async function main(): Promise<void> {
 
     fps.frames++;
     fps.elapsed += dt;
-    if (fps.elapsed >= 0.5) {
+    if (fps.elapsed >= READOUT_INTERVAL) {
       panel.fps = Math.round(fps.frames / fps.elapsed);
+      overlay?.update(panel.fps, backend, showcase.snapshot());
       fps.frames = 0;
       fps.elapsed = 0;
     }
@@ -149,7 +200,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error(err);
+  log.error('app', 'could not start the 3D view', err);
   // Without a 3D view the controls do nothing (and their lists were never filled), so hide them.
   panel.hidden = true;
   status.textContent =

@@ -2,6 +2,8 @@ import type * as THREE from 'three/webgpu';
 import type {
   ClothEngine,
   ClothHandle,
+  ClothSpec,
+  ColliderSpec,
   EngineContext,
   EngineFactory,
   FabricId,
@@ -14,8 +16,27 @@ import type { GrabTarget } from './interaction/grabber';
 interface Loaded {
   readonly engine: ClothEngine;
   cloth: ClothHandle;
+  spec: ClothSpec;
   mesh: THREE.Mesh;
 }
+
+/** What is on stage right now, for the `?debug` overlay and browser tests. */
+export interface ShowcaseSnapshot {
+  readonly engineId: string;
+  /** Latest cloth positions known on the CPU (a few frames old on GPU engines), or `null`. */
+  readonly positions: Float32Array | null;
+  readonly spec: ClothSpec;
+  /** Every collider the engine got, the floor included. */
+  readonly colliders: readonly ColliderSpec[];
+  /** Mean CPU time of `engine.step` over the last frames, ms (GPU work is not included). */
+  readonly stepMs: number;
+}
+
+/** The floor every engine gets, besides the display's colliders. */
+const FLOOR: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: 0 };
+
+/** Weight of the newest frame in the running mean of step time. */
+const STEP_MS_SMOOTHING = 0.05;
 
 /**
  * Owns what is on stage: the display (hanger or dress form), the active engine and the garment it
@@ -27,6 +48,7 @@ export class Showcase {
   private factory: EngineFactory | null = null;
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
+  private stepMs = 0;
 
   constructor(
     private readonly ctx: EngineContext,
@@ -49,9 +71,8 @@ export class Showcase {
       return;
     }
     this.unload();
-    engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
-    for (const collider of this.display.colliders) engine.addCollider(collider);
-    const { cloth, mesh } = this.addGarment(engine);
+    for (const collider of this.colliders()) engine.addCollider(collider);
+    const { cloth, spec, mesh } = this.addGarment(engine);
     // Compile the garment's material and allocate its GPU buffers before the engine writes to them.
     await this.ctx.renderer.compileAsync(this.scene, this.camera);
     if (generation !== this.generation) {
@@ -59,7 +80,8 @@ export class Showcase {
       disposeMesh(mesh);
       return;
     }
-    this.loaded = { engine, cloth, mesh };
+    this.loaded = { engine, cloth, spec, mesh };
+    this.stepMs = 0;
   }
 
   /**
@@ -96,7 +118,24 @@ export class Showcase {
   }
 
   step(frameDt: number): void {
-    this.loaded?.engine.step(frameDt);
+    if (!this.loaded) return;
+    const start = performance.now();
+    this.loaded.engine.step(frameDt);
+    const ms = performance.now() - start;
+    this.stepMs += (ms - this.stepMs) * STEP_MS_SMOOTHING;
+  }
+
+  /** What is on stage, for diagnostics; `null` while no engine is loaded. */
+  snapshot(): ShowcaseSnapshot | null {
+    const l = this.loaded;
+    if (!l) return null;
+    return {
+      engineId: l.engine.info.id,
+      positions: l.engine.latestPositions(l.cloth),
+      spec: l.spec,
+      colliders: this.colliders(),
+      stepMs: this.stepMs,
+    };
   }
 
   grabTarget(): GrabTarget | null {
@@ -111,20 +150,26 @@ export class Showcase {
     Object.assign(l, this.addGarment(l.engine));
   }
 
-  private addGarment(engine: ClothEngine): { cloth: ClothHandle; mesh: THREE.Mesh } {
+  private colliders(): readonly ColliderSpec[] {
+    return [FLOOR, ...this.display.colliders];
+  }
+
+  private addGarment(engine: ClothEngine): {
+    cloth: ClothHandle;
+    spec: ClothSpec;
+    mesh: THREE.Mesh;
+  } {
     const garment = this.display.buildGarment(styleById(this.style).params);
     const mesh = createGarmentMesh(garment, this.fabric, this.color);
     this.scene.add(mesh);
-    const cloth = engine.addCloth(
-      {
-        positions: garment.positions,
-        triangles: garment.triangles,
-        pinned: garment.pinned,
-        fabric: this.fabric,
-      },
-      mesh,
-    );
-    return { cloth, mesh };
+    const spec: ClothSpec = {
+      positions: garment.positions,
+      triangles: garment.triangles,
+      pinned: garment.pinned,
+      fabric: this.fabric,
+    };
+    const cloth = engine.addCloth(spec, mesh);
+    return { cloth, spec, mesh };
   }
 
   private unload(): void {
