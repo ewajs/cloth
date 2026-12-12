@@ -14,7 +14,7 @@ import type { CreditsDialog } from './credits-dialog';
 import { icon } from './icons';
 import { displayLabel, fabricLabel, styleLabel } from './labels';
 import { duration, easeOut } from './motion';
-import { sharedStyles } from './shared';
+import { isPhone, PHONE_MEDIA, sharedStyles } from './shared';
 import './chip-group';
 import './credits-dialog';
 import './engine-picker';
@@ -36,8 +36,13 @@ const LOCALE_NAMES: Record<Locale, string> = { en: 'English', 'es-AR': 'Español
 const SWITCH_TO: Record<Locale, string> = { en: 'Switch to English', 'es-AR': 'Cambiar a español' };
 const LOCALE_CODES: Record<Locale, string> = { en: 'EN', 'es-AR': 'ES' };
 
-/** How far the panel slides in from the right when the page opens. */
+/** How far the panel slides in when the page opens (from the right, or up from the bottom). */
 const ENTER_OFFSET_PX = 24;
+
+/** A vertical swipe on the sheet's header longer than this (px) opens or closes it. */
+const SWIPE_PX = 24;
+/** A press that moves less than this (px) is a tap. */
+const TAP_SLOP_PX = 8;
 
 /**
  * The floating control panel: a header (title, fps, theme, collapse) over the engine switch,
@@ -99,17 +104,39 @@ export class ClothPanel extends LitElement {
     this.fps = null;
     this.themePreference = 'system';
     this.locale = 'en';
-    this.collapsed = false;
+    // Phones start with the sheet folded, so the garment fills the screen.
+    this.collapsed = isPhone();
     updateWhenLocaleChanges(this);
   }
 
   protected override firstUpdated(): void {
+    const offset = [ENTER_OFFSET_PX, 0];
     void animate(
       this,
-      { opacity: [0, 1], x: [ENTER_OFFSET_PX, 0] },
-      { duration: duration('slow'), ease: easeOut() },
+      isPhone() ? { opacity: [0, 1], y: offset } : { opacity: [0, 1], x: offset },
+      {
+        duration: duration('slow'),
+        ease: easeOut(),
+      },
     );
   }
+
+  /** Where a press on the header started, to tell a tap or a swipe on the phone sheet. */
+  #pressY: number | null = null;
+
+  #onHeaderDown = (e: PointerEvent): void => {
+    this.#pressY = isPhone() && !(e.target as Element).closest('button') ? e.clientY : null;
+  };
+
+  /** On phones the whole header row is the sheet's handle: tap to toggle, swipe to open or close. */
+  #onHeaderUp = (e: PointerEvent): void => {
+    if (this.#pressY === null) return;
+    const dy = e.clientY - this.#pressY;
+    this.#pressY = null;
+    if (Math.abs(dy) < TAP_SLOP_PX) this.collapsed = !this.collapsed;
+    else if (dy > SWIPE_PX) this.collapsed = true;
+    else if (dy < -SWIPE_PX) this.collapsed = false;
+  };
 
   override render() {
     const nextTheme =
@@ -117,10 +144,12 @@ export class ClothPanel extends LitElement {
     const nextLocale = LOCALES[(LOCALES.indexOf(this.locale) + 1) % LOCALES.length];
     const theme = themeName(this.themePreference);
     return html`
-      <header>
+      <header @pointerdown=${this.#onHeaderDown} @pointerup=${this.#onHeaderUp}>
+        <div class="handle" aria-hidden="true"></div>
         <div class="title">
           <h1>${msg('Nightgown')}</h1>
-          <span class="subtitle">${msg('live cloth simulation')}</span>
+          <span class="subtitle wide">${msg('live cloth simulation')}</span>
+          <span class="subtitle narrow">${this.#engineStatus()}</span>
         </div>
         <span class="fps" aria-label=${msg('frames per second')} ?hidden=${this.fps === null}
           >${this.fps ?? ''} fps</span
@@ -221,6 +250,12 @@ export class ClothPanel extends LitElement {
     `;
   }
 
+  /** The active engine's name (and whether it is loading), for the phone sheet's one row. */
+  #engineStatus(): string {
+    const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
+    return this.loading ? `${name} · ${msg('loading…')}` : name;
+  }
+
   #emit(type: string, detail: unknown): void {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
@@ -250,16 +285,45 @@ export class ClothPanel extends LitElement {
           background-color var(--duration-slow) var(--ease-out),
           border-color var(--duration-slow) var(--ease-out);
       }
-      @media (max-width: 640px) {
+      .handle,
+      .subtitle.narrow {
+        display: none;
+      }
+      /* Phones: a bottom sheet. Folded, only the header row shows (engine, fps, open). */
+      ${PHONE_MEDIA} {
         :host {
           top: auto;
           right: 0;
           bottom: 0;
           left: 0;
           width: auto;
-          max-height: 60dvh;
+          max-height: var(--sheet-max-height);
+          border-width: 1px 0 0;
           border-radius: var(--r-lg) var(--r-lg) 0 0;
           padding-bottom: env(safe-area-inset-bottom);
+        }
+        header {
+          position: relative;
+          padding-top: var(--sp-4);
+          touch-action: none;
+          cursor: grab;
+        }
+        .handle {
+          display: block;
+          position: absolute;
+          top: var(--sp-2);
+          left: 50%;
+          width: 2.25rem;
+          height: 4px;
+          border-radius: var(--r-pill);
+          background: var(--line-strong);
+          transform: translateX(-50%);
+        }
+        .subtitle.wide {
+          display: none;
+        }
+        .subtitle.narrow {
+          display: block;
         }
       }
       header {
@@ -300,11 +364,22 @@ export class ClothPanel extends LitElement {
       .fps[hidden] {
         display: none;
       }
+      /* The chevron points where the panel will go: up to fold the desktop panel into its header,
+         up to open the phone sheet, down to close it. */
       .collapse .icon {
+        transform: rotate(180deg);
         transition: transform var(--duration-base) var(--ease-out);
       }
       :host([collapsed]) .collapse .icon {
-        transform: rotate(-180deg);
+        transform: rotate(0deg);
+      }
+      ${PHONE_MEDIA} {
+        .collapse .icon {
+          transform: rotate(0deg);
+        }
+        :host([collapsed]) .collapse .icon {
+          transform: rotate(180deg);
+        }
       }
       /* Folds with a grid-row transition: 1fr to 0fr animates the content's own height. */
       .body {

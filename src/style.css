@@ -34,6 +34,17 @@ body {
   pointer-events: none;
 }
 
+/* On phones the bottom sheet takes the bottom edge, so messages go to the top. */
+@media (max-width: 640px) {
+  #status {
+    top: calc(var(--sp-4) + env(safe-area-inset-top));
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--sp-4));
+    text-align: center;
+  }
+}
+
 #status:empty {
   display: none;
 }

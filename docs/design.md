@@ -95,6 +95,26 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
+## Phones
+
+Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel
+becomes a **bottom sheet**:
+
+- **Folded** (the default on phones, so the garment fills the screen), it is one row: the title
+  with the active engine under it (and "loading…" while it loads), fps, language, theme and an
+  open chevron. A drag handle on top says it moves.
+- **Open**, it slides up to `--sheet-max-height` (72% of the dynamic viewport height) and scrolls
+  inside. Overscroll is contained, so scrolling the controls never pulls the page.
+- The whole header row is the handle: tap it to toggle, swipe up to open, swipe down to close.
+  The buttons in it keep their own actions. The chevron points where the sheet will go.
+- The sheet covers the bottom edge and respects the home indicator (`safe-area-inset-bottom`), so
+  status messages move to the top of the screen.
+
+**Touch on the stage.** One finger on the cloth pulls it, and one finger elsewhere orbits. Two
+fingers zoom and pan (OrbitControls' defaults). A finger picks the nearest vertex within 5 cm of
+its ray (3 cm for a mouse), because a fingertip covers more of the screen. A second finger during
+a pull drops the cloth, so a pinch that started on the cloth does not end up dragging it.
+
 ## Motion
 
 Motion makes the demo feel responsive. It never decorates. Each animation answers an action, and

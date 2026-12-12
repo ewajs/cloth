@@ -3,8 +3,10 @@ import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ClothEngine, ClothHandle } from '../engines/types';
 import { pickVertex } from './pick';
 
-/** How close (meters) the pointer ray must pass to a vertex to grab it. */
+/** How close (meters) the pointer ray must pass to a vertex to grab it, with a mouse or pen. */
 const PICK_RADIUS = 0.03;
+/** The same for a finger, which covers more and is less precise than a mouse pointer. */
+const TOUCH_PICK_RADIUS = 0.05;
 
 export interface GrabTarget {
   readonly engine: ClothEngine;
@@ -13,7 +15,9 @@ export interface GrabTarget {
 
 /**
  * Drag the cloth with the mouse or a finger. A press on the cloth grabs the nearest vertex and moves
- * it in the plane facing the camera; a press anywhere else falls through to the orbit controls.
+ * it in the plane facing the camera; a press anywhere else falls through to the orbit controls
+ * (one finger orbits, two fingers zoom and pan). A second finger during a grab drops the cloth, so
+ * a pinch that happened to start on it does not get stuck pulling.
  */
 export class ClothGrabber {
   private readonly raycaster = new THREE.Raycaster();
@@ -36,6 +40,10 @@ export class ClothGrabber {
   }
 
   private readonly onDown = (e: PointerEvent): void => {
+    if (this.active && e.pointerId !== this.active.pointerId) {
+      this.cancel();
+      return;
+    }
     if (this.active || !e.isPrimary) return;
     const target = this.current();
     const positions = target?.engine.latestPositions(target.cloth);
@@ -43,7 +51,8 @@ export class ClothGrabber {
 
     this.setRay(e);
     const { origin, direction } = this.raycaster.ray;
-    const pick = pickVertex(positions, origin.toArray(), direction.toArray(), PICK_RADIUS);
+    const radius = e.pointerType === 'touch' ? TOUCH_PICK_RADIUS : PICK_RADIUS;
+    const pick = pickVertex(positions, origin.toArray(), direction.toArray(), radius);
     if (!pick) return;
 
     this.controls.enabled = false;
