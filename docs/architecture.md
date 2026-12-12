@@ -117,6 +117,13 @@ just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
 slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
 
+The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push that gusts on three
+incommensurate frequencies and slowly changes heading, mostly across the view and a little away.
+`Showcase` ramps it in and out over 1.5 s and hands it to the engine each frame with `setWind`;
+both engines add it to gravity. It is uniform over the cloth, so it sways and billows the garment
+rather than making it flap: real wind pushes harder on faces turned into it (aerodynamic drag),
+which NeDO cannot take as input and which we would have to add per vertex in Jolt.
+
 ### Jolt
 
 `jolt-physics/wasm` (single-threaded) with its `.wasm` imported as a Vite `?url` asset, so the 2 MB
@@ -141,6 +148,8 @@ Engines receive an engine-neutral description and own everything engine-specific
 - **Colliders:** static plane, sphere and capsule.
 - **Interaction:** grab a surface point and drag it; release.
 - **Stepping:** `step(frameDt)`; each engine picks its own substeps.
+- **Wind:** `setWind(acceleration)`, a uniform push added to gravity (NeDO `setGravity`, Jolt the
+  physics system's gravity).
 - **Output:** `addCloth(spec, mesh)` binds the render mesh rather than returning a positions array,
   so GPU engines can copy buffer to buffer (NeDO) while CPU engines write the vertex array (Jolt).
 - **Info:** backend (`webgpu` / `wasm` / `js`), required browser feature, capabilities

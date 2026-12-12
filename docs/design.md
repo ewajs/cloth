@@ -183,6 +183,11 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   cells of the fabric appear in a hashed order that is fixed on the cloth, so it reads as weaving
   rather than a fade. It is never blended, so no pipeline changes and no transparency sorting:
   fading only moves a uniform, and at 1 every cell passes. Under reduced motion it jumps.
+- **Breeze.** A toggle next to Spin. The push rises and dies down over 1.5 s with a smoothstep, so
+  the cloth never jerks; the gusts themselves are slow (0.13 to 0.71 Hz). It stays available under
+  reduced motion, because it is something the visitor asks for, and it is off by default.
+- **Toggles keep their label.** Spin and Breeze show their state with `aria-pressed` (filled when
+  on) and Spin's icon, never by changing their text, so the row never reflows.
 - **Loading pill.** "Loading NeDO…" in the middle of the stage, but only when a load takes more
   than 250 ms, so quick switches don't flash it. The spinner stops under reduced motion.
 - **Drag hint.** On the first visit, once the first cloth has had 1.2 s to fall, a pill over the

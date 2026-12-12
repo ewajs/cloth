@@ -7,8 +7,10 @@ import type {
   EngineContext,
   EngineFactory,
   FabricId,
+  Vec3,
 } from './engines/types';
 import { styleById, type StyleId } from './garments/styles';
+import { breezeAt } from './scene/breeze';
 import type { Display } from './scene/displays';
 import {
   applyLook,
@@ -60,6 +62,9 @@ const FLOOR: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: 0 };
 
 /** Weight of the newest frame in the running mean of step time. */
 const STEP_MS_SMOOTHING = 0.05;
+/** How long the breeze takes to rise or die down, seconds, so toggling it never jerks the cloth. */
+const BREEZE_RAMP_S = 1.5;
+const CALM: Vec3 = [0, 0, 0];
 
 /**
  * Owns what is on stage: the display (hanger or dress form), the active engine and the garment it
@@ -71,6 +76,10 @@ export class Showcase {
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
   private stepMs = 0;
+  /** Whether the visitor turned the breeze on, how strong it is now (0 to 1), and its clock. */
+  private breeze = false;
+  private breezeLevel = 0;
+  private breezeTime = 0;
 
   constructor(
     private readonly ctx: EngineContext,
@@ -177,12 +186,38 @@ export class Showcase {
     if (this.loaded) this.loaded.engine.reset(this.loaded.cloth);
   }
 
+  /** Turns the breeze on or off; it rises and dies down over `BREEZE_RAMP_S`. */
+  setBreeze(on: boolean): void {
+    this.breeze = on;
+  }
+
   step(frameDt: number): void {
     if (!this.loaded) return;
+    this.blow(this.loaded.engine, frameDt);
     const start = performance.now();
     this.loaded.engine.step(frameDt);
     const ms = performance.now() - start;
     this.stepMs += (ms - this.stepMs) * STEP_MS_SMOOTHING;
+  }
+
+  /** Moves the breeze level toward on or off and hands this frame's wind to the engine. */
+  private blow(engine: ClothEngine, frameDt: number): void {
+    const target = this.breeze ? 1 : 0;
+    if (this.breezeLevel === target && target === 0) return;
+    const change = frameDt / BREEZE_RAMP_S;
+    this.breezeLevel = Math.min(
+      1,
+      Math.max(0, this.breezeLevel + (this.breeze ? change : -change)),
+    );
+    this.breezeTime += frameDt;
+    if (this.breezeLevel === 0) {
+      engine.setWind(CALM);
+      return;
+    }
+    // Ease in and out, so the push starts and stops gently.
+    const level = this.breezeLevel * this.breezeLevel * (3 - 2 * this.breezeLevel);
+    const [x, y, z] = breezeAt(this.breezeTime);
+    engine.setWind([x * level, y * level, z * level]);
   }
 
   /** What is on stage, for diagnostics; `null` while no engine is loaded. */

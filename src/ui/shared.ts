@@ -42,6 +42,7 @@ export const sharedStyles = css`
     gap: var(--sp-2);
     height: var(--control-h);
     padding: 0 var(--sp-3);
+    white-space: nowrap;
     border: 1px solid var(--line-strong);
     border-radius: var(--r-pill);
     background: transparent;
