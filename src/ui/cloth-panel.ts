@@ -19,6 +19,7 @@ import type { FabricId } from '../engines/types';
 import { COLORS, FABRICS, type ColorId } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
+import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
@@ -63,7 +64,7 @@ const TAP_SLOP_PX = 8;
  * `main.ts` decides what to do with it. Each part is its own component in this folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
- * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
+ * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId),
  * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`.
  *
@@ -80,6 +81,7 @@ export class ClothPanel extends LitElement {
     breezing: { attribute: false },
     linkCopied: { attribute: false },
     garmentStyle: { attribute: false },
+    size: { attribute: false },
     fabric: { attribute: false },
     color: { attribute: false },
     loading: { attribute: false },
@@ -100,6 +102,8 @@ export class ClothPanel extends LitElement {
   declare linkCopied: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
+  /** Size the form and garment are graded to. */
+  declare size: SizeId;
   declare fabric: FabricId;
   declare color: ColorId;
   declare loading: boolean;
@@ -119,6 +123,7 @@ export class ClothPanel extends LitElement {
     this.breezing = false;
     this.linkCopied = false;
     this.garmentStyle = STYLES[0].id;
+    this.size = DEFAULT_SIZE;
     this.fabric = 'satin';
     this.color = COLORS[0].id;
     this.loading = false;
@@ -215,6 +220,7 @@ export class ClothPanel extends LitElement {
     const displays = this.displays.map((id) => ({ id, label: displayLabel(id) }));
     const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
     const fabrics = FABRICS.map((f) => ({ id: f.id, label: fabricLabel(f.id) }));
+    const sizes = SIZES.map((s) => ({ id: s.id, label: s.label }));
     return html`
       <engine-picker
         .engines=${this.engines}
@@ -234,6 +240,13 @@ export class ClothPanel extends LitElement {
         .options=${styles}
         .value=${this.garmentStyle}
         @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
+      ></chip-group>
+      <chip-group
+        label=${msg('Size', { desc: 'Clothing size (XS to XL); in Argentina, talle' })}
+        .options=${sizes}
+        .value=${this.size}
+        ?disabled=${this.loading}
+        @pick=${(e: CustomEvent<string>) => this.#emit('size-change', e.detail)}
       ></chip-group>
       <chip-group
         label=${msg('Fabric')}

@@ -1,11 +1,12 @@
 import type { FabricId } from './engines/types';
 import type { ColorId } from './fabrics';
+import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
- * shared (`?engine=jolt&display=form&style=long-v&fabric=lace&color=blush`) and browser tests can open
+ * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush`) and browser tests can open
  * it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
  */
 export interface AppState {
@@ -13,15 +14,18 @@ export interface AppState {
   readonly engine: string | null;
   readonly display: DisplayId;
   readonly style: StyleId;
+  /** Size the dress form and the garment are graded to. */
+  readonly size: SizeId;
   readonly fabric: FabricId;
   readonly color: ColorId;
 }
 
-/** The ids each field accepts, in panel order; the first one is the default. */
+/** The ids each field accepts; the first one is the default. */
 export interface StateOptions {
   readonly engines: readonly string[];
   readonly displays: readonly DisplayId[];
   readonly styles: readonly StyleId[];
+  readonly sizes: readonly SizeId[];
   readonly fabrics: readonly FabricId[];
   readonly colors: readonly ColorId[];
 }
@@ -35,6 +39,7 @@ export function defaultState(options: StateOptions): AppState {
     engine: null,
     display: options.displays[0],
     style: options.styles[0],
+    size: options.sizes[0],
     fabric: options.fabrics[0],
     color: options.colors[0],
   };
@@ -56,6 +61,7 @@ export function readState(search: string, options: StateOptions): AppState {
     engine: options.engines.find((id) => id === engine) ?? null,
     display: pick('display', options.displays, defaults.display),
     style: pick('style', options.styles, defaults.style),
+    size: pick('size', options.sizes, defaults.size),
     fabric: pick('fabric', options.fabrics, defaults.fabric),
     color: pick('color', options.colors, defaults.color),
   };
@@ -69,7 +75,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   const defaults = defaultState(options);
   const parts: string[] = [];
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
-  for (const key of ['display', 'style', 'fabric', 'color'] as const) {
+  for (const key of ['display', 'style', 'size', 'fabric', 'color'] as const) {
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key]}`);
   }
   if (debug) parts.push(DEBUG_PARAM);

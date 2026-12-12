@@ -49,6 +49,7 @@
 's6aa9b3839f05bd43': `cargando…`,
 's6d81fb2bf707e95b': `Camisola`,
 's75c2ffe7311fd4a2': str`No se pudo iniciar ${0} en este dispositivo.`,
+'s78789724e789221c': `Talle`,
 's795999a39e6aae81': `Medianoche`,
 's7a8547f666f4c716': `Maniquí`,
 's7bd3e70c3bce5d31': `sin autocolisión`,

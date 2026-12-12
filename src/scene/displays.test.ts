@@ -1,9 +1,10 @@
 import { validateClothMesh } from 'nedo-web-sim';
 import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
+import { SIZES } from '../garments/sizes';
 import { STYLES } from '../garments/styles';
 import { createDisplays } from './displays';
-import { DRESS_FORM } from './dressForm';
+import { dressForm } from './dressForm';
 
 describe('displays', () => {
   const displays = createDisplays();
@@ -13,15 +14,43 @@ describe('displays', () => {
     expect(displays.map((d) => d.id)).toEqual(['hanger', 'form']);
   });
 
-  it.each(STYLES)('fits the $id style around the dress form without touching it', ({ params }) => {
-    const garment = form.buildGarment(params);
-    expect(validateClothMesh(garment.positions, garment.triangles).issues).toEqual([]);
-    // Every vertex starts at least a few millimeters clear of the form.
-    expect(
-      deepestPenetration(
-        garment.positions,
-        DRESS_FORM.map((c) => ({ ...c, radius: c.radius + 0.003 })),
-      ),
-    ).toBe(0);
+  const cases = SIZES.flatMap((size) => STYLES.map((style) => ({ size, style })));
+  it.each(cases)(
+    'fits the $style.id style in size $size.label around that size of form without touching it',
+    ({ size, style }) => {
+      const sized = createDisplays(size.girth).find((d) => d.id === 'form')!;
+      const garment = sized.buildGarment(style.params);
+      expect(validateClothMesh(garment.positions, garment.triangles).issues).toEqual([]);
+      // Every vertex starts at least a few millimeters clear of the form.
+      expect(
+        deepestPenetration(
+          garment.positions,
+          dressForm(size.girth).map((c) => ({ ...c, radius: c.radius + 0.003 })),
+        ),
+      ).toBe(0);
+    },
+  );
+
+  it('grades the garment around the body, not in length', () => {
+    const style = STYLES[0].params;
+    const extent = (girth: number) => {
+      const p = form.buildGarment(style).positions;
+      const g = createDisplays(girth)
+        .find((d) => d.id === 'form')!
+        .buildGarment(style).positions;
+      const span = (a: Float32Array, axis: number) => {
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (let i = axis; i < a.length; i += 3) {
+          lo = Math.min(lo, a[i]);
+          hi = Math.max(hi, a[i]);
+        }
+        return hi - lo;
+      };
+      return { width: span(g, 0) / span(p, 0), height: span(g, 1) / span(p, 1) };
+    };
+    const xl = extent(1.24);
+    expect(xl.width).toBeGreaterThan(1.15);
+    expect(xl.height).toBeCloseTo(1, 2);
   });
 });

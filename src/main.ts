@@ -6,6 +6,7 @@ import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorById } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
+import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
@@ -78,15 +79,27 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   const displays = createDisplays();
+  /** Displays graded to each size, built the first time that size is picked. */
+  const displaysBySize = new Map<SizeId, readonly Display[]>([[DEFAULT_SIZE, displays]]);
+  const displaysFor = (size: SizeId): readonly Display[] => {
+    let sized = displaysBySize.get(size);
+    if (!sized) {
+      sized = createDisplays(sizeById(size).girth);
+      displaysBySize.set(size, sized);
+    }
+    return sized;
+  };
   const options: StateOptions = {
     engines: ENGINES.map((f) => f.info.id),
     displays: displays.map((d) => d.id),
     styles: STYLES.map((s) => s.id),
+    // The first one is the default: S, the size everything was designed at.
+    sizes: [DEFAULT_SIZE, ...SIZES.map((s) => s.id).filter((id) => id !== DEFAULT_SIZE)],
     fabrics: FABRICS.map((f) => f.id),
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
-  const displayOf = (s: AppState): Display => displays.find((d) => d.id === s.display)!;
+  const displayOf = (s: AppState): Display => displaysFor(s.size).find((d) => d.id === s.display)!;
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
@@ -119,6 +132,7 @@ async function main(): Promise<void> {
   function show(s: AppState): void {
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
+    panel.size = s.size;
     panel.fabric = s.fabric;
     panel.color = s.color;
     history.replaceState(null, '', `${location.pathname}${stateToSearch(s, options, debug)}`);
@@ -132,7 +146,8 @@ async function main(): Promise<void> {
     if (next.engine !== prev.engine) {
       const factory = factoryOf(next);
       if (factory) await switchEngine(factory);
-    } else if (next.display !== prev.display) {
+    } else if (next.display !== prev.display || next.size !== prev.size) {
+      // A new size is a new dress form (new colliders) and a regraded garment.
       await setDisplay(displayOf(next));
     } else if (next.style !== prev.style) {
       showcase.setStyle(next.style);
@@ -239,7 +254,9 @@ async function main(): Promise<void> {
   }
 
   const change = (patch: Partial<AppState>): void => {
-    if (panel.loading && (patch.engine !== undefined || patch.display !== undefined)) return;
+    const reloads =
+      patch.engine !== undefined || patch.display !== undefined || patch.size !== undefined;
+    if (panel.loading && reloads) return;
     grabber.cancel();
     void apply({ ...state, ...patch });
   };
@@ -247,6 +264,7 @@ async function main(): Promise<void> {
   panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));
   panel.addEventListener('display-change', (e) => change({ display: detail(e) }));
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
+  panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
   let linkCopiedTimer = 0;

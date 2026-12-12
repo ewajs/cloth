@@ -354,6 +354,11 @@
   <target>Gasa</target>
   <note from="lit-localize">Fabric: a light, sheer, see-through fabric</note>
 </trans-unit>
+<trans-unit id="s78789724e789221c">
+  <source>Size</source>
+  <target>Talle</target>
+  <note from="lit-localize">Clothing size (XS to XL); in Argentina, talle</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
