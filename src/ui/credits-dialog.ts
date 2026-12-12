@@ -1,9 +1,11 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { msg, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
 import { X } from 'lucide';
-import { LIBRARIES, NEDO_WEIGHTS_NOTE, SOURCE_URL } from '../credits';
+import { LIBRARIES, SOURCE_URL } from '../credits';
 import type { EngineInfo } from '../engines/types';
 import { icon } from './icons';
+import { nedoWeightsReason, weightsNote } from './labels';
 import { duration, easeOut } from './motion';
 import { sharedStyles } from './shared';
 
@@ -26,6 +28,7 @@ export class CreditsDialog extends LitElement {
   constructor() {
     super();
     this.engines = [];
+    updateWhenLocaleChanges(this);
   }
 
   /** Opens the dialog. */
@@ -68,31 +71,29 @@ export class CreditsDialog extends LitElement {
     >
       <div class="content">
         <header>
-          <h2 id="title">Credits and licenses</h2>
-          <button class="icon-btn" aria-label="Close" @click=${() => void this.#close()}>
+          <h2 id="title">${msg('Credits and licenses')}</h2>
+          <button class="icon-btn" aria-label=${msg('Close')} @click=${() => void this.#close()}>
             ${icon(X)}
           </button>
         </header>
-        <p>A free, non-commercial demo of real-time cloth simulation in the browser.</p>
-        <h3>Cloth engines</h3>
+        <p>${msg('A free, non-commercial demo of real-time cloth simulation in the browser.')}</p>
+        <h3>${msg('Cloth engines')}</h3>
         <ul>
           ${this.engines.map(
             (info) =>
               html`<li>
-                <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>: code
-                ${info.license.code}${
-                  info.license.weights ? html`; ${info.license.weights.toLowerCase()}` : nothing
-                }.
-                Commercial use: ${info.license.commercialUse ? 'yes' : 'no'}.
+                <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>:
+                ${msg('code')} ${info.license.code}. ${weightsNote(info) ?? nothing}
+                ${msg('Commercial use:')} ${info.license.commercialUse ? msg('yes') : msg('no')}.
               </li>`,
           )}
         </ul>
         ${
           this.engines.some((info) => info.id === 'nedo')
-            ? html`<p class="note">${NEDO_WEIGHTS_NOTE}</p>`
+            ? html`<p class="note">${nedoWeightsReason()}</p>`
             : nothing
         }
-        <h3>Libraries</h3>
+        <h3>${msg('Libraries')}</h3>
         <ul>
           ${LIBRARIES.map(
             (l) =>
@@ -101,7 +102,10 @@ export class CreditsDialog extends LitElement {
               </li>`,
           )}
         </ul>
-        <p><a href=${SOURCE_URL} target="_blank" rel="noopener">Source code</a> (Apache-2.0).</p>
+        <p>
+          <a href=${SOURCE_URL} target="_blank" rel="noopener">${msg('Source code')}</a>
+          (Apache-2.0).
+        </p>
       </div>
     </dialog>`;
   }

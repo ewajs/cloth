@@ -1,15 +1,18 @@
 import { LitElement, css, html } from 'lit';
+import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
 import { ChevronDown, Monitor, Moon, Pause, RotateCcw, RotateCw, Sun } from 'lucide';
 import type { IconNode } from 'lucide';
 import type { FabricId } from '../engines/types';
 import { COLORS, FABRICS, type ColorId } from '../fabrics';
+import { LOCALES, type Locale } from '../i18n';
+import type { DisplayId } from '../scene/displays';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
-import type { ChipOption } from './chip-group';
 import type { EngineOption } from './engine-picker';
 import type { CreditsDialog } from './credits-dialog';
 import { icon } from './icons';
+import { displayLabel, fabricLabel, styleLabel } from './labels';
 import { duration, easeOut } from './motion';
 import { sharedStyles } from './shared';
 import './chip-group';
@@ -18,17 +21,20 @@ import './engine-picker';
 import './swatch-picker';
 
 export type { EngineOption } from './engine-picker';
-/** A place to show the cloth (hanger, dress form) as the panel lists it. */
-export type DisplayOption = ChipOption;
 
 /** The theme button cycles through these, in order. */
 const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const THEME_ICONS: Record<ThemePreference, IconNode> = { system: Monitor, light: Sun, dark: Moon };
-const THEME_NAMES: Record<ThemePreference, string> = {
-  system: 'system',
-  light: 'light',
-  dark: 'dark',
-};
+const themeName = (preference: ThemePreference): string =>
+  ({ system: msg('system'), light: msg('light'), dark: msg('dark') })[preference];
+
+/**
+ * Each language's name and "switch to" phrase in that language itself, untranslated on purpose:
+ * a visitor who cannot read the current language still recognizes their own.
+ */
+const LOCALE_NAMES: Record<Locale, string> = { en: 'English', 'es-AR': 'Español' };
+const SWITCH_TO: Record<Locale, string> = { en: 'Switch to English', 'es-AR': 'Cambiar a español' };
+const LOCALE_CODES: Record<Locale, string> = { en: 'EN', 'es-AR': 'ES' };
 
 /** How far the panel slides in from the right when the page opens. */
 const ENTER_OFFSET_PX = 24;
@@ -40,8 +46,8 @@ const ENTER_OFFSET_PX = 24;
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
- * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `reset-cloth`,
- * `spin-toggle`.
+ * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `locale-change`
+ * (detail: Locale), `reset-cloth`, `spin-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -59,12 +65,13 @@ export class ClothPanel extends LitElement {
     loading: { attribute: false },
     fps: { attribute: false },
     themePreference: { attribute: false },
+    locale: { attribute: false },
     collapsed: { type: Boolean, reflect: true },
   };
 
   declare engines: readonly EngineOption[];
   declare engineId: string | null;
-  declare displays: readonly DisplayOption[];
+  declare displays: readonly DisplayId[];
   declare displayId: string | null;
   declare spinning: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
@@ -74,6 +81,7 @@ export class ClothPanel extends LitElement {
   declare loading: boolean;
   declare fps: number | null;
   declare themePreference: ThemePreference;
+  declare locale: Locale;
   /** Only the header shows; reflected so the CSS can fold the body away. */
   declare collapsed: boolean;
 
@@ -90,7 +98,9 @@ export class ClothPanel extends LitElement {
     this.loading = false;
     this.fps = null;
     this.themePreference = 'system';
+    this.locale = 'en';
     this.collapsed = false;
+    updateWhenLocaleChanges(this);
   }
 
   protected override firstUpdated(): void {
@@ -104,28 +114,36 @@ export class ClothPanel extends LitElement {
   override render() {
     const nextTheme =
       THEME_CYCLE[(THEME_CYCLE.indexOf(this.themePreference) + 1) % THEME_CYCLE.length];
+    const nextLocale = LOCALES[(LOCALES.indexOf(this.locale) + 1) % LOCALES.length];
+    const theme = themeName(this.themePreference);
     return html`
       <header>
         <div class="title">
-          <h1>Nightgown</h1>
-          <span class="subtitle">live cloth simulation</span>
+          <h1>${msg('Nightgown')}</h1>
+          <span class="subtitle">${msg('live cloth simulation')}</span>
         </div>
-        <span class="fps" aria-label="frames per second" ?hidden=${this.fps === null}
+        <span class="fps" aria-label=${msg('frames per second')} ?hidden=${this.fps === null}
           >${this.fps ?? ''} fps</span
         >
         <button
+          class="icon-btn lang"
+          aria-label="${msg('Language')}: ${LOCALE_NAMES[this.locale]}. ${SWITCH_TO[nextLocale]}"
+          title=${SWITCH_TO[nextLocale]}
+          @click=${() => this.#emit('locale-change', nextLocale)}
+        >
+          ${LOCALE_CODES[this.locale]}
+        </button>
+        <button
           class="icon-btn"
-          aria-label="Theme: ${THEME_NAMES[this.themePreference]}. Switch to ${
-            THEME_NAMES[nextTheme]
-          }"
-          title="Theme: ${THEME_NAMES[this.themePreference]}"
+          aria-label=${msg(str`Theme: ${theme}. Switch to ${themeName(nextTheme)}`)}
+          title=${msg(str`Theme: ${theme}`)}
           @click=${() => this.#emit('theme-change', nextTheme)}
         >
           ${icon(THEME_ICONS[this.themePreference])}
         </button>
         <button
           class="icon-btn collapse"
-          aria-label=${this.collapsed ? 'Show controls' : 'Hide controls'}
+          aria-label=${this.collapsed ? msg('Show controls') : msg('Hide controls')}
           aria-expanded=${!this.collapsed}
           aria-controls="body"
           @click=${() => (this.collapsed = !this.collapsed)}
@@ -143,8 +161,9 @@ export class ClothPanel extends LitElement {
   }
 
   #renderControls() {
-    const styles = STYLES.map((s) => ({ id: s.id, label: s.label }));
-    const fabrics = FABRICS.map((f) => ({ id: f.id, label: f.name }));
+    const displays = this.displays.map((id) => ({ id, label: displayLabel(id) }));
+    const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
+    const fabrics = FABRICS.map((f) => ({ id: f.id, label: fabricLabel(f.id) }));
     return html`
       <engine-picker
         .engines=${this.engines}
@@ -153,49 +172,50 @@ export class ClothPanel extends LitElement {
         @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
       ></engine-picker>
       <chip-group
-        label="Display"
-        .options=${this.displays}
+        label=${msg('Display')}
+        .options=${displays}
         .value=${this.displayId}
         ?disabled=${this.loading}
         @pick=${(e: CustomEvent<string>) => this.#emit('display-change', e.detail)}
       ></chip-group>
       <chip-group
-        label="Style"
+        label=${msg('Style')}
         .options=${styles}
         .value=${this.garmentStyle}
         @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
       ></chip-group>
       <chip-group
-        label="Fabric"
+        label=${msg('Fabric')}
         .options=${fabrics}
         .value=${this.fabric}
         @pick=${(e: CustomEvent<string>) => this.#emit('fabric-change', e.detail)}
       ></chip-group>
       <swatch-picker
-        label="Color"
+        label=${msg('Color')}
         .colors=${COLORS}
         .value=${this.color}
         @pick=${(e: CustomEvent<ColorId>) => this.#emit('color-change', e.detail)}
       ></swatch-picker>
       <div class="actions">
         <button class="btn" @click=${() => this.#emit('reset-cloth', null)}>
-          ${icon(RotateCcw)} Reset cloth
+          ${icon(RotateCcw)} ${msg('Reset cloth')}
         </button>
         <button
           class="btn"
           aria-pressed=${this.spinning}
           @click=${() => this.#emit('spin-toggle', null)}
         >
-          ${icon(this.spinning ? Pause : RotateCw)} ${this.spinning ? 'Stop spin' : 'Spin'}
+          ${icon(this.spinning ? Pause : RotateCw)}
+          ${this.spinning ? msg('Stop spin') : msg('Spin')}
         </button>
       </div>
       <footer>
-        <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
+        <span class="hint">${msg('Drag the cloth to pull it, drag around it to orbit.')}</span>
         <button
           class="link"
           @click=${() => this.renderRoot.querySelector<CreditsDialog>('credits-dialog')?.show()}
         >
-          Credits and licenses
+          ${msg('Credits and licenses')}
         </button>
       </footer>
     `;
@@ -271,6 +291,11 @@ export class ClothPanel extends LitElement {
         font: var(--fs-xs) var(--font-mono);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+      .lang {
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: 0.04em;
       }
       .fps[hidden] {
         display: none;

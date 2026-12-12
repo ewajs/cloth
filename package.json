@@ -16,9 +16,13 @@
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
     "test:e2e:webgpu": "playwright test --project=webgpu",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run format:check && npm run i18n:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "i18n:extract": "lit-localize extract",
+    "i18n:build": "lit-localize build",
+    "i18n:check": "lit-localize extract && lit-localize build 2>&1 | tee /dev/stderr | (! grep -q 'is missing')"
   },
   "dependencies": {
+    "@lit/localize": "0.12.2",
     "jolt-physics": "1.1.2",
     "lit": "3.3.3",
     "lucide": "1.55.0",
@@ -28,6 +32,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@lit/localize-tools": "0.8.2",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",
     "@types/three": "0.187.0",

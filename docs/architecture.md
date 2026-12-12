@@ -26,6 +26,8 @@ src/
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
   theme.ts           light/dark: system setting or the visitor's stored choice
+  i18n.ts            UI language (en, es-AR): browser language or the visitor's stored choice
+  generated/         lit-localize output (locale codes, es-AR strings); never edit by hand
   fabrics.ts         fabric looks (render side) and color swatches
   engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
@@ -41,6 +43,7 @@ src/
   ui/                Lit components, props down and events up: <cloth-panel> (the shell) holds
                      <engine-picker>, <chip-group>, <swatch-picker>, <credits-dialog>; plus
                      <debug-overlay>, the icon helper and motion helpers that read the tokens
+xliff/               es-AR.xlf: the Spanish translations (edit here)
 test/                unit test helpers (read nedo-web-sim's packaged weights)
 e2e/                 Playwright browser tests (local only; see README, Development)
 ```
@@ -60,6 +63,23 @@ e2e/                 Playwright browser tests (local only; see README, Developme
    it updated in `step()` (NeDO copies GPU buffer to GPU buffer, no CPU readback).
 3. Picking uses `engine.latestPositions()`: a CPU snapshot a few frames old for GPU engines, which
    never write positions back on their own, and the current frame for CPU engines (Jolt).
+
+### Languages
+
+The UI is in English (the source strings) and Buenos Aires Spanish (`es-AR`, with voseo), using
+[`@lit/localize`](https://lit.dev/docs/localization/overview/) in runtime mode as in Lux Studio.
+It starts in the stored choice (`localStorage` `cloth.locale`), else the browser's first Spanish
+or English language, else English. The language button in the panel header switches it live.
+
+- Every visible string goes through `msg()` (with `str` for interpolations). Each component calls
+  `updateWhenLocaleChanges(this)` in its constructor, because without decorators there is no
+  `@localized()`. Names of things defined as data (displays, styles, fabrics, colors, engine
+  notes) live in `src/ui/labels.ts`. The data modules keep only ids.
+- To add or change a string: `npm run i18n:extract` updates `xliff/es-AR.xlf`. Add the missing
+  `<target>` there, then run `npm run i18n:build` to regenerate `src/generated/`. Commit both.
+  `npm run check` runs `i18n:check`, which fails on any missing translation.
+- The Spanish strings load as their own small chunk, only for Spanish visitors.
+- The URL does not carry the language: a shared link opens in the reader's own language.
 
 ### Diagnostics (`?debug`)
 

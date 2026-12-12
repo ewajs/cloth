@@ -1,0 +1,70 @@
+
+    // Do not modify this file by hand!
+    // Re-generate this file by running lit-localize
+
+    
+    import {str} from '@lit/localize';
+
+    /* eslint-disable no-irregular-whitespace */
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+
+    export const templates = {
+      's01aa32da9596483c': `Reiniciar tela`,
+'s08b35907b5589afa': `no`,
+'s0b43e70da594dcf9': `Rosa pálido`,
+'s0bb51791194b4414': `código`,
+'s1125d159f7e64df5': `Soporte`,
+'s14d7df0125720ca9': `Champagne`,
+'s1f71d5a9cecc1b0f': `claro`,
+'s2615a3939b0639bb': `Motor`,
+'s2da1611c90956070': `cuadros por segundo`,
+'s2f35b5823e4552a0': `Babydoll`,
+'s32f5df73d7807b5c': `Satén`,
+'s342b6324c121506d': `Salvia`,
+'s344ea8f4939cdc98': `Color`,
+'s3a5a9cdd55c72d82': `Algodón`,
+'s3d95f40a583ff3c4': `Bibliotecas`,
+'s440abef82f47c2e9': `Cloth: un camisón en motores de tela intercambiables`,
+'s4d52da10d5084841': `Una demo gratuita y no comercial de simulación de tela en tiempo real, en el navegador.`,
+'s4f6c903e66c3b38c': `Arrastrá la tela para tirar de ella; arrastrá alrededor para girar la vista.`,
+'s564f08379d2a5db6': `Marfil`,
+'s5aa35ce08c7ece5a': `Camisón`,
+'s5d970af9b0774ede': `Modal`,
+'s5e8250fb85d64c23': `Cerrar`,
+'s6aa9b3839f05bd43': `cargando…`,
+'s75c2ffe7311fd4a2': str`No se pudo iniciar ${0} en este dispositivo.`,
+'s795999a39e6aae81': `Medianoche`,
+'s7a8547f666f4c716': `Maniquí`,
+'s7bd3e70c3bce5d31': `sin autocolisión`,
+'s7ecfdb36b4b6fce8': `Créditos y licencias`,
+'s7f326a142e856656': `Modelo`,
+'s8239c2b4a7145a46': `Encaje`,
+'s851220394bf4ca62': str`Tema: ${0}`,
+'s85615b6730a7bfe5': `oscuro`,
+'s8ce98863c71f87f9': `Pesos preentrenados solo para investigación no comercial.`,
+'s91980f24f585506b': `Slip`,
+'sa63f0988e0e3cb91': `Ocultar controles`,
+'sa8270107a32ae8b7': str`Tema: ${0}. Cambiar a ${1}`,
+'sad5f85de42f143f3': `Detener giro`,
+'sb07d0ba7773a79bc': `Tela`,
+'sb53f7a197981b790': `sí`,
+'sb626a1250ac3d619': `Girar`,
+'sb64954da95c3410e': `autocolisión`,
+'sb6a1cfd0fecf6332': `Percha`,
+'sb6a754c39732a1d0': `No se pudo preparar la tela en este soporte.`,
+'sb6cf8adb947eb193': `Vista 3D de la tela`,
+'sbfb559c71c56b4fc': `sistema`,
+'scc028ecc19349cfa': `simulación en vivo`,
+'sd6484a0a18e6834d': `Largo en V`,
+'sd9e3bf8be62360c5': `Ningún motor de tela funciona todavía en este navegador.`,
+'sdea06636cde57f46': `No se pudo iniciar la vista 3D en este dispositivo. Probá con un Chrome, Edge o Safari recientes.`,
+'sdf0803c7da47f8b4': `Motores de tela`,
+'sec2741806e44a967': `Necesita WebGPU. Probá con un Chrome o Edge recientes en una computadora, Chrome en Android, o Safari 26+ en iPhone, iPad o Mac. Si abriste este enlace dentro de Instagram u otra app, abrilo en tu navegador.`,
+'see8c7648d2da0899': `No funciona en este navegador.`,
+'sefcf950b3cc4fc3b': `Idioma`,
+'sf85f2718583992ee': `Mostrar controles`,
+'sf90710ef17bed2f4': `El código de NeDO es Apache-2.0, pero sus autores piden que los pesos preentrenados publicados se usen solo para investigación no comercial, porque sus datos de entrenamiento no están habilitados para uso comercial.`,
+'sfb46036ef2c25a9e': `Uso comercial:`,
+'sfebb69bee8b5102d': `Código fuente`,
+    };
+  

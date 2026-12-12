@@ -1,5 +1,7 @@
 import { LitElement, css, html } from 'lit';
+import { updateWhenLocaleChanges } from '@lit/localize';
 import type { ColorId, FabricColor } from '../fabrics';
+import { colorLabel } from './labels';
 import { sharedStyles } from './shared';
 
 /**
@@ -24,20 +26,21 @@ export class SwatchPicker extends LitElement {
     this.label = '';
     this.colors = [];
     this.value = null;
+    updateWhenLocaleChanges(this);
   }
 
   override render() {
     const picked = this.colors.find((c) => c.id === this.value);
     return html`<div class="label" id="label">
-        ${this.label}<span class="picked">${picked?.name ?? ''}</span>
+        ${this.label}<span class="picked">${picked ? colorLabel(picked.id) : ''}</span>
       </div>
       <div class="swatches" role="group" aria-labelledby="label">
         ${this.colors.map(
           (c) =>
             html`<button
               class="swatch"
-              title=${c.name}
-              aria-label=${c.name}
+              title=${colorLabel(c.id)}
+              aria-label=${colorLabel(c.id)}
               aria-pressed=${c.id === this.value}
               style="--swatch: ${c.hex}"
               @click=${() => this.#pick(c.id)}

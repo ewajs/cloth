@@ -23,6 +23,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}/cloth/`,
     channel: 'chrome',
     viewport: { width: 1400, height: 900 },
+    // The UI follows the browser language; tests read English labels unless they set another.
+    locale: 'en-US',
     trace: 'retain-on-failure',
   },
   projects: [
