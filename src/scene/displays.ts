@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
-import { createDressForm, DRESS_FORM, FORM_ANCHOR } from './dressForm';
+import { shoulderScale } from '../garments/sizes';
+import { createDressForm, dressForm, FORM_ANCHOR } from './dressForm';
 
 export type DisplayId = 'hanger' | 'form';
 
@@ -30,8 +31,25 @@ const STRAP_REST_HEIGHT = 0.006;
 const FORM_TOP_HALF_WIDTH = 0.18;
 const FORM_TOP_HALF_DEPTH = 0.12;
 
-export function createDisplays(): readonly Display[] {
+/**
+ * Grades a style to a size: around the body it grows with `girth`, the straps move apart with the
+ * shoulders, and its length stays the same.
+ */
+export function gradeStyle(style: SlipParams, girth: number): SlipParams {
+  return {
+    ...style,
+    topHalfWidth: style.topHalfWidth * girth,
+    hemHalfWidth: style.hemHalfWidth * girth,
+    topHalfDepth: style.topHalfDepth * girth,
+    hemHalfDepth: style.hemHalfDepth * girth,
+    strapOffsetX: style.strapOffsetX * shoulderScale(girth),
+  };
+}
+
+/** The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`). */
+export function createDisplays(girth = 1): readonly Display[] {
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
+  const form = dressForm(girth);
   return [
     {
       id: 'hanger',
@@ -39,23 +57,29 @@ export function createDisplays(): readonly Display[] {
       colliders: [],
       focus: [0, 1.2, 0],
       distance: 3.1,
-      buildGarment: (style) => buildSlip(hangerAnchor, style),
+      buildGarment: (style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
     },
     {
       id: 'form',
-      object: createDressForm(),
-      colliders: DRESS_FORM,
+      object: createDressForm(form),
+      colliders: form,
       // Lower and farther than the hanger: long styles reach almost to the floor here.
       focus: [0, 0.98, 0],
       distance: 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (style) =>
-        buildSlip(FORM_ANCHOR, {
-          ...style,
-          topHalfWidth: FORM_TOP_HALF_WIDTH,
-          topHalfDepth: FORM_TOP_HALF_DEPTH,
-          hemHalfDepth: style.hemHalfDepth + 0.1,
-        }),
+        buildSlip(
+          FORM_ANCHOR,
+          gradeStyle(
+            {
+              ...style,
+              topHalfWidth: FORM_TOP_HALF_WIDTH,
+              topHalfDepth: FORM_TOP_HALF_DEPTH,
+              hemHalfDepth: style.hemHalfDepth + 0.1,
+            },
+            girth,
+          ),
+        ),
     },
   ];
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
+import { shoulderScale } from '../garments/sizes';
 import { formRings, type FormRingOptions, type FormRings } from './formSurface';
 
 /** Height of the shoulder line (center of the shoulder capsule), meters above the floor. */
@@ -44,29 +45,41 @@ const PROFILE: readonly (readonly [
   [0.7, 0.164, 0.102, -0.003],
 ];
 
+/** Half the shoulder capsule's length at size S, meters. */
+const SHOULDER_HALF_SPAN = 0.12;
+
 /**
  * One horizontal capsule per profile level: its cross-section is a stadium as wide and deep as the
- * body there. Stacked 4 cm apart, the union is a smooth body: the dips between neighbours are about
- * 2 mm deep, unlike vertical capsules, whose round ends bulge where bust, waist and hips meet.
+ * body there, times `girth`. Stacked 4 cm apart, the union is a smooth body: the dips between
+ * neighbours are about 2 mm deep, unlike vertical capsules, whose round ends bulge where bust,
+ * waist and hips meet.
  */
-function torsoLevels(): Capsule[] {
+function torsoLevels(girth: number): Capsule[] {
   return PROFILE.map(([down, halfWidth, halfDepth, forward]) => {
-    const half = Math.max(0, halfWidth - halfDepth);
+    const half = Math.max(0, (halfWidth - halfDepth) * girth);
     const y = SHOULDER_Y - down;
-    return capsule([-half, y, forward], [half, y, forward], halfDepth);
+    const z = forward * girth;
+    return capsule([-half, y, z], [half, y, z], halfDepth * girth);
   });
 }
 
 /**
  * A dress form made of capsules, which every engine supports as a collider: the neck, the
- * shoulders, and a stack of horizontal capsules that follows the body (`PROFILE`). What is drawn is
- * a smooth torso fitted just inside them (`formRings`).
+ * shoulders, and a stack of horizontal capsules that follows the body (`PROFILE`), graded by
+ * `girth` (see `SIZES`; height stays the same). What is drawn is a smooth torso fitted just inside
+ * them (`formRings`).
  */
-export const DRESS_FORM: readonly Capsule[] = [
-  capsule([0, SHOULDER_Y - 0.02, 0], [0, SHOULDER_Y + 0.11, 0], 0.05), // neck
-  capsule([-0.12, SHOULDER_Y, 0], [0.12, SHOULDER_Y, 0], SHOULDER_RADIUS), // shoulders
-  ...torsoLevels(),
-];
+export function dressForm(girth = 1): readonly Capsule[] {
+  const shoulder = SHOULDER_HALF_SPAN * shoulderScale(girth);
+  return [
+    capsule([0, SHOULDER_Y - 0.02, 0], [0, SHOULDER_Y + 0.11, 0], 0.05), // neck
+    capsule([-shoulder, SHOULDER_Y, 0], [shoulder, SHOULDER_Y, 0], SHOULDER_RADIUS), // shoulders
+    ...torsoLevels(girth),
+  ];
+}
+
+/** The size S dress form. */
+export const DRESS_FORM: readonly Capsule[] = dressForm();
 
 /** Bottom and top of the drawn torso, meters: a flat base just below the hips, and the neck. */
 const TORSO_BOTTOM = SHOULDER_Y - 0.74;
@@ -93,7 +106,7 @@ export const TORSO: FormRingOptions = {
  * The visual dress form: a smooth jersey-covered torso fitted inside the collider capsules, a turned
  * wooden cap on the neck, and a metal pole on a round base.
  */
-export function createDressForm(): THREE.Group {
+export function createDressForm(colliders: readonly Capsule[] = DRESS_FORM): THREE.Group {
   const group = new THREE.Group();
   const jersey = new THREE.MeshPhysicalMaterial({
     color: 0xd9d0c4,
@@ -109,7 +122,7 @@ export function createDressForm(): THREE.Group {
     roughness: 0.3,
   });
 
-  const rings = formRings(DRESS_FORM, TORSO);
+  const rings = formRings(colliders, TORSO);
   group.add(new THREE.Mesh(torsoGeometry(rings), jersey));
 
   const neckTop = rings.radii[rings.radii.length - 1];

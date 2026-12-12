@@ -84,6 +84,13 @@ two optional cuts:
 - **Slits**: the tube is welded around, except over the slit rows at the two sides, where the
   seam column gets a second copy of each vertex. Both copies keep the same rest position, so the
   slit closes at rest and opens only as the cloth moves.
+- **Sizes** (`src/garments/sizes.ts`): XS, S, M, L, XL grade the dress form and the garment
+  together, by bust from a common women's chart (80, 86, 92, 99, 107 cm; S is the size everything
+  was designed at). Around the body, every profile level of the form and every width and depth of
+  the garment scale by the girth factor (0.93 to 1.24). Shoulders and strap spacing widen at half
+  that rate, as on real bodies, and lengths stay the same. A new size is a new set of colliders, so
+  it reloads the engine like a display switch. The differences are as subtle as between real
+  neighbouring sizes; side by side, XS and XL read clearly.
 - **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
   frames from farther away and lower, so the longest styles show whole, hem included.
 

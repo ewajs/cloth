@@ -14,6 +14,11 @@ async function exerciseControls(page: Page, engineId: string): Promise<void> {
   }
   await button('Dress form').click();
   await expectEngineRunning(page, engineId);
+  for (const size of ['XL', 'XS', 'S']) {
+    await button(size).click();
+    await expect(button(size)).toHaveAttribute('aria-pressed', 'true');
+    await expectEngineRunning(page, engineId);
+  }
   for (const toggle of ['Spin', 'Breeze']) {
     await button(toggle).click();
     await expect(button(toggle)).toHaveAttribute('aria-pressed', 'true');

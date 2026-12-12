@@ -42,6 +42,17 @@ for (const engine of ENGINES) {
       });
     }
   }
+  // The smallest and largest dress forms, each with its graded garment.
+  for (const size of ['xs', 'xl']) {
+    test(`${engine} on the form, size ${size}: settles sanely`, async ({ page }) => {
+      await expectSettlesSanely(
+        page,
+        engine,
+        `display=form&style=long-v&size=${size}`,
+        `${engine} ${size}`,
+      );
+    });
+  }
   // The lightest fabric, on the longest style over the form: the likeliest to misbehave.
   test(`${engine} on the form, long V in chiffon: settles sanely`, async ({ page }) => {
     await expectSettlesSanely(
