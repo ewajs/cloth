@@ -6,7 +6,8 @@ nightgown on a hanger (later a dress form), with a switch to compare different c
 Live demo: https://ewajs.github.io/cloth/ (deployed from `main` by GitHub Actions).
 
 NeDO needs WebGPU: a recent Chrome or Edge on desktop, Chrome on Android, or Safari 26+ on iOS and
-macOS. Inside Instagram and other in-app browsers, open the link in your browser.
+macOS. Inside Instagram and other in-app browsers, open the link in your browser. Without WebGPU the
+demo starts on Jolt, which runs anywhere WebAssembly does.
 
 ## Status
 
@@ -15,7 +16,7 @@ Work in progress. See [docs/architecture.md](docs/architecture.md) for the desig
 | Milestone | What | State |
 | --- | --- | --- |
 | 0 | Scaffold, CI, Pages deploy; `ClothEngine` interface; NeDO engine; hanging slip nightgown; panel | in progress |
-| 1 | Jolt engine (WASM, in a worker); fallback when WebGPU is missing | planned |
+| 1 | Jolt engine (WASM); fallback when WebGPU is missing | in progress |
 | 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | planned |
 | 3 | Our own XPBD engine on WebGPU | planned |
 | 4 | Credits and licenses page, polish | planned |
@@ -25,7 +26,7 @@ Work in progress. See [docs/architecture.md](docs/architecture.md) for the desig
 | Engine | Runs on | Code license | Weights | Commercial use |
 | --- | --- | --- | --- | --- |
 | [NeDO](https://github.com/zhojyu/nedo) via [nedo-web-sim](https://github.com/scottstts/NeDO-Web-Sim) | WebGPU | Apache-2.0 | Pretrained checkpoint, **non-commercial research use only** (see below) | No |
-| [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) (planned) | WASM (CPU) | MIT | n/a | Yes |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) | WASM (CPU) | MIT | n/a | Yes |
 | XPBD (ours, planned) | WebGPU | Apache-2.0 | n/a | Yes |
 
 **About NeDO's weights.** NeDO's code is Apache-2.0, but its authors state that the released

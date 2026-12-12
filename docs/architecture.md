@@ -26,6 +26,7 @@ src/
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
+    jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builders (engine-neutral)
   scene/             studio, hanger, garment render mesh
   interaction/       pointer picking and dragging of the cloth
@@ -40,16 +41,25 @@ test/                test helpers (read nedo-web-sim's packaged weights)
 2. `Showcase.useEngine()` creates the engine, adds a floor collider, builds the garment (`buildSlip`)
    and its render mesh, and hands both to `engine.addCloth()`. The engine binds the mesh and keeps
    it updated in `step()` (NeDO copies GPU buffer to GPU buffer, no CPU readback).
-3. Picking uses `engine.latestPositions()`, a CPU snapshot a few frames old, because GPU engines
-   never write positions back into the render geometry.
+3. Picking uses `engine.latestPositions()`: a CPU snapshot a few frames old for GPU engines, which
+   never write positions back on their own, and the current frame for CPU engines (Jolt).
 
 ### Engine selection
 
-- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise once
-  it lands). Unsupported engines stay visible in the panel with how to get them (e.g. which
-  browsers have WebGPU, and to leave Instagram's in-app browser).
+- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise).
+  Unsupported engines stay visible in the panel with how to get them (e.g. which browsers have
+  WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
   cloth starts from rest. Changing fabric rebuilds the cloth in the same engine; color is render-only.
+
+### Jolt
+
+`jolt-physics/wasm` (single-threaded) with its `.wasm` imported as a Vite `?url` asset, so the 2 MB
+binary is a separate file fetched only when Jolt is picked (the default build inlines it as base64).
+`createJoltEngine(module)` takes the loaded module, so tests run the real solver in node with the
+inlined build. The slip becomes one soft body: rigid stretch and shear, per-fabric bend compliance,
+long-range attachments to the pinned strap apexes. Grabbing turns a small patch kinematic and moves
+it towards the pointer a bounded distance per substep. Jolt soft bodies have no self-collision.
 
 ### NeDO weights
 
@@ -68,8 +78,8 @@ Engines receive an engine-neutral description and own everything engine-specific
 - **Interaction:** grab a surface point and drag it; release.
 - **Stepping:** `step(frameDt)`; each engine picks its own substeps.
 - **Output:** `addCloth(spec, mesh)` binds the render mesh rather than returning a positions array,
-  so GPU engines can copy buffer to buffer (NeDO) while CPU engines upload from a worker (Jolt).
-- **Info:** backend (`webgpu` / `wasm-worker`), required browser feature, capabilities
+  so GPU engines can copy buffer to buffer (NeDO) while CPU engines write the vertex array (Jolt).
+- **Info:** backend (`webgpu` / `wasm` / `js`), required browser feature, capabilities
   (self-collision) and licenses (code, weights, commercial use). The panel shows the weights note
   next to the engine (NeDO: non-commercial research use only).
 
@@ -77,13 +87,17 @@ Known leaks, accepted on purpose:
 
 - Material parameters do not map across engines; each engine has its own preset table per fabric.
 - Self-collision support differs; it is declared as a capability and shown in the UI.
-- Timing differs (GPU on the main thread vs a worker one frame behind); picking uses last frame's render mesh.
+- Timing differs: NeDO's CPU snapshot lags a few frames, Jolt's is current.
+- Dragging differs: Jolt's long-range constraints stop the fabric from stretching, so a pointer
+  further away than the fabric reaches makes the slip swing towards it instead of following it.
 
 ## Milestones
 
 0. Scaffold + CI + Pages; `ClothEngine`; NeDO engine; hanging slip nightgown; panel; FPS readout.
-1. Jolt engine in a Web Worker (single-threaded build, no COOP/COEP headers needed on Pages);
-   per-engine fabric presets; automatic fallback to Jolt without WebGPU.
+1. Jolt engine (single-threaded WASM build, no COOP/COEP headers needed on Pages); per-engine
+   fabric presets; automatic fallback to Jolt without WebGPU. It runs on the main thread: one cloth
+   of ~2k vertices steps in a few ms, so a worker would add messaging without making it smoother.
+   Move it to a worker if a heavier garment or a slow phone shows otherwise.
 2. Parametric silhouettes (slip, short sleeve, long V-neck), fabrics (satin, modal, cotton, lace),
    dress form on a turntable, touch controls.
 3. XPBD engine on WebGPU (distance, bending, collider contact; optional approximate self-collision).
