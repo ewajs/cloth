@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A slip on a hanger: the demo's mark. -->
+  <path d="M16 2.5a2 2 0 0 1 2 2c0 .9-.6 1.4-1.2 1.8L16 7l12 4.5" fill="none" stroke="#9a9aa2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 7 4 11.5" fill="none" stroke="#9a9aa2" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M11 9.3v5.2c0 .6-.4 1.2-.6 1.8L7.5 29.5h17l-2.9-13.2c-.2-.6-.6-1.2-.6-1.8V9.3c-.8 2-2.8 3.4-5 3.4s-4.2-1.4-5-3.4Z" fill="#e3b2ab"/>
+</svg>

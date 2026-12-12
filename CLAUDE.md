@@ -91,8 +91,10 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 ## Verification status (Dec 12, 2026)
 
-- Typecheck, vitest (real Jolt solver in node; NeDO only on coarse meshes, full-res CPU reference
-  is too slow) and the production build pass in CI.
+- `npm run check` (format, lint, typecheck, vitest with the real Jolt solver in node and NeDO only
+  on coarse meshes, production build) passes in CI.
+- `npm run test:e2e` (local, real Chrome with a GPU) covers both engines' loading and live switch,
+  every panel control, drag and orbit, credits, and the no-WebGPU fallback to Jolt.
 - **First real-browser run** (Chrome on an Apple Silicon Mac, WebGPU adapter present): both engines
   load, hang, switch live, and show the dress form and lace. NeDO runs at ~26 fps and hangs like a
   stiff tube with over-stretched straps; Jolt runs at 120 fps but crumples (no self-collision) and
