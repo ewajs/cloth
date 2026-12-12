@@ -270,14 +270,6 @@
   <source>Drag the nightgown to pull it, and let go to watch it settle.</source>
   <target>Arrastrá el camisón para tirar de él, y soltalo para ver cómo se acomoda.</target>
 </trans-unit>
-<trans-unit id="se56c922682647800">
-  <source>Switch engines and compare how each one drapes the same fabric.</source>
-  <target>Cambiá de motor y compará cómo cae la misma tela en cada uno.</target>
-</trans-unit>
-<trans-unit id="s443430dae6db8625">
-  <source>Put lace on the dress form, or spin the camera around it.</source>
-  <target>Ponele encaje en el maniquí, o girá la cámara a su alrededor.</target>
-</trans-unit>
 <trans-unit id="sa40e235674d20fbd">
   <source>A free, non-commercial demo. Each engine’s license is in Credits and licenses.</source>
   <target>Una demo gratuita y no comercial. La licencia de cada motor está en Créditos y licencias.</target>
@@ -374,6 +366,18 @@
 <trans-unit id="sab9a535de907a987">
   <source>Compare side by side</source>
   <target>Comparar lado a lado</target>
+</trans-unit>
+<trans-unit id="se50b7866f0d4f1d8">
+  <source>Compare both engines side by side, then turn on the breeze and watch them differ.</source>
+  <target>Compará los dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.</target>
+</trans-unit>
+<trans-unit id="s60ffc59f3283ac08">
+  <source>Put chiffon or lace on the dress form, try it in another size, and spin around it.</source>
+  <target>Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.</target>
+</trans-unit>
+<trans-unit id="scfbe8c37c5e7b714">
+  <source>Save a photo, or copy a link to exactly what you are looking at.</source>
+  <target>Guardá una foto, o copiá un enlace a exactamente lo que estás viendo.</target>
 </trans-unit>
 </body>
 </file>

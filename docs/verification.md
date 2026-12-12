@@ -18,13 +18,14 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, colors, Spin, Breeze); drag; theme; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`     |
-| `physics`     | All 20 engine × display × style combinations, chiffon, and the breeze: no penetration or over-stretch |
+| `physics`     | All 20 engine × display × style combinations, sizes XS and XL, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt                  |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard |
-| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt and NeDO explains what it needs |
+| `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
+| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled |
 
 ## Frame rate
 
@@ -57,6 +58,9 @@ Added later the same night (pixel ratio 2, median over 5 s):
 | NeDO   | hanger  | chiffon | off    | 56  |
 | Jolt   | form    | chiffon | on     | 120 |
 
+Comparing both engines side by side (pixel ratio 2): form 85 fps, hanger 60, chiffon on the form
+69. That is the same as NeDO alone: Jolt runs on the CPU while NeDO uses the GPU.
+
 What it says:
 
 - **Jolt** is CPU-bound and cheap: 2.6–2.8 ms per frame at 120 Hz on one core leaves plenty of
@@ -81,6 +85,14 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
   frame sequences on both engines and displays, and a saved photo.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
+
+## Known visual gaps
+
+- **Chiffon in sharp folds.** Where a fold turns edge-on, the sheer fabric can show short dark
+  dashes along the mesh rows: the cloth buckles at mesh resolution inside the fold, which opaque
+  fabrics hide. Two fixes were tried and dropped. No self-shadowing changed nothing. No depth
+  writes made the side seams worse, because overlapping layers then blend in draw order. A real
+  fix needs order-independent transparency.
 
 ## Not verified yet
 

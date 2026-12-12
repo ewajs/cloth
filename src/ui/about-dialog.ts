@@ -43,8 +43,13 @@ export class AboutDialog extends ModalDialog {
       <h3>${msg('Try this')}</h3>
       <ul>
         <li>${msg('Drag the nightgown to pull it, and let go to watch it settle.')}</li>
-        <li>${msg('Switch engines and compare how each one drapes the same fabric.')}</li>
-        <li>${msg('Put lace on the dress form, or spin the camera around it.')}</li>
+        <li>
+          ${msg('Compare both engines side by side, then turn on the breeze and watch them differ.')}
+        </li>
+        <li>
+          ${msg('Put chiffon or lace on the dress form, try it in another size, and spin around it.')}
+        </li>
+        <li>${msg('Save a photo, or copy a link to exactly what you are looking at.')}</li>
       </ul>
       <p class="note">
         ${msg('A free, non-commercial demo. Each engine’s license is in Credits and licenses.')}
