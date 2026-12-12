@@ -19,7 +19,10 @@ non-commercial engine (NeDO) entirely.
 
 ```
 src/
-  main.ts            bootstrap: renderer, camera controls, panel wiring, render loop
+  main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
+  state.ts           AppState (engine, display, style, fabric, color) and its URL form; pure
+  log.ts             the only way to the console: `[area] message`, debug only with ?debug
+  debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
   fabrics.ts         fabric looks (render side) and color swatches
   engines/
@@ -31,11 +34,17 @@ src/
   scene/             studio, displays (hanger, capsule dress form), garment render mesh (lace net
                      cut in the shader)
   interaction/       pointer picking and dragging of the cloth
-  ui/                <cloth-panel> Lit component
-test/                test helpers (read nedo-web-sim's packaged weights)
+  ui/                <cloth-panel> and <debug-overlay> Lit components
+test/                unit test helpers (read nedo-web-sim's packaged weights)
+e2e/                 Playwright browser tests (local only; see README, Development)
 ```
 
 ### Data flow
+
+0. `state.ts` holds what the visitor picked as one plain `AppState`, read from the URL on load.
+   Every panel event becomes a patch of that state; `main.ts` applies it (`apply()`: switch engine,
+   change display, rebuild the garment or recolor it) and mirrors it back to the panel and the URL
+   with `history.replaceState`, leaving defaults out so links stay short.
 
 1. `registry.ts` lists `EngineFactory`s. Each has static `info` (name, backend, requirement,
    licenses) and a cheap `isSupported()`; heavy code loads only in `create()`.
@@ -45,6 +54,14 @@ test/                test helpers (read nedo-web-sim's packaged weights)
    it updated in `step()` (NeDO copies GPU buffer to GPU buffer, no CPU readback).
 3. Picking uses `engine.latestPositions()`: a CPU snapshot a few frames old for GPU engines, which
    never write positions back on their own, and the current frame for CPU engines (Jolt).
+
+### Diagnostics (`?debug`)
+
+`?debug` turns on debug logs, a small overlay (engine, renderer backend, fps, CPU step time, mesh
+size) and `window.cloth`, a read-only API that returns the cloth's latest positions, rest shape,
+triangles, pins and colliders as plain arrays. Browser tests use it to check the cloth itself:
+`e2e/physics.e2e.ts` lets every engine × display × style settle and fails if any point sinks into a
+collider, and reports edge stretch.
 
 ### Engine selection
 

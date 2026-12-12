@@ -51,6 +51,9 @@ npm run build      # outputs dist/ (served under /cloth/; override with BASE_PAT
 npm run test:e2e   # Playwright in your installed Chrome (needs a GPU; local only, not in CI)
 ```
 
+Any setup can be shared as a link, e.g. `?engine=jolt&display=form&style=long-v&fabric=lace&color=blush`.
+Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
+
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`
 project is strict: without a WebGPU adapter it fails instead of falling back. The `no-webgpu`
 project removes WebGPU from the page and expects the demo to start on Jolt. Every test fails on an
