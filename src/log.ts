@@ -1,5 +1,5 @@
 /** Where a message comes from; printed in brackets first, as in Lux Studio (`[engine] ...`). */
-export type LogArea = 'app' | 'engine' | 'render' | 'state' | 'drag' | 'ui';
+export type LogArea = 'app' | 'engine' | 'render' | 'state' | 'drag' | 'ui' | 'share';
 
 let debugEnabled = false;
 

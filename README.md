@@ -1,10 +1,12 @@
 # cloth
 
 A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
-engines: drag it, change the style, fabric and color, put it on a hanger or a dress form, and compare
-how each engine drapes it. Light and dark, English and Spanish, desktop and phone.
+engines: drag it, change the style, fabric and color, put it on a hanger or a dress form, let a breeze
+blow, and compare how each engine drapes it. Save a product photo or copy a link to the exact setup.
+Light and dark, English and Spanish, desktop and phone.
 
-Live demo: http://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions).
+Live demo: https://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions). Use the https
+address: browsers only offer WebGPU on secure pages, so over plain http NeDO is unavailable.
 
 NeDO needs WebGPU: a recent Chrome or Edge on desktop, Chrome on Android, or Safari 26+ on iOS and
 macOS. Inside Instagram and other in-app browsers, open the link in your browser. Without WebGPU the

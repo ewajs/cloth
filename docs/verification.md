@@ -62,7 +62,7 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
 - **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English
   and Spanish, desktop panel, emulated phone sheet (folded and open), credits and about dialogs,
   loading pill, drag hint, garment dissolve, lace close up, dress form and hanger on both engines.
-- **The live site** (http://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
+- **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
 
 ## Not verified yet

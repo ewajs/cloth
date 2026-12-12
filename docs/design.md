@@ -133,6 +133,14 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
+Below the colors sit two rows of actions: Reset · Spin · Breeze, then Copy link · Save photo
+(`src/share.ts`). **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
+resolution is running at, and downloads the centered 4:5 portrait of it (where the garment
+stands) as `nightgown-<style>-<fabric>-<color>.png`. The panel is HTML over the canvas, so it is
+never in the photo. **Copy link** copies the address, which already mirrors the whole setup; the
+button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, it
+falls back to the legacy copy command.
+
 ## Phones
 
 Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel

@@ -16,9 +16,12 @@
 's0bb51791194b4414': `código`,
 's1125d159f7e64df5': `Soporte`,
 's14d7df0125720ca9': `Champagne`,
+'s19172ed3838854fc': `Copiar enlace`,
+'s1f224cf8b88cb893': `Enlace copiado`,
 's1f71d5a9cecc1b0f': `claro`,
 's255857544a9d5ec0': `Reiniciar`,
 's2615a3939b0639bb': `Motor`,
+'s27ac8209aaab6473': `Copiá un enlace a esta misma combinación`,
 's283e25e6a8f054fe': `Brisa`,
 's2da1611c90956070': `cuadros por segundo`,
 's2f35b5823e4552a0': `Babydoll`,
@@ -73,6 +76,7 @@
 'sc76e4e320d9fc410': `Azul empolvado`,
 'scc028ecc19349cfa': `simulación en vivo`,
 'scd480f0253ee2e34': `Bordó`,
+'scfb544262c1fa91c': `Descargá una foto de la prenda`,
 'sd6484a0a18e6834d': `Largo en V`,
 'sd9e3bf8be62360c5': `Ningún motor de tela funciona todavía en este navegador.`,
 'sdea06636cde57f46': `No se pudo iniciar la vista 3D en este dispositivo. Probá con un Chrome, Edge o Safari recientes.`,
@@ -86,6 +90,7 @@
 'sf85f2718583992ee': `Mostrar controles`,
 'sf90710ef17bed2f4': `El código de NeDO es Apache-2.0, pero sus autores piden que los pesos preentrenados publicados se usen solo para investigación no comercial, porque sus datos de entrenamiento no están habilitados para uso comercial.`,
 'sfb46036ef2c25a9e': `Uso comercial:`,
+'sfd3f715fc9b4329c': `Guardar foto`,
 'sfebb69bee8b5102d': `Código fuente`,
     };
   

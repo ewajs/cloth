@@ -13,6 +13,7 @@ import { createDisplays, type Display } from './scene/displays';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
+import { PHOTO_PIXEL_RATIO, canvasToPng, copyText, download, photoFileName } from './share';
 import { ThemeController } from './theme';
 import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
@@ -29,6 +30,8 @@ const SPIN_SPEED = 1.5;
 /** Where the camera starts, seen from the focus: in front, a touch above (as in `createStudio`). */
 const CAMERA_DIRECTION = new THREE.Vector3(0, 0.1, 3.1).normalize();
 
+/** How long the Copy link button says the link was copied, ms. */
+const LINK_COPIED_MS = 1800;
 /** How long the first cloth gets to fall before the one-time drag hint appears, ms. */
 const DRAG_HINT_DELAY_MS = 1200;
 
@@ -246,6 +249,19 @@ async function main(): Promise<void> {
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
+  let linkCopiedTimer = 0;
+  panel.addEventListener('copy-link', () => {
+    copyText(location.href).then(
+      () => {
+        panel.linkCopied = true;
+        clearTimeout(linkCopiedTimer);
+        linkCopiedTimer = window.setTimeout(() => (panel.linkCopied = false), LINK_COPIED_MS);
+      },
+      (err: unknown) => log.error('share', 'could not copy the link', err),
+    );
+  });
+  let photoRequested = false;
+  panel.addEventListener('save-photo', () => (photoRequested = true));
   panel.addEventListener('breeze-toggle', () => {
     panel.breezing = !panel.breezing;
     showcase.setBreeze(panel.breezing);
@@ -287,6 +303,26 @@ async function main(): Promise<void> {
   const timer = new THREE.Timer();
   timer.connect(document);
   const fps = { frames: 0, elapsed: 0 };
+  /**
+   * Renders one frame at photo resolution and downloads it, then puts the resolution back and
+   * renders again in the same task, so the visitor never sees a cleared canvas.
+   */
+  function takePhoto(): void {
+    const ratio = renderer.getPixelRatio();
+    renderer.setPixelRatio(PHOTO_PIXEL_RATIO);
+    renderer.render(studio.scene, studio.camera);
+    const name = photoFileName(state);
+    canvasToPng(canvas).then(
+      (png) => {
+        download(png, name);
+        log.debug('share', `photo saved: ${name}`);
+      },
+      (err: unknown) => log.error('share', 'could not save the photo', err),
+    );
+    renderer.setPixelRatio(ratio);
+    renderer.render(studio.scene, studio.camera);
+  }
+
   void renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp);
     const dt = timer.getDelta();
@@ -294,6 +330,10 @@ async function main(): Promise<void> {
     showcase.step(dt);
     controls.update();
     renderer.render(studio.scene, studio.camera);
+    if (photoRequested) {
+      photoRequested = false;
+      takePhoto();
+    }
 
     fps.frames++;
     fps.elapsed += dt;
