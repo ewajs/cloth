@@ -329,6 +329,26 @@
   <target>Reiniciar</target>
   <note from="lit-localize">Button: puts the cloth back at rest</note>
 </trans-unit>
+<trans-unit id="s27ac8209aaab6473">
+  <source>Copy a link to exactly this setup</source>
+  <target>Copiá un enlace a esta misma combinación</target>
+</trans-unit>
+<trans-unit id="s1f224cf8b88cb893">
+  <source>Link copied</source>
+  <target>Enlace copiado</target>
+</trans-unit>
+<trans-unit id="s19172ed3838854fc">
+  <source>Copy link</source>
+  <target>Copiar enlace</target>
+</trans-unit>
+<trans-unit id="scfb544262c1fa91c">
+  <source>Download a picture of the garment</source>
+  <target>Descargá una foto de la prenda</target>
+</trans-unit>
+<trans-unit id="sfd3f715fc9b4329c">
+  <source>Save photo</source>
+  <target>Guardar foto</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

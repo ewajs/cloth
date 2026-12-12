@@ -113,7 +113,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - NeDO runs at 56–85 fps at pixel ratio 2;
   - no real phone, Safari or Firefox tested yet;
   - fabric presets were tuned by eye on one machine.
-- Pages is live at http://ezequielwajs.com/cloth/ (custom domain), deployed from `main`.
+- Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`.
 
 ## Gotchas
 
