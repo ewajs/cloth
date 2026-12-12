@@ -16,13 +16,14 @@ console error or warning, a page error, or an HTTP error.
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
-| `controls`    | Every panel control on both engines; drag and orbit; theme button (persists); fold          |
+| `controls`    | Every panel control on both engines (styles, fabrics, colors, Spin, Breeze); drag; theme; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`     |
-| `physics`     | 12 combinations of engine, display and style settle without penetration or over-stretch     |
+| `physics`     | All 20 engine × display × style combinations, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt                  |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
+| `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt and NeDO explains what it needs |
 
 ## Frame rate
@@ -45,6 +46,17 @@ doesn't show there.
 | 2           | NeDO   | form    | lace   | 84  | 0.16           |
 | 2           | Jolt   | any     | any    | 120 | 2.6–2.7        |
 
+Added later the same night (pixel ratio 2, median over 5 s):
+
+| Engine | Display | Fabric  | Breeze | fps |
+| ------ | ------- | ------- | ------ | --- |
+| NeDO   | form    | satin   | off    | 83  |
+| NeDO   | form    | satin   | on     | 81  |
+| NeDO   | form    | chiffon | off    | 68  |
+| NeDO   | hanger  | satin   | off    | 57  |
+| NeDO   | hanger  | chiffon | off    | 56  |
+| Jolt   | form    | chiffon | on     | 120 |
+
 What it says:
 
 - **Jolt** is CPU-bound and cheap: 2.6–2.8 ms per frame at 120 Hz on one core leaves plenty of
@@ -53,6 +65,9 @@ What it says:
   fps. The hanger is slower than the dress form, and readings vary between runs (90 vs 120 at
   ratio 1 on the same setup). The adaptive resolution (see architecture.md) steps down only below
   50 fps, so it leaves this Mac at full resolution.
+- **The breeze is free**: it only changes the gravity vector each frame.
+- **Chiffon costs about 15 fps on NeDO** on the form: blended, double-sided cloth is drawn in two
+  passes (back faces, then front). Lace pays the same, but its holes are alpha-tested away.
 - For comparison: before the drape tuning (Dec 12, first run), NeDO ran at ~26 fps at half speed.
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
@@ -62,10 +77,16 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
 - **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English
   and Spanish, desktop panel, emulated phone sheet (folded and open), credits and about dialogs,
   loading pill, drag hint, garment dissolve, lace close up, dress form and hanger on both engines.
+  Later: every new style (maxi, chemise), fabric (lace trim, chiffon) and color, the breeze as
+  frame sequences on both engines and displays, and a saved photo.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
 
 ## Not verified yet
+
+- **Plain http.** Pages answers on `http://` too, without redirecting. Browsers only offer WebGPU
+  on secure pages, so over http NeDO is unavailable and the demo starts on Jolt. Fix: turn on
+  "Enforce HTTPS" in the repo's Pages settings (an owner action).
 
 - **Real phones** (iPhone Safari 26, Android Chrome). The phone layout and touch handling were only
   tested in desktop Chrome's emulation. On a real phone, check:
