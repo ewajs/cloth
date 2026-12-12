@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { EngineInfo, FabricId } from '../engines/types';
 import { COLORS, FABRICS } from '../fabrics';
+import { STYLES, type StyleId } from '../garments/styles';
 
 export interface EngineOption {
   readonly info: EngineInfo;
@@ -15,11 +16,12 @@ const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
 };
 
 /**
- * The control panel: engine switch (with each engine's license note), fabric, color and reset.
+ * The control panel: engine switch (with each engine's license note), style, fabric, color and reset.
  * It only reports what the user picked through events; `main.ts` decides what to do with them.
  *
- * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `fabric-change`
- * (detail: FabricId), `color-change` (detail: hex string), `reset-cloth`.
+ * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `style-change`
+ * (detail: StyleId), `fabric-change` (detail: FabricId), `color-change` (detail: hex string),
+ * `reset-cloth`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -28,6 +30,7 @@ export class ClothPanel extends LitElement {
   static override properties = {
     engines: { attribute: false },
     engineId: { attribute: false },
+    garmentStyle: { attribute: false },
     fabric: { attribute: false },
     color: { attribute: false },
     loading: { attribute: false },
@@ -37,6 +40,8 @@ export class ClothPanel extends LitElement {
 
   declare engines: readonly EngineOption[];
   declare engineId: string | null;
+  /** Not `style`: that name is the element's CSS declaration. */
+  declare garmentStyle: StyleId;
   declare fabric: FabricId;
   declare color: string;
   declare loading: boolean;
@@ -47,6 +52,7 @@ export class ClothPanel extends LitElement {
     super();
     this.engines = [];
     this.engineId = null;
+    this.garmentStyle = STYLES[0].id;
     this.fabric = 'satin';
     this.color = COLORS[0].hex;
     this.loading = false;
@@ -75,6 +81,21 @@ export class ClothPanel extends LitElement {
         ${this.engines.every((e) => !e.supported)
           ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
           : nothing}
+      </fieldset>
+
+      <fieldset>
+        <legend>Style</legend>
+        <div class="chips">
+          ${STYLES.map(
+            (st) => html`<button
+              class="chip"
+              aria-pressed=${st.id === this.garmentStyle}
+              @click=${() => this.emit('style-change', st.id)}
+            >
+              ${st.label}
+            </button>`,
+          )}
+        </div>
       </fieldset>
 
       <fieldset>
@@ -127,7 +148,11 @@ export class ClothPanel extends LitElement {
           @change=${() => this.emit('engine-change', info.id)}
         />
         <span class="name">${info.name}</span>
-        <span class="meta">${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${selected && this.loading ? ' · loading…' : ''}</span>
+        <span class="meta"
+          >${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${info.capabilities.selfCollision
+            ? ''
+            : ' · no self-collision'}${selected && this.loading ? ' · loading…' : ''}</span
+        >
       </label>
       ${!supported && info.requires
         ? html`<p class="note warn">Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}</p>`
