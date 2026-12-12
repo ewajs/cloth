@@ -13,6 +13,8 @@ export interface Display {
   readonly colliders: readonly ColliderSpec[];
   /** Point the camera orbits around. */
   readonly focus: Vec3;
+  /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
+  readonly distance: number;
   buildGarment(style: SlipParams): GarmentMesh;
 }
 
@@ -36,13 +38,16 @@ export function createDisplays(): readonly Display[] {
       object: createHanger(new THREE.Vector3(...HANG_POINT)),
       colliders: [],
       focus: [0, 1.2, 0],
+      distance: 3.1,
       buildGarment: (style) => buildSlip(hangerAnchor, style),
     },
     {
       id: 'form',
       object: createDressForm(),
       colliders: DRESS_FORM,
-      focus: [0, 1.05, 0],
+      // Lower and farther than the hanger: long styles reach almost to the floor here.
+      focus: [0, 0.98, 0],
+      distance: 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (style) =>
         buildSlip(FORM_ANCHOR, {

@@ -12,10 +12,13 @@ export interface Fabric {
   readonly sheenRoughness: number;
   /** Lace is see-through: the garment shader cuts a net of small holes into it. */
   readonly lace?: boolean;
+  /** A lace band this tall at the hem (meters), the rest solid: satin with a lace trim. */
+  readonly trim?: number;
 }
 
 export const FABRICS: readonly Fabric[] = [
   { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22 },
+  { id: 'trim', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, trim: 0.11 },
   { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
   { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
@@ -28,7 +31,7 @@ export function fabricById(id: FabricId): Fabric {
 }
 
 /** Id of a color swatch, as it appears in the URL (`?color=blush`). */
-export type ColorId = 'ivory' | 'blush' | 'champagne' | 'sage' | 'midnight';
+export type ColorId = 'ivory' | 'blush' | 'champagne' | 'sage' | 'dusty-blue' | 'wine' | 'midnight';
 
 /** A color swatch offered in the panel. */
 export interface FabricColor {
@@ -42,6 +45,8 @@ export const COLORS: readonly FabricColor[] = [
   { id: 'blush', hex: '#e3b2ab' },
   { id: 'champagne', hex: '#d6bf9b' },
   { id: 'sage', hex: '#a7b39b' },
+  { id: 'dusty-blue', hex: '#8fa3b8' },
+  { id: 'wine', hex: '#6e2a3a' },
   { id: 'midnight', hex: '#25242b' },
 ];
 

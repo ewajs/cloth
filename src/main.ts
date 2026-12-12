@@ -26,6 +26,8 @@ const overlay = document.querySelector('stage-overlay')!;
 
 /** Turntable speed for the Spin button (OrbitControls units: 2.0 is one turn per 30 s at 60 fps). */
 const SPIN_SPEED = 1.5;
+/** Where the camera starts, seen from the focus: in front, a touch above (as in `createStudio`). */
+const CAMERA_DIRECTION = new THREE.Vector3(0, 0.1, 3.1).normalize();
 
 /** How long the first cloth gets to fall before the one-time drag hint appears, ms. */
 const DRAG_HINT_DELAY_MS = 1200;
@@ -100,7 +102,11 @@ async function main(): Promise<void> {
     tween,
   );
   const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
-  controls.target.set(...displayOf(state).focus);
+  const firstDisplay = displayOf(state);
+  controls.target.set(...firstDisplay.focus);
+  studio.camera.position
+    .copy(controls.target)
+    .addScaledVector(CAMERA_DIRECTION, firstDisplay.distance);
   controls.update();
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
@@ -193,20 +199,26 @@ async function main(): Promise<void> {
     }
   }
 
-  /** Eases the orbit target (and the camera with it, keeping the framing) to a new focus point. */
-  function easeFocus(focus: Display['focus']): void {
+  /**
+   * Eases the orbit target to a display's focus and the camera to its distance, keeping the angle
+   * the visitor is looking from.
+   */
+  function easeView(display: Display): void {
     const from = controls.target.clone();
-    const to = new THREE.Vector3(...focus);
+    const to = new THREE.Vector3(...display.focus);
     const offset = studio.camera.position.clone().sub(from);
+    const fromDistance = offset.length();
+    offset.normalize();
     void tween(0, 1, (t) => {
       controls.target.lerpVectors(from, to, t);
-      studio.camera.position.copy(controls.target).add(offset);
+      const distance = fromDistance + (display.distance - fromDistance) * t;
+      studio.camera.position.copy(controls.target).addScaledVector(offset, distance);
     });
   }
 
   async function setDisplay(display: Display): Promise<void> {
     grabber.cancel();
-    easeFocus(display.focus);
+    easeView(display);
     panel.loading = true;
     try {
       await showcase.setDisplay(display);

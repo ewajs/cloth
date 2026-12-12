@@ -14,7 +14,8 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   rests on the hanger bar or the shoulder over a few centimetres instead of hanging the whole slip
   from one row.
 - **The same colliders**: the floor and, on the dress form, its capsules.
-- **A fabric id** (`satin`, `modal`, `cotton`, `lace`). Material parameters don't translate between
+- **A fabric id** (`satin`, `trim`, `modal`, `cotton`, `lace`). Lace trim (`trim`) moves exactly
+  like satin in both engines; only its look differs. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
 
 ## NeDO (WebGPU)

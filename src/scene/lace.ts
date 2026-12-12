@@ -14,7 +14,6 @@ import {
   mod,
   smoothstep,
   sqrt,
-  uniform,
   vec2,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -30,7 +29,7 @@ import type { Node } from 'three/webgpu';
  *    leaf between them.
  * 3. **Scalloped hem**: the bottom edge is cut into arcs, as lace trims are.
  *
- * Pattern coordinates come from the `rest` and `around` attributes (see `createGarmentMesh`), so
+ * Pattern coordinates come from the `fromHem` and `around` attributes (see `createGarmentMesh`), so
  * the lace stays glued to the fabric while the engine moves `position`. Each count below is a whole
  * number per turn so the pattern meets itself seamlessly at the back.
  */
@@ -51,20 +50,21 @@ const MOTIF_OPACITY = 0.96;
 /** Approximate garment circumference, meters, to keep tulle cells square going up the garment. */
 const TURN_LENGTH = 1.6;
 
+/** Height of the soft edge where a lace trim meets the solid fabric above it, meters. */
+const TRIM_EDGE = 0.002;
+
 /**
- * Builds the lace opacity node. `hemY` is the rest height of the hem (lowest rest vertex); it is a
- * uniform so a rebuilt garment can reuse the same material.
+ * Builds the lace opacity node. With `trim` (meters), only a band that tall at the hem is lace and
+ * the rest is solid: satin with a lace trim.
  */
-export function laceOpacity(hemY: number) {
-  const hem = uniform(hemY);
-  const rest = attribute('rest', 'vec3');
+export function laceOpacity(trim?: number) {
   const around = attribute('around', 'vec2');
   // 0..1 once around the garment by arc length (so motifs keep their size on the flat sides of an
   // elliptical hem), and meters up from the hem.
   const turn = atan(around.y, around.x)
     .div(2 * Math.PI)
     .add(0.5);
-  const up = rest.y.sub(hem);
+  const up = attribute('fromHem', 'float');
   // How much `turn` changes across a pixel. Not fwidth(turn): turn wraps from 1 to 0 at one side,
   // and the derivative across that wrap would draw a seam. `around` is a point on the unit circle,
   // so the length of its change is the angle swept, and it never jumps.
@@ -111,5 +111,9 @@ export function laceOpacity(hemY: number) {
   );
   const keep = smoothstep(arcBottom, arcBottom.add(0.0015), up);
 
-  return max(tulle, motif).mul(keep);
+  const lace = max(tulle, motif);
+  if (trim === undefined) return lace.mul(keep);
+  // Above the band the fabric is solid.
+  const solid = smoothstep(trim - TRIM_EDGE, trim, up);
+  return max(lace, solid).mul(keep);
 }

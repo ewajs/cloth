@@ -27,6 +27,10 @@ export function styleLabel(id: StyleId): string {
       return msg('Long V', { desc: 'Nightgown style: long, with a V neckline' });
     case 'babydoll':
       return msg('Babydoll', { desc: 'Nightgown style: short and flared' });
+    case 'maxi':
+      return msg('Maxi', { desc: 'Nightgown style: long and flowing, back longer than the front' });
+    case 'chemise':
+      return msg('Chemise', { desc: 'Nightgown style: short, with side slits' });
   }
 }
 
@@ -34,6 +38,8 @@ export function fabricLabel(id: FabricId): string {
   switch (id) {
     case 'satin':
       return msg('Satin');
+    case 'trim':
+      return msg('Lace trim', { desc: 'Fabric: satin with a band of lace at the hem' });
     case 'modal':
       return msg('Modal', { desc: 'The fabric (a soft viscose jersey)' });
     case 'cotton':
@@ -53,6 +59,10 @@ export function colorLabel(id: ColorId): string {
       return msg('Champagne', { desc: 'Color: a pale golden beige' });
     case 'sage':
       return msg('Sage', { desc: 'Color: a grey green' });
+    case 'dusty-blue':
+      return msg('Dusty blue', { desc: 'Color: a muted grey blue' });
+    case 'wine':
+      return msg('Wine', { desc: 'Color: a deep red, like red wine' });
     case 'midnight':
       return msg('Midnight', { desc: 'Color: a very dark blue-black' });
   }

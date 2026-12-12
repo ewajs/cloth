@@ -23,6 +23,7 @@ export function createGarmentMesh(
   geometry.setAttribute('rest', new THREE.BufferAttribute(garment.positions, 3));
   geometry.setAttribute('uv', new THREE.BufferAttribute(garment.uvs, 2));
   geometry.setAttribute('around', new THREE.BufferAttribute(garment.around, 2));
+  geometry.setAttribute('fromHem', new THREE.BufferAttribute(garment.fromHem, 1));
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 
@@ -43,11 +44,13 @@ export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): vo
   material.sheen = look.sheen;
   material.sheenRoughness = look.sheenRoughness;
   material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), 0.5);
-  const lace = look.lace === true;
-  if (lace !== (material.userData.lace === true) || material.opacityNode === null) {
+  // Lace all over, a lace trim at the hem, or none: rebuild the opacity only when that changes.
+  const pattern = look.lace === true ? 'lace' : look.trim !== undefined ? 'trim' : 'none';
+  const lace = pattern !== 'none';
+  if (pattern !== material.userData.pattern || material.opacityNode === null) {
     const { mask } = dissolveOf(mesh);
-    material.userData.lace = lace;
-    material.opacityNode = lace ? laceOpacity(hemHeight(mesh)).mul(mask) : mask;
+    material.userData.pattern = pattern;
+    material.opacityNode = lace ? laceOpacity(look.trim).mul(mask) : mask;
     // See-through tulle is blended; three draws a double-sided transparent mesh back faces first,
     // so the far side of the garment shows through the near side. alphaTest drops the cut-away
     // scallops entirely (no depth writes, no shadow). Other fabrics stay opaque; their alphaTest
@@ -70,14 +73,6 @@ export function garmentFade(mesh: THREE.Mesh): number {
 /** How much of the garment shows: 0 dissolved, 1 whole (see `createDissolve`). */
 export function setGarmentFade(mesh: THREE.Mesh, fade: number): void {
   dissolveOf(mesh).fade.value = fade;
-}
-
-/** Rest height of the hem: the lowest rest vertex. */
-function hemHeight(mesh: THREE.Mesh): number {
-  const rest = mesh.geometry.getAttribute('rest');
-  let lowest = Infinity;
-  for (let i = 0; i < rest.count; i++) lowest = Math.min(lowest, rest.getY(i));
-  return lowest;
 }
 
 export function disposeMesh(mesh: THREE.Mesh): void {
