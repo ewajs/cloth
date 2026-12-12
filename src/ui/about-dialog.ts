@@ -1,0 +1,83 @@
+import { css, html, type CSSResultGroup } from 'lit';
+import { msg, updateWhenLocaleChanges } from '@lit/localize';
+import { ModalDialog } from './modal-dialog';
+
+/**
+ * "What am I looking at?": what the demo is, how the two engines differ, and what to try. Plain
+ * language for a visitor who has never heard of a cloth solver.
+ *
+ * Methods: `show()` (from `ModalDialog`).
+ */
+export class AboutDialog extends ModalDialog {
+  constructor() {
+    super();
+    updateWhenLocaleChanges(this);
+  }
+
+  protected override heading(): string {
+    return msg('What am I looking at?');
+  }
+
+  protected override body() {
+    return html`
+      <p class="lead">
+        ${msg(
+          'A nightgown simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.',
+        )}
+      </p>
+      <h3>${msg('Two engines, one garment')}</h3>
+      <dl>
+        <dt>NeDO</dt>
+        <dd>
+          ${msg(
+            'A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the nightgown from passing through each other.',
+          )}
+        </dd>
+        <dt>Jolt</dt>
+        <dd>
+          ${msg(
+            'A game physics engine: it treats the nightgown as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.',
+          )}
+        </dd>
+      </dl>
+      <h3>${msg('Try this')}</h3>
+      <ul>
+        <li>${msg('Drag the nightgown to pull it, and let go to watch it settle.')}</li>
+        <li>${msg('Switch engines and compare how each one drapes the same fabric.')}</li>
+        <li>${msg('Put lace on the dress form, or spin the camera around it.')}</li>
+      </ul>
+      <p class="note">
+        ${msg('A free, non-commercial demo. Each engine’s license is in Credits and licenses.')}
+      </p>
+    `;
+  }
+
+  static override styles: CSSResultGroup = [
+    ModalDialog.styles,
+    css`
+      .lead {
+        font-size: var(--fs-md);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: var(--sp-2) var(--sp-3);
+        margin: var(--sp-2) 0 0;
+      }
+      dt {
+        font-weight: 600;
+      }
+      dd {
+        margin: 0;
+      }
+    `,
+  ];
+}
+
+customElements.define('about-dialog', AboutDialog);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'about-dialog': AboutDialog;
+  }
+}

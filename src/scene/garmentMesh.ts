@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { fabricById } from '../fabrics';
 import type { FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
+import { createDissolve, type Dissolve } from './dissolve';
 import { laceOpacity } from './lace';
 
 /**
@@ -27,6 +28,7 @@ export function createGarmentMesh(
 
   const material = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.dissolve = createDissolve();
   applyLook(mesh, fabric, color);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -42,15 +44,32 @@ export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): vo
   material.sheenRoughness = look.sheenRoughness;
   material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), 0.5);
   const lace = look.lace === true;
-  if (lace !== (material.opacityNode !== null)) {
-    material.opacityNode = lace ? laceOpacity(hemHeight(mesh)) : null;
+  if (lace !== (material.userData.lace === true) || material.opacityNode === null) {
+    const { mask } = dissolveOf(mesh);
+    material.userData.lace = lace;
+    material.opacityNode = lace ? laceOpacity(hemHeight(mesh)).mul(mask) : mask;
     // See-through tulle is blended; three draws a double-sided transparent mesh back faces first,
     // so the far side of the garment shows through the near side. alphaTest drops the cut-away
-    // scallops entirely (no depth writes, no shadow).
+    // scallops entirely (no depth writes, no shadow). Other fabrics stay opaque; their alphaTest
+    // only cuts the dissolve's cells.
     material.transparent = lace;
-    material.alphaTest = lace ? 0.02 : 0;
+    material.alphaTest = lace ? 0.02 : 0.5;
     material.needsUpdate = true;
   }
+}
+
+function dissolveOf(mesh: THREE.Mesh): Dissolve {
+  return mesh.userData.dissolve as Dissolve;
+}
+
+/** How much of the garment shows now. */
+export function garmentFade(mesh: THREE.Mesh): number {
+  return dissolveOf(mesh).fade.value;
+}
+
+/** How much of the garment shows: 0 dissolved, 1 whole (see `createDissolve`). */
+export function setGarmentFade(mesh: THREE.Mesh, fade: number): void {
+  dissolveOf(mesh).fade.value = fade;
 }
 
 /** Rest height of the hem: the lowest rest vertex. */

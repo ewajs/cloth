@@ -36,13 +36,14 @@ src/
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
-                     drawn smooth inside its capsule colliders), garment mesh, lace shader
+                     drawn smooth inside its capsule colliders), garment mesh, lace and dissolve shaders
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)
   ui/                Lit components, props down and events up: <cloth-panel> (the shell) holds
-                     <engine-picker>, <chip-group>, <swatch-picker>, <credits-dialog>; plus
-                     <debug-overlay>, the icon helper and motion helpers that read the tokens
+                     <engine-picker>, <chip-group>, <swatch-picker>, <credits-dialog> and
+                     <about-dialog> (both on <modal-dialog>); <stage-overlay> (loading pill, drag
+                     hint); <debug-overlay>; the icon helper and motion helpers (tokens)
 xliff/               es-AR.xlf: the Spanish translations (edit here)
 test/                unit test helpers (read nedo-web-sim's packaged weights)
 e2e/                 Playwright browser tests (local only; see README, Development)

@@ -15,14 +15,19 @@ import { Showcase } from './showcase';
 import { ThemeController } from './theme';
 import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
+import './ui/stage-overlay';
 import { tween } from './ui/motion';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
 const panel = document.querySelector('cloth-panel')!;
+const overlay = document.querySelector('stage-overlay')!;
 
 /** Turntable speed for the Spin button (OrbitControls units: 2.0 is one turn per 30 s at 60 fps). */
 const SPIN_SPEED = 1.5;
+
+/** How long the first cloth gets to fall before the one-time drag hint appears, ms. */
+const DRAG_HINT_DELAY_MS = 1200;
 
 /** How often the fps readout (and the debug overlay) refresh, seconds. */
 const READOUT_INTERVAL = 0.5;
@@ -91,6 +96,7 @@ async function main(): Promise<void> {
     state.style,
     state.fabric,
     colorById(state.color).hex,
+    tween,
   );
   const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
   controls.target.set(...displayOf(state).focus);
@@ -138,6 +144,7 @@ async function main(): Promise<void> {
     grabber.cancel();
     panel.engineId = factory.info.id;
     panel.loading = true;
+    overlay.loading = factory.info.name;
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
@@ -152,6 +159,7 @@ async function main(): Promise<void> {
       return false;
     } finally {
       panel.loading = false;
+      overlay.loading = null;
     }
   }
 
@@ -243,9 +251,13 @@ async function main(): Promise<void> {
 
   show(state);
   const initial = factoryOf(state);
-  if (initial) void switchEngine(initial);
+  if (initial) {
+    void switchEngine(initial).then(() => {
+      if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
+    });
+  }
 
-  const overlay = debug ? startDebugOverlay() : null;
+  const diagnostics = debug ? startDebugOverlay() : null;
   if (debug) installDebugApi(() => state, showcase);
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
@@ -267,7 +279,7 @@ async function main(): Promise<void> {
     fps.elapsed += dt;
     if (fps.elapsed >= READOUT_INTERVAL) {
       panel.fps = Math.round(fps.frames / fps.elapsed);
-      overlay?.update(panel.fps, backend, showcase.snapshot());
+      diagnostics?.update(panel.fps, backend, showcase.snapshot());
       fps.frames = 0;
       fps.elapsed = 0;
     }

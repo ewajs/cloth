@@ -246,6 +246,54 @@
   <source>Could not start <x id="0" equiv-text="${failed.info.name}"/> or <x id="1" equiv-text="${fallback.info.name}"/> on this device.</source>
   <target>No se pudo iniciar <x id="0" equiv-text="${failed.info.name}"/> ni <x id="1" equiv-text="${fallback.info.name}"/> en este dispositivo.</target>
 </trans-unit>
+<trans-unit id="s336c6befd1d5af27">
+  <source>What am I looking at?</source>
+  <target>¿Qué estoy viendo?</target>
+</trans-unit>
+<trans-unit id="s0102b6381aae6e27">
+  <source>A nightgown simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.</source>
+  <target>Un camisón simulado como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.</target>
+</trans-unit>
+<trans-unit id="s6330df4cd692475c">
+  <source>Two engines, one garment</source>
+  <target>Dos motores, una prenda</target>
+</trans-unit>
+<trans-unit id="sbda6571351b937a8">
+  <source>A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the nightgown from passing through each other.</source>
+  <target>Un solver aprendido: una red neuronal entrenada con simulaciones de tela predice cómo se mueve el género. Corre en tu placa de video (WebGPU) y evita que el frente y la espalda del camisón se atraviesen.</target>
+</trans-unit>
+<trans-unit id="s38a64e2dc637a1bd">
+  <source>A game physics engine: it treats the nightgown as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.</source>
+  <target>Un motor de física para juegos: trata al camisón como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.</target>
+</trans-unit>
+<trans-unit id="sc290d9d14074e85a">
+  <source>Try this</source>
+  <target>Probá esto</target>
+</trans-unit>
+<trans-unit id="sea8dbef5289bbd8c">
+  <source>Drag the nightgown to pull it, and let go to watch it settle.</source>
+  <target>Arrastrá el camisón para tirar de él, y soltalo para ver cómo se acomoda.</target>
+</trans-unit>
+<trans-unit id="se56c922682647800">
+  <source>Switch engines and compare how each one drapes the same fabric.</source>
+  <target>Cambiá de motor y compará cómo cae la misma tela en cada uno.</target>
+</trans-unit>
+<trans-unit id="s443430dae6db8625">
+  <source>Put lace on the dress form, or spin the camera around it.</source>
+  <target>Ponele encaje en el maniquí, o girá la cámara a su alrededor.</target>
+</trans-unit>
+<trans-unit id="sa40e235674d20fbd">
+  <source>A free, non-commercial demo. Each engine’s license is in Credits and licenses.</source>
+  <target>Una demo gratuita y no comercial. La licencia de cada motor está en Créditos y licencias.</target>
+</trans-unit>
+<trans-unit id="s385f553d4d9c4155">
+  <source>Loading <x id="0" equiv-text="${this.loading}"/>…</source>
+  <target>Cargando <x id="0" equiv-text="${this.loading}"/>…</target>
+</trans-unit>
+<trans-unit id="sa28382de1ce45f62">
+  <source>Drag the nightgown to pull it</source>
+  <target>Arrastrá el camisón para tirar de él</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

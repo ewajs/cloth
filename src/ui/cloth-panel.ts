@@ -10,12 +10,13 @@ import type { DisplayId } from '../scene/displays';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
-import type { CreditsDialog } from './credits-dialog';
+import type { ModalDialog } from './modal-dialog';
 import { icon } from './icons';
 import { displayLabel, fabricLabel, styleLabel } from './labels';
 import { duration, easeOut } from './motion';
 import { isPhone, PHONE_MEDIA, sharedStyles } from './shared';
 import './chip-group';
+import './about-dialog';
 import './credits-dialog';
 import './engine-picker';
 import './swatch-picker';
@@ -185,6 +186,7 @@ export class ClothPanel extends LitElement {
           <div class="controls">${this.#renderControls()}</div>
         </div>
       </div>
+      <about-dialog></about-dialog>
       <credits-dialog .engines=${this.engines.map((e) => e.info)}></credits-dialog>
     `;
   }
@@ -240,12 +242,14 @@ export class ClothPanel extends LitElement {
       </div>
       <footer>
         <span class="hint">${msg('Drag the cloth to pull it, drag around it to orbit.')}</span>
-        <button
-          class="link"
-          @click=${() => this.renderRoot.querySelector<CreditsDialog>('credits-dialog')?.show()}
-        >
-          ${msg('Credits and licenses')}
-        </button>
+        <div class="links">
+          <button class="link" @click=${() => this.#showDialog('about-dialog')}>
+            ${msg('What am I looking at?')}
+          </button>
+          <button class="link" @click=${() => this.#showDialog('credits-dialog')}>
+            ${msg('Credits and licenses')}
+          </button>
+        </div>
       </footer>
     `;
   }
@@ -254,6 +258,10 @@ export class ClothPanel extends LitElement {
   #engineStatus(): string {
     const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
     return this.loading ? `${name} · ${msg('loading…')}` : name;
+  }
+
+  #showDialog(tag: 'about-dialog' | 'credits-dialog'): void {
+    this.renderRoot.querySelector<ModalDialog>(tag)?.show();
   }
 
   #emit(type: string, detail: unknown): void {
@@ -417,6 +425,11 @@ export class ClothPanel extends LitElement {
         gap: var(--sp-2);
         padding-top: var(--sp-3);
         border-top: 1px solid var(--line);
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-1) var(--sp-4);
       }
       .hint {
         color: var(--text-faint);
