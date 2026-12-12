@@ -28,7 +28,9 @@ src/
   theme.ts           light/dark: system setting or the visitor's stored choice
   i18n.ts            UI language (en, es-AR): browser language or the visitor's stored choice
   generated/         lit-localize output (locale codes, es-AR strings); never edit by hand
-  fabrics.ts         fabric looks (render side) and color swatches
+  fabrics.ts         fabric looks (render side), color swatches and custom colors
+  share.ts           Save photo and Copy link helpers (crop, file name, download, clipboard)
+  clip.ts            Record clip: the camera's sway, and MediaRecorder over a cropped copy of the canvas
   engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
     registry.ts      list of engines in order of preference; first supported one is the default
@@ -36,7 +38,7 @@ src/
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
-                     drawn smooth inside its capsule colliders), garment mesh, lace and dissolve shaders
+                     drawn smooth inside its capsule colliders), garment mesh, lace, print and dissolve shaders
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)

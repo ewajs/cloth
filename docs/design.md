@@ -159,13 +159,25 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
-Below the colors sit two rows of actions: Reset · Spin · Breeze, then Copy link · Save photo
-(`src/share.ts`). **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
+Below the colors sit the actions: Reset · Spin · Breeze, then Copy link · Save photo · Record clip
+(`src/share.ts`, `src/clip.ts`; the rows wrap, so Record clip takes a third row in the panel). **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
 resolution is running at, and downloads the centered 4:5 portrait of it (where the garment
 stands) as `nightgown-<style>-<fabric>-<color>.png`. The panel is HTML over the canvas, so it is
 never in the photo. **Copy link** copies the address, which already mirrors the whole setup; the
 button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, it
 falls back to the legacy copy command.
+
+**Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 × 1350 and 30 fps: MP4
+(H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
+otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera sways
+35° to one side, across to the other and back (a sine, so it eases at the turns and ends exactly
+where it started, and the clip loops seamlessly). It is not a full turn because the backdrop only
+stands behind the garment. The camera's angle follows elapsed time, not frames, so the sway takes
+the same 8 s at any frame rate. Orbiting by hand is off while it records, but the cloth can still be
+pulled and the breeze still blows, so a visitor can perform in the clip. The button counts down,
+with a pulsing red light (steady under reduced motion). Each rendered frame is copied into a 2D
+canvas right after it renders, in the same task (as the photo is), and that canvas's stream feeds a
+`MediaRecorder`.
 
 ## Comparing engines
 
@@ -174,7 +186,7 @@ slides left, and the other one weaves in on the right, while the camera eases ba
 name tag floats above each stage (`<stage-overlay>`, positioned every frame by projecting a point
 above the stage, never re-rendered for it). On a phone the camera backs off further, so both fit
 the portrait screen. Without WebGPU there is nothing to compare, so the button is disabled, with a
-tooltip saying why. Save photo keeps the whole frame while comparing, so both garments are in it.
+tooltip saying why. Save photo and Record clip keep the whole frame while comparing, so both garments are in them.
 
 ## Phones
 

@@ -3,12 +3,17 @@ import type { AppState } from './state';
 /** Pixel ratio photos are rendered at, whatever the adaptive resolution is running at. */
 export const PHOTO_PIXEL_RATIO = 2;
 
-/** A descriptive file name for a photo of the current setup, e.g. `nightgown-maxi-satin-wine.png`. */
+/**
+ * A descriptive file name for a photo or clip of the current setup, e.g.
+ * `nightgown-maxi-satin-wine.png`.
+ */
 export function photoFileName(
   state: Pick<AppState, 'style' | 'fabric' | 'color' | 'compare'>,
+  extension = 'png',
 ): string {
   const compare = state.compare ? '-compare' : '';
-  return `nightgown-${state.style}-${state.fabric}-${state.color.replace('#', '')}${compare}.png`;
+  const color = state.color.replace('#', '');
+  return `nightgown-${state.style}-${state.fabric}-${color}${compare}.${extension}`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */

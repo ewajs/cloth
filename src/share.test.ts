@@ -14,6 +14,11 @@ describe('photoFileName', () => {
     const setup = { style: 'slip', fabric: 'satin', color: '#c45a3b', compare: false } as const;
     expect(photoFileName(setup)).toBe('nightgown-slip-satin-c45a3b.png');
   });
+
+  it('names a clip with its video extension', () => {
+    const setup = { style: 'slip', fabric: 'lace', color: 'wine', compare: false } as const;
+    expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-lace-wine.mp4');
+  });
 });
 
 describe('photoCrop', () => {

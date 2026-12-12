@@ -31,7 +31,8 @@ export class ClothGrabber {
   private readonly ndc = new THREE.Vector2();
   private readonly dragPlane = new THREE.Plane();
   private readonly hit = new THREE.Vector3();
-  private active: { target: GrabTarget; pointerId: number } | null = null;
+  private active: { target: GrabTarget; pointerId: number; controlsWereEnabled: boolean } | null =
+    null;
 
   /** `current` lists the cloths on stage (two when comparing engines); the nearest hit is grabbed. */
   constructor(
@@ -67,6 +68,8 @@ export class ClothGrabber {
     }
     if (!best) return;
 
+    // Orbiting may already be off (a clip turns the camera itself); give back what was there.
+    const controlsWereEnabled = this.controls.enabled;
     this.controls.enabled = false;
     e.stopImmediatePropagation();
     this.canvas.setPointerCapture(e.pointerId);
@@ -76,7 +79,7 @@ export class ClothGrabber {
       grabPoint,
     );
     best.target.engine.grab(best.target.cloth, best.vertex, toLocal(grabPoint, best.target));
-    this.active = { target: best.target, pointerId: e.pointerId };
+    this.active = { target: best.target, pointerId: e.pointerId, controlsWereEnabled };
   };
 
   private readonly onMove = (e: PointerEvent): void => {
@@ -99,8 +102,8 @@ export class ClothGrabber {
     if (this.canvas.hasPointerCapture(this.active.pointerId)) {
       this.canvas.releasePointerCapture(this.active.pointerId);
     }
+    this.controls.enabled = this.active.controlsWereEnabled;
     this.active = null;
-    this.controls.enabled = true;
   }
 
   private setRay(e: PointerEvent): void {

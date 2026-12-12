@@ -4,6 +4,7 @@ import { animate } from 'motion';
 import {
   Camera,
   Check,
+  CircleDot,
   ChevronDown,
   Columns2,
   Link,
@@ -13,6 +14,7 @@ import {
   RotateCcw,
   RotateCw,
   Sun,
+  Video,
   Wind,
 } from 'lucide';
 import type { IconNode } from 'lucide';
@@ -67,7 +69,7 @@ const TAP_SLOP_PX = 8;
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `compare-toggle`.
+ * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -81,6 +83,8 @@ export class ClothPanel extends LitElement {
     spinning: { attribute: false },
     breezing: { attribute: false },
     linkCopied: { attribute: false },
+    canRecord: { attribute: false },
+    recording: { attribute: false },
     comparing: { attribute: false },
     canCompare: { attribute: false },
     garmentStyle: { attribute: false },
@@ -103,6 +107,10 @@ export class ClothPanel extends LitElement {
   declare breezing: boolean;
   /** Set briefly after the link was copied, to confirm it on the button. */
   declare linkCopied: boolean;
+  /** Whether this browser can record a video of the canvas. */
+  declare canRecord: boolean;
+  /** Seconds left while a clip records, `null` otherwise. */
+  declare recording: number | null;
   /** Whether two engines stand side by side. */
   declare comparing: boolean;
   /** Whether this browser runs more than one engine, so they can be compared. */
@@ -129,6 +137,8 @@ export class ClothPanel extends LitElement {
     this.spinning = false;
     this.breezing = false;
     this.linkCopied = false;
+    this.canRecord = false;
+    this.recording = null;
     this.comparing = false;
     this.canCompare = false;
     this.garmentStyle = STYLES[0].id;
@@ -324,6 +334,7 @@ export class ClothPanel extends LitElement {
         >
           ${icon(Camera)} ${msg('Save photo')}
         </button>
+        ${this.canRecord ? this.#recordButton() : null}
       </div>
       <footer>
         <span class="hint">${msg('Drag the cloth to pull it, drag around it to orbit.')}</span>
@@ -351,6 +362,25 @@ export class ClothPanel extends LitElement {
 
   #emit(type: string, detail: unknown): void {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
+
+  /** Record clip, which counts down while the camera turns. */
+  #recordButton() {
+    const recording = this.recording;
+    return html`<button
+      class="btn"
+      title=${msg('Download a short looping video of the garment, the camera swaying around it')}
+      aria-pressed=${recording !== null}
+      ?disabled=${this.loading}
+      @click=${() => this.#emit('record-clip', null)}
+    >
+      ${
+        recording === null
+          ? html`${icon(Video)} ${msg('Record clip', { desc: 'Button: records a short video' })}`
+          : html`<span class="rec">${icon(CircleDot)}</span>
+              <span aria-live="polite">${msg(str`Recording… ${recording} s`)}</span>`
+      }
+    </button>`;
   }
 
   static override styles = [
@@ -510,7 +540,24 @@ export class ClothPanel extends LitElement {
       }
       .actions {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--sp-2);
+      }
+      /* The recording light: a soft red pulse (steady when motion is reduced). */
+      .rec {
+        display: inline-flex;
+        color: var(--rec);
+        animation: rec-pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes rec-pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .rec {
+          animation: none;
+        }
       }
       /* The second row of actions sits as close to the first as buttons within a row do. */
       .actions + .actions {

@@ -8,6 +8,7 @@ import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
+import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipSway } from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
@@ -460,6 +461,10 @@ async function main(): Promise<void> {
   });
   let photoRequested = false;
   panel.addEventListener('save-photo', () => (photoRequested = true));
+  const clipType = clipMimeType();
+  panel.canRecord = clipType !== null;
+  let clipRequested = false;
+  panel.addEventListener('record-clip', () => (clipRequested = clip === null));
   panel.addEventListener('breeze-toggle', () => {
     panel.breezing = !panel.breezing;
     for (const s of showcases()) s.setBreeze(panel.breezing);
@@ -527,6 +532,59 @@ async function main(): Promise<void> {
     renderer.render(studio.scene, studio.camera);
   }
 
+  /** The clip being recorded: the camera sways around the stage and back while it runs. */
+  let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
+  const up = new THREE.Vector3(0, 1, 0);
+  const orbitOffset = new THREE.Vector3();
+
+  /** Starts a clip from the frame just rendered (so its first frame is a real one). */
+  function startClip(mimeType: string): void {
+    try {
+      const recorder = new ClipRecorder(canvas, state.compare ? null : PHOTO_ASPECT, mimeType);
+      clip = { recorder, elapsed: 0, wasSpinning: controls.autoRotate };
+    } catch (err) {
+      log.error('share', 'could not start recording', err);
+      return;
+    }
+    // The clip drives the camera: no auto-rotate (its speed depends on the frame rate) and no
+    // orbiting by hand until it is done. Pulling the cloth still works.
+    controls.autoRotate = false;
+    controls.enabled = false;
+    panel.recording = CLIP_SECONDS;
+    log.debug('share', `recording a clip (${mimeType})`);
+  }
+
+  /** Moves the camera along the clip's sway (`clipSway`) for a frame of `dt` seconds. */
+  function turnForClip(dt: number): void {
+    if (!clip) return;
+    const before = clipSway(clip.elapsed);
+    clip.elapsed = Math.min(CLIP_SECONDS, clip.elapsed + dt);
+    orbitOffset.subVectors(studio.camera.position, controls.target);
+    orbitOffset.applyAxisAngle(up, clipSway(clip.elapsed) - before);
+    studio.camera.position.copy(controls.target).add(orbitOffset);
+    panel.recording = Math.max(1, Math.ceil(CLIP_SECONDS - clip.elapsed));
+  }
+
+  /** Records the frame just rendered; after a full turn, saves the clip. */
+  function captureClip(mimeType: string): void {
+    if (!clip) return;
+    clip.recorder.capture();
+    if (clip.elapsed < CLIP_SECONDS) return;
+    const { recorder, wasSpinning } = clip;
+    clip = null;
+    controls.enabled = true;
+    controls.autoRotate = wasSpinning;
+    panel.recording = null;
+    const name = photoFileName(state, clipExtension(mimeType));
+    recorder.stop().then(
+      (video) => {
+        download(video, name);
+        log.debug('share', `clip saved: ${name} (${Math.round(video.size / 1024)} kB)`);
+      },
+      (err: unknown) => log.error('share', 'could not save the clip', err),
+    );
+  }
+
   /** Where each engine's name goes on screen: above its stage, in CSS pixels. */
   const tagPoint = new THREE.Vector3();
   function tagPoints(): [number, number][] {
@@ -544,9 +602,15 @@ async function main(): Promise<void> {
     const dt = timer.getDelta();
     resolution.frame(dt);
     for (const s of showcases()) s.step(dt);
+    turnForClip(dt);
     controls.update();
     if (overlay.tags.length > 0) overlay.placeTags(tagPoints());
     renderer.render(studio.scene, studio.camera);
+    if (clipType) captureClip(clipType);
+    if (clipRequested && clipType) {
+      clipRequested = false;
+      startClip(clipType);
+    }
     if (photoRequested) {
       photoRequested = false;
       takePhoto();

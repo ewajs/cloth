@@ -394,6 +394,19 @@
   <target>Cualquier color</target>
   <note from="lit-localize">Opens a color picker to choose any garment color</note>
 </trans-unit>
+<trans-unit id="s5c93772f16d258cb">
+  <source>Download a short looping video of the garment, the camera swaying around it</source>
+  <target>Descargá un video corto en loop de la prenda, con la cámara moviéndose a su alrededor</target>
+</trans-unit>
+<trans-unit id="sf1cc9ac13a3d59d5">
+  <source>Recording… <x id="0" equiv-text="${recording}"/> s</source>
+  <target>Grabando… <x id="0" equiv-text="${recording}"/> s</target>
+</trans-unit>
+<trans-unit id="sdbeafa25c2d738a2">
+  <source>Record clip</source>
+  <target>Grabar clip</target>
+  <note from="lit-localize">Button: records a short video</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
