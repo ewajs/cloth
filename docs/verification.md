@@ -16,16 +16,16 @@ console error or warning, a page error, or an HTTP error.
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
-| `controls`    | Every panel control on both engines (styles, fabrics including the prints, colors, Spin, Breeze); drag; theme; fold |
+| `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
 | `physics`     | All 20 engine × display × style combinations, sizes XS and XL, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
-| `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt                  |
+| `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
-| `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard; Record clip downloads a video |
+| `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
-| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled |
+| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
 
 ## Frame rate
 
@@ -92,6 +92,12 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
   61 fps idle, 65 while recording, within the run-to-run spread).
 - **Settling**: NeDO's cloth used to keep swinging at 3–8 cm/s mean vertex speed; with air drag 1.0
   it calms to 1–2 cm/s (Jolt: 0.2–0.5). Measurements in docs/engines.md.
+- **Prints and shadows**: dots, gingham, floral and lace compared with the previous build on the
+  hanger slip, the maxi on the form and XS: cells are square now; the shadow speckles away with
+  the garment during a switch. Compare at 1400 × 900 resized to 420 × 900: both garments still
+  fit. Contrast of the text tokens computed against the panel over the backdrop.
+- **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
+  the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
 
@@ -114,7 +120,8 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
   - fps and whether the resolution steps down;
   - that the sheet's swipe doesn't fight the browser's own gestures;
   - the safe areas.
-- **Safari and Firefox on desktop.** Safari 26 has WebGPU and should run NeDO. Firefox's WebGPU
+- **Safari and Firefox on desktop.** Safari 26 has WebGPU and should run NeDO once the WebKit
+  shader patch works (docs/engines.md); NeDO used to fall back to Jolt on iPhone. Firefox's WebGPU
   status varies by platform, and without it the demo falls back to Jolt.
 - **A Windows or Linux GPU.**
 - **Screen readers.** The controls use native buttons, radios and `aria-pressed`, and e2e finds
