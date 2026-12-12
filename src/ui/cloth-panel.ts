@@ -12,6 +12,7 @@ import {
   Moon,
   Pause,
   RotateCcw,
+  Ruler,
   RotateCw,
   Sun,
   Video,
@@ -24,6 +25,7 @@ import { COLORS, FABRICS, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
+import { recommendSize, type Body } from '../garments/body';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
@@ -38,6 +40,7 @@ import './about-dialog';
 import './credits-dialog';
 import './engine-picker';
 import './swatch-picker';
+import './try-on-dialog';
 
 export type { EngineOption } from './engine-picker';
 
@@ -74,7 +77,7 @@ const TAP_SLOP_PX = 8;
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -94,6 +97,7 @@ export class ClothPanel extends LitElement {
     canCompare: { attribute: false },
     garmentStyle: { attribute: false },
     size: { attribute: false },
+    body: { attribute: false },
     fabric: { attribute: false },
     print: { attribute: false },
     color: { attribute: false },
@@ -125,6 +129,8 @@ export class ClothPanel extends LitElement {
   declare garmentStyle: StyleId;
   /** Size the form and garment are graded to. */
   declare size: SizeId;
+  /** The try-on measurements the dress form is shaped to, or `null` for the standard form. */
+  declare body: Body | null;
   declare fabric: FabricId;
   declare print: PrintId;
   declare color: ColorChoice;
@@ -150,6 +156,7 @@ export class ClothPanel extends LitElement {
     this.canCompare = false;
     this.garmentStyle = STYLES[0].id;
     this.size = DEFAULT_SIZE;
+    this.body = null;
     this.fabric = 'satin';
     this.print = 'none';
     this.color = COLORS[0].id;
@@ -239,6 +246,7 @@ export class ClothPanel extends LitElement {
         </div>
       </div>
       <about-dialog></about-dialog>
+      <try-on-dialog .measurements=${this.body}></try-on-dialog>
       <credits-dialog .engines=${this.engines.map((e) => e.info)}></credits-dialog>
     `;
   }
@@ -248,7 +256,13 @@ export class ClothPanel extends LitElement {
     const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
     const fabrics = FABRICS.map((f) => ({ id: f.id, label: fabricLabel(f.id) }));
     const prints = PRINTS.map((id) => ({ id, label: printLabel(id) }));
-    const sizes = SIZES.map((s) => ({ id: s.id, label: s.label }));
+    // On a try-on body, sizes smaller than the recommended one would start inside the form.
+    const fits = this.body ? SIZES.findIndex((s) => s.id === recommendSize(this.body!)) : 0;
+    const sizes = SIZES.map((s, i) => ({
+      id: s.id,
+      label: s.label,
+      unavailable: i < fits ? msg('Too small for your measurements') : undefined,
+    }));
     return html`
       <engine-picker
         .engines=${this.engines}
@@ -300,6 +314,7 @@ export class ClothPanel extends LitElement {
         ?disabled=${this.#busy}
         @pick=${(e: CustomEvent<string>) => this.#emit('size-change', e.detail)}
       ></chip-group>
+      ${this.#tryOn()}
       <chip-group
         label=${msg('Fabric')}
         .options=${fabrics}
@@ -400,7 +415,46 @@ export class ClothPanel extends LitElement {
     return this.loading || this.recording !== null;
   }
 
-  #showDialog(tag: 'about-dialog' | 'credits-dialog'): void {
+  /** Under the sizes: try it on your measurements, or which ones are in use. */
+  #tryOn() {
+    const body = this.body;
+    if (!body) {
+      return html`<button
+        class="btn try-on"
+        aria-disabled=${this.#busy ? 'true' : nothing}
+        @click=${() => {
+          if (!this.#busy) this.#showDialog('try-on-dialog');
+        }}
+      >
+        ${icon(Ruler)} ${msg('Try it on your measurements')}
+      </button>`;
+    }
+    return html`<p class="note try-on-note">
+      ${msg(str`On your measurements: ${body.bust} · ${body.waist} · ${body.hips} cm.`)}
+      <span class="try-on-links">
+        <button
+          class="link"
+          aria-disabled=${this.#busy ? 'true' : nothing}
+          @click=${() => {
+            if (!this.#busy) this.#showDialog('try-on-dialog');
+          }}
+        >
+          ${msg('Change')}
+        </button>
+        <button
+          class="link"
+          aria-disabled=${this.#busy ? 'true' : nothing}
+          @click=${() => {
+            if (!this.#busy) this.#emit('body-change', null);
+          }}
+        >
+          ${msg('Use the standard form')}
+        </button>
+      </span>
+    </p>`;
+  }
+
+  #showDialog(tag: 'about-dialog' | 'credits-dialog' | 'try-on-dialog'): void {
     this.renderRoot.querySelector<ModalDialog>(tag)?.show();
   }
 
@@ -591,6 +645,19 @@ export class ClothPanel extends LitElement {
       .compare {
         justify-self: start;
         margin-top: calc(var(--sp-2) - var(--sp-3));
+      }
+      .try-on {
+        justify-self: start;
+        margin-top: calc(var(--sp-2) - var(--sp-3));
+      }
+      .try-on-note {
+        margin-top: calc(var(--sp-1) - var(--sp-3));
+      }
+      .try-on-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-1) var(--sp-3);
+        margin-top: var(--sp-1);
       }
       .compare-note {
         margin-top: calc(var(--sp-1) - var(--sp-3));

@@ -132,6 +132,15 @@ two optional cuts:
   that rate, as on real bodies, and lengths stay the same. A new size is a new set of colliders, so
   it reloads the engine like a display switch. The differences are as subtle as between real
   neighbouring sizes; side by side, XS and XL read clearly.
+- **Try it on**: "Try it on your measurements" in the panel opens a short dialog with bust, waist
+  and hips in cm, each with where to measure ("fullest point", …) and the accepted range as the
+  input's min and max. As you type it shows "Your size: L" (a live region). Trying it on switches
+  to the dress form shaped to those measurements and to that recommended size; the panel then says
+  "On your measurements: 95 · 76 · 100 cm." with Change and Use the standard form. Sizes smaller
+  than the recommended one are disabled with the reason as their tooltip ("Too small for your
+  measurements"), because a slip smaller than the form would start inside it; larger ones stay
+  open, to see how a looser size falls. Everything is in the URL (`?body=95-76-100`), so a shared
+  link opens on that body and the dialog starts from it.
 - **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
   frames from farther away and lower, so the longest styles show whole, hem included.
 
@@ -184,6 +193,7 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 | `<modal-dialog>`   | Base for the dialogs: heading, close button, animated open and close          |
 | `<credits-dialog>` | Credits and licenses                                                          |
 | `<about-dialog>`   | "What am I looking at?": what the demo is, the two engines, what to try       |
+| `<try-on-dialog>`  | Bust, waist and hips in cm, with the recommended size as you type             |
 | `<stage-overlay>`  | Over the stage: the loading pill and the one-time drag hint                   |
 | `<debug-overlay>`  | `?debug` diagnostics (fps, step time, mesh size)                              |
 

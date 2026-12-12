@@ -18,13 +18,14 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 20 engine × display × style combinations, sizes XS and XL, chiffon, and the breeze: no penetration or over-stretch |
+| `physics`     | All 20 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
+| `try-on`      | Entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
 
 ## Frame rate

@@ -94,7 +94,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 159 unit tests, build) passes in CI; local e2e (64
+- `npm run check` (format, i18n, lint, types, 175 unit tests, build) passes in CI; local e2e (72
   tests, both projects) passes on an M1 Pro in Chrome 159.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
@@ -127,7 +127,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Duet's review issues #50–#54 fixed: a recording clip owns the camera, cut-away cloth casts no
     shadow, one breeze for both compared engines, compare refits on resize, no dark-mode fade on
     load, AA text contrast, keyboard focus kept while loading;
-  - a WebKit shader patch for NeDO in Safari and on iPhone (#49), unconfirmed on a device.
+  - a WebKit shader patch for NeDO in Safari and on iPhone (#49), unconfirmed on a device;
+  - try it on: bust, waist and hips shape the dress form (`?body=`), with the recommended size.
 - Known gaps:
   - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone

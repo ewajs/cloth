@@ -6,7 +6,7 @@ import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
-import { bodyToParam, sameBody, type Body } from './garments/body';
+import { bodyToParam, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
@@ -194,6 +194,7 @@ async function main(): Promise<void> {
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
     panel.size = s.size;
+    panel.body = s.body;
     panel.fabric = s.fabric;
     panel.print = s.print;
     panel.color = s.color;
@@ -509,6 +510,11 @@ async function main(): Promise<void> {
   panel.addEventListener('display-change', (e) => change({ display: detail(e) }));
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
+  panel.addEventListener('body-change', (e) => {
+    const body = detail<Body | null>(e);
+    // Trying on shows the form, in the size that fits; the visitor can then pick a larger one.
+    change(body ? { body, display: 'form', size: recommendSize(body) } : { body: null });
+  });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   panel.addEventListener('print-change', (e) => change({ print: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));

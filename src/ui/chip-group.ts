@@ -7,6 +7,8 @@ import { sharedStyles } from './shared';
 export interface ChipOption {
   readonly id: string;
   readonly label: string;
+  /** Why this one can't be picked now (shown as its tooltip and description); unset if it can. */
+  readonly unavailable?: string;
 }
 
 /**
@@ -63,8 +65,11 @@ export class ChipGroup extends LitElement {
             html`<button
               class="chip"
               aria-pressed=${o.id === this.value}
-              aria-disabled=${this.disabled ? 'true' : nothing}
-              @click=${() => this.#pick(o.id)}
+              aria-disabled=${this.disabled || o.unavailable ? 'true' : nothing}
+              title=${o.unavailable ?? nothing}
+              @click=${() => {
+                if (!o.unavailable) this.#pick(o.id);
+              }}
             >
               ${o.label}
             </button>`,
