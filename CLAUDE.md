@@ -89,18 +89,30 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
-## Verification status (Dec 12, 2026)
+## Verification status (Dec 12, 2026, end of the overnight session)
 
-- `npm run check` (format, lint, typecheck, vitest with the real Jolt solver in node and NeDO only
-  on coarse meshes, production build) passes in CI.
-- `npm run test:e2e` (local, real Chrome with a GPU) covers both engines' loading and live switch,
-  every panel control, drag and orbit, credits, and the no-WebGPU fallback to Jolt.
-- **First real-browser run** (Chrome on an Apple Silicon Mac, WebGPU adapter present): both engines
-  load, hang, switch live, and show the dress form and lace. NeDO runs at ~26 fps and hangs like a
-  stiff tube with over-stretched straps; Jolt runs at 120 fps but crumples (no self-collision) and
-  flares like a lampshade on the form. Striped shading on every fabric, fishnet-like lace, a toy-like
-  capsule dress form, a black stage; a 404 (probably the favicon) and a `THREE.Clock` deprecation
-  warning. Fabric presets, style dimensions and dress form sizes are still guesses; tune them by eye.
+Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
+
+- `npm run check` (format, i18n, lint, types, 64 unit tests, build) passes in CI; local e2e (36
+  tests, both projects) passes on an M1 Pro in Chrome 159.
+- Done since the first browser run:
+  - stage, themes and smooth dress form;
+  - NeDO drape fixed: straps no longer over-stretched; real time at 120 fps instead of 26 at half
+    speed;
+  - Jolt folds instead of cones;
+  - real lace;
+  - UI components, tokens and motion;
+  - es-AR and English;
+  - phone bottom sheet and touch;
+  - loading pill, drag hint and "What am I looking at?";
+  - garment dissolve on switches;
+  - recovery when an engine fails;
+  - adaptive resolution.
+- Known gaps:
+  - the dress form torso still looks lumpy at the shoulders;
+  - NeDO runs at 56–85 fps at pixel ratio 2;
+  - no real phone, Safari or Firefox tested yet;
+  - fabric presets were tuned by eye on one machine.
 - Pages is live at http://ezequielwajs.com/cloth/ (custom domain), deployed from `main`.
 
 ## Gotchas
@@ -112,4 +124,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 - Jolt's vertex layout in the WASM heap is measured at runtime (`getPointer`), not hard-coded.
 - Testing WebGPU needs a real GPU: headless Chrome on a box without one returns a null adapter.
 - `@lit/localize`'s `@localized()` is a decorator; without decorators, call
-  `updateWhenLocaleChanges(this)` in each component's constructor instead.
+  `updateWhenLocaleChanges(this)` in each component's constructor instead. `msg()` needs one
+  string literal (no `+` concatenation), or extraction fails.
+- Playwright reads a two-element array in `test.use({ option: [a, b] })` as `[value, options]`;
+  give `allowConsole` a single regex with alternation instead.
