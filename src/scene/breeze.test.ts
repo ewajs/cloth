@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREEZE_MAX, BREEZE_STRENGTH, breezeAt } from './breeze';
+import { BREEZE_MAX, BREEZE_STRENGTH, Breeze, breezeAt } from './breeze';
 
 const samples = Array.from({ length: 2000 }, (_, i) => breezeAt(i * 0.05));
 const strength = ([x, , z]: readonly number[]) => Math.hypot(x, z);
@@ -31,5 +31,37 @@ describe('breezeAt', () => {
 
   it('is deterministic', () => {
     expect(breezeAt(12.3)).toEqual(breezeAt(12.3));
+  });
+});
+
+describe('Breeze', () => {
+  const strength = ([x, y, z]: readonly number[]) => Math.hypot(x, y, z);
+  const run = (breeze: Breeze, seconds: number) => {
+    let wind: readonly number[] = [0, 0, 0];
+    for (let i = 0; i < seconds * 60; i++) wind = breeze.advance(1 / 60);
+    return wind;
+  };
+
+  it('is calm until turned on', () => {
+    expect(run(new Breeze(), 2)).toEqual([0, 0, 0]);
+  });
+
+  it('rises over its ramp, then blows as breezeAt does', () => {
+    const breeze = new Breeze();
+    breeze.on = true;
+    const early = strength(breeze.advance(1 / 60));
+    expect(early).toBeGreaterThan(0);
+    const full = run(breeze, 2);
+    expect(strength(full)).toBeGreaterThan(early * 10);
+    expect(strength(full)).toBeCloseTo(strength(breezeAt(2 + 1 / 60)), 6);
+  });
+
+  it('dies down to calm when turned off', () => {
+    const breeze = new Breeze();
+    breeze.on = true;
+    run(breeze, 2);
+    breeze.on = false;
+    expect(strength(breeze.advance(1 / 60))).toBeGreaterThan(0); // eases out, no jerk
+    expect(run(breeze, 2)).toEqual([0, 0, 0]);
   });
 });

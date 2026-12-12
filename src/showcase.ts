@@ -10,7 +10,6 @@ import type {
   Vec3,
 } from './engines/types';
 import { styleById, type StyleId } from './garments/styles';
-import { breezeAt } from './scene/breeze';
 import type { Display } from './scene/displays';
 import {
   applyLook,
@@ -63,9 +62,6 @@ const FLOOR: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: 0 };
 
 /** Weight of the newest frame in the running mean of step time. */
 const STEP_MS_SMOOTHING = 0.05;
-/** How long the breeze takes to rise or die down, seconds, so toggling it never jerks the cloth. */
-const BREEZE_RAMP_S = 1.5;
-const CALM: Vec3 = [0, 0, 0];
 
 /**
  * Owns what is on stage: the display (hanger or dress form), the active engine and the garment it
@@ -77,10 +73,8 @@ export class Showcase {
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
   private stepMs = 0;
-  /** Whether the visitor turned the breeze on, how strong it is now (0 to 1), and its clock. */
-  private breeze = false;
-  private breezeLevel = 0;
-  private breezeTime = 0;
+  /** Whether the engine was last told to push the cloth, so a calm stage tells it only once. */
+  private windy = false;
 
   /**
    * Holds the display and the garment, shifted sideways by the stage offset. Engines simulate in
@@ -127,11 +121,13 @@ export class Showcase {
   }
 
   /**
-   * Loads `factory`'s engine and moves the garment to it. If `create` fails, the old engine keeps
-   * running. If the new engine fails after the old one was unloaded, nothing runs (`engine` is
-   * `null`) and the caller decides what to fall back to. Either way the error is rethrown.
+   * Loads `factory`'s engine and moves the garment to it, on `display` (the current one unless a
+   * new display is going up). If `create` fails, the old engine keeps running on the old display.
+   * The display changes only once the new engine exists and the old garment is gone. If the new
+   * engine fails after that, nothing runs (`engine` is `null`) and the caller decides what to fall
+   * back to. Either way the error is rethrown.
    */
-  async useEngine(factory: EngineFactory): Promise<void> {
+  async useEngine(factory: EngineFactory, display: Display = this.display): Promise<void> {
     const generation = ++this.generation;
     const engine = await factory.create(this.ctx);
     if (generation !== this.generation) {
@@ -144,6 +140,11 @@ export class Showcase {
       return;
     }
     this.unload();
+    if (display !== this.display) {
+      this.display.object.removeFromParent();
+      this.display = display;
+      this.stage.add(display.object);
+    }
     let added: ReturnType<Showcase['addGarment']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
     const built = { style: this.style, fabric: this.fabric, color: this.color, print: this.print };
@@ -179,18 +180,13 @@ export class Showcase {
    */
   async setDisplay(display: Display): Promise<void> {
     if (display === this.display) return;
-    await this.vanish();
+    if (this.loaded) {
+      await this.useEngine(this.loaded.factory, display);
+      return;
+    }
     this.display.object.removeFromParent();
     this.display = display;
     this.stage.add(display.object);
-    if (!this.loaded) return;
-    try {
-      await this.useEngine(this.loaded.factory);
-    } catch (err) {
-      // If the engine could not even be created, the old garment still runs: bring it back.
-      if (this.loaded) this.appear(this.loaded.mesh);
-      throw err;
-    }
   }
 
   /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */
@@ -220,38 +216,24 @@ export class Showcase {
     if (this.loaded) this.loaded.engine.reset(this.loaded.cloth);
   }
 
-  /** Turns the breeze on or off; it rises and dies down over `BREEZE_RAMP_S`. */
-  setBreeze(on: boolean): void {
-    this.breeze = on;
-  }
-
-  step(frameDt: number): void {
+  /**
+   * Advances the cloth by `frameDt` seconds, pushed by `wind` (m/s², the stage's `Breeze`, shared
+   * by every showcase so compared engines feel the same gusts).
+   */
+  step(frameDt: number, wind: Vec3 = [0, 0, 0]): void {
     if (!this.loaded) return;
-    this.blow(this.loaded.engine, frameDt);
+    this.blow(this.loaded.engine, wind);
     const start = performance.now();
     this.loaded.engine.step(frameDt);
     const ms = performance.now() - start;
     this.stepMs += (ms - this.stepMs) * STEP_MS_SMOOTHING;
   }
 
-  /** Moves the breeze level toward on or off and hands this frame's wind to the engine. */
-  private blow(engine: ClothEngine, frameDt: number): void {
-    const target = this.breeze ? 1 : 0;
-    if (this.breezeLevel === target && target === 0) return;
-    const change = frameDt / BREEZE_RAMP_S;
-    this.breezeLevel = Math.min(
-      1,
-      Math.max(0, this.breezeLevel + (this.breeze ? change : -change)),
-    );
-    this.breezeTime += frameDt;
-    if (this.breezeLevel === 0) {
-      engine.setWind(CALM);
-      return;
-    }
-    // Ease in and out, so the push starts and stops gently.
-    const level = this.breezeLevel * this.breezeLevel * (3 - 2 * this.breezeLevel);
-    const [x, y, z] = breezeAt(this.breezeTime);
-    engine.setWind([x * level, y * level, z * level]);
+  /** Hands this frame's wind to the engine; once calm, it says so once and then stays quiet. */
+  private blow(engine: ClothEngine, wind: Vec3): void {
+    const windy = wind[0] !== 0 || wind[1] !== 0 || wind[2] !== 0;
+    if (windy || this.windy) engine.setWind(wind);
+    this.windy = windy;
   }
 
   /** What is on stage, for diagnostics; `null` while no engine is loaded. */

@@ -11,6 +11,7 @@ import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
+import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import { createDisplays, type Display } from './scene/displays';
 import { PRINTS } from './scene/print';
@@ -93,13 +94,6 @@ async function main(): Promise<void> {
   controls.maxDistance = MAX_DISTANCE;
   controls.maxPolarAngle = Math.PI * 0.55;
 
-  window.addEventListener('resize', () => {
-    studio.camera.aspect = window.innerWidth / window.innerHeight;
-    studio.camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    if (viewShift !== 0) setViewShift(viewShift);
-  });
-
   const ctx: EngineContext = { renderer };
   /**
    * Displays graded to each size, built the first time that size is picked. Each stage needs its
@@ -164,6 +158,8 @@ async function main(): Promise<void> {
    * changes it).
    */
   let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
+  /** The stage's one breeze: every showcase gets the same push each frame. */
+  const breeze = new Breeze();
   const grabber = new ClothGrabber(
     canvas,
     studio.camera,
@@ -231,7 +227,7 @@ async function main(): Promise<void> {
       else stopPartner();
     } else if (next.display !== prev.display || next.size !== prev.size) {
       // A new size is a new dress form (new colliders) and a regraded garment.
-      await setDisplay(displayOf(next));
+      await setDisplay(displayOf(next), prev);
     } else if (next.style !== prev.style) {
       for (const s of showcases()) s.setStyle(next.style);
     } else if (next.fabric !== prev.fabric) {
@@ -267,7 +263,6 @@ async function main(): Promise<void> {
         tween,
       );
       partner.setOffset(COMPARE_OFFSET);
-      partner.setBreeze(panel.breezing);
       slideTo(-COMPARE_OFFSET);
       easeView(displayOf(state));
     }
@@ -386,13 +381,7 @@ async function main(): Promise<void> {
     let toDistance = display.distance;
     let toShift = 0;
     if (partner) {
-      // Fit both garments, centered in the part of the screen the panel leaves free.
-      const view = compareView(
-        studio.camera.fov,
-        studio.camera.aspect,
-        display.distance,
-        panelCoverage(),
-      );
+      const view = comparedView(display);
       toDistance = view.distance;
       toShift = view.shift;
     }
@@ -408,6 +397,28 @@ async function main(): Promise<void> {
       setViewShift(fromShift + (toShift - fromShift) * t);
     });
   }
+
+  /** Fits both garments, centered in the part of the screen the panel leaves free. */
+  function comparedView(display: Display): { distance: number; shift: number } {
+    return compareView(studio.camera.fov, studio.camera.aspect, display.distance, panelCoverage());
+  }
+
+  // Comparing, the framing depends on the screen's shape and the panel's share of it (a phone
+  // turned to portrait would leave both garments half off screen), so a resize refits it at once.
+  window.addEventListener('resize', () => {
+    studio.camera.aspect = window.innerWidth / window.innerHeight;
+    studio.camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (!partner) {
+      if (viewShift !== 0) setViewShift(viewShift);
+      return;
+    }
+    const view = comparedView(displayOf(state));
+    controls.maxDistance = Math.max(MAX_DISTANCE, view.distance * 1.3);
+    const offset = studio.camera.position.clone().sub(controls.target);
+    studio.camera.position.copy(controls.target).addScaledVector(offset.normalize(), view.distance);
+    setViewShift(view.shift);
+  });
 
   /** Share of the screen's width the panel covers on the right (none on phones: it is a sheet). */
   function panelCoverage(): number {
@@ -427,28 +438,42 @@ async function main(): Promise<void> {
     else studio.camera.setViewOffset(width, height, shift * width, 0, width, height);
   }
 
-  async function setDisplay(display: Display): Promise<void> {
+  /**
+   * Moves both stages to a new display (or size). If the new display's engine can't even be
+   * created, the old garment keeps running on the old display, so the state goes back to `prev`.
+   */
+  async function setDisplay(display: Display, prev: AppState): Promise<void> {
     grabber.cancel();
     easeView(display);
     panel.loading = true;
-    try {
-      await Promise.all([
-        showcase.setDisplay(display),
-        partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
-      ]);
-      log.debug('state', `display: ${display.id}`);
-    } catch (err) {
-      log.error('engine', 'could not set up the cloth on this display', err);
-      status.textContent = msg('Could not set up the cloth on this display.');
-      panel.loading = false;
-      // Reloading for the new display failed after the old engine was unloaded: start another.
-      const failed = factoryOf(state);
-      if (!showcase.engine && failed) await recover(failed);
-    } finally {
-      panel.loading = false;
-      if (partner && !partner.engine) stopPartner();
-      showTags();
+    const [mine, theirs] = await Promise.allSettled([
+      showcase.setDisplay(display),
+      partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
+    ]);
+    panel.loading = false;
+    if (theirs.status === 'rejected') {
+      log.error('engine', 'could not set up the compared cloth on this display', theirs.reason);
+      stopPartner();
     }
+    if (mine.status === 'fulfilled') {
+      log.debug('state', `display: ${display.id}`);
+    } else {
+      log.error('engine', 'could not set up the cloth on this display', mine.reason);
+      status.textContent = msg('Could not set up the cloth on this display.');
+      if (showcase.engine) {
+        state = { ...state, display: prev.display, size: prev.size };
+        show(state);
+        // The partner may have moved already; comparing turns off rather than reload it back.
+        if (partner) stopPartner();
+        else easeView(displayOf(state));
+      } else {
+        // The old engine was unloaded before the new one failed: start another.
+        const failed = factoryOf(state);
+        if (failed) await recover(failed);
+      }
+    }
+    if (partner && !partner.engine) stopPartner();
+    showTags();
   }
 
   const change = (patch: Partial<AppState>): void => {
@@ -491,7 +516,7 @@ async function main(): Promise<void> {
   panel.addEventListener('record-clip', () => (clipRequested = clip === null));
   panel.addEventListener('breeze-toggle', () => {
     panel.breezing = !panel.breezing;
-    for (const s of showcases()) s.setBreeze(panel.breezing);
+    breeze.on = panel.breezing;
     log.debug('state', `breeze: ${panel.breezing ? 'on' : 'off'}`);
   });
   panel.addEventListener('spin-toggle', () => {
@@ -655,7 +680,8 @@ async function main(): Promise<void> {
     timer.update(timestamp);
     const dt = timer.getDelta();
     resolution.frame(dt);
-    for (const s of showcases()) s.step(dt);
+    const wind = breeze.advance(dt);
+    for (const s of showcases()) s.step(dt, wind);
     turnForClip(dt);
     // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
     controls.update(dt);
