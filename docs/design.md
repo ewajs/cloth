@@ -159,7 +159,8 @@ two optional cuts:
   button; its colors are tokens (`--fit-snug`, `--fit-fitted`, `--fit-loose`) kept equal to
   `FIT_COLORS`. The map replaces color and print but keeps the fabric's sheen and lace, and is in
   the URL (`?fit`). It only means something on the dress form: turning it on from the hanger brings
-  the form, and going back to the hanger turns it off. Picking a larger size on a try-on body shows
+  the form, and going back to the hanger turns it off. Picking a print or a color turns it off too, since it would
+  hide them; a new fabric keeps it, because the drape is what it measures. Picking a larger size on a try-on body shows
   the bust and waist easing from snug to fitted.
 - **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
   frames from farther away and lower, so the longest styles show whole, hem included.

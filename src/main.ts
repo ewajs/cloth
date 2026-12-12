@@ -525,8 +525,9 @@ async function main(): Promise<void> {
     change(body ? { body, display: 'form', size: recommendSize(body) } : { body: null });
   });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
-  panel.addEventListener('print-change', (e) => change({ print: detail(e) }));
-  panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
+  // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
+  panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));
+  panel.addEventListener('color-change', (e) => change({ color: detail(e), fit: false }));
   panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
   // The fit map is shown on the dress form, so turning it on from the hanger brings the form.
   panel.addEventListener('fit-toggle', () =>
