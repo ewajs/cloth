@@ -1,0 +1,79 @@
+# Verification
+
+What has been checked, where, and what has not. Update it when a check is added or a device is tried.
+
+## Automated
+
+**`npm run check`** (runs in CI on every push and pull request): Prettier, the i18n check (every
+string has its Spanish translation), type-aware ESLint, TypeScript strict, and the Vitest unit
+tests. The Jolt solver runs for real in node. NeDO runs only on coarse meshes. The check ends with
+the production build.
+
+**`npm run test:e2e`** (local only: it needs a real GPU, and CI has none): the production build
+served under `/cloth/`, opened in the installed Chrome, headed. Every test fails on an unexpected
+console error or warning, a page error, or an HTTP error.
+
+| Spec          | Covers                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
+| `controls`    | Every panel control on both engines; drag and orbit; theme button (persists); fold          |
+| `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`     |
+| `physics`     | 12 combinations of engine, display and style settle without penetration or over-stretch     |
+| `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
+| `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
+| `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt                  |
+| `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
+| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt and NeDO explains what it needs |
+
+## Frame rate
+
+Measured on Dec 12, 2026 on an Apple M1 Pro (macOS 15.7, Chrome 159) in a 1400 × 900 window.
+Each figure is the median `?debug` readout over 5 s, after 5 s of settling. The display refreshes at
+120 Hz. **Step** is the CPU time of `engine.step` per frame: NeDO's real work is on the GPU and
+doesn't show there.
+
+| Pixel ratio | Engine | Display | Fabric | fps | Step (CPU, ms) |
+| ----------- | ------ | ------- | ------ | --- | -------------- |
+| 1           | NeDO   | hanger  | satin  | 90  | 0.13           |
+| 1           | NeDO   | hanger  | lace   | 120 | 0.11           |
+| 1           | NeDO   | form    | satin  | 120 | 0.11           |
+| 1           | NeDO   | form    | lace   | 120 | 0.12           |
+| 1           | Jolt   | any     | any    | 120 | 2.6–2.8        |
+| 2           | NeDO   | hanger  | satin  | 58  | 0.16           |
+| 2           | NeDO   | hanger  | lace   | 56  | 0.14           |
+| 2           | NeDO   | form    | satin  | 85  | 0.13           |
+| 2           | NeDO   | form    | lace   | 84  | 0.16           |
+| 2           | Jolt   | any     | any    | 120 | 2.6–2.7        |
+
+What it says:
+
+- **Jolt** is CPU-bound and cheap: 2.6–2.8 ms per frame at 120 Hz on one core leaves plenty of
+  headroom, at any resolution.
+- **NeDO** shares the GPU with the render. At pixel ratio 2 (any Retina screen) it runs at 56–85
+  fps. The hanger is slower than the dress form, and readings vary between runs (90 vs 120 at
+  ratio 1 on the same setup). The adaptive resolution (see architecture.md) steps down only below
+  50 fps, so it leaves this Mac at full resolution.
+- For comparison: before the drape tuning (Dec 12, first run), NeDO ran at ~26 fps at half speed.
+
+To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
+
+## By hand, in a real browser
+
+- **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English
+  and Spanish, desktop panel, emulated phone sheet (folded and open), credits and about dialogs,
+  loading pill, drag hint, garment dissolve, lace close up, dress form and hanger on both engines.
+- **The live site** (http://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
+  Smoke e2e runs against `main` locally after each merge.
+
+## Not verified yet
+
+- **Real phones** (iPhone Safari 26, Android Chrome). The phone layout and touch handling were only
+  tested in desktop Chrome's emulation. On a real phone, check:
+  - fps and whether the resolution steps down;
+  - that the sheet's swipe doesn't fight the browser's own gestures;
+  - the safe areas.
+- **Safari and Firefox on desktop.** Safari 26 has WebGPU and should run NeDO. Firefox's WebGPU
+  status varies by platform, and without it the demo falls back to Jolt.
+- **A Windows or Linux GPU.**
+- **Screen readers.** The controls use native buttons, radios and `aria-pressed`, and e2e finds
+  them by role and label, but no one has listened to them with VoiceOver or NVDA.
