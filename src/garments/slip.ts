@@ -52,6 +52,13 @@ export interface GarmentMesh {
   readonly positions: Float32Array;
   readonly triangles: Uint32Array;
   readonly uvs: Float32Array;
+  /**
+   * Where each vertex sits around the garment, as a point on the unit circle `[cos, sin]` of
+   * `2 pi s`, with `s` the fraction of its ring's arc length from the +x side. Interpolated across a
+   * triangle it stays continuous at the back (unlike uvs, which jump from 1 to 0), so patterns such
+   * as lace can tile around the garment evenly.
+   */
+  readonly around: Float32Array;
   readonly pinned: Uint32Array;
 }
 
@@ -65,6 +72,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   const necklineY = anchor[1] - params.strapHeight;
   const positions: number[] = [];
   const uvs: number[] = [];
+  const around: number[] = [];
 
   // Strap columns on the front: the pair of columns around each strap's angle. Side 1 is +x.
   const thetaStrap = Math.acos(clamp(params.strapOffsetX / params.topHalfWidth, -1, 1));
@@ -83,11 +91,13 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     const a = lerp(params.topHalfWidth, params.hemHalfWidth, flare);
     const b = lerp(params.topHalfDepth, params.hemHalfDepth, flare);
     const hemY = necklineY - params.length;
+    const arc = ringArcFractions(a, b, n);
     for (let j = 0; j < n; j++) {
       const theta = (2 * Math.PI * j) / n;
       const y = lerp(necklineY - neckDip(j), hemY, v);
       positions.push(anchor[0] + a * Math.cos(theta), y, anchor[2] + b * Math.sin(theta));
       uvs.push(j / n, 1 - v);
+      around.push(Math.cos(2 * Math.PI * arc[j]), Math.sin(2 * Math.PI * arc[j]));
     }
   }
   const bodyIndex = (r: number, j: number): number => r * n + (((j % n) + n) % n);
@@ -124,6 +134,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
           anchor[2] + fz * Math.cos(phi),
         );
         uvs.push(jf / n, 1 + s / k);
+        around.push(around[front * 2], around[front * 2 + 1]);
         rail.push(idx);
         if (s === k / 2) pinned.push(idx);
       }
@@ -141,8 +152,27 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     positions: new Float32Array(positions),
     triangles: new Uint32Array(triangles),
     uvs: new Float32Array(uvs),
+    around: new Float32Array(around),
     pinned: new Uint32Array(pinned),
   };
+}
+
+/**
+ * Arc length from angle 0 to each of `n` evenly spaced parametric angles on the ellipse with
+ * half-axes `a` and `b`, as a fraction of the whole perimeter (sums of chords, which is plenty).
+ */
+function ringArcFractions(a: number, b: number, n: number): number[] {
+  const point = (j: number) => {
+    const t = (2 * Math.PI * j) / n;
+    return [a * Math.cos(t), b * Math.sin(t)];
+  };
+  const cumulative = [0];
+  for (let j = 1; j <= n; j++) {
+    const [x0, z0] = point(j - 1);
+    const [x1, z1] = point(j);
+    cumulative.push(cumulative[j - 1] + Math.hypot(x1 - x0, z1 - z0));
+  }
+  return cumulative.slice(0, n).map((length) => length / cumulative[n]);
 }
 
 /**
