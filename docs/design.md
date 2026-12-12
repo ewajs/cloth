@@ -191,8 +191,13 @@ falls back to the legacy copy command.
 otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera turns
 once around the garment at a steady speed, front, side, back and front again, so the last frame runs
 into the first and the clip loops seamlessly (the studio turns with it, see above). The camera's
-angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. Orbiting by hand is off while it records, but the cloth can still be
-pulled and the breeze still blows, so a visitor can perform in the clip. The button counts down,
+angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. The clip
+owns the camera while it records: orbiting by hand is off, and so are the controls that would move
+the camera or swap the stage (engine, Compare, Display, Size), disabled as they are while an engine
+loads. The cloth can still be pulled and the breeze still blows, so a visitor can perform in the
+clip; a grab held past the end gets orbiting back on release. Spin pressed during a clip only
+changes what the camera does after it. A hidden tab pauses the recorder (rendering and the clip's
+clock pause too), so the video has no frozen stretch. The button counts down,
 with a pulsing red light (steady under reduced motion). Each rendered frame is copied into a 2D
 canvas right after it renders, in the same task (as the photo is), and that canvas's stream feeds a
 `MediaRecorder`.

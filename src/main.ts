@@ -158,8 +158,18 @@ async function main(): Promise<void> {
   /** The supported engine other than `engine`, to compare it with. */
   const otherEngine = (engine: EngineFactory | null): EngineFactory | null =>
     ENGINES.find((f) => f !== engine && f.isSupported(ctx)) ?? null;
-  const grabber = new ClothGrabber(canvas, studio.camera, controls, () =>
-    showcases().flatMap((s) => s.grabTarget() ?? []),
+  /**
+   * The clip being recorded: the camera turns once around the stage while it runs, so orbiting by
+   * hand is off. `wasSpinning` is what Spin goes back to afterwards (a press during the clip
+   * changes it).
+   */
+  let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
+  const grabber = new ClothGrabber(
+    canvas,
+    studio.camera,
+    controls,
+    () => showcases().flatMap((s) => s.grabTarget() ?? []),
+    () => clip === null,
   );
   const firstDisplay = displayOf(state);
   controls.target.set(...firstDisplay.focus);
@@ -447,7 +457,8 @@ async function main(): Promise<void> {
       patch.display !== undefined ||
       patch.size !== undefined ||
       patch.compare !== undefined;
-    if (panel.loading && reloads) return;
+    // While a clip records these would move the camera or swap the stage mid-turn.
+    if ((panel.loading || clip !== null) && reloads) return;
     grabber.cancel();
     void apply({ ...state, ...patch });
   };
@@ -484,6 +495,12 @@ async function main(): Promise<void> {
     log.debug('state', `breeze: ${panel.breezing ? 'on' : 'off'}`);
   });
   panel.addEventListener('spin-toggle', () => {
+    if (clip) {
+      // The clip owns the camera; Spin takes effect when it ends.
+      clip.wasSpinning = !clip.wasSpinning;
+      panel.spinning = clip.wasSpinning;
+      return;
+    }
     controls.autoRotate = !controls.autoRotate;
     controls.autoRotateSpeed = SPIN_SPEED;
     panel.spinning = controls.autoRotate;
@@ -545,10 +562,16 @@ async function main(): Promise<void> {
     renderer.render(studio.scene, studio.camera);
   }
 
-  /** The clip being recorded: the camera turns once around the stage while it runs. */
-  let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
   const up = new THREE.Vector3(0, 1, 0);
   const orbitOffset = new THREE.Vector3();
+
+  // A hidden tab stops rendering (and the clip's clock), so the recorder pauses with it: otherwise
+  // the video would hold a frozen stretch and stop looping.
+  document.addEventListener('visibilitychange', () => {
+    if (!clip) return;
+    if (document.hidden) clip.recorder.pause();
+    else clip.recorder.resume();
+  });
 
   /** Starts a clip from the frame just rendered (so its first frame is a real one). */
   function startClip(mimeType: string): void {
@@ -585,8 +608,10 @@ async function main(): Promise<void> {
     if (clip.elapsed < CLIP_SECONDS) return;
     const { recorder, wasSpinning } = clip;
     clip = null;
-    controls.enabled = true;
+    // Orbiting comes back unless the cloth is still held; the grab gives it back on release.
+    controls.enabled = !grabber.dragging;
     controls.autoRotate = wasSpinning;
+    controls.autoRotateSpeed = SPIN_SPEED;
     panel.recording = null;
     const name = photoFileName(state, clipExtension(mimeType));
     recorder.stop().then(

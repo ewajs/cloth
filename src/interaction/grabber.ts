@@ -31,15 +31,19 @@ export class ClothGrabber {
   private readonly ndc = new THREE.Vector2();
   private readonly dragPlane = new THREE.Plane();
   private readonly hit = new THREE.Vector3();
-  private active: { target: GrabTarget; pointerId: number; controlsWereEnabled: boolean } | null =
-    null;
+  private active: { target: GrabTarget; pointerId: number } | null = null;
 
-  /** `current` lists the cloths on stage (two when comparing engines); the nearest hit is grabbed. */
+  /**
+   * `current` lists the cloths on stage (two when comparing engines); the nearest hit is grabbed.
+   * Orbiting is off while the cloth is held; on release it goes back to `orbitAllowed()` (false
+   * while something else owns the camera, such as a clip recording).
+   */
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly camera: THREE.PerspectiveCamera,
     private readonly controls: OrbitControls,
     private readonly current: () => readonly GrabTarget[],
+    private readonly orbitAllowed: () => boolean = () => true,
   ) {
     // Capture phase so we decide before OrbitControls' own pointerdown listener runs.
     canvas.addEventListener('pointerdown', this.onDown, { capture: true });
@@ -68,8 +72,6 @@ export class ClothGrabber {
     }
     if (!best) return;
 
-    // Orbiting may already be off (a clip turns the camera itself); give back what was there.
-    const controlsWereEnabled = this.controls.enabled;
     this.controls.enabled = false;
     e.stopImmediatePropagation();
     this.canvas.setPointerCapture(e.pointerId);
@@ -79,7 +81,7 @@ export class ClothGrabber {
       grabPoint,
     );
     best.target.engine.grab(best.target.cloth, best.vertex, toLocal(grabPoint, best.target));
-    this.active = { target: best.target, pointerId: e.pointerId, controlsWereEnabled };
+    this.active = { target: best.target, pointerId: e.pointerId };
   };
 
   private readonly onMove = (e: PointerEvent): void => {
@@ -95,6 +97,11 @@ export class ClothGrabber {
     this.cancel();
   };
 
+  /** Whether the cloth is being held. */
+  get dragging(): boolean {
+    return this.active !== null;
+  }
+
   /** Drops the current grab, e.g. before switching engines. */
   cancel(): void {
     if (!this.active) return;
@@ -102,8 +109,8 @@ export class ClothGrabber {
     if (this.canvas.hasPointerCapture(this.active.pointerId)) {
       this.canvas.releasePointerCapture(this.active.pointerId);
     }
-    this.controls.enabled = this.active.controlsWereEnabled;
     this.active = null;
+    this.controls.enabled = this.orbitAllowed();
   }
 
   private setRay(e: PointerEvent): void {

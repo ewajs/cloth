@@ -250,12 +250,13 @@ export class ClothPanel extends LitElement {
         .engines=${this.engines}
         .value=${this.engineId}
         ?loading=${this.loading}
+        ?disabled=${this.recording !== null}
         @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
       ></engine-picker>
       <button
         class="btn compare"
         aria-pressed=${this.comparing}
-        ?disabled=${!this.canCompare || this.loading}
+        ?disabled=${!this.canCompare || this.#busy}
         title=${
           this.canCompare
             ? msg('Both engines at once: the picked one on the left, the other on the right')
@@ -269,7 +270,7 @@ export class ClothPanel extends LitElement {
         label=${msg('Display')}
         .options=${displays}
         .value=${this.displayId}
-        ?disabled=${this.loading}
+        ?disabled=${this.#busy}
         @pick=${(e: CustomEvent<string>) => this.#emit('display-change', e.detail)}
       ></chip-group>
       <chip-group
@@ -282,7 +283,7 @@ export class ClothPanel extends LitElement {
         label=${msg('Size', { desc: 'Clothing size (XS to XL); in Argentina, talle' })}
         .options=${sizes}
         .value=${this.size}
-        ?disabled=${this.loading}
+        ?disabled=${this.#busy}
         @pick=${(e: CustomEvent<string>) => this.#emit('size-change', e.detail)}
       ></chip-group>
       <chip-group
@@ -376,6 +377,11 @@ export class ClothPanel extends LitElement {
   #engineStatus(): string {
     const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
     return this.loading ? `${name} · ${msg('loading…')}` : name;
+  }
+
+  /** Whether controls that reload the cloth are off: while an engine loads or a clip records. */
+  get #busy(): boolean {
+    return this.loading || this.recording !== null;
   }
 
   #showDialog(tag: 'about-dialog' | 'credits-dialog'): void {
