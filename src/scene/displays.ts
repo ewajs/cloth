@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
+import type { Body } from '../garments/body';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import { createDressForm, dressForm, FORM_ANCHOR } from './dressForm';
@@ -51,10 +52,13 @@ export function gradeStyle(style: SlipParams, girth: number): SlipParams {
   };
 }
 
-/** The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`). */
-export function createDisplays(girth = 1): readonly Display[] {
+/**
+ * The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`).
+ * With a `body` (the try-on), the form takes its shape instead, and the garments keep `girth`.
+ */
+export function createDisplays(girth = 1, body?: Body): readonly Display[] {
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
-  const form = dressForm(girth);
+  const form = dressForm(girth, body);
   const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
   return [
     {

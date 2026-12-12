@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
+import { SIZE_S_BODY, type Body } from '../garments/body';
 import { shoulderScale } from '../garments/sizes';
 import { formRings, type FormRingOptions, type FormRings } from './formSurface';
 
@@ -48,14 +49,38 @@ const PROFILE: readonly (readonly [
 /** Half the shoulder capsule's length at size S, meters. */
 const SHOULDER_HALF_SPAN = 0.12;
 
+/** Profile levels (meters down from the shoulder line) where the bust, waist and hips are measured. */
+const BUST_DOWN = 0.18;
+const WAIST_DOWN = 0.38;
+const HIPS_DOWN = 0.58;
+
+/**
+ * How much a body grows each profile level, as a multiple of size S: the bust's ratio from the
+ * bust up, the hips' from the hips down, easing from one to the next in between (smoothstep), so
+ * the waist is exactly the waist's ratio at its level.
+ */
+function levelGrowth(body: Body): (down: number) => number {
+  const bust = body.bust / SIZE_S_BODY.bust;
+  const waist = body.waist / SIZE_S_BODY.waist;
+  const hips = body.hips / SIZE_S_BODY.hips;
+  const ease = (from: number, to: number, t: number) => from + (to - from) * t * t * (3 - 2 * t);
+  return (down) => {
+    if (down <= BUST_DOWN) return bust;
+    if (down <= WAIST_DOWN) return ease(bust, waist, (down - BUST_DOWN) / (WAIST_DOWN - BUST_DOWN));
+    if (down <= HIPS_DOWN) return ease(waist, hips, (down - WAIST_DOWN) / (HIPS_DOWN - WAIST_DOWN));
+    return hips;
+  };
+}
+
 /**
  * One horizontal capsule per profile level: its cross-section is a stadium as wide and deep as the
- * body there, times `girth`. Stacked 4 cm apart, the union is a smooth body: the dips between
- * neighbours are about 2 mm deep, unlike vertical capsules, whose round ends bulge where bust,
- * waist and hips meet.
+ * body there, times that level's growth. Stacked 4 cm apart, the union is a smooth body: the dips
+ * between neighbours are about 2 mm deep, unlike vertical capsules, whose round ends bulge where
+ * bust, waist and hips meet.
  */
-function torsoLevels(girth: number): Capsule[] {
+function torsoLevels(growth: (down: number) => number): Capsule[] {
   return PROFILE.map(([down, halfWidth, halfDepth, forward]) => {
+    const girth = growth(down);
     const half = Math.max(0, (halfWidth - halfDepth) * girth);
     const y = SHOULDER_Y - down;
     const z = forward * girth;
@@ -65,16 +90,17 @@ function torsoLevels(girth: number): Capsule[] {
 
 /**
  * A dress form made of capsules, which every engine supports as a collider: the neck, the
- * shoulders, and a stack of horizontal capsules that follows the body (`PROFILE`), graded by
- * `girth` (see `SIZES`; height stays the same). What is drawn is a smooth torso fitted just inside
- * them (`formRings`).
+ * shoulders, and a stack of horizontal capsules that follows the body (`PROFILE`). It is graded by
+ * `girth` (see `SIZES`) or, for the try-on, shaped to a visitor's `body`; height stays the same.
+ * What is drawn is a smooth torso fitted just inside them (`formRings`).
  */
-export function dressForm(girth = 1): readonly Capsule[] {
-  const shoulder = SHOULDER_HALF_SPAN * shoulderScale(girth);
+export function dressForm(girth = 1, body?: Body): readonly Capsule[] {
+  const growth = body ? levelGrowth(body) : () => girth;
+  const shoulder = SHOULDER_HALF_SPAN * shoulderScale(growth(0));
   return [
     capsule([0, SHOULDER_Y - 0.02, 0], [0, SHOULDER_Y + 0.11, 0], 0.05), // neck
     capsule([-shoulder, SHOULDER_Y, 0], [shoulder, SHOULDER_Y, 0], SHOULDER_RADIUS), // shoulders
-    ...torsoLevels(girth),
+    ...torsoLevels(growth),
   ];
 }
 

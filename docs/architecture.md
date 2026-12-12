@@ -21,7 +21,7 @@ non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, display, style, size, fabric, print, color) and its URL form; pure
+  state.ts           AppState (engine, display, style, size, body, fabric, print, color) and its URL form; pure
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
@@ -36,7 +36,8 @@ src/
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
-  garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
+  garments/          parametric garment mesh builder (slip.ts), the styles and sizes the panel offers,
+                     and the try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
                      drawn smooth inside its capsule colliders), garment mesh, lace, print and dissolve shaders
                      (how they look and why: docs/design.md)
@@ -125,6 +126,19 @@ slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate, g
 a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
+
+**Sizes and the try-on.** A size grades the dress form and the garment together, around the body
+only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in
+cm, `garments/body.ts`) decouples them: the form takes the visitor's shape and the garment keeps
+the size picked, so you see how that size falls on you. Each of the form's capsule levels grows by
+the bust's ratio to size S from the bust up and the hips' from the hips down, easing through the
+waist's ratio in between (smoothstep), and the shoulders follow the bust. A unit test measures the
+result: the form's girth at each level matches the entered measurements. The recommended size is
+the smallest whose chart bust and hips cover the body. The garment is never shown smaller than
+that (`withBody` in state.ts), because a slip smaller than the form starts out inside it, which no
+engine recovers from gracefully. A unit test checks that the recommended size clears the form in
+every style at the corners of the accepted range (`BODY_LIMITS`, from under XS to XL), and the
+physics e2e settles try-on bodies on both engines.
 
 **Comparing engines** (`?compare`) puts a second `Showcase`, the partner, next to the first. Each
 `Showcase` keeps its display and garment in a group shifted sideways (±0.55 m, `compareView.ts`).

@@ -53,6 +53,22 @@ for (const engine of ENGINES) {
       );
     });
   }
+  // Try-on bodies: a full bust over a narrow waist in its recommended size, and a pear shape in a
+  // size larger than recommended (looser), each over the reshaped form.
+  for (const [body, size, style] of [
+    ['107-60-84', 'xl', 'slip'],
+    ['80-62-112', 'xl', 'maxi'],
+    ['92-90-98', 'l', 'babydoll'],
+  ] as const) {
+    test(`${engine} on a ${body} try-on form, ${style}: settles sanely`, async ({ page }) => {
+      await expectSettlesSanely(
+        page,
+        engine,
+        `display=form&style=${style}&size=${size}&body=${body}`,
+        `${engine} body ${body}`,
+      );
+    });
+  }
   // The lightest fabric, on the longest style over the form: the likeliest to misbehave.
   test(`${engine} on the form, long V in chiffon: settles sanely`, async ({ page }) => {
     await expectSettlesSanely(

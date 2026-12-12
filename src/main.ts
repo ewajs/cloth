@@ -6,6 +6,7 @@ import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
+import { bodyToParam, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
@@ -27,7 +28,14 @@ import {
   photoFileName,
 } from './share';
 import { ThemeController } from './theme';
-import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
+import {
+  isDebug,
+  readState,
+  stateToSearch,
+  withBody,
+  type AppState,
+  type StateOptions,
+} from './state';
 import './ui/cloth-panel';
 import './ui/stage-overlay';
 import { tween } from './ui/motion';
@@ -97,23 +105,25 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   /**
-   * Displays graded to each size, built the first time that size is picked. Each stage needs its
-   * own (a 3D object stands in one place), so comparing engines keeps a second cache.
+   * Displays graded to each size (and shaped to each try-on body), built the first time they are
+   * picked. Each stage needs its own (a 3D object stands in one place), so comparing engines keeps
+   * a second cache.
    */
-  const displayCache = (): ((size: SizeId) => readonly Display[]) => {
-    const bySize = new Map<SizeId, readonly Display[]>();
-    return (size) => {
-      let sized = bySize.get(size);
-      if (!sized) {
-        sized = createDisplays(sizeById(size).girth);
-        bySize.set(size, sized);
+  const displayCache = (): ((size: SizeId, body: Body | null) => readonly Display[]) => {
+    const built = new Map<string, readonly Display[]>();
+    return (size, body) => {
+      const key = body ? `${size} ${bodyToParam(body)}` : size;
+      let displays = built.get(key);
+      if (!displays) {
+        displays = createDisplays(sizeById(size).girth, body ?? undefined);
+        built.set(key, displays);
       }
-      return sized;
+      return displays;
     };
   };
   const displaysFor = displayCache();
   const partnerDisplaysFor = displayCache();
-  const displays = displaysFor(DEFAULT_SIZE);
+  const displays = displaysFor(DEFAULT_SIZE, null);
   const options: StateOptions = {
     engines: ENGINES.map((f) => f.info.id),
     displays: displays.map((d) => d.id),
@@ -126,7 +136,7 @@ async function main(): Promise<void> {
   };
   let state: AppState = readState(location.search, options);
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size).find((d) => d.id === s.display)!;
+    cache(s.size, s.body).find((d) => d.id === s.display)!;
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
@@ -226,8 +236,12 @@ async function main(): Promise<void> {
     } else if (next.compare !== prev.compare) {
       if (next.compare) await startPartner();
       else stopPartner();
-    } else if (next.display !== prev.display || next.size !== prev.size) {
-      // A new size is a new dress form (new colliders) and a regraded garment.
+    } else if (
+      next.display !== prev.display ||
+      next.size !== prev.size ||
+      !sameBody(next.body, prev.body)
+    ) {
+      // A new size or body is a new dress form (new colliders) and a regraded garment.
       await setDisplay(displayOf(next), prev);
     } else if (next.style !== prev.style) {
       for (const s of showcases()) s.setStyle(next.style);
@@ -463,7 +477,7 @@ async function main(): Promise<void> {
       log.error('engine', 'could not set up the cloth on this display', mine.reason);
       status.textContent = msg('Could not set up the cloth on this display.');
       if (showcase.engine) {
-        state = { ...state, display: prev.display, size: prev.size };
+        state = { ...state, display: prev.display, size: prev.size, body: prev.body };
         show(state);
         // The partner may have moved already; comparing turns off rather than reload it back.
         if (partner) stopPartner();
@@ -483,11 +497,12 @@ async function main(): Promise<void> {
       patch.engine !== undefined ||
       patch.display !== undefined ||
       patch.size !== undefined ||
+      patch.body !== undefined ||
       patch.compare !== undefined;
     // While a clip records these would move the camera or swap the stage mid-turn.
     if ((panel.loading || clip !== null) && reloads) return;
     grabber.cancel();
-    void apply({ ...state, ...patch });
+    void apply(withBody({ ...state, ...patch }));
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
   panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));

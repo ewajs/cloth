@@ -1,5 +1,6 @@
 import type { FabricId } from './engines/types';
 import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
+import { bodyToParam, parseBody, wornSize, type Body } from './garments/body';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
@@ -15,8 +16,13 @@ export interface AppState {
   readonly engine: string | null;
   readonly display: DisplayId;
   readonly style: StyleId;
-  /** Size the dress form and the garment are graded to. */
+  /** Size the garment is graded to, and the dress form too unless `body` shapes it. */
   readonly size: SizeId;
+  /**
+   * The visitor's measurements for the try-on (`?body=92-74-100`, cm): the dress form takes this
+   * shape, and `size` is never smaller than the one recommended for it (see `withBody`).
+   */
+  readonly body: Body | null;
   readonly fabric: FabricId;
   /** A print on the fabric, or `none`. */
   readonly print: PrintId;
@@ -55,6 +61,7 @@ export function defaultState(options: StateOptions): AppState {
     display: options.displays[0],
     style: options.styles[0],
     size: options.sizes[0],
+    body: null,
     fabric: options.fabrics[0],
     print: options.prints[0],
     color: options.colors[0],
@@ -77,7 +84,7 @@ export function readState(search: string, options: StateOptions): AppState {
   const color = params.get('color') ?? '';
   // Before prints had their own row they were fabrics: keep those links opening the same look.
   const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
-  return {
+  return withBody({
     engine: options.engines.find((id) => id === engine) ?? null,
     display: pick('display', options.displays, defaults.display),
     style: pick('style', options.styles, defaults.style),
@@ -87,7 +94,17 @@ export function readState(search: string, options: StateOptions): AppState {
       params.has('print') || !legacy ? pick('print', options.prints, defaults.print) : legacy.print,
     color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
     compare: params.has(COMPARE_PARAM),
-  };
+    body: parseBody(params.get('body')),
+  });
+}
+
+/**
+ * Keeps a state consistent with its body: the garment never in a size smaller than the one
+ * recommended for the body (it would start out inside the form). Apply after every change.
+ */
+export function withBody(state: AppState): AppState {
+  const size = wornSize(state.size, state.body);
+  return size === state.size ? state : { ...state, size };
 }
 
 /**
@@ -100,6 +117,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
   for (const key of ['display', 'style', 'size', 'fabric', 'print', 'color'] as const) {
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
+    if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
   if (state.compare) parts.push(COMPARE_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
