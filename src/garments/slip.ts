@@ -79,6 +79,14 @@ export interface GarmentMesh {
    * edge of a high-low hem too.
    */
   readonly fromHem: Float32Array;
+  /**
+   * Each vertex's height above its column's hem in turns: meters divided by the circumference of
+   * the ring it passes through, summed up the column. A pattern cell `1/N` turn wide and `1/N` up is
+   * square wherever it sits (rings run from about 0.9 m around at the top to over 2 m at a maxi's
+   * hem), so prints and lace keep their shape, at sizes that grow a little with the girth, as on a
+   * real bias-cut print.
+   */
+  readonly upTurns: Float32Array;
   readonly pinned: Uint32Array;
 }
 
@@ -94,6 +102,9 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   const uvs: number[] = [];
   const around: number[] = [];
   const fromHem: number[] = [];
+  const upTurns: number[] = [];
+  /** Circumference of each body ring, meters. */
+  const perimeters: number[] = [];
   const hemY = necklineY - params.length;
   /** Rest height of column j's hem: the back hangs lower on a high-low hem. */
   const hemOf = (j: number): number =>
@@ -116,6 +127,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     const a = lerp(params.topHalfWidth, params.hemHalfWidth, flare);
     const b = lerp(params.topHalfDepth, params.hemHalfDepth, flare);
     const arc = ringArcFractions(a, b, n);
+    perimeters.push(ellipsePerimeter(a, b));
     for (let j = 0; j < n; j++) {
       const theta = (2 * Math.PI * j) / n;
       // The back (sin theta < 0) hangs lower on a high-low hem, easing in around the sides.
@@ -127,6 +139,17 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     }
   }
   const bodyIndex = (r: number, j: number): number => r * n + (((j % n) + n) % n);
+
+  // Turns up from the hem: each row step's height over the mean circumference of its two rings.
+  upTurns.length = positions.length / 3;
+  for (let j = 0; j < n; j++) upTurns[bodyIndex(rows, j)] = 0;
+  for (let r = rows - 1; r >= 0; r--) {
+    for (let j = 0; j < n; j++) {
+      const step = positions[bodyIndex(r, j) * 3 + 1] - positions[bodyIndex(r + 1, j) * 3 + 1];
+      upTurns[bodyIndex(r, j)] =
+        upTurns[bodyIndex(r + 1, j)] + (2 * step) / (perimeters[r] + perimeters[r + 1]);
+    }
+  }
 
   // Side slits: rows from `slitRow` down get a second copy of the two side-seam vertices, used by
   // the quads on the seam's +theta side, so the seam is open there.
@@ -142,6 +165,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       uvs.push(...uvs.slice(original * 2, original * 2 + 2));
       around.push(...around.slice(original * 2, original * 2 + 2));
       fromHem.push(fromHem[original]);
+      upTurns.push(upTurns[original]);
     }
   }
   /** A quad's vertex on its low-theta edge: the seam copy where a slit opens that seam. */
@@ -184,6 +208,8 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
         const y = necklineY + params.strapHeight * Math.sin(phi);
         positions.push(fx, y, anchor[2] + fz * Math.cos(phi));
         fromHem.push(y - lerp(hemOf(jf), hemOf(jb), s / k));
+        // Strap columns sit where the neckline doesn't dip, so the straps start at `necklineY`.
+        upTurns.push(lerp(upTurns[front], upTurns[back], s / k) + (y - necklineY) / perimeters[0]);
         uvs.push(jf / n, 1 + s / k);
         const angle = frontAngle + (sweep * s) / k;
         around.push(Math.cos(angle), Math.sin(angle));
@@ -206,6 +232,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     uvs: new Float32Array(uvs),
     around: new Float32Array(around),
     fromHem: new Float32Array(fromHem),
+    upTurns: new Float32Array(upTurns),
     pinned: new Uint32Array(pinned),
   };
 }
@@ -226,6 +253,11 @@ function ringArcFractions(a: number, b: number, n: number): number[] {
     cumulative.push(cumulative[j - 1] + Math.hypot(x1 - x0, z1 - z0));
   }
   return cumulative.slice(0, n).map((length) => length / cumulative[n]);
+}
+
+/** Circumference of the ellipse with half-axes `a` and `b` (Ramanujan's approximation). */
+function ellipsePerimeter(a: number, b: number): number {
+  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 }
 
 /**

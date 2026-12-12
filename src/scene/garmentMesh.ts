@@ -27,6 +27,7 @@ export function createGarmentMesh(
   geometry.setAttribute('uv', new THREE.BufferAttribute(garment.uvs, 2));
   geometry.setAttribute('around', new THREE.BufferAttribute(garment.around, 2));
   geometry.setAttribute('fromHem', new THREE.BufferAttribute(garment.fromHem, 1));
+  geometry.setAttribute('upTurns', new THREE.BufferAttribute(garment.upTurns, 1));
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 
@@ -78,13 +79,17 @@ export function applyLook(
         : pattern === 'none'
           ? null
           : laceOpacity(look.trim);
-    material.opacityNode = fabricOpacity ? fabricOpacity.mul(mask) : mask;
+    const opacity = fabricOpacity ? fabricOpacity.mul(mask) : mask;
+    material.opacityNode = opacity;
     // See-through fabric is blended; three draws a double-sided transparent mesh back faces first,
     // so the far side of the garment shows through the near side. alphaTest drops what is cut away
-    // entirely (lace scallops, dissolve cells: no depth writes, no shadow). Opaque fabrics' alphaTest
+    // entirely (lace holes and scallops, dissolve cells: no depth writes). Opaque fabrics' alphaTest
     // only cuts the dissolve's cells.
     material.transparent = seeThrough;
-    material.alphaTest = seeThrough ? 0.02 : 0.5;
+    material.alphaTest = seeThrough ? ALPHA_TEST_SEE_THROUGH : ALPHA_TEST_OPAQUE;
+    // The shadow pass builds its own material and ignores opacityNode and alphaTest, so what is cut
+    // away would still cast a solid shadow (lace as solid cloth, a garment mid-dissolve whole).
+    material.maskShadowNode = opacity.greaterThan(material.alphaTest);
     material.needsUpdate = true;
   }
   // A print colors the fabric through uniforms, so a new color never rebuilds the shader.
@@ -97,6 +102,11 @@ export function applyLook(
     material.needsUpdate = true;
   }
 }
+
+/** Opacity below which a see-through fabric is cut away (lace holes, scallops). */
+const ALPHA_TEST_SEE_THROUGH = 0.02;
+/** Opacity below which an opaque fabric is cut away (only the dissolve goes below 1). */
+const ALPHA_TEST_OPAQUE = 0.5;
 
 /** The fabric and print colors a printed garment's shader reads. */
 interface PrintColors {

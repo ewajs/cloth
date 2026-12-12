@@ -62,27 +62,37 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace** is an opacity mask computed in the shader, no image textures: fine tulle (three thread
   directions, fading to its average coverage when its holes get smaller than a pixel, so it never
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
-  the top of `lace.ts`. The pattern follows each vertex's rest position and its arc-length position
-  around the garment, so it is glued to the fabric and tiles evenly around it.
+  the top of `lace.ts`. The pattern follows each vertex's arc-length position around the garment
+  (`around`) and its height above the hem counted in turns (`upTurns`, below), so it is glued to the
+  fabric, tiles evenly around it and keeps its cells square.
+- **Pattern coordinates.** Counts around are whole numbers per turn, so a pattern meets itself at
+  the back. Going up, a fixed count per meter would stretch cells wherever a ring isn't the assumed
+  length, and the garment's rings run from about 0.9 m around at the top of the slip to over 2 m at
+  the maxi's hem. So `buildSlip` gives each vertex `upTurns`: its height above the hem divided by
+  the circumference of the rings it passes, summed up its column. A grid with the same count per
+  turn around and up then has square cells everywhere, slightly larger where the garment is wider,
+  as a real print is on a flared cut. Sizes quoted below are on the default slip.
+- **Shadows follow what is cut away.** The shadow pass builds its own material and ignores
+  `opacityNode` and `alphaTest`, so each garment also sets `maskShadowNode` to the same test: a
+  garment mid-dissolve shadows as it looks, and so do lace scallops. Lace's tulle is finer than a
+  shadow-map texel, so lace still casts an about solid shadow.
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
 - **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Gingham and Floral
-  (`?print=`; `src/scene/print.ts`). They are drawn in the shader on the same `around` and
-  `fromHem` coordinates as the lace, so a print is glued to the fabric and lines up with the hem,
-  and every count around is a whole number so it meets itself at the back. Edges are antialiased
+  (`?print=`; `src/scene/print.ts`). They are drawn in the shader on the same coordinates as the
+  lace, so a print is glued to the fabric, lines up with the hem and meets itself at the back. Edges are antialiased
   with `fwidth`, and each print fades to its average coverage as it shrinks toward a pixel, so it
   never shimmers. The print color comes from the swatch (`printColor`): a darker tone on light
   colors, near-white on dark ones. A color change only updates two uniforms; the shader is built
   once per print. Links from before prints had their own row (`fabric=dots`, `fabric=gingham`)
   open as satin with dots and cotton with gingham.
-  - **Dots**: a staggered grid of round dots (56 around the garment, 35 per meter up from the hem,
-    radius 0.2 of a cell).
-  - **Gingham**: bands of the print color half a check wide (2.5 cm checks: 64 around, 40 per
-    meter), running around and up. Where both cross it shows the full print color, where one runs
+  - **Dots**: a staggered grid of round dots (44 per turn, 2 to 3 cm apart, radius 0.2 of a cell).
+  - **Gingham**: bands of the print color half a check wide (52 per turn: 1.7 to 2.5 cm
+    checks), running around and up. Where both cross it shows the full print color, where one runs
     alone half of it: the three tones of a real gingham. On dark swatches the check is light on
     dark, which reads as the same pattern.
-  - **Floral**: a ditsy print of small five-petal flowers (36 around, 22 per meter) with rounded
+  - **Floral**: a ditsy print of small five-petal flowers (30 per turn, 3 to 4.4 cm apart) with rounded
     petals (`|cos 2.5θ|` gives five lobes) and an eye in the fabric color. Each flower is nudged off
     its spot, turned and sized by a hash of its cell, so the print reads as tossed rather than in
     rows, and buds fill about half the gaps. The buds' grid has its own stagger that switches at its
