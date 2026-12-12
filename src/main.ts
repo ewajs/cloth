@@ -13,6 +13,7 @@ import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import { createDisplays, type Display } from './scene/displays';
+import { PRINTS } from './scene/print';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
@@ -125,6 +126,7 @@ async function main(): Promise<void> {
     // The first one is the default: S, the size everything was designed at.
     sizes: [DEFAULT_SIZE, ...SIZES.map((s) => s.id).filter((id) => id !== DEFAULT_SIZE)],
     fabrics: FABRICS.map((f) => f.id),
+    prints: PRINTS,
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
@@ -145,6 +147,7 @@ async function main(): Promise<void> {
     state.style,
     state.fabric,
     colorHex(state.color),
+    state.print,
     tween,
   );
   /** When comparing engines: the second stage, on the right, running the other engine. */
@@ -175,6 +178,7 @@ async function main(): Promise<void> {
     panel.garmentStyle = s.style;
     panel.size = s.size;
     panel.fabric = s.fabric;
+    panel.print = s.print;
     panel.color = s.color;
     panel.comparing = s.compare;
     writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
@@ -222,6 +226,8 @@ async function main(): Promise<void> {
       for (const s of showcases()) s.setStyle(next.style);
     } else if (next.fabric !== prev.fabric) {
       for (const s of showcases()) s.setFabric(next.fabric);
+    } else if (next.print !== prev.print) {
+      for (const s of showcases()) s.setPrint(next.print);
     } else if (next.color !== prev.color) {
       for (const s of showcases()) s.setColor(colorHex(next.color));
     }
@@ -247,6 +253,7 @@ async function main(): Promise<void> {
         state.style,
         state.fabric,
         colorHex(state.color),
+        state.print,
         tween,
       );
       partner.setOffset(COMPARE_OFFSET);
@@ -450,6 +457,7 @@ async function main(): Promise<void> {
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
+  panel.addEventListener('print-change', (e) => change({ print: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
   panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
   let linkCopiedTimer = 0;

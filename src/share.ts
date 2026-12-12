@@ -5,15 +5,16 @@ export const PHOTO_PIXEL_RATIO = 2;
 
 /**
  * A descriptive file name for a photo or clip of the current setup, e.g.
- * `nightgown-maxi-satin-wine.png`.
+ * `nightgown-maxi-satin-wine.png` or `nightgown-slip-cotton-gingham-sage.mp4`.
  */
 export function photoFileName(
-  state: Pick<AppState, 'style' | 'fabric' | 'color' | 'compare'>,
+  state: Pick<AppState, 'style' | 'fabric' | 'print' | 'color' | 'compare'>,
   extension = 'png',
 ): string {
+  const print = state.print === 'none' ? '' : `-${state.print}`;
   const compare = state.compare ? '-compare' : '';
   const color = state.color.replace('#', '');
-  return `nightgown-${state.style}-${state.fabric}-${color}${compare}.${extension}`;
+  return `nightgown-${state.style}-${state.fabric}${print}-${color}${compare}.${extension}`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */

@@ -67,17 +67,26 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
-- **Polka dots** is satin printed in the shader: a staggered grid of round dots (56 around the
-  garment, 35 per meter up from the hem, radius 0.2 of a cell), on the same `around` and `fromHem`
-  coordinates as the lace, so the print is glued to the fabric and lines up with the hem. Edges are
-  antialiased with `fwidth`, so the dots stay round and never shimmer. The dot color is derived
-  from the swatch (`dotColor` in `print.ts`): a darker tone on light colors, near-white on dark ones.
-  A color change only updates two uniforms; the shader is built once per print.
-- **Gingham** is cotton with a woven check, on the same coordinates: bands of the print color
-  half a check wide (2.5 cm checks: 64 around, 40 per meter), running around and up. Where both
-  cross it shows the full print color, where one runs alone half of it: the three tones of a real
-  gingham. As checks shrink toward a pixel the bands fade to their average, so it never shimmers.
-  On dark swatches the check is light on dark, which reads as the same pattern.
+- **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Gingham and Floral
+  (`?print=`; `src/scene/print.ts`). They are drawn in the shader on the same `around` and
+  `fromHem` coordinates as the lace, so a print is glued to the fabric and lines up with the hem,
+  and every count around is a whole number so it meets itself at the back. Edges are antialiased
+  with `fwidth`, and each print fades to its average coverage as it shrinks toward a pixel, so it
+  never shimmers. The print color comes from the swatch (`printColor`): a darker tone on light
+  colors, near-white on dark ones. A color change only updates two uniforms; the shader is built
+  once per print. Links from before prints had their own row (`fabric=dots`, `fabric=gingham`)
+  open as satin with dots and cotton with gingham.
+  - **Dots**: a staggered grid of round dots (56 around the garment, 35 per meter up from the hem,
+    radius 0.2 of a cell).
+  - **Gingham**: bands of the print color half a check wide (2.5 cm checks: 64 around, 40 per
+    meter), running around and up. Where both cross it shows the full print color, where one runs
+    alone half of it: the three tones of a real gingham. On dark swatches the check is light on
+    dark, which reads as the same pattern.
+  - **Floral**: a ditsy print of small five-petal flowers (36 around, 22 per meter) with rounded
+    petals (`|cos 2.5θ|` gives five lobes) and an eye in the fabric color. Each flower is nudged off
+    its spot, turned and sized by a hash of its cell, so the print reads as tossed rather than in
+    rows, and buds fill about half the gaps. The buds' grid has its own stagger that switches at its
+    own row edges: sharing the flowers' stagger cut buds in half where it switched.
 - **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon

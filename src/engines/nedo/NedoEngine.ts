@@ -42,8 +42,6 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
   satin: SATIN,
   // Satin with a lace hem band: the band is too narrow to change how it moves.
   trim: SATIN,
-  // Polka-dot satin: the print changes how it looks, not how it moves.
-  dots: SATIN,
   // Modal jersey: heavier and a little stretchy, soft folds, grips more.
   modal: {
     ...ClothPresets.silk,
@@ -56,8 +54,6 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
   },
   // Cotton: holds its folds (three times silk's bending stiffness).
   cotton: { ...ClothPresets.cotton, density: 0.14, triKe: 50, triKa: 100, strainDamping: 0.001 },
-  // Gingham is cotton with a woven check: it moves exactly like cotton.
-  gingham: { ...ClothPresets.cotton, density: 0.14, triKe: 50, triKa: 100, strainDamping: 0.001 },
   // Chiffon: the lightest and floppiest, a fine sheer weave that falls in soft, quick folds.
   chiffon: { ...SATIN, density: 0.05, triKe: 45, triKa: 90, edgeKe: 5e-5, friction: 0.3 },
   // Lace: a light open net, a bit stiffer to bend than silk.

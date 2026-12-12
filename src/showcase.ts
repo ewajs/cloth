@@ -19,6 +19,7 @@ import {
   garmentFade,
   setGarmentFade,
 } from './scene/garmentMesh';
+import type { PrintId } from './scene/print';
 import type { GrabTarget } from './interaction/grabber';
 
 interface Loaded {
@@ -95,6 +96,7 @@ export class Showcase {
     private style: StyleId,
     private fabric: FabricId,
     private color: string,
+    private print: PrintId,
     private readonly transition: Transition = INSTANT,
   ) {
     scene.add(this.stage);
@@ -144,7 +146,7 @@ export class Showcase {
     this.unload();
     let added: ReturnType<Showcase['addGarment']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
-    const built = { style: this.style, fabric: this.fabric, color: this.color };
+    const built = { style: this.style, fabric: this.fabric, color: this.color, print: this.print };
     try {
       for (const collider of this.colliders()) engine.addCollider(collider);
       added = this.addGarment(engine);
@@ -165,7 +167,8 @@ export class Showcase {
     this.stepMs = 0;
     if (built.style !== this.style || built.fabric !== this.fabric) this.rebuildGarment();
     else {
-      if (built.color !== this.color) applyLook(added.mesh, this.fabric, this.color);
+      if (built.color !== this.color || built.print !== this.print)
+        applyLook(added.mesh, this.fabric, this.color, this.print);
       this.appear(added.mesh);
     }
   }
@@ -204,7 +207,13 @@ export class Showcase {
 
   setColor(color: string): void {
     this.color = color;
-    if (this.loaded) applyLook(this.loaded.mesh, this.fabric, color);
+    if (this.loaded) applyLook(this.loaded.mesh, this.fabric, color, this.print);
+  }
+
+  /** A print changes only how the fabric looks, so the running cloth just gets a new shader. */
+  setPrint(print: PrintId): void {
+    this.print = print;
+    if (this.loaded) applyLook(this.loaded.mesh, this.fabric, this.color, print);
   }
 
   reset(): void {
@@ -296,7 +305,7 @@ export class Showcase {
     mesh: THREE.Mesh;
   } {
     const garment = this.display.buildGarment(styleById(this.style).params);
-    const mesh = createGarmentMesh(garment, this.fabric, this.color);
+    const mesh = createGarmentMesh(garment, this.fabric, this.color, this.print);
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,

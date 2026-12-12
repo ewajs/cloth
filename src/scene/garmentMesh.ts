@@ -5,7 +5,7 @@ import type { FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
 import { laceOpacity } from './lace';
-import { printColor, printMask } from './print';
+import { printColor, printMask, type PrintId } from './print';
 
 /**
  * The render mesh for a garment. It shares vertices with the simulation mesh one to one, so engines
@@ -19,6 +19,7 @@ export function createGarmentMesh(
   garment: GarmentMesh,
   fabric: FabricId,
   color: string,
+  print: PrintId = 'none',
 ): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
@@ -32,15 +33,24 @@ export function createGarmentMesh(
   const material = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.dissolve = createDissolve();
-  const print: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
-  mesh.userData.print = print;
-  applyLook(mesh, fabric, color);
+  const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
+  mesh.userData.print = colors;
+  applyLook(mesh, fabric, color, print);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 
-export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): void {
+/**
+ * Gives the garment a fabric's look, a color and a print. Rebuilds the shader only when the
+ * pattern (lace, trim, sheer) or the print changes; a new color only updates uniforms.
+ */
+export function applyLook(
+  mesh: THREE.Mesh,
+  fabric: FabricId,
+  color: string,
+  print: PrintId = 'none',
+): void {
   const look = fabricById(fabric);
   const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
   material.color.set(color);
@@ -81,7 +91,6 @@ export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): vo
   const colors = mesh.userData.print as PrintColors;
   colors.base.value.set(color);
   colors.dot.value.copy(printColor(color));
-  const print = look.print ?? 'none';
   if (print !== material.userData.print) {
     material.userData.print = print;
     material.colorNode = print === 'none' ? null : mix(colors.base, colors.dot, printMask(print));

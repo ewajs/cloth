@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   abs,
   atan,
+  cos,
+  dot,
   attribute,
   float,
   floor,
@@ -10,6 +13,7 @@ import {
   length,
   mix,
   mod,
+  sin,
   smoothstep,
   vec2,
 } from 'three/tsl';
@@ -20,12 +24,22 @@ import {
  * and every count around is a whole number so the print meets itself at the back.
  */
 
-/** The prints a fabric can carry. */
-export type PrintId = 'dots' | 'gingham';
+/** The prints any fabric can carry; `none` is plain (names: src/ui/labels.ts). */
+export type PrintId = 'none' | 'dots' | 'gingham' | 'floral';
+
+/** Prints offered in the panel, plain first (the default). */
+export const PRINTS: readonly PrintId[] = ['none', 'dots', 'gingham', 'floral'];
 
 /** Where the print shows its second color (0 the fabric color, 1 the print color). */
-export function printMask(print: PrintId) {
-  return print === 'dots' ? dotsMask() : ginghamMask();
+export function printMask(print: Exclude<PrintId, 'none'>) {
+  switch (print) {
+    case 'dots':
+      return dotsMask();
+    case 'gingham':
+      return ginghamMask();
+    case 'floral':
+      return floralMask();
+  }
 }
 
 /** The position around the garment, in turns (0 to 1). */
@@ -87,12 +101,93 @@ function ginghamMask() {
 }
 
 /** 1 on the first half of each unit of `x`, 0 on the second, antialiased over `aa` units. */
-function band(x: THREE.Node<'float'>, aa: THREE.Node<'float'>) {
+function band(x: Node<'float'>, aa: Node<'float'>) {
   // Distance from the band's center line, 0 to 0.5; inside the band when below 0.25.
   const fromCenter = abs(fract(x).sub(0.25)).min(abs(fract(x).sub(1.25)));
   const w = aa.mul(0.6);
   const sharp = float(1).sub(smoothstep(float(0.25).sub(w), float(0.25).add(w), fromCenter));
   return mix(sharp, float(0.5), smoothstep(0.3, 0.6, aa));
+}
+
+/** Flowers per turn around the garment (about 4.4 cm apart on a ~1.6 m circumference). */
+const FLOWERS_PER_TURN = 36;
+/** Rows of flowers per meter up the garment, keeping the spacing about square. */
+const FLOWERS_PER_METER = 22;
+/** Largest flower radius at the petal tips, as a fraction of the spacing. */
+const FLOWER_RADIUS = 0.24;
+/** Smallest flower, as a fraction of the largest. */
+const FLOWER_MIN_SCALE = 0.7;
+/** How far each flower or bud may sit off its spot, as a fraction of the spacing. */
+const FLOWER_JITTER = 0.17;
+/** Bud radius, as a fraction of the largest flower's. */
+const BUD_SCALE = 0.22;
+
+/** A stable pseudo-random number in [0, 1) per cell id (the classic sine hash). */
+function hash(id: Node<'vec2'>, seed: readonly [number, number, number]) {
+  return fract(sin(dot(id, vec2(seed[0], seed[1]))).mul(seed[2]));
+}
+
+/**
+ * A ditsy floral: small five-petal flowers tossed over the fabric. They sit on a staggered grid,
+ * each nudged off its spot, turned and sized by a hash of its cell, so the print reads as scattered
+ * rather than in rows. Each flower's eye shows the fabric color, and buds fill some of the gaps.
+ */
+function floralMask() {
+  const grid = vec2(
+    turnAround().mul(FLOWERS_PER_TURN),
+    attribute('fromHem', 'float').mul(FLOWERS_PER_METER),
+  );
+  // Antialiasing width in cell units.
+  const aa = fwidth(grid.y).add(turnPerPixel().mul(FLOWERS_PER_TURN)).mul(0.6);
+  const disc = (distance: Node<'float'>, radius: Node<'float'>) =>
+    float(1).sub(smoothstep(radius.sub(aa), radius.add(aa), distance));
+
+  // Flowers.
+  const shifted = vec2(grid.x.add(mod(floor(grid.y), 2).mul(0.5)), grid.y);
+  const id = floor(shifted);
+  const a = hash(id, [12.9898, 78.233, 43758.5453]);
+  const b = hash(id, [39.3468, 11.135, 24634.6345]);
+  const c = hash(id, [73.156, 52.235, 15731.743]);
+  const p = fract(shifted)
+    .sub(0.5)
+    .sub(
+      vec2(a, b)
+        .sub(0.5)
+        .mul(2 * FLOWER_JITTER),
+    );
+  const radius = float(FLOWER_RADIUS).mul(c.mul(1 - FLOWER_MIN_SCALE).add(FLOWER_MIN_SCALE));
+  const angle = atan(p.y, p.x).add(a.mul(2 * Math.PI));
+  // Five rounded petals: |cos(2.5θ)| has five lobes around the circle.
+  const edge = radius.mul(
+    abs(cos(angle.mul(2.5)))
+      .mul(0.45)
+      .add(0.55),
+  );
+  const r = length(p);
+  const flower = disc(r, edge).mul(float(1).sub(disc(r, radius.mul(0.24))));
+
+  // Buds in the gaps between flowers, in about half of them, jittered like the flowers. Their rows
+  // sit half a row up, with their own stagger, which switches at their own row edges (shifting
+  // with the flowers' stagger would cut buds in half where it switches).
+  const gapY = grid.y.add(0.5);
+  const gap = vec2(grid.x.add(0.25).add(mod(floor(gapY), 2).mul(0.5)), gapY);
+  const gapId = floor(gap);
+  const ga = hash(gapId, [27.619, 57.583, 31415.9265]);
+  const gb = hash(gapId, [91.317, 23.719, 27182.8182]);
+  const q = fract(gap)
+    .sub(0.5)
+    .sub(
+      vec2(ga, gb)
+        .sub(0.5)
+        .mul(2 * FLOWER_JITTER),
+    );
+  const bud = disc(length(q), float(FLOWER_RADIUS * BUD_SCALE)).mul(
+    ga.greaterThan(0.5).select(1, 0),
+  );
+
+  const sharp = flower.max(bud);
+  // Average coverage when flowers shrink toward a pixel, so the print never shimmers far away.
+  return mix(sharp, float(0.15), smoothstep(0.15, 0.4, aa));
 }
 
 /** Relative luminance (0 dark to 1 light) of an sRGB color. */

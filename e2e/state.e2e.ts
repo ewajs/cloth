@@ -42,9 +42,9 @@ test('any color: the picker sets a custom color, mirrored in the URL', async ({ 
   await expect(page).toHaveURL(/\?color=c45a3b$/);
   await expect(panel(page).locator('swatch-picker')).toContainText('#C45A3B');
   // A shared link brings it back, and a swatch takes over again.
-  await page.goto('./?fabric=dots&color=c45a3b');
+  await page.goto('./?print=dots&color=c45a3b');
   await expectEngineRunning(page, 'nedo');
   expect(await panelProp(page, 'color')).toBe('#c45a3b');
   await panel(page).getByRole('button', { name: 'Sage', exact: true }).click();
-  await expect(page).toHaveURL(/\?fabric=dots&color=sage$/);
+  await expect(page).toHaveURL(/\?print=dots&color=sage$/);
 });

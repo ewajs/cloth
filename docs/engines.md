@@ -14,8 +14,9 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   rests on the hanger bar or the shoulder over a few centimetres instead of hanging the whole slip
   from one row.
 - **The same colliders**: the floor and, on the dress form, its capsules.
-- **A fabric id** (`satin`, `trim`, `dots`, `chiffon`, `modal`, `cotton`, `gingham`, `lace`). Lace trim (`trim`)
-  and polka dots (`dots`) move exactly like satin in both engines, and gingham like cotton; only its look differs. Material parameters don't translate between
+- **A fabric id** (`satin`, `trim`, `chiffon`, `modal`, `cotton`, `lace`). Lace trim (`trim`)
+  moves exactly like satin in both engines; only its look differs. Prints never reach the engines:
+  they only change the shader. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
 
 ## NeDO (WebGPU)
@@ -99,7 +100,7 @@ pass through each other.
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
 the slip as a smooth cone. At 1 both fall like cloth; cotton differs from satin by gripping (friction)
-and settling sooner (damping). Gingham and polka dots share cotton's and satin's rows. Lace had
+and settling sooner (damping). Lace had
 the same bell at 0.3; 0.7 is a little stiffer than satin and still falls.
 
 Shared by every fabric:
