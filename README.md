@@ -40,13 +40,13 @@ NeDO is selected.
 
 ## Development
 
-Requires Node 22.12 or newer (Vite 8 and its rolldown native binding need it; on older 22.x, npm silently skips the binding and `vite` fails to start).
+Node 24 (`nvm use`); anything from 22.12 works (on older 22.x, npm silently skips rolldown's native binding and `vite` fails to start).
 
 ```bash
-npm install
+npm ci
 npm run dev        # local dev server
-npm run typecheck
-npm test
+npm run check      # format, lint, types, unit tests and production build (what CI runs)
+npm run format     # rewrite files with Prettier
 npm run build      # outputs dist/ (served under /cloth/; override with BASE_PATH=/)
 ```
 
