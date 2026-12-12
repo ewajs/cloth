@@ -10,6 +10,7 @@ import { log, setDebugLogging } from './log';
 import { createDisplays, type Display } from './scene/displays';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
+import { ThemeController } from './theme';
 import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
 
@@ -31,10 +32,13 @@ async function main(): Promise<void> {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Khronos PBR Neutral keeps fabric colors close to their swatches (ACES shifts and desaturates).
+  renderer.toneMapping = THREE.NeutralToneMapping;
   await renderer.init();
 
-  const studio = createStudio(window.innerWidth / window.innerHeight);
+  const theme = new ThemeController();
+  const studio = createStudio(renderer, window.innerWidth / window.innerHeight, theme.theme);
+  theme.onChange((t) => studio.setTheme(t));
   const controls = new OrbitControls(studio.camera, canvas);
   controls.enableDamping = true;
   controls.minDistance = 1;
