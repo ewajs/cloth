@@ -1,4 +1,4 @@
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import type {
   ClothEngine,
   ClothHandle,
@@ -81,6 +81,12 @@ export class Showcase {
   private breezeLevel = 0;
   private breezeTime = 0;
 
+  /**
+   * Holds the display and the garment, shifted sideways by the stage offset. Engines simulate in
+   * this group's space, so a second showcase can stand next to the first (comparing engines).
+   */
+  private readonly stage = new THREE.Group();
+
   constructor(
     private readonly ctx: EngineContext,
     private readonly scene: THREE.Scene,
@@ -91,7 +97,26 @@ export class Showcase {
     private color: string,
     private readonly transition: Transition = INSTANT,
   ) {
-    scene.add(display.object);
+    scene.add(this.stage);
+    this.stage.add(display.object);
+  }
+
+  /** How far the stage stands to the side of the center, meters (+x is to the right). */
+  get offset(): number {
+    return this.stage.position.x;
+  }
+
+  /** Moves the stage sideways, with the display and the garment on it; the cloth keeps moving. */
+  setOffset(x: number): void {
+    this.stage.position.x = x;
+  }
+
+  /** Unloads the engine and takes everything off the scene, for good. */
+  dispose(): void {
+    ++this.generation; // a load still in flight is thrown away when it lands
+    this.unload();
+    this.stage.removeFromParent();
+    this.display.object.removeFromParent();
   }
 
   /** The engine running now, or `null` before the first one loads (or after a failed load). */
@@ -154,7 +179,7 @@ export class Showcase {
     await this.vanish();
     this.display.object.removeFromParent();
     this.display = display;
-    this.scene.add(display.object);
+    this.stage.add(display.object);
     if (!this.loaded) return;
     try {
       await this.useEngine(this.loaded.factory);
@@ -234,7 +259,9 @@ export class Showcase {
   }
 
   grabTarget(): GrabTarget | null {
-    return this.loaded ? { engine: this.loaded.engine, cloth: this.loaded.cloth } : null;
+    return this.loaded
+      ? { engine: this.loaded.engine, cloth: this.loaded.cloth, offset: this.stage.position.x }
+      : null;
   }
 
   private rebuildGarment(): void {
@@ -270,7 +297,7 @@ export class Showcase {
   } {
     const garment = this.display.buildGarment(styleById(this.style).params);
     const mesh = createGarmentMesh(garment, this.fabric, this.color);
-    this.scene.add(mesh);
+    this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,
       triangles: garment.triangles,

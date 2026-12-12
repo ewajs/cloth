@@ -6,8 +6,8 @@ import type { DisplayId } from './scene/displays';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
- * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush`) and browser tests can open
- * it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
+ * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush&compare`) and
+ * browser tests can open it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
  */
 export interface AppState {
   /** Engine id, or `null` for the best one this browser supports. */
@@ -18,6 +18,8 @@ export interface AppState {
   readonly size: SizeId;
   readonly fabric: FabricId;
   readonly color: ColorId;
+  /** Two engines side by side: `engine` on the left, the other one on the right. */
+  readonly compare: boolean;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -32,6 +34,8 @@ export interface StateOptions {
 
 /** URL parameter that turns on the diagnostics overlay and debug logs. */
 const DEBUG_PARAM = 'debug';
+/** URL switch for comparing two engines side by side. */
+const COMPARE_PARAM = 'compare';
 
 /** The state before the visitor picks anything: the best engine and the first of everything else. */
 export function defaultState(options: StateOptions): AppState {
@@ -42,6 +46,7 @@ export function defaultState(options: StateOptions): AppState {
     size: options.sizes[0],
     fabric: options.fabrics[0],
     color: options.colors[0],
+    compare: false,
   };
 }
 
@@ -64,6 +69,7 @@ export function readState(search: string, options: StateOptions): AppState {
     size: pick('size', options.sizes, defaults.size),
     fabric: pick('fabric', options.fabrics, defaults.fabric),
     color: pick('color', options.colors, defaults.color),
+    compare: params.has(COMPARE_PARAM),
   };
 }
 
@@ -78,6 +84,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   for (const key of ['display', 'style', 'size', 'fabric', 'color'] as const) {
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key]}`);
   }
+  if (state.compare) parts.push(COMPARE_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;
 }

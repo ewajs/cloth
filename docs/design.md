@@ -152,6 +152,15 @@ never in the photo. **Copy link** copies the address, which already mirrors the 
 button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, it
 falls back to the legacy copy command.
 
+## Comparing engines
+
+"Compare side by side" sits under the engine cards. The picked engine stays where it was and
+slides left, and the other one weaves in on the right, while the camera eases back to fit both. A
+name tag floats above each stage (`<stage-overlay>`, positioned every frame by projecting a point
+above the stage, never re-rendered for it). On a phone the camera backs off further, so both fit
+the portrait screen. Without WebGPU there is nothing to compare, so the button is disabled, with a
+tooltip saying why. Save photo keeps the whole frame while comparing, so both garments are in it.
+
 ## Phones
 
 Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel

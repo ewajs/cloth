@@ -4,8 +4,11 @@ import type { AppState } from './state';
 export const PHOTO_PIXEL_RATIO = 2;
 
 /** A descriptive file name for a photo of the current setup, e.g. `nightgown-maxi-satin-wine.png`. */
-export function photoFileName(state: Pick<AppState, 'style' | 'fabric' | 'color'>): string {
-  return `nightgown-${state.style}-${state.fabric}-${state.color}.png`;
+export function photoFileName(
+  state: Pick<AppState, 'style' | 'fabric' | 'color' | 'compare'>,
+): string {
+  const compare = state.compare ? '-compare' : '';
+  return `nightgown-${state.style}-${state.fabric}-${state.color}${compare}.png`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */
@@ -23,12 +26,19 @@ export function photoCrop(
 }
 
 /**
- * Snapshots the center of the canvas, where the garment stands, as a portrait PNG. Call it in
- * the same task as the render it should capture: the copy is taken synchronously, before the
- * browser presents (and may discard) the frame.
+ * Snapshots the center of the canvas, where the garment stands, as a PNG of the given `aspect`
+ * (`null` keeps the whole frame, e.g. for two garments side by side). Call it in the same task as
+ * the render it should capture: the copy is taken synchronously, before the browser presents (and
+ * may discard) the frame.
  */
-export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  const crop = photoCrop(canvas.width, canvas.height);
+export function canvasToPng(
+  canvas: HTMLCanvasElement,
+  aspect: number | null = PHOTO_ASPECT,
+): Promise<Blob> {
+  const crop =
+    aspect === null
+      ? { x: 0, y: 0, width: canvas.width, height: canvas.height }
+      : photoCrop(canvas.width, canvas.height, aspect);
   const photo = document.createElement('canvas');
   photo.width = crop.width;
   photo.height = crop.height;

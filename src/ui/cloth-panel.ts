@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Columns2,
   Link,
   Monitor,
   Moon,
@@ -66,7 +67,7 @@ const TAP_SLOP_PX = 8;
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId),
  * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`.
+ * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -80,6 +81,8 @@ export class ClothPanel extends LitElement {
     spinning: { attribute: false },
     breezing: { attribute: false },
     linkCopied: { attribute: false },
+    comparing: { attribute: false },
+    canCompare: { attribute: false },
     garmentStyle: { attribute: false },
     size: { attribute: false },
     fabric: { attribute: false },
@@ -100,6 +103,10 @@ export class ClothPanel extends LitElement {
   declare breezing: boolean;
   /** Set briefly after the link was copied, to confirm it on the button. */
   declare linkCopied: boolean;
+  /** Whether two engines stand side by side. */
+  declare comparing: boolean;
+  /** Whether this browser runs more than one engine, so they can be compared. */
+  declare canCompare: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
   /** Size the form and garment are graded to. */
@@ -122,6 +129,8 @@ export class ClothPanel extends LitElement {
     this.spinning = false;
     this.breezing = false;
     this.linkCopied = false;
+    this.comparing = false;
+    this.canCompare = false;
     this.garmentStyle = STYLES[0].id;
     this.size = DEFAULT_SIZE;
     this.fabric = 'satin';
@@ -228,6 +237,19 @@ export class ClothPanel extends LitElement {
         ?loading=${this.loading}
         @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
       ></engine-picker>
+      <button
+        class="btn compare"
+        aria-pressed=${this.comparing}
+        ?disabled=${!this.canCompare || this.loading}
+        title=${
+          this.canCompare
+            ? msg('Both engines at once: the picked one on the left, the other on the right')
+            : msg('Comparing needs both engines, and NeDO needs WebGPU')
+        }
+        @click=${() => this.#emit('compare-toggle', null)}
+      >
+        ${icon(Columns2)} ${msg('Compare side by side')}
+      </button>
       <chip-group
         label=${msg('Display')}
         .options=${displays}
@@ -477,6 +499,14 @@ export class ClothPanel extends LitElement {
         display: grid;
         gap: var(--sp-4);
         padding: 0 var(--sp-4) var(--sp-4);
+      }
+      .compare {
+        justify-self: start;
+        margin-top: calc(var(--sp-2) - var(--sp-4));
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
       }
       .actions {
         display: flex;

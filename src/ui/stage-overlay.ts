@@ -21,16 +21,22 @@ const ENTER_OFFSET_PX = 8;
  * - a one-time "drag the nightgown" hint on the first visit, gone at the first touch or after a few
  *   seconds, and not shown again on this device.
  *
- * Properties: `loading` (the name of the engine loading, or null). Methods: `offerDragHint()`.
+ * - when comparing engines, each engine's name over its garment (`tags`), kept in place by
+ *   `placeTags` every frame without re-rendering.
+ *
+ * Properties: `loading` (the name of the engine loading, or null), `tags` (engine names over the
+ * stage, left to right). Methods: `offerDragHint()`, `placeTags(points)`.
  */
 export class StageOverlay extends LitElement {
   static override properties = {
     loading: { attribute: false },
     showLoading: { state: true },
     showHint: { state: true },
+    tags: { attribute: false },
   };
 
   declare loading: string | null;
+  declare tags: readonly string[];
   declare showLoading: boolean;
   declare showHint: boolean;
 
@@ -42,7 +48,18 @@ export class StageOverlay extends LitElement {
     this.loading = null;
     this.showLoading = false;
     this.showHint = false;
+    this.tags = [];
     updateWhenLocaleChanges(this);
+  }
+
+  /** Moves each tag to its point on screen, CSS pixels from the top left (in `tags` order). */
+  placeTags(points: readonly (readonly [number, number])[]): void {
+    const tags = this.renderRoot.querySelectorAll<HTMLElement>('.tag');
+    tags.forEach((tag, i) => {
+      const point = points[i];
+      if (point)
+        tag.style.transform = `translate(${point[0]}px, ${point[1]}px) translate(-50%, -50%)`;
+    });
   }
 
   /** Shows the drag hint if this device has not seen it yet. */
@@ -102,6 +119,7 @@ export class StageOverlay extends LitElement {
             </div>`
           : nothing
       }
+      ${this.tags.map((name) => html`<div class="pill tag">${name}</div>`)}
     `;
   }
 
@@ -136,6 +154,15 @@ export class StageOverlay extends LitElement {
       .hint {
         align-self: end;
         margin-bottom: 30vh;
+      }
+      /* Placed by placeTags; until then off screen. */
+      .tag {
+        position: fixed;
+        top: 0;
+        left: 0;
+        transform: translate(-100vw, 0);
+        padding: var(--sp-1) var(--sp-3);
+        font-weight: 600;
       }
       .spinner {
         width: 0.9rem;

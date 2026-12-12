@@ -37,6 +37,10 @@ export interface ClothDebugApi {
   state(): AppState;
   /** Active engine id, or `null` while none is loaded. */
   engineId(): string | null;
+  /** When comparing, the engine id on the right, or `null` while none is loaded there. */
+  partnerEngineId(): string | null;
+  /** When comparing, the right cloth's latest positions in its own stage's space, or `null`. */
+  partnerPositions(): number[] | null;
   /** Latest cloth positions on the CPU (a few frames old on GPU engines), flat `[x, y, z, ...]`. */
   positions(): number[] | null;
   /** Rest positions the garment was built with, flat `[x, y, z, ...]`. */
@@ -54,11 +58,20 @@ declare global {
 }
 
 /** Exposes `window.cloth` (only called with `?debug`). */
-export function installDebugApi(getState: () => AppState, showcase: Showcase): void {
+export function installDebugApi(
+  getState: () => AppState,
+  showcase: Showcase,
+  partner: () => Showcase | null,
+): void {
   const snap = () => showcase.snapshot();
   window.cloth = {
     state: getState,
     engineId: () => snap()?.engineId ?? null,
+    partnerEngineId: () => partner()?.snapshot()?.engineId ?? null,
+    partnerPositions: () => {
+      const p = partner()?.snapshot()?.positions;
+      return p ? Array.from(p) : null;
+    },
     positions: () => {
       const p = snap()?.positions;
       return p ? Array.from(p) : null;

@@ -359,6 +359,22 @@
   <target>Talle</target>
   <note from="lit-localize">Clothing size (XS to XL); in Argentina, talle</note>
 </trans-unit>
+<trans-unit id="sb280f135f5206cc5">
+  <source>Could not start <x id="0" equiv-text="${other.info.name}"/> to compare.</source>
+  <target>No se pudo iniciar <x id="0" equiv-text="${other.info.name}"/> para comparar.</target>
+</trans-unit>
+<trans-unit id="s32e85ec426aaf494">
+  <source>Both engines at once: the picked one on the left, the other on the right</source>
+  <target>Los dos motores a la vez: el elegido a la izquierda, el otro a la derecha</target>
+</trans-unit>
+<trans-unit id="s6fcdc5b446c47448">
+  <source>Comparing needs both engines, and NeDO needs WebGPU</source>
+  <target>Para comparar hacen falta los dos motores, y NeDO necesita WebGPU</target>
+</trans-unit>
+<trans-unit id="sab9a535de907a987">
+  <source>Compare side by side</source>
+  <target>Comparar lado a lado</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
