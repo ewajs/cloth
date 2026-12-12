@@ -4,7 +4,7 @@ import { localNedoWeights } from '../../test/nedoPackage';
 import { buildSlip } from './slip';
 
 /**
- * Smoke test on NeDO's CPU reference backend: the slip hangs from its pinned strap apexes, falls a
+ * Smoke test on NeDO's CPU reference backend: the slip hangs from its pinned straps, falls a
  * little under gravity and stays finite. Slow-ish (the CPU backend runs the GNN on the CPU), so it
  * uses a coarse slip and few steps.
  */
@@ -36,7 +36,7 @@ describe('slip on NeDO (cpu-ref)', () => {
 
     expect(pos.every(Number.isFinite)).toBe(true);
     for (const i of mesh.pinned) {
-      expect(pos[i * 3 + 1]).toBeCloseTo(anchor[1], 3);
+      expect(pos[i * 3 + 1]).toBeCloseTo(mesh.positions[i * 3 + 1], 3);
     }
     // The hem should have started to fall.
     let restMin = Infinity;

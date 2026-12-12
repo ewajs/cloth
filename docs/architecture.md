@@ -25,7 +25,7 @@ src/
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
   fabrics.ts         fabric looks (render side) and color swatches
-  engines/
+  engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
@@ -75,10 +75,10 @@ collider, and reports edge stretch.
 ### Displays
 
 A `Display` is what the garment is shown on: a visual, its colliders and a garment builder that fits
-the slip to it. The hanger has no colliders (the strap apexes are pinned to the bar). The dress form
+the slip to it. The hanger has no colliders (the top of each strap is pinned to the bar). The dress form
 is a set of capsules, which every engine supports and which render exactly as they collide; the
-slip is built rounder around it and its strap apexes are pinned on the shoulders so nothing slides
-off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
+slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
+slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
 
 ### Jolt
 
@@ -86,7 +86,7 @@ off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a m
 binary is a separate file fetched only when Jolt is picked (the default build inlines it as base64).
 `createJoltEngine(module)` takes the loaded module, so tests run the real solver in node with the
 inlined build. The slip becomes one soft body: rigid stretch and shear, per-fabric bend compliance,
-long-range attachments to the pinned strap apexes. Grabbing turns a small patch kinematic and moves
+long-range attachments to the pinned strap tops. Why each setting is what it is: docs/engines.md. Grabbing turns a small patch kinematic and moves
 it towards the pointer a bounded distance per substep. Jolt soft bodies have no self-collision.
 
 ### NeDO weights

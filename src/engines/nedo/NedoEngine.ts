@@ -21,24 +21,48 @@ import { NEDO_INFO } from './info';
 import { fetchNedoWeights } from './weightsSource';
 
 /**
- * NeDO's own presets per engine-neutral fabric, plus a little strain damping (the guide's suggestion
- * to settle flutter without dragging the drape).
+ * Membrane stiffness (`triKe`, `triKa`, N/m) sits at the top of NeDO's real-time range (5-50) for
+ * every fabric. Real fabric barely stretches in its own plane, and a nightgown hangs its whole weight
+ * from two narrow straps: with the presets' 8 N/m the straps stretched 33-70% and the slip sank
+ * 18-33 cm. Static sag scales with density / stiffness, so the fabrics are also on the light side.
+ * How the fabric folds is `edgeKe` (bending), which is what tells the fabrics apart.
+ * Strain damping is the guide's suggestion to settle flutter without dragging the drape.
  */
 const MATERIALS: Record<FabricId, ClothMaterial> = {
-  satin: { ...ClothPresets.silk, strainDamping: 0.001 },
-  // Modal jersey: a little heavier than silk and just as soft (first guess, between the presets).
+  // Satin: light, slippery, folds freely.
+  satin: { ...ClothPresets.silk, density: 0.09, triKe: 50, triKa: 100, strainDamping: 0.001 },
+  // Modal jersey: heavier and a little stretchy, soft folds, grips more.
   modal: {
     ...ClothPresets.silk,
-    density: 0.16,
-    triKe: 6,
-    triKa: 12,
+    density: 0.13,
+    triKe: 35,
+    triKa: 70,
+    edgeKe: 1.5e-4,
     friction: 0.45,
     strainDamping: 0.001,
   },
-  cotton: { ...ClothPresets.cotton, strainDamping: 0.001 },
-  // Lace: a light open net (first guess: silk, lighter, a bit stiffer to bend).
-  lace: { ...ClothPresets.silk, density: 0.08, edgeKe: 0.0002, strainDamping: 0.001 },
+  // Cotton: holds its folds (three times silk's bending stiffness).
+  cotton: { ...ClothPresets.cotton, density: 0.14, triKe: 50, triKa: 100, strainDamping: 0.001 },
+  // Lace: a light open net, a bit stiffer to bend than silk.
+  lace: {
+    ...ClothPresets.silk,
+    density: 0.07,
+    triKe: 45,
+    triKa: 90,
+    edgeKe: 2e-4,
+    strainDamping: 0.001,
+  },
 };
+
+/**
+ * Solver timing. NeDO's default is 1/300 s substeps, up to 6 per frame: about 6 ms of GPU work each
+ * on an Apple Silicon Mac, so a frame took ~37 ms (27 fps) and the cloth ran at half speed. At
+ * 1/120 s the drape and swing look the same by eye, a 120 Hz display needs one substep per frame
+ * and a 60 Hz one two. 1/100 s already made the slip sag oddly. Measured in docs/engines.md.
+ */
+const FIXED_DT = 1 / 120;
+const MAX_SUBSTEPS = 3;
+const SOLVER_ITERATIONS = 5;
 
 /** Spring that pulls a small patch of cloth towards the pointer. */
 const GRAB = { stiffness: 400, damping: 2, maxForce: 8, radius: 0.03 } as const;
@@ -64,6 +88,9 @@ export async function createNedoEngine({ renderer }: EngineContext): Promise<Clo
     device,
     weights: await fetchNedoWeights(),
     precision: 'auto', // f16 GNN where the device supports it, fp32 otherwise
+    fixedDt: FIXED_DT,
+    maxSubsteps: MAX_SUBSTEPS,
+    solverIterations: SOLVER_ITERATIONS,
   });
   // Compile shaders now instead of stalling the first simulated frame.
   await world.warmPipelines(['cloth', 'selfContact']);

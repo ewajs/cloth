@@ -17,17 +17,17 @@ describe('buildSlip', () => {
     expect(mesh.around.length / 2).toBe(mesh.positions.length / 3);
   });
 
-  it('pins two vertices per strap at the anchor height', () => {
-    expect(mesh.pinned.length).toBe(4);
-    for (const i of mesh.pinned) {
-      expect(mesh.positions[i * 3 + 1]).toBeCloseTo(anchor[1], 6);
-    }
+  it('pins each strap along the apex and the row on each side of it', () => {
+    // 2 straps x 2 rails x 3 rows.
+    expect(mesh.pinned.length).toBe(12);
+    const ys = [...mesh.pinned].map((i) => mesh.positions[i * 3 + 1]);
+    expect(Math.max(...ys)).toBeCloseTo(anchor[1], 6);
+    for (const y of ys) expect(anchor[1] - y).toBeLessThan(DEFAULT_SLIP.strapHeight * 0.2);
   });
 
   it('is symmetric left to right', () => {
     const xs = [...mesh.pinned].map((i) => mesh.positions[i * 3]).sort((a, b) => a - b);
-    expect(xs[0]).toBeCloseTo(-xs[3], 6);
-    expect(xs[1]).toBeCloseTo(-xs[2], 6);
+    for (let i = 0; i < xs.length / 2; i++) expect(xs[i]).toBeCloseTo(-xs[xs.length - 1 - i], 6);
   });
 
   it('hangs the hem the expected length below the neckline', () => {

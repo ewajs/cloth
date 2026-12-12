@@ -7,7 +7,7 @@ import { JOLT_INFO } from './info';
 export type JoltModule = typeof Jolt;
 
 interface JoltFabric {
-  /** XPBD compliances (inverse stiffness); 0 is rigid. Stretch and shear stay rigid for fabric. */
+  /** XPBD bend compliance (inverse stiffness): higher folds more easily. */
   readonly bendCompliance: number;
   readonly iterations: number;
   readonly linearDamping: number;
@@ -19,21 +19,45 @@ interface JoltFabric {
  * and grips. Tune by eye in the browser.
  */
 const FABRICS: Record<FabricId, JoltFabric> = {
-  satin: { bendCompliance: 1, iterations: 10, linearDamping: 0.1, friction: 0.2 },
-  modal: { bendCompliance: 3, iterations: 10, linearDamping: 0.15, friction: 0.45 },
-  cotton: { bendCompliance: 1e-2, iterations: 10, linearDamping: 0.2, friction: 0.6 },
-  lace: { bendCompliance: 0.3, iterations: 10, linearDamping: 0.2, friction: 0.4 },
+  satin: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 },
+  modal: { bendCompliance: 3, iterations: 4, linearDamping: 0.15, friction: 0.45 },
+  cotton: { bendCompliance: 1e-2, iterations: 4, linearDamping: 0.2, friction: 0.6 },
+  lace: { bendCompliance: 0.3, iterations: 4, linearDamping: 0.2, friction: 0.4 },
 };
 
-const FIXED_DT = 1 / 60;
+/**
+ * Solver timing: more, smaller substeps with fewer iterations each. At 1/60 s with 10 iterations
+ * the slip buckled into lumps; at 1/180 s with 4 it drapes smoothly for about the same cost
+ * (measured in docs/engines.md).
+ */
+const FIXED_DT = 1 / 180;
 /** Substeps per render frame at most; slower frames run in slow motion instead of piling up work. */
-const MAX_SUBSTEPS = 2;
+const MAX_SUBSTEPS = 6;
+/**
+ * Stretch compliance (inverse stiffness). A tiny non-zero value holds better than rigid 0, which
+ * fights itself within the iterations: worst edge stretch 1.03 instead of 1.36.
+ */
+const STRETCH_COMPLIANCE = 1e-6;
+/**
+ * Shear compliance. Woven fabric shears easily on the bias; with rigid shear the triangle mesh locks
+ * and a flared slip hangs as a stiff cone. 1e-3 lets it fall into folds (1e-2 already sags).
+ */
+const SHEAR_COMPLIANCE = 1e-3;
 /** Vertex collision radius, so the cloth rests on the floor instead of on its mid-plane. */
 const VERTEX_RADIUS = 0.004;
 /** Grabbed patch: vertices this close to the picked one move with it. */
 const GRAB_RADIUS = 0.03;
 /** Furthest a grabbed vertex moves per substep, so fast drags pull the cloth instead of tearing it. */
 const GRAB_MAX_STEP = 0.04;
+
+/**
+ * Fold seeding: Jolt starts every vertex exactly on the rest shape, and a perfectly round tube of
+ * inextensible cloth has nothing to make it buckle, so a flared slip hung as a smooth cone. A ripple
+ * of a few millimetres around the garment (`FOLD_SEED_WAVES` waves) in the starting positions, not
+ * in the rest shape, is enough for gravity to turn the flare into vertical folds.
+ */
+const FOLD_SEED_AMPLITUDE = 0.006;
+const FOLD_SEED_WAVES = 9;
 
 const LAYER_STATIC = 0;
 const LAYER_MOVING = 1;
@@ -107,6 +131,8 @@ class JoltEngine implements ClothEngine {
       body: this.createBody(spec),
       positions: spec.positions.slice(),
     };
+    this.seedFolds(cloth);
+    this.sync(cloth);
     const id = this.nextId++;
     this.cloths.set(id, cloth);
     return { id };
@@ -192,8 +218,8 @@ class JoltEngine implements ClothEngine {
     // Recreating the body is the simplest exact reset: rest pose, zero velocity, original masses.
     this.destroyBody(cloth.body);
     cloth.body = this.createBody(cloth.spec);
-    cloth.positions.set(cloth.spec.positions);
-    this.writeMesh(cloth);
+    this.seedFolds(cloth);
+    this.sync(cloth);
   }
 
   dispose(): void {
@@ -268,13 +294,17 @@ class JoltEngine implements ClothEngine {
       J.destroy(face);
     }
     const attributes = new J.SoftBodySharedSettingsVertexAttributes();
-    attributes.mCompliance = 0;
-    attributes.mShearCompliance = 0;
+    attributes.mCompliance = STRETCH_COMPLIANCE;
+    attributes.mShearCompliance = SHEAR_COMPLIANCE;
     attributes.mBendCompliance = fabric.bendCompliance;
     // Long-range attachments to the pins stop the slip from slowly stretching under its own weight.
     attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
     shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
     J.destroy(attributes);
+    // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a
+    // flared tube and held it like a lampshade. Bend towards flat instead, as NeDO does by default.
+    const bends = shared.mDihedralBendConstraints;
+    for (let i = 0; i < bends.size(); i++) bends.at(i).mInitialAngle = 0;
     shared.Optimize(); // reorders constraints for speed, keeps vertex order
 
     const origin = new J.RVec3(0, 0, 0);
@@ -339,6 +369,32 @@ class JoltEngine implements ClothEngine {
       heap[at + 2] += dz * scale;
       const vel = (base + index * layout.stride + layout.velocity) >> 2;
       heap[vel] = heap[vel + 1] = heap[vel + 2] = 0;
+    }
+  }
+
+  /** Nudges free vertices out or in around the garment's axis (see `FOLD_SEED_AMPLITUDE`). */
+  private seedFolds(cloth: JoltCloth): void {
+    const { base, layout } = this.vertexMemory(cloth);
+    const heap = this.J.HEAPF32;
+    const rest = cloth.spec.positions;
+    const pinned = new Set(cloth.spec.pinned);
+    let cx = 0;
+    let cz = 0;
+    for (let i = 0; i < rest.length / 3; i++) {
+      cx += rest[3 * i];
+      cz += rest[3 * i + 2];
+    }
+    cx /= rest.length / 3;
+    cz /= rest.length / 3;
+    for (let i = 0; i < rest.length / 3; i++) {
+      if (pinned.has(i)) continue;
+      const dx = rest[3 * i] - cx;
+      const dz = rest[3 * i + 2] - cz;
+      const r = Math.hypot(dx, dz) || 1;
+      const push = FOLD_SEED_AMPLITUDE * Math.sin(FOLD_SEED_WAVES * Math.atan2(dz, dx));
+      const at = (base + i * layout.stride + layout.position) >> 2;
+      heap[at] += (dx / r) * push;
+      heap[at + 2] += (dz / r) * push;
     }
   }
 

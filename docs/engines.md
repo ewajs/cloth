@@ -1,0 +1,116 @@
+# Cloth engines
+
+How each engine works in plain words, how it is tuned for each fabric, what it cannot do, and what
+we measured. The app talks to every engine through `ClothEngine` (`src/engines/types.ts`); see
+[architecture.md](architecture.md) for the interface.
+
+All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz display) with
+`?debug` and the browser tests (`e2e/physics.e2e.ts` reads the cloth through `window.cloth`).
+
+## What both engines get
+
+- **The same garment mesh**: a welded tube of ~2,000 vertices (`src/garments/slip.ts`), with two
+  straps. Each strap is pinned along its top: the apex row and the row on each side, so the strap
+  rests on the hanger bar or the shoulder over a few centimetres instead of hanging the whole slip
+  from one row.
+- **The same colliders**: the floor and, on the dress form, its capsules.
+- **A fabric id** (`satin`, `modal`, `cotton`, `lace`). Material parameters don't translate between
+  solvers, so each engine keeps its own table per fabric.
+
+## NeDO (WebGPU)
+
+**What it is.** A learned cloth solver from NVIDIA and Dalian University of Technology, run on the
+GPU by `nedo-web-sim`. Each substep is an implicit Euler step: a graph neural network looks at the
+mesh and proposes how every vertex should move, an optimizer refines that over a few iterations,
+and a contact stage (DAT) keeps the cloth out of colliders and out of itself. It is the only engine
+here with **self-collision**, so the front and back of the slip never pass through each other.
+
+**Licensing.** Code Apache-2.0; the pretrained weights are for non-commercial research only (see
+the README). The panel says so next to the engine switch.
+
+**Tuning (`src/engines/nedo/NedoEngine.ts`).**
+
+| Fabric | density kg/m² | triKe / triKa N/m | edgeKe N·m | friction |
+| --- | --- | --- | --- | --- |
+| satin | 0.09 | 50 / 100 | 1e-4 (silk) | 0.35 |
+| modal | 0.13 | 35 / 70 | 1.5e-4 | 0.45 |
+| cotton | 0.14 | 50 / 100 | 3e-4 (cotton) | 0.6 |
+| lace | 0.07 | 45 / 90 | 2e-4 | 0.35 |
+
+- `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
+  satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
+- **Why membrane stiffness is at the top of the range.** With NeDO's silk preset (8 N/m) the straps
+  stretched by 33% on average (70% on the long V) and the whole slip sank 18 to 33 cm. A strap
+  ~2.6 cm wide carrying half the slip's weight at that stiffness stretches by about
+  `weight / (stiffness × width)`, which is what we saw. Real fabric barely stretches in its plane,
+  and static sag scales with density / stiffness, so we use 50 N/m (the top of the safe range) and
+  lighter densities. Strap stretch is now 3 to 5%, the drop about 5 cm.
+- **Timing.** NeDO's default is 1/300 s substeps, up to 6 per frame. Each costs about 6 ms of GPU
+  time here, so a frame took ~37 ms (27 fps) and, because NeDO drops time it cannot simulate, the
+  cloth ran at **half speed**. We use 1/120 s, at most 3 substeps, 5 solver iterations: 120 fps in
+  real time, with the same drape and swing by eye. At 1/100 s the slip already sagged oddly.
+
+| Setting | fps | real time |
+| --- | --- | --- |
+| 1/300 s × up to 6 (default) | 27 | 0.54× |
+| 1/150 s × up to 3 | 59 | 1× |
+| **1/120 s × up to 3** | **120** | **1×** |
+
+**Gaps.** Its CPU copy of the positions (used for picking) lags a few frames. The model was trained
+on garments worn on bodies, so very soft settings sag on a hanger; keep membrane stiffness high.
+
+## Jolt (WASM)
+
+**What it is.** [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) soft bodies, compiled to
+WebAssembly, on the CPU main thread. It is an XPBD solver: every substep it predicts where each
+vertex goes under gravity, then repeatedly nudges vertices to satisfy constraints (keep edge lengths,
+resist shear, resist bending, stay out of colliders). A constraint's *compliance* is its inverse
+stiffness: 0 is rigid, larger is softer. **No self-collision**: the front and back of the slip can
+pass through each other.
+
+**Licensing.** MIT; fine for a commercial build.
+
+**Tuning (`src/engines/jolt/JoltEngine.ts`).**
+
+| Fabric | bend compliance | linear damping | friction |
+| --- | --- | --- | --- |
+| satin | 1 | 0.1 | 0.2 |
+| modal | 3 | 0.15 | 0.45 |
+| cotton | 0.01 | 0.2 | 0.6 |
+| lace | 0.3 | 0.2 | 0.4 |
+
+Shared by every fabric:
+
+- **Substeps:** 1/180 s, up to 6 per frame, 4 iterations each. At 1/60 s with 10 iterations the slip
+  buckled into lumps; smaller steps with fewer iterations drape smoothly for about the same cost.
+- **Stretch compliance 1e-6.** Rigid (0) fights itself within the iterations: worst edge 1.36× its
+  rest length; 1e-6 gives 1.03×.
+- **Shear compliance 1e-3.** Woven fabric shears easily on the bias. With rigid shear the triangle
+  mesh *locks* (it cannot fold without stretching), and a flared slip hung as a stiff cone. 1e-3 lets
+  it fall into folds; 1e-2 already sags (worst edge 1.7×).
+- **Bend rest angle 0.** Jolt takes each bend's rest angle from the starting shape, so the slip
+  "remembered" being a flared tube and held it like a lampshade. We zero them after
+  `CreateConstraints`, so it bends towards flat, as NeDO does.
+- **Fold seed.** A perfectly round tube has nothing to make it buckle. A 6 mm ripple (9 waves around
+  the garment) in the *starting* positions, not the rest shape, lets gravity turn the flare into
+  folds. Reset restores the same seeded start.
+- **Long-range attachments** to the pinned vertices stop the slip from slowly stretching under its
+  own weight. Dragging past their reach makes the slip swing towards the pointer instead.
+
+**Gaps.** No self-collision, so a fast drag can push the front through the back. Runs on the main
+thread: one cloth costs ~2.6 ms of CPU per frame here at 120 Hz (about twice that per frame at
+60 Hz, which runs twice the substeps); move it to a worker if a heavier garment or a
+slow phone needs it.
+
+## Measured settling (5 s from rest)
+
+From `npm run test:e2e` (`e2e/physics.e2e.ts`), every engine × display × style. "Penetration" is
+the deepest point inside the floor or the dress form; "stretch" is edge length over rest length.
+
+| Engine | Penetration | Mean stretch | Worst edge |
+| --- | --- | --- | --- |
+| NeDO | 0 mm | 1.001 to 1.009 | 1.07 to 1.73 |
+| Jolt | 0 mm | 0.99 to 1.00 | 1.10 to 1.20 |
+
+The browser tests fail if any point sinks more than 1 cm into a collider or the mean stretch passes
+3%. NeDO's worst edge is a single strap edge next to the pins, sampled mid-swing.
