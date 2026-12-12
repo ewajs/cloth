@@ -24,18 +24,19 @@ interface JoltFabric {
 
 /**
  * Per-fabric Jolt parameters, tuned by eye in the browser: satin slides, cotton grips and settles
- * sooner (more friction and damping). Bend compliance below 1 makes a flared style keep its cut
- * shape: the babydoll stood out from the dress form as a stiff bell even at 0.5, so cotton bends
- * as freely as satin and is told apart by how it moves. Lace, at 0.7, is the stiffest that still
- * falls (at 0.3 it stood out as a bell too).
+ * sooner (more friction and damping). Bends pull towards flat, so a stiff bend holds a flared tube
+ * open like a lampshade: below 1 the babydoll stood out from the dress form as a bell, and at 1
+ * satin, cotton and lace still stood out from the form as A-lines. Satin, the most fluid, now bends
+ * as freely as chiffon and modal and falls close to the form; cotton (1.5) and lace (1.2) stay a
+ * little crisper, so they hold a slight flare.
  */
 const FABRICS: Record<FabricId, JoltFabric> = {
-  satin: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 },
-  trim: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 }, // moves like satin
+  satin: { bendCompliance: 2.5, iterations: 4, linearDamping: 0.1, friction: 0.2 },
+  trim: { bendCompliance: 2.5, iterations: 4, linearDamping: 0.1, friction: 0.2 }, // moves like satin
   modal: { bendCompliance: 3, iterations: 4, linearDamping: 0.15, friction: 0.45 },
-  cotton: { bendCompliance: 1, iterations: 4, linearDamping: 0.2, friction: 0.6 },
+  cotton: { bendCompliance: 1.5, iterations: 4, linearDamping: 0.2, friction: 0.6 },
   chiffon: { bendCompliance: 2, iterations: 4, linearDamping: 0.25, friction: 0.3 },
-  lace: { bendCompliance: 0.7, iterations: 4, linearDamping: 0.2, friction: 0.4 },
+  lace: { bendCompliance: 1.2, iterations: 4, linearDamping: 0.2, friction: 0.4 },
 };
 
 /**

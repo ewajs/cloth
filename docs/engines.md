@@ -117,17 +117,20 @@ pass through each other.
 
 | Fabric | bend compliance | linear damping | friction |
 | --- | --- | --- | --- |
-| satin | 1 | 0.1 | 0.2 |
+| satin | 2.5 | 0.1 | 0.2 |
 | chiffon | 2 | 0.25 | 0.3 |
 | modal | 3 | 0.15 | 0.45 |
-| cotton | 1 | 0.2 | 0.6 |
-| lace | 0.7 | 0.2 | 0.4 |
+| cotton | 1.5 | 0.2 | 0.6 |
+| lace | 1.2 | 0.2 | 0.4 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
-the slip as a smooth cone. At 1 both fall like cloth; cotton differs from satin by gripping (friction)
-and settling sooner (damping). Lace had
-the same bell at 0.3; 0.7 is a little stiffer than satin and still falls.
+the slip as a smooth cone. At 1 both fell like cloth on the hanger, but on the dress form satin, cotton
+and lace (then 0.7) still stood out as smooth A-lines, while chiffon (2) and modal (3) fell close to
+the form. Satin, the most fluid of them, now bends at 2.5; cotton (1.5) and lace (1.2) stay a
+little crisper and keep a slight flare. Cotton also differs by gripping (friction) and settling
+sooner (damping). On the hanger, without self-collision, softer satin settles into three straight
+folds instead of one wide inverted fold.
 
 Shared by every fabric:
 
