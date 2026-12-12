@@ -375,10 +375,6 @@
   <source>Put chiffon or lace on the dress form, try it in another size, and spin around it.</source>
   <target>Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.</target>
 </trans-unit>
-<trans-unit id="scfbe8c37c5e7b714">
-  <source>Save a photo, or copy a link to exactly what you are looking at.</source>
-  <target>Guardá una foto, o copiá un enlace a exactamente lo que estás viendo.</target>
-</trans-unit>
 <trans-unit id="secf72faa1a0efdf0">
   <source>Polka dots</source>
   <target>Lunares</target>
@@ -430,6 +426,14 @@
   <source>Copied</source>
   <target>Copiado</target>
   <note from="lit-localize">Short button label: the link was copied</note>
+</trans-unit>
+<trans-unit id="s415e3259991a92c5">
+  <source>Try the prints, polka dots and gingham, in any color from the color wheel.</source>
+  <target>Probá los estampados, lunares y vichy, en cualquier color de la rueda de colores.</target>
+</trans-unit>
+<trans-unit id="s9254aada603b5c98">
+  <source>Record a looping clip as the camera turns around the garment, save a photo, or copy a link to exactly what you are looking at.</source>
+  <target>Grabá un clip en loop mientras la cámara gira alrededor de la prenda, guardá una foto o copiá un enlace a exactamente lo que estás viendo.</target>
 </trans-unit>
 </body>
 </file>

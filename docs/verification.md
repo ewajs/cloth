@@ -16,14 +16,14 @@ console error or warning, a page error, or an HTTP error.
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
-| `controls`    | Every panel control on both engines (styles, fabrics, colors, Spin, Breeze); drag; theme; fold |
-| `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`     |
+| `controls`    | Every panel control on both engines (styles, fabrics including the prints, colors, Spin, Breeze); drag; theme; fold |
+| `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
 | `physics`     | All 20 engine × display × style combinations, sizes XS and XL, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt                  |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
-| `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard |
+| `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard; Record clip downloads a video |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled |
 
@@ -82,7 +82,16 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
   and Spanish, desktop panel, emulated phone sheet (folded and open), credits and about dialogs,
   loading pill, drag hint, garment dissolve, lace close up, dress form and hanger on both engines.
   Later: every new style (maxi, chemise), fabric (lace trim, chiffon) and color, the breeze as
-  frame sequences on both engines and displays, and a saved photo.
+  frame sequences on both engines and displays, and a saved photo. Then the prints (polka dots,
+  gingham) on light and dark colors, custom colors, the share row in both languages, and recorded
+  clips: frames pulled with ffmpeg at several angles on the dress form, the hanger and in compare
+  mode, to check the turning studio (backdrop behind the garment at every angle, the hanger arm
+  always into the wall).
+- **Clips**: NeDO on WebGPU records H.264 MP4 at 1080 × 1350, 30 fps, 7.9 s; the WebGL 2 fallback
+  (Jolt, pixel ratio 1) records 720 × 900. Recording doesn't cost frame rate (hanger, pixel ratio 2:
+  61 fps idle, 65 while recording, within the run-to-run spread).
+- **Settling**: NeDO's cloth used to keep swinging at 3–8 cm/s mean vertex speed; with air drag 1.0
+  it calms to 1–2 cm/s (Jolt: 0.2–0.5). Measurements in docs/engines.md.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
 
