@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
-import type { ClothEngine, ClothHandle, EngineContext, EngineFactory, FabricId, Vec3 } from './engines/types';
-import { buildSlip } from './garments/slip';
+import type { ClothEngine, ClothHandle, EngineContext, EngineFactory, FabricId } from './engines/types';
 import { styleById, type StyleId } from './garments/styles';
+import type { Display } from './scene/displays';
 import { applyLook, createGarmentMesh, disposeMesh } from './scene/garmentMesh';
 import type { GrabTarget } from './interaction/grabber';
 
@@ -12,11 +12,13 @@ interface Loaded {
 }
 
 /**
- * Owns what is on stage: the active engine and the garment it simulates. Switching engines is live:
- * the new engine loads in the background, then replaces the old one and the cloth starts from rest.
+ * Owns what is on stage: the display (hanger or dress form), the active engine and the garment it
+ * simulates. Switching engines is live: the new engine loads in the background, then replaces the
+ * old one and the cloth starts from rest.
  */
 export class Showcase {
   private loaded: Loaded | null = null;
+  private factory: EngineFactory | null = null;
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
 
@@ -24,14 +26,16 @@ export class Showcase {
     private readonly ctx: EngineContext,
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.Camera,
-    /** Where the strap apexes rest on the hanger. */
-    private readonly anchor: Vec3,
+    private display: Display,
     private style: StyleId,
     private fabric: FabricId,
     private color: string,
-  ) {}
+  ) {
+    scene.add(display.object);
+  }
 
   async useEngine(factory: EngineFactory): Promise<void> {
+    this.factory = factory;
     const generation = ++this.generation;
     const engine = await factory.create(this.ctx);
     if (generation !== this.generation) {
@@ -40,6 +44,7 @@ export class Showcase {
     }
     this.unload();
     engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
+    for (const collider of this.display.colliders) engine.addCollider(collider);
     const { cloth, mesh } = this.addGarment(engine);
     // Compile the garment's material and allocate its GPU buffers before the engine writes to them.
     await this.ctx.renderer.compileAsync(this.scene, this.camera);
@@ -49,6 +54,18 @@ export class Showcase {
       return;
     }
     this.loaded = { engine, cloth, mesh };
+  }
+
+  /**
+   * Engines cannot remove colliders, so a new display reloads the current engine with the new
+   * display's colliders (the same path as an engine switch).
+   */
+  async setDisplay(display: Display): Promise<void> {
+    if (display === this.display) return;
+    this.display.object.removeFromParent();
+    this.display = display;
+    this.scene.add(display.object);
+    if (this.factory) await this.useEngine(this.factory);
   }
 
   /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */
@@ -89,7 +106,7 @@ export class Showcase {
   }
 
   private addGarment(engine: ClothEngine): { cloth: ClothHandle; mesh: THREE.Mesh } {
-    const garment = buildSlip(this.anchor, styleById(this.style).params);
+    const garment = this.display.buildGarment(styleById(this.style).params);
     const mesh = createGarmentMesh(garment, this.fabric, this.color);
     this.scene.add(mesh);
     const cloth = engine.addCloth(

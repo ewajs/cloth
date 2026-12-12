@@ -3,6 +3,11 @@ import type { EngineInfo, FabricId } from '../engines/types';
 import { COLORS, FABRICS } from '../fabrics';
 import { STYLES, type StyleId } from '../garments/styles';
 
+export interface DisplayOption {
+  readonly id: string;
+  readonly label: string;
+}
+
 export interface EngineOption {
   readonly info: EngineInfo;
   readonly supported: boolean;
@@ -16,12 +21,13 @@ const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
 };
 
 /**
- * The control panel: engine switch (with each engine's license note), style, fabric, color and reset.
+ * The control panel: engine switch (with each engine's license note), display, style, fabric, color,
+ * reset and spin.
  * It only reports what the user picked through events; `main.ts` decides what to do with them.
  *
- * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `style-change`
- * (detail: StyleId), `fabric-change` (detail: FabricId), `color-change` (detail: hex string),
- * `reset-cloth`.
+ * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
+ * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
+ * `color-change` (detail: hex string), `reset-cloth`, `spin-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -30,6 +36,9 @@ export class ClothPanel extends LitElement {
   static override properties = {
     engines: { attribute: false },
     engineId: { attribute: false },
+    displays: { attribute: false },
+    displayId: { attribute: false },
+    spinning: { attribute: false },
     garmentStyle: { attribute: false },
     fabric: { attribute: false },
     color: { attribute: false },
@@ -40,6 +49,9 @@ export class ClothPanel extends LitElement {
 
   declare engines: readonly EngineOption[];
   declare engineId: string | null;
+  declare displays: readonly DisplayOption[];
+  declare displayId: string | null;
+  declare spinning: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
   declare fabric: FabricId;
@@ -52,6 +64,9 @@ export class ClothPanel extends LitElement {
     super();
     this.engines = [];
     this.engineId = null;
+    this.displays = [];
+    this.displayId = null;
+    this.spinning = false;
     this.garmentStyle = STYLES[0].id;
     this.fabric = 'satin';
     this.color = COLORS[0].hex;
@@ -81,6 +96,22 @@ export class ClothPanel extends LitElement {
         ${this.engines.every((e) => !e.supported)
           ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
           : nothing}
+      </fieldset>
+
+      <fieldset>
+        <legend>Display</legend>
+        <div class="chips">
+          ${this.displays.map(
+            (d) => html`<button
+              class="chip"
+              aria-pressed=${d.id === this.displayId}
+              ?disabled=${this.loading}
+              @click=${() => this.emit('display-change', d.id)}
+            >
+              ${d.label}
+            </button>`,
+          )}
+        </div>
       </fieldset>
 
       <fieldset>
@@ -130,7 +161,12 @@ export class ClothPanel extends LitElement {
       </fieldset>
 
       <div class="actions">
-        <button @click=${() => this.emit('reset-cloth', null)}>Reset cloth</button>
+        <div class="buttons">
+          <button @click=${() => this.emit('reset-cloth', null)}>Reset cloth</button>
+          <button aria-pressed=${this.spinning} @click=${() => this.emit('spin-toggle', null)}>
+            ${this.spinning ? 'Stop spin' : 'Spin'}
+          </button>
+        </div>
         <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
       </div>
     `;
@@ -294,6 +330,14 @@ export class ClothPanel extends LitElement {
       align-items: flex-start;
       gap: 0.4rem;
       margin-top: 1rem;
+    }
+    .buttons {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .chip:disabled {
+      opacity: 0.5;
+      cursor: progress;
     }
     .hint {
       font-size: 0.72rem;

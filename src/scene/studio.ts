@@ -3,12 +3,11 @@ import * as THREE from 'three/webgpu';
 export interface Studio {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
-  /** World-space point where garments hang from (hanger bar center). */
-  readonly hangPoint: THREE.Vector3;
 }
 
 /**
- * A minimal dark studio: soft key + rim light, a floor that catches shadows and a wire hanger.
+ * A minimal dark studio: soft key + rim light and a floor that catches shadows. What the garment
+ * hangs on (hanger or dress form) comes from `displays.ts`.
  * Units are meters, Y up, matching the cloth engines.
  */
 export function createStudio(aspect: number): Studio {
@@ -41,34 +40,5 @@ export function createStudio(aspect: number): Studio {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const hangPoint = new THREE.Vector3(0, 1.75, 0);
-  scene.add(createHanger(hangPoint));
-
-  return { scene, camera, hangPoint };
-}
-
-function createHanger(center: THREE.Vector3): THREE.Group {
-  const group = new THREE.Group();
-  const wire = new THREE.MeshStandardMaterial({ color: 0x9a9aa2, metalness: 0.9, roughness: 0.3 });
-
-  // Shoulder bar as a shallow arc, plus the hook.
-  const halfWidth = 0.22;
-  const bar = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-halfWidth, -0.05, 0),
-    new THREE.Vector3(0, 0.02, 0),
-    new THREE.Vector3(halfWidth, -0.05, 0),
-  ]);
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(bar, 32, 0.005, 8, false), wire));
-
-  const hook = new THREE.TorusGeometry(0.035, 0.004, 8, 24, Math.PI * 1.4);
-  const hookMesh = new THREE.Mesh(hook, wire);
-  hookMesh.position.set(0, 0.07, 0);
-  hookMesh.rotation.z = -Math.PI * 0.2;
-  group.add(hookMesh);
-
-  group.position.copy(center);
-  group.traverse((o) => {
-    o.castShadow = true;
-  });
-  return group;
+  return { scene, camera };
 }
