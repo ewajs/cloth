@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIP_SECONDS, clipExtension, clipMimeType, clipSize, clipSway } from './clip';
+import { CLIP_SECONDS, clipExtension, clipMimeType, clipSize, clipTurn } from './clip';
 
 describe('clipMimeType', () => {
   it('prefers MP4, then WebM', () => {
@@ -29,14 +29,10 @@ describe('clipSize', () => {
   });
 });
 
-describe('clipSway', () => {
-  it('starts and ends where the camera was, so the clip loops', () => {
-    expect(clipSway(0)).toBe(0);
-    expect(clipSway(CLIP_SECONDS)).toBeCloseTo(0, 12);
-  });
-
-  it('swings to one side, then the other, within 35°', () => {
-    expect(clipSway(CLIP_SECONDS / 4)).toBeCloseTo((35 * Math.PI) / 180);
-    expect(clipSway((3 * CLIP_SECONDS) / 4)).toBeCloseTo((-35 * Math.PI) / 180);
+describe('clipTurn', () => {
+  it('turns once at a steady speed, so the clip loops', () => {
+    expect(clipTurn(0)).toBe(0);
+    expect(clipTurn(CLIP_SECONDS / 4)).toBeCloseTo(Math.PI / 2);
+    expect(clipTurn(CLIP_SECONDS)).toBeCloseTo(2 * Math.PI);
   });
 });

@@ -20,7 +20,8 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   Not from a CDN and never committed to the repo.
 - **No WebGPU**: start on Jolt automatically; NeDO stays visible as unsupported, with how to see it.
 - **Engine switch is live**: the cloth restarts from rest in the new engine.
-- **Hanger first, dress form second** (both done). Spin orbits the camera; no moving colliders.
+- **Hanger first, dress form second** (both done). Spin orbits the camera; no moving colliders. The
+  studio (backdrop, lights, hanger arm) turns with the camera, like a turntable under fixed lights.
 - **Hosting**: GitHub Pages, deployed from `main` by GitHub Actions. No backend.
 
 ### Agreed on Dec 12, 2026 (first browser run, before the overnight session)

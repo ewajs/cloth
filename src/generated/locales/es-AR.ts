@@ -42,7 +42,6 @@
 's51f77a432036d418': `Gasa`,
 's564f08379d2a5db6': `Marfil`,
 's5aa35ce08c7ece5a': `Camisón`,
-'s5c93772f16d258cb': `Descargá un video corto en loop de la prenda, con la cámara moviéndose a su alrededor`,
 's5d970af9b0774ede': `Modal`,
 's5e8250fb85d64c23': `Cerrar`,
 's60ffc59f3283ac08': `Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.`,
@@ -103,6 +102,7 @@
 'sf90710ef17bed2f4': `El código de NeDO es Apache-2.0, pero sus autores piden que los pesos preentrenados publicados se usen solo para investigación no comercial, porque sus datos de entrenamiento no están habilitados para uso comercial.`,
 'sfb46036ef2c25a9e': `Uso comercial:`,
 'sfd3f715fc9b4329c': `Guardar foto`,
+'sfe62631d98277bc2': `Descargá un video corto en loop de la prenda, con la cámara girando a su alrededor`,
 'sfebb69bee8b5102d': `Código fuente`,
 'sffa21d3c7d252df8': `Vichy`,
     };

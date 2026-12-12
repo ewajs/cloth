@@ -1,25 +1,24 @@
 import { photoCrop } from './share';
 
 /**
- * A short looping video of the garment, for sharing: while it records, the camera sways around the
- * stage to one side, across to the other and back, ending where it started so the clip loops
- * seamlessly. Not a full turn: the studio's backdrop only stands behind the garment. Each rendered frame is copied, cropped like the photo, into a 2D
+ * A short looping video of the garment, for sharing: while it records, the camera turns once
+ * around the stage at a steady speed, ending where it started so the clip loops seamlessly (the
+ * studio turns with the camera, so the back gets the same backdrop as the front). Each rendered frame is copied, cropped like the photo, into a 2D
  * canvas whose stream a `MediaRecorder` encodes. MP4 where the browser can encode it (it plays
  * everywhere, social apps included), WebM otherwise.
  */
 
-/** Clip length, seconds: one full sway of the camera. */
+/** Clip length, seconds: one full turn of the camera. */
 export const CLIP_SECONDS = 8;
-/** How far the camera swings to each side, radians (35°: three-quarter views, still on the backdrop). */
-const CLIP_SWAY = (35 * Math.PI) / 180;
 
 /**
- * The camera's angle around the stage `t` seconds into the clip, relative to where it started: a
- * sine, so it eases at both ends of its swing and returns to 0 (and its starting speed) at the end.
+ * The camera's angle around the stage `t` seconds into the clip, relative to where it started: one
+ * turn at a steady speed, so the last frame runs into the first without a bump.
  */
-export function clipSway(t: number): number {
-  return CLIP_SWAY * Math.sin((2 * Math.PI * t) / CLIP_SECONDS);
+export function clipTurn(t: number): number {
+  return (2 * Math.PI * t) / CLIP_SECONDS;
 }
+
 /** Frames per second of the video; renders in between are skipped by the stream. */
 const CLIP_FPS = 30;
 /** Height cap of the video, pixels (1080 × 1350 is the usual portrait for social posts). */
