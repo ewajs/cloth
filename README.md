@@ -2,8 +2,9 @@
 
 A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
 engines: drag it, change the style, fabric and color, put it on a hanger or a dress form in sizes
-XS to XL, let a breeze blow, and compare how each engine drapes it. Save a product photo or copy a
-link to the exact setup. Light and dark, English and Spanish, desktop and phone.
+XS to XL, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
+Save a product photo or copy a link to the exact setup. Light and dark, English and Spanish,
+desktop and phone.
 
 Live demo: https://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions). Use the https
 address: browsers only offer WebGPU on secure pages, so over plain http NeDO is unavailable.
@@ -61,7 +62,8 @@ npm run i18n:build    # then regenerate src/generated/
 ```
 
 Any setup can be shared as a link, e.g.
-`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush`.
+`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush` (add `&compare` for
+both engines side by side).
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`

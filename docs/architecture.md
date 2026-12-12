@@ -117,6 +117,17 @@ just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
 slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
 
+**Comparing engines** (`?compare`) puts a second `Showcase`, the partner, next to the first. Each
+`Showcase` keeps its display and garment in a group shifted sideways (±0.55 m, `compareView.ts`).
+Engines simulate in that group's space, so neither engine knows it is off center. The partner always
+runs the supported engine that is not picked, so picking the other engine swaps the sides. Every
+choice (display, size, style, fabric, color, breeze, reset) goes to both. Each stage needs its own
+3D display objects, so `main.ts` keeps a second display cache. The grabber picks the nearest cloth
+among both, converting the ray into each one's space. The camera backs off until the pair fits
+across the screen. A view offset (`setViewOffset`) shifts the image left of the desktop panel
+instead of moving the orbit target, so Spin still turns around the pair. If the partner engine
+cannot start, comparing turns itself off and says so.
+
 The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push that gusts on three
 incommensurate frequencies and slowly changes heading, mostly across the view and a little away.
 `Showcase` ramps it in and out over 1.5 s and hands it to the engine each frame with `setWind`;

@@ -3,8 +3,10 @@ import { photoCrop, photoFileName } from './share';
 
 describe('photoFileName', () => {
   it('names the photo after what is on stage', () => {
-    expect(photoFileName({ style: 'maxi', fabric: 'trim', color: 'dusty-blue' })).toBe(
-      'nightgown-maxi-trim-dusty-blue.png',
+    const setup = { style: 'maxi', fabric: 'trim', color: 'dusty-blue', compare: false } as const;
+    expect(photoFileName(setup)).toBe('nightgown-maxi-trim-dusty-blue.png');
+    expect(photoFileName({ ...setup, compare: true })).toBe(
+      'nightgown-maxi-trim-dusty-blue-compare.png',
     );
   });
 });

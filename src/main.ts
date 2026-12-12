@@ -10,16 +10,25 @@ import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
+import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import { createDisplays, type Display } from './scene/displays';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
-import { PHOTO_PIXEL_RATIO, canvasToPng, copyText, download, photoFileName } from './share';
+import {
+  PHOTO_ASPECT,
+  PHOTO_PIXEL_RATIO,
+  canvasToPng,
+  copyText,
+  download,
+  photoFileName,
+} from './share';
 import { ThemeController } from './theme';
 import { isDebug, readState, stateToSearch, type AppState, type StateOptions } from './state';
 import './ui/cloth-panel';
 import './ui/stage-overlay';
 import { tween } from './ui/motion';
+import { isPhone } from './ui/shared';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
@@ -31,6 +40,10 @@ const SPIN_SPEED = 1.5;
 /** Where the camera starts, seen from the focus: in front, a touch above (as in `createStudio`). */
 const CAMERA_DIRECTION = new THREE.Vector3(0, 0.1, 3.1).normalize();
 
+/** Farthest the visitor can zoom out, meters (comparing engines may need more on a phone). */
+const MAX_DISTANCE = 6;
+/** Height of each engine's name tag when comparing, meters: above the hanger and the form. */
+const TAG_HEIGHT = 1.9;
 /** How long the Copy link button says the link was copied, ms. */
 const LINK_COPIED_MS = 1800;
 /** How long the first cloth gets to fall before the one-time drag hint appears, ms. */
@@ -68,27 +81,35 @@ async function main(): Promise<void> {
   const controls = new OrbitControls(studio.camera, canvas);
   controls.enableDamping = true;
   controls.minDistance = 1;
-  controls.maxDistance = 6;
+  controls.maxDistance = MAX_DISTANCE;
   controls.maxPolarAngle = Math.PI * 0.55;
 
   window.addEventListener('resize', () => {
     studio.camera.aspect = window.innerWidth / window.innerHeight;
     studio.camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (viewShift !== 0) setViewShift(viewShift);
   });
 
   const ctx: EngineContext = { renderer };
-  const displays = createDisplays();
-  /** Displays graded to each size, built the first time that size is picked. */
-  const displaysBySize = new Map<SizeId, readonly Display[]>([[DEFAULT_SIZE, displays]]);
-  const displaysFor = (size: SizeId): readonly Display[] => {
-    let sized = displaysBySize.get(size);
-    if (!sized) {
-      sized = createDisplays(sizeById(size).girth);
-      displaysBySize.set(size, sized);
-    }
-    return sized;
+  /**
+   * Displays graded to each size, built the first time that size is picked. Each stage needs its
+   * own (a 3D object stands in one place), so comparing engines keeps a second cache.
+   */
+  const displayCache = (): ((size: SizeId) => readonly Display[]) => {
+    const bySize = new Map<SizeId, readonly Display[]>();
+    return (size) => {
+      let sized = bySize.get(size);
+      if (!sized) {
+        sized = createDisplays(sizeById(size).girth);
+        bySize.set(size, sized);
+      }
+      return sized;
+    };
   };
+  const displaysFor = displayCache();
+  const partnerDisplaysFor = displayCache();
+  const displays = displaysFor(DEFAULT_SIZE);
   const options: StateOptions = {
     engines: ENGINES.map((f) => f.info.id),
     displays: displays.map((d) => d.id),
@@ -99,7 +120,8 @@ async function main(): Promise<void> {
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
-  const displayOf = (s: AppState): Display => displaysFor(s.size).find((d) => d.id === s.display)!;
+  const displayOf = (s: AppState, cache = displaysFor): Display =>
+    cache(s.size).find((d) => d.id === s.display)!;
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
@@ -117,7 +139,17 @@ async function main(): Promise<void> {
     colorById(state.color).hex,
     tween,
   );
-  const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
+  /** When comparing engines: the second stage, on the right, running the other engine. */
+  let partner: Showcase | null = null;
+  /** How far the image is shifted left of center, as a fraction of the width (see `setViewShift`). */
+  let viewShift = 0;
+  const showcases = (): readonly Showcase[] => (partner ? [showcase, partner] : [showcase]);
+  /** The supported engine other than `engine`, to compare it with. */
+  const otherEngine = (engine: EngineFactory | null): EngineFactory | null =>
+    ENGINES.find((f) => f !== engine && f.isSupported(ctx)) ?? null;
+  const grabber = new ClothGrabber(canvas, studio.camera, controls, () =>
+    showcases().flatMap((s) => s.grabTarget() ?? []),
+  );
   const firstDisplay = displayOf(state);
   controls.target.set(...firstDisplay.focus);
   studio.camera.position
@@ -127,6 +159,7 @@ async function main(): Promise<void> {
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
   panel.displays = displays.map((d) => d.id);
+  panel.canCompare = ENGINES.filter((f) => f.isSupported(ctx)).length > 1;
 
   /** Mirrors the state in the panel and the URL (without adding history entries). */
   function show(s: AppState): void {
@@ -135,6 +168,7 @@ async function main(): Promise<void> {
     panel.size = s.size;
     panel.fabric = s.fabric;
     panel.color = s.color;
+    panel.comparing = s.compare;
     history.replaceState(null, '', `${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
@@ -146,16 +180,94 @@ async function main(): Promise<void> {
     if (next.engine !== prev.engine) {
       const factory = factoryOf(next);
       if (factory) await switchEngine(factory);
+      // The partner always runs the other engine, so it may have to swap too.
+      if (state.compare) await startPartner();
+    } else if (next.compare !== prev.compare) {
+      if (next.compare) await startPartner();
+      else stopPartner();
     } else if (next.display !== prev.display || next.size !== prev.size) {
       // A new size is a new dress form (new colliders) and a regraded garment.
       await setDisplay(displayOf(next));
     } else if (next.style !== prev.style) {
-      showcase.setStyle(next.style);
+      for (const s of showcases()) s.setStyle(next.style);
     } else if (next.fabric !== prev.fabric) {
-      showcase.setFabric(next.fabric);
+      for (const s of showcases()) s.setFabric(next.fabric);
     } else if (next.color !== prev.color) {
-      showcase.setColor(colorById(next.color).hex);
+      for (const s of showcases()) s.setColor(colorById(next.color).hex);
     }
+  }
+
+  /**
+   * Puts the other engine next to the running one: the running garment slides left, the other
+   * weaves in on the right, and the camera backs off to fit both. If the other engine cannot
+   * start, comparing turns off again and the visitor is told.
+   */
+  async function startPartner(): Promise<void> {
+    const other = otherEngine(showcase.engine);
+    if (!other) {
+      stopPartner();
+      return;
+    }
+    if (!partner) {
+      partner = new Showcase(
+        ctx,
+        studio.scene,
+        studio.camera,
+        displayOf(state, partnerDisplaysFor),
+        state.style,
+        state.fabric,
+        colorById(state.color).hex,
+        tween,
+      );
+      partner.setOffset(COMPARE_OFFSET);
+      partner.setBreeze(panel.breezing);
+      slideTo(-COMPARE_OFFSET);
+      easeView(displayOf(state));
+    }
+    if (partner.engine === other) return;
+    const starting = partner;
+    panel.loading = true;
+    overlay.loading = other.info.name;
+    overlay.tags = [];
+    try {
+      await starting.useEngine(other);
+      log.debug('engine', `comparing with ${other.info.name}`);
+    } catch (err) {
+      log.error('engine', `could not start ${other.info.name} to compare`, err);
+      status.textContent = msg(str`Could not start ${other.info.name} to compare.`);
+      stopPartner();
+    } finally {
+      panel.loading = false;
+      overlay.loading = null;
+      showTags();
+    }
+  }
+
+  /** Takes the second engine away; the remaining garment slides back to the middle. */
+  function stopPartner(): void {
+    if (state.compare) {
+      state = { ...state, compare: false };
+      show(state);
+    }
+    if (!partner) return;
+    grabber.cancel();
+    partner.dispose();
+    partner = null;
+    overlay.tags = [];
+    slideTo(0);
+    easeView(displayOf(state));
+  }
+
+  /** Slides the main stage sideways; the cloth keeps simulating as it moves. */
+  function slideTo(x: number): void {
+    const from = showcase.offset;
+    void tween(from, x, (v) => showcase.setOffset(v));
+  }
+
+  /** Names each engine over its garment while comparing. */
+  function showTags(): void {
+    const names = showcases().map((s) => s.engine?.info.name ?? '');
+    overlay.tags = partner && names.every(Boolean) ? names : [];
   }
 
   /** Starts an engine; if it fails, keeps or starts another one and says so. */
@@ -224,14 +336,48 @@ async function main(): Promise<void> {
   function easeView(display: Display): void {
     const from = controls.target.clone();
     const to = new THREE.Vector3(...display.focus);
+    let toDistance = display.distance;
+    let toShift = 0;
+    if (partner) {
+      // Fit both garments, centered in the part of the screen the panel leaves free.
+      const view = compareView(
+        studio.camera.fov,
+        studio.camera.aspect,
+        display.distance,
+        panelCoverage(),
+      );
+      toDistance = view.distance;
+      toShift = view.shift;
+    }
+    const fromShift = viewShift;
+    controls.maxDistance = Math.max(MAX_DISTANCE, toDistance * 1.3);
     const offset = studio.camera.position.clone().sub(from);
     const fromDistance = offset.length();
     offset.normalize();
     void tween(0, 1, (t) => {
       controls.target.lerpVectors(from, to, t);
-      const distance = fromDistance + (display.distance - fromDistance) * t;
+      const distance = fromDistance + (toDistance - fromDistance) * t;
       studio.camera.position.copy(controls.target).addScaledVector(offset, distance);
+      setViewShift(fromShift + (toShift - fromShift) * t);
     });
+  }
+
+  /** Share of the screen's width the panel covers on the right (none on phones: it is a sheet). */
+  function panelCoverage(): number {
+    if (isPhone()) return 0;
+    return Math.max(0, 1 - panel.getBoundingClientRect().left / window.innerWidth);
+  }
+
+  /**
+   * Shifts the rendered image left by `shift` of the screen's width, without moving the camera,
+   * so what the camera looks at centers in the space beside the panel.
+   */
+  function setViewShift(shift: number): void {
+    viewShift = shift;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    if (shift === 0) studio.camera.clearViewOffset();
+    else studio.camera.setViewOffset(width, height, shift * width, 0, width, height);
   }
 
   async function setDisplay(display: Display): Promise<void> {
@@ -239,7 +385,10 @@ async function main(): Promise<void> {
     easeView(display);
     panel.loading = true;
     try {
-      await showcase.setDisplay(display);
+      await Promise.all([
+        showcase.setDisplay(display),
+        partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
+      ]);
       log.debug('state', `display: ${display.id}`);
     } catch (err) {
       log.error('engine', 'could not set up the cloth on this display', err);
@@ -250,12 +399,17 @@ async function main(): Promise<void> {
       if (!showcase.engine && failed) await recover(failed);
     } finally {
       panel.loading = false;
+      if (partner && !partner.engine) stopPartner();
+      showTags();
     }
   }
 
   const change = (patch: Partial<AppState>): void => {
     const reloads =
-      patch.engine !== undefined || patch.display !== undefined || patch.size !== undefined;
+      patch.engine !== undefined ||
+      patch.display !== undefined ||
+      patch.size !== undefined ||
+      patch.compare !== undefined;
     if (panel.loading && reloads) return;
     grabber.cancel();
     void apply({ ...state, ...patch });
@@ -267,6 +421,7 @@ async function main(): Promise<void> {
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
+  panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
     copyText(location.href).then(
@@ -282,7 +437,7 @@ async function main(): Promise<void> {
   panel.addEventListener('save-photo', () => (photoRequested = true));
   panel.addEventListener('breeze-toggle', () => {
     panel.breezing = !panel.breezing;
-    showcase.setBreeze(panel.breezing);
+    for (const s of showcases()) s.setBreeze(panel.breezing);
     log.debug('state', `breeze: ${panel.breezing ? 'on' : 'off'}`);
   });
   panel.addEventListener('spin-toggle', () => {
@@ -299,19 +454,25 @@ async function main(): Promise<void> {
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();
-    showcase.reset();
+    for (const s of showcases()) s.reset();
   });
 
   show(state);
   const initial = factoryOf(state);
   if (initial) {
-    void switchEngine(initial).then(() => {
+    void switchEngine(initial).then(async () => {
+      if (state.compare) await startPartner();
       if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
     });
   }
 
   const diagnostics = debug ? startDebugOverlay() : null;
-  if (debug) installDebugApi(() => state, showcase);
+  if (debug)
+    installDebugApi(
+      () => state,
+      showcase,
+      () => partner,
+    );
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
     : 'WebGL 2';
@@ -330,7 +491,7 @@ async function main(): Promise<void> {
     renderer.setPixelRatio(PHOTO_PIXEL_RATIO);
     renderer.render(studio.scene, studio.camera);
     const name = photoFileName(state);
-    canvasToPng(canvas).then(
+    canvasToPng(canvas, state.compare ? null : PHOTO_ASPECT).then(
       (png) => {
         download(png, name);
         log.debug('share', `photo saved: ${name}`);
@@ -341,12 +502,25 @@ async function main(): Promise<void> {
     renderer.render(studio.scene, studio.camera);
   }
 
+  /** Where each engine's name goes on screen: above its stage, in CSS pixels. */
+  const tagPoint = new THREE.Vector3();
+  function tagPoints(): [number, number][] {
+    return showcases().map((s) => {
+      tagPoint.set(s.offset, TAG_HEIGHT, 0).project(studio.camera);
+      return [
+        ((tagPoint.x + 1) / 2) * window.innerWidth,
+        ((1 - tagPoint.y) / 2) * window.innerHeight,
+      ];
+    });
+  }
+
   void renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp);
     const dt = timer.getDelta();
     resolution.frame(dt);
-    showcase.step(dt);
+    for (const s of showcases()) s.step(dt);
     controls.update();
+    if (overlay.tags.length > 0) overlay.placeTags(tagPoints());
     renderer.render(studio.scene, studio.camera);
     if (photoRequested) {
       photoRequested = false;

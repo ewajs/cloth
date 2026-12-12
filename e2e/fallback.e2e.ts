@@ -19,3 +19,8 @@ test('NeDO stays visible, disabled, with how to get it', async ({ page }) => {
   await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeDisabled();
   await expect(panel(page)).toContainText('Needs WebGPU');
 });
+
+test('comparing engines is offered only where both run', async ({ page }) => {
+  await expectEngineRunning(page, 'jolt');
+  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toBeDisabled();
+});
