@@ -49,7 +49,14 @@ export class AboutDialog extends ModalDialog {
         <li>
           ${msg('Put chiffon or lace on the dress form, try it in another size, and spin around it.')}
         </li>
-        <li>${msg('Save a photo, or copy a link to exactly what you are looking at.')}</li>
+        <li>
+          ${msg('Try the prints, polka dots and gingham, in any color from the color wheel.')}
+        </li>
+        <li>
+          ${msg(
+            'Record a looping clip as the camera turns around the garment, save a photo, or copy a link to exactly what you are looking at.',
+          )}
+        </li>
       </ul>
       <p class="note">
         ${msg('A free, non-commercial demo. Each engine’s license is in Credits and licenses.')}
