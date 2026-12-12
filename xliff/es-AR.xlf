@@ -294,7 +294,7 @@
 </trans-unit>
 <trans-unit id="s663678c56bb15cd2">
   <source>Lace trim</source>
-  <target>Satén con encaje</target>
+  <target>Satén con puntilla</target>
   <note from="lit-localize">Fabric: satin with a band of lace at the hem</note>
 </trans-unit>
 <trans-unit id="s49b45eaecfdd1590">
@@ -377,7 +377,7 @@
 </trans-unit>
 <trans-unit id="sffa21d3c7d252df8">
   <source>Gingham</source>
-  <target>Vichy</target>
+  <target>Cuadrillé</target>
   <note from="lit-localize">Print: a small two-tone woven check</note>
 </trans-unit>
 <trans-unit id="sa2b81a0ba5e2a526">

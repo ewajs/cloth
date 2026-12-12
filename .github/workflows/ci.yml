@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push cancels a pull request's run, but never a run on main: that could stop a Pages
+# deploy halfway (GitHub's Pages workflows say not to cancel deployments).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
