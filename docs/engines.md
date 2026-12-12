@@ -73,6 +73,11 @@ the README). The panel says so next to the engine switch.
 | 1/150 s × up to 3 | 59 | 1× |
 | **1/120 s × up to 3** | **120** | **1×** |
 
+- **Two cloths.** Comparing sizes puts a second cloth in the same world (see architecture.md).
+  Two worlds side by side ran at 30 fps and, past 3 substeps a frame, in 75% slow motion; one world
+  with both cloths runs at 55 to 75 fps in real time: a step's cost grows much less with a second
+  cloth than with a second world.
+
 **Gaps.** Its CPU copy of the positions (used for picking) lags a few frames. The model was trained
 on garments worn on bodies, so very soft settings sag on a hanger; keep membrane stiffness high.
 

@@ -1,10 +1,16 @@
 import type { FabricId } from './engines/types';
 import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
-import { bodyToParam, parseBody, wornSize, type Body } from './garments/body';
+import { bodyToParam, comparedSize, parseBody, wornSize, type Body } from './garments/body';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
 import type { PrintId } from './scene/print';
+
+/**
+ * What two stages side by side compare: the two engines on the same garment, or the same engine on
+ * the picked size and the next one (see `comparedSize`).
+ */
+export type CompareMode = 'engines' | 'sizes';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
@@ -28,8 +34,11 @@ export interface AppState {
   readonly print: PrintId;
   /** A swatch id, or a custom `#rrggbb` (written in the URL without `#`: `?color=c45a3b`). */
   readonly color: ColorChoice;
-  /** Two engines side by side: `engine` on the left, the other one on the right. */
-  readonly compare: boolean;
+  /**
+   * Two stages side by side, or `null`. `engines` (`?compare`): `engine` on the left, the other one
+   * on the right. `sizes` (`?compare=sizes`): `size` on the left, the next one on the right.
+   */
+  readonly compare: CompareMode | null;
   /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
   readonly fit: boolean;
 }
@@ -69,7 +78,7 @@ export function defaultState(options: StateOptions): AppState {
     fabric: options.fabrics[0],
     print: options.prints[0],
     color: options.colors[0],
-    compare: false,
+    compare: null,
     fit: false,
   };
 }
@@ -98,7 +107,11 @@ export function readState(search: string, options: StateOptions): AppState {
     print:
       params.has('print') || !legacy ? pick('print', options.prints, defaults.print) : legacy.print,
     color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
-    compare: params.has(COMPARE_PARAM),
+    compare: !params.has(COMPARE_PARAM)
+      ? null
+      : params.get(COMPARE_PARAM) === 'sizes'
+        ? 'sizes'
+        : 'engines',
     fit: params.has(FIT_PARAM),
     body: parseBody(params.get('body')),
   });
@@ -106,11 +119,14 @@ export function readState(search: string, options: StateOptions): AppState {
 
 /**
  * Keeps a state consistent with its body: the garment never in a size smaller than the one
- * recommended for the body (it would start out inside the form). Apply after every change.
+ * recommended for the body (it would start out inside the form), and sizes compared only while
+ * there is a size to compare with. Apply after every change.
  */
 export function withBody(state: AppState): AppState {
   const size = wornSize(state.size, state.body);
-  return size === state.size ? state : { ...state, size };
+  const compare =
+    state.compare === 'sizes' && comparedSize(size, state.body) === null ? null : state.compare;
+  return size === state.size && compare === state.compare ? state : { ...state, size, compare };
 }
 
 /**
@@ -125,7 +141,8 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
-  if (state.compare) parts.push(COMPARE_PARAM);
+  if (state.compare === 'engines') parts.push(COMPARE_PARAM);
+  if (state.compare === 'sizes') parts.push(`${COMPARE_PARAM}=sizes`);
   if (state.fit) parts.push(FIT_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;

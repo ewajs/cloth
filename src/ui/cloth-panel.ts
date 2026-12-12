@@ -26,7 +26,8 @@ import { COLORS, FABRICS, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
-import { recommendSize, type Body } from '../garments/body';
+import { comparedSize, recommendSize, type Body } from '../garments/body';
+import type { CompareMode } from '../state';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
@@ -78,7 +79,7 @@ const TAP_SLOP_PX = 8;
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -94,7 +95,7 @@ export class ClothPanel extends LitElement {
     linkStatus: { attribute: false },
     canRecord: { attribute: false },
     recording: { attribute: false },
-    comparing: { attribute: false },
+    compare: { attribute: false },
     canCompare: { attribute: false },
     garmentStyle: { attribute: false },
     size: { attribute: false },
@@ -123,8 +124,8 @@ export class ClothPanel extends LitElement {
   declare canRecord: boolean;
   /** Seconds left while a clip records, `null` otherwise. */
   declare recording: number | null;
-  /** Whether two engines stand side by side. */
-  declare comparing: boolean;
+  /** What two stages side by side compare, or `null` for one stage. */
+  declare compare: CompareMode | null;
   /** Whether this browser runs more than one engine, so they can be compared. */
   declare canCompare: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
@@ -156,7 +157,7 @@ export class ClothPanel extends LitElement {
     this.linkStatus = 'idle';
     this.canRecord = false;
     this.recording = null;
-    this.comparing = false;
+    this.compare = null;
     this.canCompare = false;
     this.garmentStyle = STYLES[0].id;
     this.size = DEFAULT_SIZE;
@@ -278,7 +279,7 @@ export class ClothPanel extends LitElement {
       ></engine-picker>
       <button
         class="btn compare"
-        aria-pressed=${this.comparing}
+        aria-pressed=${this.compare === 'engines'}
         aria-disabled=${!this.canCompare || this.#busy ? 'true' : nothing}
         aria-describedby=${this.canCompare ? nothing : 'compare-note'}
         title=${
@@ -449,8 +450,31 @@ export class ClothPanel extends LitElement {
               </span>`
             : nothing
         }
+        ${this.#compareSizesButton()}
       </div>
     </div>`;
+  }
+
+  /** Puts the picked size next to the following one (see `comparedSize`), on the same engine. */
+  #compareSizesButton() {
+    const other = comparedSize(this.size, this.body);
+    const label = SIZES.find((s) => s.id === other)?.label ?? '';
+    const unavailable = other === null;
+    return html`<button
+      class="btn"
+      aria-pressed=${this.compare === 'sizes'}
+      aria-disabled=${unavailable || this.#busy ? 'true' : nothing}
+      title=${
+        unavailable
+          ? msg('No other size fits these measurements')
+          : msg('See both sizes side by side')
+      }
+      @click=${() => {
+        if (!unavailable && !this.#busy) this.#emit('compare-sizes-toggle', null);
+      }}
+    >
+      ${icon(Columns2)} ${unavailable ? msg('Compare sizes') : msg(str`Compare with ${label}`)}
+    </button>`;
   }
 
   #tryOnButton() {

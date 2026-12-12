@@ -542,6 +542,26 @@
   <target>Rayas</target>
   <note from="lit-localize">Print: thin vertical stripes, as on pyjamas</note>
 </trans-unit>
+<trans-unit id="s71f79b49f2c99e9e">
+  <source>Size <x id="0" equiv-text="${sizeById(s.size).label}"/></source>
+  <target>Talle <x id="0" equiv-text="${sizeById(s.size).label}"/></target>
+</trans-unit>
+<trans-unit id="s940e3f23d00d2edd">
+  <source>No other size fits these measurements</source>
+  <target>No hay otro talle que entre con estas medidas</target>
+</trans-unit>
+<trans-unit id="s3485b66432368aa0">
+  <source>See both sizes side by side</source>
+  <target>Mirá los dos talles lado a lado</target>
+</trans-unit>
+<trans-unit id="s9fc2d4ce93592a72">
+  <source>Compare sizes</source>
+  <target>Comparar talles</target>
+</trans-unit>
+<trans-unit id="sdb0b4c67caf3ff06">
+  <source>Compare with <x id="0" equiv-text="${label}"/></source>
+  <target>Comparar con <x id="0" equiv-text="${label}"/></target>
+</trans-unit>
 </body>
 </file>
 </xliff>

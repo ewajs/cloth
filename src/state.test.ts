@@ -28,7 +28,7 @@ describe('readState', () => {
       fabric: 'satin',
       print: 'none',
       color: 'ivory',
-      compare: false,
+      compare: null,
       fit: false,
       body: null,
     });
@@ -47,7 +47,7 @@ describe('readState', () => {
       fabric: 'lace',
       print: 'floral',
       color: 'blush',
-      compare: true,
+      compare: 'engines',
       fit: true,
       body: null,
     });
@@ -94,8 +94,21 @@ describe('stateToSearch', () => {
   });
 
   it('writes the compare and fit switches before debug', () => {
-    const state = { ...defaultState(OPTIONS), compare: true, fit: true };
+    const state = { ...defaultState(OPTIONS), compare: 'engines', fit: true } as const;
     expect(stateToSearch(state, OPTIONS, true)).toBe('?compare&fit&debug');
+  });
+
+  it('compares sizes with compare=sizes, and reads it back', () => {
+    const state = { ...defaultState(OPTIONS), compare: 'sizes' } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('?compare=sizes');
+    expect(readState('?compare=sizes', OPTIONS).compare).toBe('sizes');
+    expect(readState('?compare=other', OPTIONS).compare).toBe('engines');
+  });
+
+  it('stops comparing sizes when there is no size to compare with', () => {
+    // XL on a body that L does not fit: nothing smaller to compare with.
+    const state = readState('?size=xl&body=105-90-110&compare=sizes', OPTIONS);
+    expect(state.compare).toBeNull();
   });
 
   it('keeps the debug switch', () => {

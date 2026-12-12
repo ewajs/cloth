@@ -261,6 +261,13 @@ the portrait screen. Without WebGPU there is nothing to compare, so the button i
 visible line under it saying why (also its accessible description, so keyboard, touch and screen
 reader visitors get it, not only a tooltip). Save photo and Record clip keep the whole frame while comparing, so both garments are in them.
 
+**Comparing sizes** ("Compare with M", in the try-on row under the sizes; `?compare=sizes`) puts
+the next size up beside the picked one, on the same body and engine (from XL, the size below, if
+it still fits the body). It looks and frames like comparing engines, with "Size S" and "Size M"
+tags, and the fit map colors both, so you can see where a size up eases off. Picking another size
+moves the pair along. Comparing engines and comparing sizes are one choice: starting one stops the
+other.
+
 ## Phones
 
 Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel

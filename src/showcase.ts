@@ -22,12 +22,29 @@ import {
 import type { PrintId } from './scene/print';
 import type { GrabTarget } from './interaction/grabber';
 
-interface Loaded {
-  readonly factory: EngineFactory;
-  readonly engine: ClothEngine;
+/** A garment in the engine, and the mesh it is drawn with. */
+interface Garment {
   cloth: ClothHandle;
   spec: ClothSpec;
   mesh: THREE.Mesh;
+}
+
+interface Loaded extends Garment {
+  readonly factory: EngineFactory;
+  readonly engine: ClothEngine;
+  /** The twin's garment, while there is a twin (see `Twin`). */
+  twin: Garment | null;
+}
+
+/**
+ * A second display and garment on the same stage and in the same engine, `shift` meters along +x
+ * (comparing sizes: the same body, the garment in another size). One engine for both costs much
+ * less than a second engine: NeDO's solver work per step barely grows with a second cloth, while a
+ * second NeDO world doubles it, and two worlds could not keep up in real time.
+ */
+export interface Twin {
+  readonly display: Display;
+  readonly shift: number;
 }
 
 /** What is on stage right now, for the `?debug` overlay and browser tests. */
@@ -40,6 +57,8 @@ export interface ShowcaseSnapshot {
   readonly colliders: readonly ColliderSpec[];
   /** Mean CPU time of `engine.step` over the last frames, ms (GPU work is not included). */
   readonly stepMs: number;
+  /** The twin's latest positions (in the engine's space, beside the garment), or `null`. */
+  readonly twinPositions: Float32Array | null;
 }
 
 /**
@@ -78,6 +97,13 @@ export class Showcase {
   private windy = false;
   /** Whether the garment shows the fit map (on a display with a body) instead of its colors. */
   private fit = false;
+  /** The second display and garment beside the first, if any. */
+  private twin: Twin | null = null;
+  /**
+   * The twin's colliders where they stand in the engine, shifted beside the display's. Kept (not
+   * rebuilt per call) so the fit map, which compares them by identity, isn't rebuilt on every color.
+   */
+  private twinColliders: readonly ColliderSpec[] = [];
 
   /**
    * Holds the display and the garment, shifted sideways by the stage offset. Engines simulate in
@@ -116,6 +142,7 @@ export class Showcase {
     this.unload();
     this.stage.removeFromParent();
     this.display.object.removeFromParent();
+    this.placeTwin(null);
   }
 
   /** The engine running now, or `null` before the first one loads (or after a failed load). */
@@ -130,7 +157,11 @@ export class Showcase {
    * engine fails after that, nothing runs (`engine` is `null`) and the caller decides what to fall
    * back to. Either way the error is rethrown.
    */
-  async useEngine(factory: EngineFactory, display: Display = this.display): Promise<void> {
+  async useEngine(
+    factory: EngineFactory,
+    display: Display = this.display,
+    twin: Twin | null = this.twin,
+  ): Promise<void> {
     const generation = ++this.generation;
     const engine = await factory.create(this.ctx);
     if (generation !== this.generation) {
@@ -148,7 +179,8 @@ export class Showcase {
       this.display = display;
       this.stage.add(display.object);
     }
-    let added: ReturnType<Showcase['addGarment']> | null = null;
+    this.placeTwin(twin);
+    let added: ReturnType<Showcase['addGarments']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
     const built = {
       style: this.style,
@@ -159,18 +191,18 @@ export class Showcase {
     };
     try {
       for (const collider of this.colliders()) engine.addCollider(collider);
-      added = this.addGarment(engine);
-      setGarmentFade(added.mesh, 0);
+      added = this.addGarments(engine);
+      for (const mesh of meshesOf(added)) setGarmentFade(mesh, 0);
       // Compile the material and allocate GPU buffers before the engine writes to them.
       await this.ctx.renderer.compileAsync(this.scene, this.camera);
     } catch (err) {
       engine.dispose();
-      if (added) disposeMesh(added.mesh);
+      if (added) for (const mesh of meshesOf(added)) disposeMesh(mesh);
       throw err;
     }
     if (generation !== this.generation) {
       engine.dispose();
-      disposeMesh(added.mesh);
+      for (const mesh of meshesOf(added)) disposeMesh(mesh);
       return;
     }
     this.loaded = { factory, engine, ...added };
@@ -178,8 +210,8 @@ export class Showcase {
     if (built.style !== this.style || built.fabric !== this.fabric) this.rebuildGarment();
     else {
       if (built.color !== this.color || built.print !== this.print || built.fit !== this.fit)
-        this.restyle(added.mesh);
-      this.appear(added.mesh);
+        this.restyle();
+      this.appear();
     }
   }
 
@@ -187,15 +219,39 @@ export class Showcase {
    * Engines cannot remove colliders, so a new display reloads the current engine with the new
    * display's colliders (the same path as an engine switch).
    */
-  async setDisplay(display: Display): Promise<void> {
-    if (display === this.display) return;
+  async setDisplay(display: Display, twin: Twin | null = this.twin): Promise<void> {
+    if (display === this.display && sameTwin(twin, this.twin)) return;
     if (this.loaded) {
-      await this.useEngine(this.loaded.factory, display);
+      await this.useEngine(this.loaded.factory, display, twin);
       return;
     }
     this.display.object.removeFromParent();
     this.display = display;
     this.stage.add(display.object);
+    this.placeTwin(twin);
+  }
+
+  /**
+   * Puts a twin beside the garment (or takes it away). Its colliders are new to the engine, and
+   * engines cannot remove colliders, so the engine reloads, as for a new display.
+   */
+  async setTwin(twin: Twin | null): Promise<void> {
+    await this.setDisplay(this.display, twin);
+  }
+
+  /** Swaps the twin's display on the stage; its garment comes with the next `addGarments`. */
+  private placeTwin(twin: Twin | null): void {
+    if (sameTwin(twin, this.twin)) return;
+    if (this.twin) {
+      this.twin.display.object.removeFromParent();
+      this.twin.display.object.position.x = 0; // displays are cached, and may stand alone later
+    }
+    this.twin = twin;
+    this.twinColliders = twin ? shiftColliders(twin.display.colliders, twin.shift) : [];
+    if (twin) {
+      twin.display.object.position.x = twin.shift;
+      this.stage.add(twin.display.object);
+    }
   }
 
   /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */
@@ -212,13 +268,13 @@ export class Showcase {
 
   setColor(color: string): void {
     this.color = color;
-    if (this.loaded) this.restyle(this.loaded.mesh);
+    this.restyle();
   }
 
   /** A print changes only how the fabric looks, so the running cloth just gets a new shader. */
   setPrint(print: PrintId): void {
     this.print = print;
-    if (this.loaded) this.restyle(this.loaded.mesh);
+    this.restyle();
   }
 
   /**
@@ -227,21 +283,28 @@ export class Showcase {
    */
   setFit(fit: boolean): void {
     this.fit = fit;
-    if (this.loaded) this.restyle(this.loaded.mesh);
+    this.restyle();
   }
 
-  /** Applies the current color, print and fit map to `mesh` (the fabric's look comes with it). */
-  private restyle(mesh: THREE.Mesh): void {
-    applyLook(mesh, this.fabric, this.color, this.print, this.fitTo());
+  /** Applies the current color, print and fit map to the garments (the fabric's look comes too). */
+  private restyle(): void {
+    const l = this.loaded;
+    if (!l) return;
+    applyLook(l.mesh, this.fabric, this.color, this.print, this.fitTo(this.display.colliders));
+    if (l.twin && this.twin)
+      applyLook(l.twin.mesh, this.fabric, this.color, this.print, this.fitTo(this.twinColliders));
   }
 
   /** The body the fit map measures against, or `null` when it is off or there is no body. */
-  private fitTo(): readonly ColliderSpec[] | null {
-    return this.fit && hasBody(this.display.colliders) ? this.display.colliders : null;
+  private fitTo(colliders: readonly ColliderSpec[]): readonly ColliderSpec[] | null {
+    return this.fit && hasBody(colliders) ? colliders : null;
   }
 
   reset(): void {
-    if (this.loaded) this.loaded.engine.reset(this.loaded.cloth);
+    const l = this.loaded;
+    if (!l) return;
+    l.engine.reset(l.cloth);
+    if (l.twin) l.engine.reset(l.twin.cloth);
   }
 
   /**
@@ -274,48 +337,70 @@ export class Showcase {
       spec: l.spec,
       colliders: this.colliders(),
       stepMs: this.stepMs,
+      twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
     };
   }
 
-  grabTarget(): GrabTarget | null {
-    return this.loaded
-      ? { engine: this.loaded.engine, cloth: this.loaded.cloth, offset: this.stage.position.x }
-      : null;
+  /** The cloths a pointer can pull: the garment, and the twin's. */
+  grabTargets(): GrabTarget[] {
+    const l = this.loaded;
+    if (!l) return [];
+    const offset = this.stage.position.x;
+    const target = (cloth: ClothHandle): GrabTarget => ({ engine: l.engine, cloth, offset });
+    return l.twin ? [target(l.cloth), target(l.twin.cloth)] : [target(l.cloth)];
   }
 
   private rebuildGarment(): void {
     const l = this.loaded;
     if (!l) return;
-    l.engine.removeCloth(l.cloth);
-    disposeMesh(l.mesh);
-    Object.assign(l, this.addGarment(l.engine));
-    this.appear(l.mesh);
+    for (const g of garmentsOf(l)) {
+      l.engine.removeCloth(g.cloth);
+      disposeMesh(g.mesh);
+    }
+    Object.assign(l, this.addGarments(l.engine));
+    this.appear();
   }
 
-  /** Weaves a new garment in. */
-  private appear(mesh: THREE.Mesh): void {
-    setGarmentFade(mesh, 0);
-    void this.transition(0, 1, (v) => setGarmentFade(mesh, v), 'slow');
+  /** Weaves the garments in. */
+  private appear(): void {
+    const meshes = this.loaded ? meshesOf(this.loaded) : [];
+    for (const mesh of meshes) setGarmentFade(mesh, 0);
+    void this.transition(0, 1, (v) => meshes.forEach((m) => setGarmentFade(m, v)), 'slow');
   }
 
-  /** Dissolves the garment on stage, if any and not already gone, before it is unloaded. */
+  /** Dissolves the garments on stage, if any and not already gone, before they are unloaded. */
   private async vanish(): Promise<void> {
-    const mesh = this.loaded?.mesh;
-    const from = mesh ? garmentFade(mesh) : 0;
-    if (mesh && from > 0) await this.transition(from, 0, (v) => setGarmentFade(mesh, v), 'base');
+    const meshes = this.loaded ? meshesOf(this.loaded) : [];
+    const from = meshes.length > 0 ? garmentFade(meshes[0]) : 0;
+    if (from > 0)
+      await this.transition(from, 0, (v) => meshes.forEach((m) => setGarmentFade(m, v)), 'base');
   }
 
   private colliders(): readonly ColliderSpec[] {
-    return [FLOOR, ...this.display.colliders];
+    return [FLOOR, ...this.display.colliders, ...this.twinColliders];
   }
 
-  private addGarment(engine: ClothEngine): {
-    cloth: ClothHandle;
-    spec: ClothSpec;
-    mesh: THREE.Mesh;
-  } {
-    const garment = this.display.buildGarment(styleById(this.style).params);
-    const mesh = createGarmentMesh(garment, this.fabric, this.color, this.print, this.fitTo());
+  /** Adds the garment to `engine`, and the twin's beside it while there is a twin. */
+  private addGarments(engine: ClothEngine): Garment & { twin: Garment | null } {
+    const main = this.addGarment(engine, this.display, 0);
+    const twin = this.twin ? this.addGarment(engine, this.twin.display, this.twin.shift) : null;
+    return { ...main, twin };
+  }
+
+  /** Builds the garment for `display` and adds it to `engine`, `shift` meters along +x. */
+  private addGarment(engine: ClothEngine, display: Display, shift: number): Garment {
+    const garment = display.buildGarment(styleById(this.style).params);
+    if (shift !== 0) {
+      for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
+    }
+    const colliders = shift === 0 ? display.colliders : this.twinColliders;
+    const mesh = createGarmentMesh(
+      garment,
+      this.fabric,
+      this.color,
+      this.print,
+      this.fitTo(colliders),
+    );
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,
@@ -330,7 +415,34 @@ export class Showcase {
   private unload(): void {
     if (!this.loaded) return;
     this.loaded.engine.dispose();
-    disposeMesh(this.loaded.mesh);
+    for (const mesh of meshesOf(this.loaded)) disposeMesh(mesh);
     this.loaded = null;
   }
+}
+
+/** A garment and its twin's, if any. */
+function garmentsOf(g: Garment & { twin: Garment | null }): Garment[] {
+  return g.twin ? [g, g.twin] : [g];
+}
+
+function meshesOf(g: Garment & { twin: Garment | null }): THREE.Mesh[] {
+  return garmentsOf(g).map((x) => x.mesh);
+}
+
+function sameTwin(a: Twin | null, b: Twin | null): boolean {
+  return a === b || (a !== null && b !== null && a.display === b.display && a.shift === b.shift);
+}
+
+/** `colliders` moved `dx` meters along +x. */
+function shiftColliders(colliders: readonly ColliderSpec[], dx: number): ColliderSpec[] {
+  return colliders.map((c): ColliderSpec => {
+    switch (c.type) {
+      case 'plane':
+        return c; // only the floor is a plane, and it spans the whole stage
+      case 'sphere':
+        return { ...c, center: [c.center[0] + dx, c.center[1], c.center[2]] };
+      case 'capsule':
+        return { ...c, a: [c.a[0] + dx, c.a[1], c.a[2]], b: [c.b[0] + dx, c.b[1], c.b[2]] };
+    }
+  });
 }

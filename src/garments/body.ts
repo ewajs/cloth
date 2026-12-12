@@ -82,6 +82,18 @@ export function wornSize(picked: SizeId, body: Body | null): SizeId {
   return order.indexOf(picked) < order.indexOf(smallest) ? smallest : picked;
 }
 
+/**
+ * The size to compare `size` with, side by side: the next size up, or, from the largest, the next
+ * one down if it still fits `body` (see `wornSize`). `null` when there is none.
+ */
+export function comparedSize(size: SizeId, body: Body | null): SizeId | null {
+  const order = SIZES.map((s) => s.id);
+  const i = order.indexOf(size);
+  if (i < order.length - 1) return order[i + 1];
+  const smaller = order[i - 1];
+  return smaller !== undefined && wornSize(smaller, body) === smaller ? smaller : null;
+}
+
 /** Whether two bodies (or no body) are the same measurements. */
 export function sameBody(a: Body | null, b: Body | null): boolean {
   if (a === null || b === null) return a === b;

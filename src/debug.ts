@@ -55,6 +55,8 @@ export interface ClothDebugApi {
   partnerPositions(): number[] | null;
   /** Latest cloth positions on the CPU (a few frames old on GPU engines), flat `[x, y, z, ...]`. */
   positions(): number[] | null;
+  /** Comparing sizes, the twin cloth's latest positions, in the same space, or `null`. */
+  twinPositions(): number[] | null;
   /** Rest positions the garment was built with, flat `[x, y, z, ...]`. */
   restPositions(): number[] | null;
   triangles(): number[] | null;
@@ -86,6 +88,10 @@ export function installDebugApi(
     },
     positions: () => {
       const p = snap()?.positions;
+      return p ? Array.from(p) : null;
+    },
+    twinPositions: () => {
+      const p = snap()?.twinPositions;
       return p ? Array.from(p) : null;
     },
     restPositions: () => {

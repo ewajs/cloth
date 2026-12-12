@@ -21,7 +21,7 @@ const ENTER_OFFSET_PX = 8;
  * - a one-time "drag the nightgown" hint on the first visit, gone at the first touch or after a few
  *   seconds, and not shown again on this device.
  *
- * - when comparing engines, each engine's name over its garment (`tags`), kept in place by
+ * - when comparing, each engine's name (or size) over its garment (`tags`), kept in place by
  *   `placeTags` every frame without re-rendering.
  *
  * Properties: `loading` (the name of the engine loading, or null), `tags` (engine names over the
