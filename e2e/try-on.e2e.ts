@@ -88,6 +88,13 @@ test('the fit map colors the garment on the dress form, and goes off with it', a
   await expect.poll(() => panelProp(page, 'loading')).toBe(false);
   await expect.poll(() => snugShare(page), { timeout: 10_000 }).toBeGreaterThan(0.05);
 
+  // Picking a print asks to see it, so the fit map makes way; it comes back with one click.
+  await panel(page).getByRole('button', { name: 'Dots', exact: true }).click();
+  await expect(fit).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).not.toHaveURL(/fit/);
+  await fit.click();
+  await expect(fit).toHaveAttribute('aria-pressed', 'true');
+
   // Back on the hanger there is no body to measure against.
   await panel(page).getByRole('button', { name: 'Hanger', exact: true }).click();
   await expect(page).not.toHaveURL(/fit/);
