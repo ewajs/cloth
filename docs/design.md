@@ -60,6 +60,12 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
+- **Polka dots** is satin printed in the shader: a staggered grid of round dots (56 around the
+  garment, 35 per meter up from the hem, radius 0.2 of a cell), on the same `around` and `fromHem`
+  coordinates as the lace, so the print is glued to the fabric and lines up with the hem. Edges are
+  antialiased with `fwidth`, so the dots stay round and never shimmer. The dot color is derived
+  from the swatch (`dotColor` in `print.ts`): a darker tone on light colors, near-white on dark ones.
+  A color change only updates two uniforms; the shader is built once per print.
 - **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon
