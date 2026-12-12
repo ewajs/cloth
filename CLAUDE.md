@@ -94,7 +94,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 175 unit tests, build) passes in CI; local e2e (72
+- `npm run check` (format, i18n, lint, types, 180 unit tests, build) passes in CI; local e2e (72
   tests, both projects) passes on an M1 Pro in Chrome 159.
 - Done since the first browser run:
   - stage, themes and smooth dress form;

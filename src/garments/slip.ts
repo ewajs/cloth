@@ -37,6 +37,12 @@ export interface SlipParams {
   readonly neckline?: 'straight' | 'v' | 'scoop';
   /** How far the front neckline dips at the center, meters. */
   readonly neckDepth?: number;
+  /**
+   * How far the top edge dips under each arm, at the side seam, below the strap tops, meters: the
+   * armhole between a strap's front and back. Without it the sides stand as high as the straps,
+   * and from the front they show above the neckline like the corners of a box. Default: 0.
+   */
+  readonly armholeDepth?: number;
   /** How much longer the back is than the front (a high-low hem), meters. Default: 0. */
   readonly hemDrop?: number;
   /** Side slits: how far up from the hem both side seams stay open, meters. Default: none. */
@@ -60,6 +66,7 @@ export const DEFAULT_SLIP: SlipParams = {
   columns: 48,
   rows: 38,
   strapSegments: 8,
+  armholeDepth: 0.05,
 };
 
 export interface GarmentMesh {
@@ -117,7 +124,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     const j0 = Math.floor((theta / (2 * Math.PI)) * n);
     return [j0, j0 + 1] as const;
   });
-  const neckDip = necklineDip(params, strapColumns[0][1], strapColumns[1][0], n);
+  const neckDip = topEdgeDip(params, strapColumns[0][1], strapColumns[1][0], n);
 
   // Tube body.
   for (let r = 0; r <= rows; r++) {
@@ -261,10 +268,12 @@ function ellipsePerimeter(a: number, b: number): number {
 }
 
 /**
- * Depth of the front neckline below the straight one, per column. Zero at and outside the inner
- * strap columns (`left` < `right`, both on the front), so the straps attach at the same height.
+ * How far the top edge sits below the strap tops, per column: the front neckline between the inner
+ * strap columns (`left` < `right`, both on the front), and the armholes from each strap's outer
+ * column around the side seam to its mirror column on the back. Zero at the strap columns, so the
+ * straps attach at the same height; the back between the straps stays straight.
  */
-function necklineDip(
+function topEdgeDip(
   params: SlipParams,
   left: number,
   right: number,
@@ -272,13 +281,23 @@ function necklineDip(
 ): (column: number) => number {
   const depth = params.neckDepth ?? 0;
   const shape = params.neckline ?? 'straight';
-  if (shape === 'straight' || depth === 0) return () => 0;
+  const armhole = params.armholeDepth ?? 0;
   const center = (left + right) / 2;
   const halfSpan = (right - left) / 2;
+  // Columns from a side seam (0 or n/2) to the outer strap column on the front.
+  const armholeSpan = left - 1;
   return (j) => {
-    if (j < left || j > right || j >= n / 2) return 0;
-    const u = Math.abs(j - center) / halfSpan; // 0 at the center, 1 at the straps
-    return depth * (shape === 'v' ? 1 - u : Math.sqrt(1 - u * u));
+    if (j > left && j < right && shape !== 'straight') {
+      const u = Math.abs(j - center) / halfSpan; // 0 at the center, 1 at the straps
+      return depth * (shape === 'v' ? 1 - u : Math.sqrt(1 - u * u));
+    }
+    // Distance in columns to the nearest side seam, either way around.
+    const k = ((j % n) + n) % n;
+    const fromSeam = Math.min(k, n - k, Math.abs(k - n / 2));
+    if (armhole === 0 || fromSeam >= armholeSpan) return 0;
+    const u = fromSeam / armholeSpan; // 0 at the seam, 1 at the strap
+    // A rounded armhole: steep at the strap, flat under the arm.
+    return armhole * Math.sqrt(1 - u * u);
   };
 }
 
