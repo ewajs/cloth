@@ -56,6 +56,7 @@ function setup() {
     'slip',
     'satin',
     '#ffffff',
+    'none',
   );
   const vertices = () => (showcase.snapshot()?.spec.positions.length ?? 0) / 3;
   const verticesOf = (style: 'slip' | 'babydoll') =>

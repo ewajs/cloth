@@ -3,10 +3,11 @@ import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
+import type { PrintId } from './scene/print';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
- * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush&compare`) and
+ * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=dots&color=blush&compare`) and
  * browser tests can open it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
  */
 export interface AppState {
@@ -17,6 +18,8 @@ export interface AppState {
   /** Size the dress form and the garment are graded to. */
   readonly size: SizeId;
   readonly fabric: FabricId;
+  /** A print on the fabric, or `none`. */
+  readonly print: PrintId;
   /** A swatch id, or a custom `#rrggbb` (written in the URL without `#`: `?color=c45a3b`). */
   readonly color: ColorChoice;
   /** Two engines side by side: `engine` on the left, the other one on the right. */
@@ -30,6 +33,7 @@ export interface StateOptions {
   readonly styles: readonly StyleId[];
   readonly sizes: readonly SizeId[];
   readonly fabrics: readonly FabricId[];
+  readonly prints: readonly PrintId[];
   readonly colors: readonly ColorId[];
 }
 
@@ -37,6 +41,12 @@ export interface StateOptions {
 const DEBUG_PARAM = 'debug';
 /** URL switch for comparing two engines side by side. */
 const COMPARE_PARAM = 'compare';
+
+/** Fabrics that were prints before prints had their own row, and what they mean now. */
+const LEGACY_PRINT_FABRICS: Partial<Record<string, { fabric: FabricId; print: PrintId }>> = {
+  dots: { fabric: 'satin', print: 'dots' },
+  gingham: { fabric: 'cotton', print: 'gingham' },
+};
 
 /** The state before the visitor picks anything: the best engine and the first of everything else. */
 export function defaultState(options: StateOptions): AppState {
@@ -46,6 +56,7 @@ export function defaultState(options: StateOptions): AppState {
     style: options.styles[0],
     size: options.sizes[0],
     fabric: options.fabrics[0],
+    print: options.prints[0],
     color: options.colors[0],
     compare: false,
   };
@@ -64,12 +75,16 @@ export function readState(search: string, options: StateOptions): AppState {
   };
   const engine = params.get('engine');
   const color = params.get('color') ?? '';
+  // Before prints had their own row they were fabrics: keep those links opening the same look.
+  const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
   return {
     engine: options.engines.find((id) => id === engine) ?? null,
     display: pick('display', options.displays, defaults.display),
     style: pick('style', options.styles, defaults.style),
     size: pick('size', options.sizes, defaults.size),
-    fabric: pick('fabric', options.fabrics, defaults.fabric),
+    fabric: legacy?.fabric ?? pick('fabric', options.fabrics, defaults.fabric),
+    print:
+      params.has('print') || !legacy ? pick('print', options.prints, defaults.print) : legacy.print,
     color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
     compare: params.has(COMPARE_PARAM),
   };
@@ -83,7 +98,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   const defaults = defaultState(options);
   const parts: string[] = [];
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
-  for (const key of ['display', 'style', 'size', 'fabric', 'color'] as const) {
+  for (const key of ['display', 'style', 'size', 'fabric', 'print', 'color'] as const) {
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
   }
   if (state.compare) parts.push(COMPARE_PARAM);

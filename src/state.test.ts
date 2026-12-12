@@ -7,6 +7,7 @@ const OPTIONS: StateOptions = {
   styles: ['slip', 'long-v', 'babydoll'],
   sizes: ['s', 'xs', 'm', 'l', 'xl'],
   fabrics: ['satin', 'modal', 'cotton', 'lace'],
+  prints: ['none', 'dots', 'gingham', 'floral'],
   colors: ['ivory', 'blush', 'midnight'],
 };
 
@@ -18,6 +19,7 @@ describe('readState', () => {
       style: 'slip',
       size: 's',
       fabric: 'satin',
+      print: 'none',
       color: 'ivory',
       compare: false,
     });
@@ -25,7 +27,7 @@ describe('readState', () => {
 
   it('reads every field', () => {
     const state = readState(
-      '?engine=jolt&display=form&style=long-v&size=xl&fabric=lace&color=blush&compare',
+      '?engine=jolt&display=form&style=long-v&size=xl&fabric=lace&print=floral&color=blush&compare',
       OPTIONS,
     );
     expect(state).toEqual({
@@ -34,6 +36,7 @@ describe('readState', () => {
       style: 'long-v',
       size: 'xl',
       fabric: 'lace',
+      print: 'floral',
       color: 'blush',
       compare: true,
     });
@@ -42,6 +45,14 @@ describe('readState', () => {
   it('ignores unknown values instead of failing', () => {
     const state = readState('?engine=physx&style=tutu&size=xxxl&color=ff00', OPTIONS);
     expect(state).toEqual(defaultState(OPTIONS));
+  });
+
+  it('opens links from when prints were fabrics as the same look', () => {
+    expect(readState('?fabric=dots', OPTIONS)).toMatchObject({ fabric: 'satin', print: 'dots' });
+    expect(readState('?fabric=gingham', OPTIONS)).toMatchObject({
+      fabric: 'cotton',
+      print: 'gingham',
+    });
   });
 
   it('reads a custom color, with or without its #', () => {
@@ -59,6 +70,16 @@ describe('stateToSearch', () => {
   it('writes only what differs from the defaults, in a fixed order', () => {
     const state = { ...defaultState(OPTIONS), fabric: 'lace', size: 'm', engine: 'jolt' } as const;
     expect(stateToSearch(state, OPTIONS)).toBe('?engine=jolt&size=m&fabric=lace');
+  });
+
+  it('writes the print between the fabric and the color', () => {
+    const state = {
+      ...defaultState(OPTIONS),
+      fabric: 'cotton',
+      print: 'gingham',
+      color: 'blush',
+    } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('?fabric=cotton&print=gingham&color=blush');
   });
 
   it('writes the compare switch before debug', () => {

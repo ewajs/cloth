@@ -21,7 +21,7 @@ non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, display, style, size, fabric, color) and its URL form; pure
+  state.ts           AppState (engine, display, style, size, fabric, print, color) and its URL form; pure
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch

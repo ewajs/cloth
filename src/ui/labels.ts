@@ -1,6 +1,7 @@
 import { msg } from '@lit/localize';
 import type { EngineInfo, FabricId } from '../engines/types';
 import type { ColorId } from '../fabrics';
+import type { PrintId } from '../scene/print';
 import type { StyleId } from '../garments/styles';
 import type { DisplayId } from '../scene/displays';
 
@@ -40,18 +41,27 @@ export function fabricLabel(id: FabricId): string {
       return msg('Satin');
     case 'trim':
       return msg('Lace trim', { desc: 'Fabric: satin with a band of lace at the hem' });
-    case 'dots':
-      return msg('Polka dots', { desc: 'Fabric: satin printed with small round dots' });
     case 'chiffon':
       return msg('Chiffon', { desc: 'Fabric: a light, sheer, see-through fabric' });
     case 'modal':
       return msg('Modal', { desc: 'The fabric (a soft viscose jersey)' });
     case 'cotton':
       return msg('Cotton');
-    case 'gingham':
-      return msg('Gingham', { desc: 'Fabric: cotton woven in a small two-tone check' });
     case 'lace':
       return msg('Lace');
+  }
+}
+
+export function printLabel(id: PrintId): string {
+  switch (id) {
+    case 'none':
+      return msg('Plain', { desc: 'Print: no print, a solid color' });
+    case 'dots':
+      return msg('Dots', { desc: 'Print: small round polka dots' });
+    case 'gingham':
+      return msg('Gingham', { desc: 'Print: a small two-tone woven check' });
+    case 'floral':
+      return msg('Floral', { desc: 'Print: small scattered flowers' });
   }
 }
 

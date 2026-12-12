@@ -28,7 +28,8 @@ import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
 import type { ModalDialog } from './modal-dialog';
 import { icon } from './icons';
-import { displayLabel, fabricLabel, styleLabel } from './labels';
+import { displayLabel, fabricLabel, printLabel, styleLabel } from './labels';
+import { PRINTS, type PrintId } from '../scene/print';
 import { duration, easeOut } from './motion';
 import { isPhone, PHONE_MEDIA, sharedStyles } from './shared';
 import './chip-group';
@@ -67,7 +68,7 @@ const TAP_SLOP_PX = 8;
  * `main.ts` decides what to do with it. Each part is its own component in this folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
- * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId),
+ * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
@@ -90,6 +91,7 @@ export class ClothPanel extends LitElement {
     garmentStyle: { attribute: false },
     size: { attribute: false },
     fabric: { attribute: false },
+    print: { attribute: false },
     color: { attribute: false },
     loading: { attribute: false },
     fps: { attribute: false },
@@ -120,6 +122,7 @@ export class ClothPanel extends LitElement {
   /** Size the form and garment are graded to. */
   declare size: SizeId;
   declare fabric: FabricId;
+  declare print: PrintId;
   declare color: ColorChoice;
   declare loading: boolean;
   declare fps: number | null;
@@ -144,6 +147,7 @@ export class ClothPanel extends LitElement {
     this.garmentStyle = STYLES[0].id;
     this.size = DEFAULT_SIZE;
     this.fabric = 'satin';
+    this.print = 'none';
     this.color = COLORS[0].id;
     this.loading = false;
     this.fps = null;
@@ -239,6 +243,7 @@ export class ClothPanel extends LitElement {
     const displays = this.displays.map((id) => ({ id, label: displayLabel(id) }));
     const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
     const fabrics = FABRICS.map((f) => ({ id: f.id, label: fabricLabel(f.id) }));
+    const prints = PRINTS.map((id) => ({ id, label: printLabel(id) }));
     const sizes = SIZES.map((s) => ({ id: s.id, label: s.label }));
     return html`
       <engine-picker
@@ -285,6 +290,12 @@ export class ClothPanel extends LitElement {
         .options=${fabrics}
         .value=${this.fabric}
         @pick=${(e: CustomEvent<string>) => this.#emit('fabric-change', e.detail)}
+      ></chip-group>
+      <chip-group
+        label=${msg('Print', { desc: 'Label of the row of fabric prints (dots, gingham, floral)' })}
+        .options=${prints}
+        .value=${this.print}
+        @pick=${(e: CustomEvent<string>) => this.#emit('print-change', e.detail)}
       ></chip-group>
       <swatch-picker
         label=${msg('Color')}
@@ -542,12 +553,13 @@ export class ClothPanel extends LitElement {
       }
       .controls {
         display: grid;
-        gap: var(--sp-4);
+        /* 0.75 rem between groups keeps every control in view in a 900 px tall window. */
+        gap: var(--sp-3);
         padding: 0 var(--sp-4) var(--sp-4);
       }
       .compare {
         justify-self: start;
-        margin-top: calc(var(--sp-2) - var(--sp-4));
+        margin-top: calc(var(--sp-2) - var(--sp-3));
       }
       .btn:disabled {
         opacity: 0.45;
@@ -585,7 +597,7 @@ export class ClothPanel extends LitElement {
       }
       /* The second row of actions sits as close to the first as buttons within a row do. */
       .actions + .actions {
-        margin-top: calc(var(--sp-2) - var(--sp-4));
+        margin-top: calc(var(--sp-2) - var(--sp-3));
       }
       footer {
         display: grid;

@@ -1,7 +1,7 @@
 # cloth
 
 A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
-engines: drag it, change the style, fabric and color, put it on a hanger or a dress form in sizes
+engines: drag it, change the style, fabric, print and color, put it on a hanger or a dress form in sizes
 XS to XL, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
 Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
@@ -62,7 +62,7 @@ npm run i18n:build    # then regenerate src/generated/
 ```
 
 Any setup can be shared as a link, e.g.
-`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&color=blush` (add `&compare` for
+`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=floral&color=blush` (add `&compare` for
 both engines side by side). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 

@@ -3,7 +3,13 @@ import { photoCrop, photoFileName } from './share';
 
 describe('photoFileName', () => {
   it('names the photo after what is on stage', () => {
-    const setup = { style: 'maxi', fabric: 'trim', color: 'dusty-blue', compare: false } as const;
+    const setup = {
+      style: 'maxi',
+      fabric: 'trim',
+      color: 'dusty-blue',
+      print: 'none',
+      compare: false,
+    } as const;
     expect(photoFileName(setup)).toBe('nightgown-maxi-trim-dusty-blue.png');
     expect(photoFileName({ ...setup, compare: true })).toBe(
       'nightgown-maxi-trim-dusty-blue-compare.png',
@@ -11,12 +17,35 @@ describe('photoFileName', () => {
   });
 
   it('names a custom color by its hex digits', () => {
-    const setup = { style: 'slip', fabric: 'satin', color: '#c45a3b', compare: false } as const;
+    const setup = {
+      style: 'slip',
+      fabric: 'satin',
+      color: '#c45a3b',
+      print: 'none',
+      compare: false,
+    } as const;
     expect(photoFileName(setup)).toBe('nightgown-slip-satin-c45a3b.png');
   });
 
+  it('names the print when there is one', () => {
+    const setup = {
+      style: 'slip',
+      fabric: 'cotton',
+      print: 'gingham',
+      color: 'sage',
+      compare: false,
+    } as const;
+    expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-cotton-gingham-sage.mp4');
+  });
+
   it('names a clip with its video extension', () => {
-    const setup = { style: 'slip', fabric: 'lace', color: 'wine', compare: false } as const;
+    const setup = {
+      style: 'slip',
+      fabric: 'lace',
+      color: 'wine',
+      print: 'none',
+      compare: false,
+    } as const;
     expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-lace-wine.mp4');
   });
 });

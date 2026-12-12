@@ -375,15 +375,10 @@
   <source>Put chiffon or lace on the dress form, try it in another size, and spin around it.</source>
   <target>Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.</target>
 </trans-unit>
-<trans-unit id="secf72faa1a0efdf0">
-  <source>Polka dots</source>
-  <target>Lunares</target>
-  <note from="lit-localize">Fabric: satin printed with small round dots</note>
-</trans-unit>
 <trans-unit id="sffa21d3c7d252df8">
   <source>Gingham</source>
   <target>Vichy</target>
-  <note from="lit-localize">Fabric: cotton woven in a small two-tone check</note>
+  <note from="lit-localize">Print: a small two-tone woven check</note>
 </trans-unit>
 <trans-unit id="sa2b81a0ba5e2a526">
   <source>Any color</source>
@@ -434,6 +429,26 @@
 <trans-unit id="s9254aada603b5c98">
   <source>Record a looping clip as the camera turns around the garment, save a photo, or copy a link to exactly what you are looking at.</source>
   <target>Grabá un clip en loop mientras la cámara gira alrededor de la prenda, guardá una foto o copiá un enlace a exactamente lo que estás viendo.</target>
+</trans-unit>
+<trans-unit id="seec6798afe90ffc8">
+  <source>Print</source>
+  <target>Estampado</target>
+  <note from="lit-localize">Label of the row of fabric prints (dots, gingham, floral)</note>
+</trans-unit>
+<trans-unit id="s139200afa0695967">
+  <source>Plain</source>
+  <target>Liso</target>
+  <note from="lit-localize">Print: no print, a solid color</note>
+</trans-unit>
+<trans-unit id="s25aa525a4d3cd3db">
+  <source>Floral</source>
+  <target>Floreado</target>
+  <note from="lit-localize">Print: small scattered flowers</note>
+</trans-unit>
+<trans-unit id="s0321f67360403969">
+  <source>Dots</source>
+  <target>Lunares</target>
+  <note from="lit-localize">Print: small round polka dots</note>
 </trans-unit>
 </body>
 </file>

@@ -32,10 +32,8 @@ interface JoltFabric {
 const FABRICS: Record<FabricId, JoltFabric> = {
   satin: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 },
   trim: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 }, // moves like satin
-  dots: { bendCompliance: 1, iterations: 4, linearDamping: 0.1, friction: 0.2 }, // moves like satin
   modal: { bendCompliance: 3, iterations: 4, linearDamping: 0.15, friction: 0.45 },
   cotton: { bendCompliance: 1, iterations: 4, linearDamping: 0.2, friction: 0.6 },
-  gingham: { bendCompliance: 1, iterations: 4, linearDamping: 0.2, friction: 0.6 }, // moves like cotton
   chiffon: { bendCompliance: 2, iterations: 4, linearDamping: 0.25, friction: 0.3 },
   lace: { bendCompliance: 0.7, iterations: 4, linearDamping: 0.2, friction: 0.4 },
 };
