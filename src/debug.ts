@@ -6,13 +6,25 @@ import './ui/debug-overlay';
 /** The overlay's handle: `main.ts` calls `update` whenever the fps readout refreshes. */
 export interface DebugOverlayHandle {
   update(fps: number, backend: string, pixelRatio: number, snapshot: ShowcaseSnapshot | null): void;
+  /**
+   * Shows why an engine failed to start, so it can be read on a phone without a desktop's
+   * developer tools (NeDO on iPhone, docs/engines.md).
+   */
+  engineFailed(name: string, err: unknown): void;
 }
+
+/** Longest failure message the overlay shows (shader errors can run to pages). */
+const FAILURE_MAX_CHARS = 400;
 
 /** Adds the `?debug` diagnostics overlay to the page. */
 export function startDebugOverlay(): DebugOverlayHandle {
   const overlay = document.createElement('debug-overlay');
   document.body.append(overlay);
   return {
+    engineFailed(name, err) {
+      const message = err instanceof Error ? err.message : String(err);
+      overlay.failure = `${name} failed: ${message.slice(0, FAILURE_MAX_CHARS)}`;
+    },
     update(fps, backend, pixelRatio, snapshot) {
       overlay.stats = [
         { label: 'engine', value: snapshot?.engineId ?? 'loading' },

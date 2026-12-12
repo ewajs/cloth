@@ -20,6 +20,7 @@ import type {
 import { GRAVITY } from '../types';
 import { NEDO_INFO } from './info';
 import { fetchNedoWeights } from './weightsSource';
+import { installCompareExchangePatch } from './webkitShaderPatch';
 
 /**
  * Membrane stiffness (`triKe`, `triKa`, N/m) sits at the top of NeDO's real-time range (5-50) for
@@ -112,6 +113,8 @@ export async function createNedoEngine({ renderer }: EngineContext): Promise<Clo
   // Share three's GPUDevice so the binding can copy simulation buffers straight into vertex buffers.
   const device = getWebGPUDevice(renderer);
   if (!device) throw new Error('NeDO needs the WebGPU renderer.');
+  // Before any NeDO shader compiles: Safari can't compile NeDO's compare-and-swap loops as written.
+  installCompareExchangePatch(device);
   const world = await createWorld({
     device,
     weights: await fetchNedoWeights(),

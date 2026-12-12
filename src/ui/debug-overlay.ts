@@ -1,4 +1,4 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 
 /** One line of the diagnostics overlay. */
 export interface DebugStat {
@@ -8,26 +8,30 @@ export interface DebugStat {
 
 /**
  * Diagnostics overlay shown with `?debug`: engine, renderer backend, fps, step time and mesh size.
- * `main.ts` refreshes `stats` twice a second; the overlay only displays them.
+ * `main.ts` refreshes `stats` twice a second; the overlay only displays them. `failure` is why the
+ * last engine that failed to start did, if any.
  */
 export class DebugOverlay extends LitElement {
-  static override properties = { stats: { attribute: false } };
+  static override properties = { stats: { attribute: false }, failure: { attribute: false } };
 
   declare stats: readonly DebugStat[];
+  declare failure: string | null;
 
   constructor() {
     super();
     this.stats = [];
+    this.failure = null;
   }
 
   override render() {
     return html`<dl>
-      ${this.stats.map(
-        (s) =>
-          html`<dt>${s.label}</dt>
-            <dd>${s.value}</dd>`,
-      )}
-    </dl>`;
+        ${this.stats.map(
+          (s) =>
+            html`<dt>${s.label}</dt>
+              <dd>${s.value}</dd>`,
+        )}
+      </dl>
+      ${this.failure ? html`<p class="failure">${this.failure}</p>` : nothing}`;
   }
 
   static override styles = css`
@@ -55,6 +59,13 @@ export class DebugOverlay extends LitElement {
     }
     dt {
       opacity: 0.6;
+    }
+    .failure {
+      max-width: 36ch;
+      margin: 0.4rem 0 0;
+      color: #ffb4a8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
     dd {
       margin: 0;
