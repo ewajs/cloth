@@ -16,7 +16,7 @@ const ENTER_SCALE = 0.97;
  * on the backdrop). Subclasses provide `heading()` and `body()`, and add their own styles after
  * `ModalDialog.styles`.
  *
- * Methods: `show()`.
+ * Methods: `show()`; subclasses can also `close()`.
  */
 export abstract class ModalDialog extends LitElement {
   /** The dialog's title, in the current locale. */
@@ -36,7 +36,8 @@ export abstract class ModalDialog extends LitElement {
     );
   }
 
-  async #close(): Promise<void> {
+  /** Closes the dialog with its exit animation. */
+  protected async close(): Promise<void> {
     const dialog = this.#dialog;
     if (!dialog?.open) return;
     await animate(
@@ -56,16 +57,16 @@ export abstract class ModalDialog extends LitElement {
       aria-labelledby="title"
       @cancel=${(e: Event) => {
         e.preventDefault();
-        void this.#close();
+        void this.close();
       }}
       @click=${(e: MouseEvent) => {
-        if (e.target === e.currentTarget) void this.#close();
+        if (e.target === e.currentTarget) void this.close();
       }}
     >
       <div class="content">
         <header>
           <h2 id="title">${this.heading()}</h2>
-          <button class="icon-btn" aria-label=${msg('Close')} @click=${() => void this.#close()}>
+          <button class="icon-btn" aria-label=${msg('Close')} @click=${() => void this.close()}>
             ${icon(X)}
           </button>
         </header>

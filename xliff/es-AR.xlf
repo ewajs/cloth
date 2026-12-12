@@ -459,6 +459,66 @@
   <target>No se copió</target>
   <note from="lit-localize">Short button label: copying the link failed</note>
 </trans-unit>
+<trans-unit id="se1c804c964694f81">
+  <source>Too small for your measurements</source>
+  <target>Muy chico para tus medidas</target>
+</trans-unit>
+<trans-unit id="s8a841f597580bb6c">
+  <source>Try it on your measurements</source>
+  <target>Probátelo con tus medidas</target>
+</trans-unit>
+<trans-unit id="sb39a503c4537f2ce">
+  <source>On your measurements: <x id="0" equiv-text="${body.bust}"/> · <x id="1" equiv-text="${body.waist}"/> · <x id="2" equiv-text="${body.hips}"/> cm.</source>
+  <target>Con tus medidas: <x id="0" equiv-text="${body.bust}"/> · <x id="1" equiv-text="${body.waist}"/> · <x id="2" equiv-text="${body.hips}"/> cm.</target>
+</trans-unit>
+<trans-unit id="s2f64461723d3df5d">
+  <source>Change</source>
+  <target>Cambiar</target>
+</trans-unit>
+<trans-unit id="s95861031ffe469e0">
+  <source>Try it on</source>
+  <target>Probátelo</target>
+</trans-unit>
+<trans-unit id="s9e4f9658522a0bda">
+  <source>Enter your measurements and the dress form takes your shape. The nightgown stays in the size you pick, so you can see how it falls on you.</source>
+  <target>Ingresá tus medidas y el maniquí toma tu forma. El camisón queda en el talle que elijas, así ves cómo te cae.</target>
+</trans-unit>
+<trans-unit id="s2a02dfa7e41d7d17">
+  <source>Bust</source>
+  <target>Busto</target>
+</trans-unit>
+<trans-unit id="s7aa70bb3771911e3">
+  <source>Waist</source>
+  <target>Cintura</target>
+</trans-unit>
+<trans-unit id="s9dae04d89c7134d7">
+  <source>Hips</source>
+  <target>Cadera</target>
+</trans-unit>
+<trans-unit id="s1230986b06e8f209">
+  <source>Your size: <x id="0" equiv-text="${size}"/></source>
+  <target>Tu talle: <x id="0" equiv-text="${size}"/></target>
+</trans-unit>
+<trans-unit id="sf7de36b15d5653f6">
+  <source>Use the standard form</source>
+  <target>Volver al maniquí estándar</target>
+</trans-unit>
+<trans-unit id="s95c505e84353f6e2">
+  <source>fullest point</source>
+  <target>parte más llena</target>
+</trans-unit>
+<trans-unit id="s4c09cf9c8adde910">
+  <source>narrowest point</source>
+  <target>parte más angosta</target>
+</trans-unit>
+<trans-unit id="scd6211035bb1ce1f">
+  <source>widest point</source>
+  <target>parte más ancha</target>
+</trans-unit>
+<trans-unit id="sfd5bae4df8b7e415">
+  <source>Try it on: enter your measurements and see your size on a dress form with your shape.</source>
+  <target>Probátelo: poné tus medidas y mirá tu talle en un maniquí con tu forma.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
