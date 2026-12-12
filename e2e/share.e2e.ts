@@ -26,6 +26,25 @@ test('Copy link puts this exact setup on the clipboard and says so', async ({ pa
   await expect(panel(page).getByRole('button', { name: 'Copy link' })).toBeVisible();
 });
 
+test.describe(() => {
+  // The refusal is logged as an error on purpose.
+  test.use({ allowConsole: [/could not copy the link/] });
+
+  test('Copy link says so when the browser refuses to copy', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = () =>
+        Promise.reject(new DOMException('denied', 'NotAllowedError'));
+      document.execCommand = () => false;
+    });
+    await page.goto('./');
+    await expectEngineRunning(page, 'nedo');
+    const copy = panel(page).getByRole('button', { name: 'Copy link' });
+    await copy.click();
+    await expect(panel(page).getByRole('button', { name: "Couldn't copy the link" })).toBeVisible();
+    await expect(copy).toBeVisible(); // back to normal after a moment
+  });
+});
+
 test('Record clip downloads a looping video of the garment', async ({ page }) => {
   test.slow(); // The clip itself takes 8 s.
   await page.goto('./?display=form&print=dots&color=sage');

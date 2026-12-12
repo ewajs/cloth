@@ -22,5 +22,11 @@ test('NeDO stays visible, disabled, with how to get it', async ({ page }) => {
 
 test('comparing engines is offered only where both run', async ({ page }) => {
   await expectEngineRunning(page, 'jolt');
-  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toBeDisabled();
+  const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
+  await expect(compare).toBeDisabled();
+  // Why, in words a keyboard, touch or screen reader visitor gets too (not only a tooltip).
+  await expect(compare).toHaveAccessibleDescription(
+    'Comparing needs both engines, and NeDO needs WebGPU',
+  );
+  await expect(panel(page).getByText('Comparing needs both engines')).toBeVisible();
 });

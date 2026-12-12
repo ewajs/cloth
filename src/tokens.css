@@ -54,8 +54,8 @@
   --line: rgb(70 55 48 / 0.1);
   --line-strong: rgb(70 55 48 / 0.2);
   --text: #2b2724;
-  --text-muted: #6b645e;
-  --text-faint: #8f8881;
+  --text-muted: #57504b;
+  --text-faint: #645d57;
   --ink: #2b2724;
   --on-ink: #f7f4f0;
   --accent: #96505e;
@@ -77,8 +77,8 @@
   --line: rgb(255 250 245 / 0.08);
   --line-strong: rgb(255 250 245 / 0.16);
   --text: #ece8e3;
-  --text-muted: #a49d96;
-  --text-faint: #7d776f;
+  --text-muted: #aaa39c;
+  --text-faint: #9b948d;
   --ink: #ece8e3;
   --on-ink: #1d1c22;
   --accent: #e3a7b1;

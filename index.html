@@ -10,6 +10,19 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // The theme before the first paint, by the same rules as ThemeController (src/theme.ts),
+      // which takes over once the app loads: a dark-mode visitor never sees the light page first.
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('cloth.theme');
+        } catch (e) {}
+        var dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark' ? stored : dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <canvas id="stage" aria-label="3D cloth showcase"></canvas>

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { msg, updateWhenLocaleChanges } from '@lit/localize';
 import type { EngineInfo } from '../engines/types';
 import { requirementHelp, weightsNote } from './labels';
@@ -15,8 +16,10 @@ export interface EngineOption {
  * cloth collides with itself, its license note (NeDO's weights are non-commercial: shown plainly,
  * as agreed) and, if this browser cannot run it, how to get one that can.
  *
- * Properties: `engines`, `value` (active engine id), `loading` (shows it and disables switching),
- * `disabled` (disables switching without saying why, e.g. while a clip records).
+ * Properties: `engines`, `value` (active engine id), `loading` (shows it and locks switching),
+ * `disabled` (locks switching without saying why, e.g. while a clip records). Locked radios are
+ * `aria-disabled`, not `disabled`, so the focused one keeps focus; an engine this browser can't run
+ * is truly disabled.
  * Events: `pick` (`CustomEvent<string>`, the chosen engine id).
  */
 export class EnginePicker extends LitElement {
@@ -61,12 +64,18 @@ export class EnginePicker extends LitElement {
     ];
     if (selected && this.loading) meta.push(msg('loading…'));
     const note = weightsNote(info);
-    return html`<label class="card" ?data-selected=${selected} ?data-disabled=${!supported}>
+    return html`<label
+      class="card"
+      ?data-selected=${selected}
+      ?data-disabled=${!supported}
+      ?data-locked=${supported && this.#locked}
+    >
       <input
         type="radio"
         name="engine"
-        .checked=${selected}
-        ?disabled=${!supported || this.loading || this.disabled}
+        .checked=${live(selected)}
+        ?disabled=${!supported}
+        aria-disabled=${supported && this.#locked ? 'true' : nothing}
         @change=${() => this.#pick(info.id)}
       />
       <span class="text">
@@ -84,7 +93,16 @@ export class EnginePicker extends LitElement {
     </label>`;
   }
 
+  get #locked(): boolean {
+    return this.loading || this.disabled;
+  }
+
   #pick(id: string): void {
+    if (this.#locked) {
+      // The browser already checked the pressed radio: put the check back on the running engine.
+      this.requestUpdate();
+      return;
+    }
     this.dispatchEvent(new CustomEvent('pick', { detail: id, bubbles: true, composed: true }));
   }
 
@@ -123,12 +141,15 @@ export class EnginePicker extends LitElement {
       .card:hover {
         background: var(--surface-hover);
       }
-      .card:active:not([data-disabled]) {
+      .card:active:not([data-disabled], [data-locked]) {
         transform: scale(0.98);
       }
       .card[data-selected] {
         border-color: var(--accent);
         background: var(--accent-soft);
+      }
+      .card[data-locked] {
+        cursor: progress;
       }
       .card[data-disabled] {
         cursor: default;

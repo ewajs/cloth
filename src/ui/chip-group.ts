@@ -1,4 +1,4 @@
-import { LitElement, css, html, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { animate } from 'motion';
 import { duration, easeOut } from './motion';
 import { sharedStyles } from './shared';
@@ -15,7 +15,8 @@ export interface ChipOption {
  *
  * Each chip is a toggle button (`aria-pressed`), so tests and screen readers find it by its label.
  *
- * Properties: `label`, `options`, `value` (picked id), `disabled`.
+ * Properties: `label`, `options`, `value` (picked id), `disabled` (`aria-disabled`: chips keep focus
+ * and ignore presses).
  * Events: `pick` (`CustomEvent<string>`, the chosen id; not fired for the current one).
  */
 export class ChipGroup extends LitElement {
@@ -62,7 +63,7 @@ export class ChipGroup extends LitElement {
             html`<button
               class="chip"
               aria-pressed=${o.id === this.value}
-              ?disabled=${this.disabled}
+              aria-disabled=${this.disabled ? 'true' : nothing}
               @click=${() => this.#pick(o.id)}
             >
               ${o.label}
@@ -76,7 +77,8 @@ export class ChipGroup extends LitElement {
   }
 
   #pick(id: string): void {
-    if (id === this.value) return;
+    // aria-disabled rather than disabled, so a focused chip keeps focus while the stage reloads.
+    if (this.disabled || id === this.value) return;
     this.dispatchEvent(new CustomEvent('pick', { detail: id, bubbles: true, composed: true }));
   }
 
@@ -151,14 +153,14 @@ export class ChipGroup extends LitElement {
         background: var(--surface-hover);
         color: var(--text);
       }
-      .chip:active {
+      .chip:active:not([aria-disabled='true']) {
         transform: scale(var(--press-scale));
       }
       .chip[aria-pressed='true'] {
         background: transparent;
         color: var(--on-ink);
       }
-      .chip:disabled {
+      .chip[aria-disabled='true'] {
         cursor: progress;
         opacity: 0.55;
       }

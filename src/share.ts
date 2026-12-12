@@ -1,3 +1,4 @@
+import { log } from './log';
 import type { AppState } from './state';
 
 /** Pixel ratio photos are rendered at, whatever the adaptive resolution is running at. */
@@ -73,9 +74,16 @@ export function download(blob: Blob, name: string): void {
  */
 export async function copyText(text: string): Promise<void> {
   if (window.isSecureContext && 'clipboard' in navigator) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (err) {
+      // A permissions policy or an unfocused document can refuse; the copy command may still work.
+      log.debug('share', 'clipboard refused, trying the copy command', err);
+    }
   }
+  // Selecting the hidden field takes focus from the button; it goes back afterwards.
+  const focused = deepActiveElement();
   const field = document.createElement('textarea');
   field.value = text;
   field.setAttribute('readonly', '');
@@ -86,5 +94,13 @@ export async function copyText(text: string): Promise<void> {
   // Deprecated, but the only way to copy on a page served over plain http.
   const copied = document.execCommand('copy');
   field.remove();
+  if (focused instanceof HTMLElement) focused.focus();
   if (!copied) throw new Error('copy command refused');
+}
+
+/** The focused element, looking inside shadow roots (the panel's buttons live in one). */
+function deepActiveElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
 }
