@@ -2,16 +2,17 @@ import initJolt from 'jolt-physics';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildSlip } from '../../garments/slip';
+import { STYLES } from '../../garments/styles';
 import type { ClothSpec } from '../types';
 import { createJoltEngine } from './JoltEngine';
 
 const ANCHOR = [0, 1.75, 0] as const;
 
 /** Jolt runs in node through the build with the WASM inlined, so this is the real solver. */
-async function setup() {
+async function setup(params = STYLES[0].params) {
   const engine = createJoltEngine(await initJolt());
   engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
-  const slip = buildSlip(ANCHOR);
+  const slip = buildSlip(ANCHOR, params);
   const spec: ClothSpec = { ...slip, fabric: 'satin' };
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(slip.positions.slice(), 3));
@@ -38,9 +39,8 @@ describe('Jolt engine', () => {
     const pos = engine.latestPositions(cloth)!;
     expect(pos.every(Number.isFinite)).toBe(true);
     for (const i of slip.pinned) expect(pos[3 * i + 1]).toBeCloseTo(slip.positions[3 * i + 1], 4);
-    // The hem settles below its rest height but the slip does not stretch to the floor.
-    expect(lowestY(pos)).toBeLessThan(lowestY(slip.positions));
-    expect(lowestY(pos)).toBeGreaterThan(0.6);
+    // Fabric barely stretches, so the hem stays within a few centimeters of its rest height.
+    expect(Math.abs(lowestY(pos) - lowestY(slip.positions))).toBeLessThan(0.05);
     expect(mesh.geometry.getAttribute('position').array).toEqual(pos);
     engine.dispose();
   });
@@ -70,6 +70,15 @@ describe('Jolt engine', () => {
     expect(engine.latestPositions(cloth)).toEqual(slip.positions);
     run(engine, 0.5);
     expect(engine.latestPositions(cloth)!.every(Number.isFinite)).toBe(true);
+    engine.dispose();
+  });
+
+  it.each(STYLES)('hangs the $id style without touching the floor', async ({ params }) => {
+    const { engine, cloth } = await setup(params);
+    run(engine, 2);
+    const pos = engine.latestPositions(cloth)!;
+    expect(pos.every(Number.isFinite)).toBe(true);
+    expect(lowestY(pos)).toBeGreaterThan(0.05);
     engine.dispose();
   });
 });

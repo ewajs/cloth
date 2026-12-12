@@ -7,7 +7,8 @@ import type { Vec3 } from '../engines/types';
  * The tube is built in cylindrical coordinates: column j sits at angle theta_j around the body
  * (x = a cos theta, z = b sin theta, front is z > 0) and row r goes from the neckline (r = 0) to the
  * hem. Each strap is a strip two vertices wide that arches from the front neckline over the hanger
- * to the back neckline; its apex vertices are the ones pinned to the hanger.
+ * to the back neckline; its apex vertices are the ones pinned to the hanger. A V or scoop neckline
+ * lowers the first ring between the straps; the rows below it spread evenly down to the hem.
  *
  * The mesh is a single welded manifold with consistent winding, ready for any cloth engine.
  */
@@ -28,6 +29,10 @@ export interface SlipParams {
   readonly rows: number;
   /** Segments along each strap (even, so there is an apex vertex). */
   readonly strapSegments: number;
+  /** Front neckline between the straps. Default: straight. */
+  readonly neckline?: 'straight' | 'v' | 'scoop';
+  /** How far the front neckline dips at the center, meters. */
+  readonly neckDepth?: number;
 }
 
 export const DEFAULT_SLIP: SlipParams = {
@@ -61,6 +66,15 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   const positions: number[] = [];
   const uvs: number[] = [];
 
+  // Strap columns on the front: the pair of columns around each strap's angle. Side 1 is +x.
+  const thetaStrap = Math.acos(clamp(params.strapOffsetX / params.topHalfWidth, -1, 1));
+  const strapColumns = ([1, -1] as const).map((side) => {
+    const theta = side === 1 ? thetaStrap : Math.PI - thetaStrap;
+    const j0 = Math.floor((theta / (2 * Math.PI)) * n);
+    return [j0, j0 + 1] as const;
+  });
+  const neckDip = necklineDip(params, strapColumns[0][1], strapColumns[1][0], n);
+
   // Tube body.
   for (let r = 0; r <= rows; r++) {
     const v = r / rows;
@@ -68,9 +82,10 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     const flare = v * v * (3 - 2 * v);
     const a = lerp(params.topHalfWidth, params.hemHalfWidth, flare);
     const b = lerp(params.topHalfDepth, params.hemHalfDepth, flare);
-    const y = necklineY - v * params.length;
+    const hemY = necklineY - params.length;
     for (let j = 0; j < n; j++) {
       const theta = (2 * Math.PI * j) / n;
+      const y = lerp(necklineY - neckDip(j), hemY, v);
       positions.push(anchor[0] + a * Math.cos(theta), y, anchor[2] + b * Math.sin(theta));
       uvs.push(j / n, 1 - v);
     }
@@ -92,13 +107,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
 
   // Straps.
   const pinned: number[] = [];
-  const topA = params.topHalfWidth;
-  const thetaStrap = Math.acos(clamp(params.strapOffsetX / topA, -1, 1));
-  for (const side of [1, -1] as const) {
-    // Front columns of this strap: the pair of columns around the strap angle.
-    const theta = side === 1 ? thetaStrap : Math.PI - thetaStrap;
-    const j0 = Math.floor((theta / (2 * Math.PI)) * n);
-    const frontCols = [j0, j0 + 1];
+  for (const frontCols of strapColumns) {
     const rails = frontCols.map((jf) => {
       const jb = (n - jf) % n; // mirror column on the back, same x
       const front = bodyIndex(0, jf);
@@ -129,6 +138,28 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     triangles: new Uint32Array(triangles),
     uvs: new Float32Array(uvs),
     pinned: new Uint32Array(pinned),
+  };
+}
+
+/**
+ * Depth of the front neckline below the straight one, per column. Zero at and outside the inner
+ * strap columns (`left` < `right`, both on the front), so the straps attach at the same height.
+ */
+function necklineDip(
+  params: SlipParams,
+  left: number,
+  right: number,
+  n: number,
+): (column: number) => number {
+  const depth = params.neckDepth ?? 0;
+  const shape = params.neckline ?? 'straight';
+  if (shape === 'straight' || depth === 0) return () => 0;
+  const center = (left + right) / 2;
+  const halfSpan = (right - left) / 2;
+  return (j) => {
+    if (j < left || j > right || j >= n / 2) return 0;
+    const u = Math.abs(j - center) / halfSpan; // 0 at the center, 1 at the straps
+    return depth * (shape === 'v' ? 1 - u : Math.sqrt(1 - u * u));
   };
 }
 

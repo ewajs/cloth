@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory, FabricId } from './engines/types';
 import { COLORS } from './fabrics';
+import { STYLES, type StyleId } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
@@ -40,10 +41,11 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   const { x, y, z } = studio.hangPoint;
-  const showcase = new Showcase(ctx, studio.scene, studio.camera, [x, y + STRAP_REST_HEIGHT, z], 'satin', COLORS[0].hex);
+  const showcase = new Showcase(ctx, studio.scene, studio.camera, [x, y + STRAP_REST_HEIGHT, z], STYLES[0].id, 'satin', COLORS[0].hex);
   const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
+  panel.garmentStyle = STYLES[0].id;
   panel.fabric = 'satin';
   panel.color = COLORS[0].hex;
 
@@ -65,6 +67,12 @@ async function main(): Promise<void> {
   panel.addEventListener('engine-change', (e) => {
     const factory = ENGINES.find((f) => f.info.id === (e as CustomEvent<string>).detail);
     if (factory) void switchTo(factory);
+  });
+  panel.addEventListener('style-change', (e) => {
+    grabber.cancel();
+    const style = (e as CustomEvent<StyleId>).detail;
+    panel.garmentStyle = style;
+    showcase.setStyle(style);
   });
   panel.addEventListener('fabric-change', (e) => {
     grabber.cancel();

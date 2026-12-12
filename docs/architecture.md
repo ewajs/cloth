@@ -27,7 +27,7 @@ src/
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
-  garments/          parametric garment mesh builders (engine-neutral)
+  garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
   scene/             studio, hanger, garment render mesh
   interaction/       pointer picking and dragging of the cloth
   ui/                <cloth-panel> Lit component
@@ -38,7 +38,8 @@ test/                test helpers (read nedo-web-sim's packaged weights)
 
 1. `registry.ts` lists `EngineFactory`s. Each has static `info` (name, backend, requirement,
    licenses) and a cheap `isSupported()`; heavy code loads only in `create()`.
-2. `Showcase.useEngine()` creates the engine, adds a floor collider, builds the garment (`buildSlip`)
+2. `Showcase.useEngine()` creates the engine, adds a floor collider, builds the garment (`buildSlip`
+   with the selected style's parameters)
    and its render mesh, and hands both to `engine.addCloth()`. The engine binds the mesh and keeps
    it updated in `step()` (NeDO copies GPU buffer to GPU buffer, no CPU readback).
 3. Picking uses `engine.latestPositions()`: a CPU snapshot a few frames old for GPU engines, which
@@ -50,7 +51,8 @@ test/                test helpers (read nedo-web-sim's packaged weights)
   Unsupported engines stay visible in the panel with how to get them (e.g. which browsers have
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
-  cloth starts from rest. Changing fabric rebuilds the cloth in the same engine; color is render-only.
+  cloth starts from rest. Changing style or fabric rebuilds the cloth in the same engine; color is
+  render-only.
 
 ### Jolt
 

@@ -1,6 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import type { ClothEngine, ClothHandle, EngineContext, EngineFactory, FabricId, Vec3 } from './engines/types';
 import { buildSlip } from './garments/slip';
+import { styleById, type StyleId } from './garments/styles';
 import { applyLook, createGarmentMesh, disposeMesh } from './scene/garmentMesh';
 import type { GrabTarget } from './interaction/grabber';
 
@@ -25,6 +26,7 @@ export class Showcase {
     private readonly camera: THREE.Camera,
     /** Where the strap apexes rest on the hanger. */
     private readonly anchor: Vec3,
+    private style: StyleId,
     private fabric: FabricId,
     private color: string,
   ) {}
@@ -49,14 +51,16 @@ export class Showcase {
     this.loaded = { engine, cloth, mesh };
   }
 
+  /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */
+  setStyle(style: StyleId): void {
+    this.style = style;
+    this.rebuildGarment();
+  }
+
   /** Fabric changes how the cloth moves, so the garment is rebuilt in the current engine. */
   setFabric(fabric: FabricId): void {
     this.fabric = fabric;
-    const l = this.loaded;
-    if (!l) return;
-    l.engine.removeCloth(l.cloth);
-    disposeMesh(l.mesh);
-    Object.assign(l, this.addGarment(l.engine));
+    this.rebuildGarment();
   }
 
   setColor(color: string): void {
@@ -76,8 +80,16 @@ export class Showcase {
     return this.loaded ? { engine: this.loaded.engine, cloth: this.loaded.cloth } : null;
   }
 
+  private rebuildGarment(): void {
+    const l = this.loaded;
+    if (!l) return;
+    l.engine.removeCloth(l.cloth);
+    disposeMesh(l.mesh);
+    Object.assign(l, this.addGarment(l.engine));
+  }
+
   private addGarment(engine: ClothEngine): { cloth: ClothHandle; mesh: THREE.Mesh } {
-    const garment = buildSlip(this.anchor);
+    const garment = buildSlip(this.anchor, styleById(this.style).params);
     const mesh = createGarmentMesh(garment, this.fabric, this.color);
     this.scene.add(mesh);
     const cloth = engine.addCloth(
