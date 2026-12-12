@@ -4,17 +4,22 @@ import { expect, expectEngineRunning, panel, test, type Page } from './fixtures'
 async function exerciseControls(page: Page, engineId: string): Promise<void> {
   await expectEngineRunning(page, engineId);
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
-  for (const style of ['Long V', 'Babydoll', 'Slip']) await button(style).click();
-  for (const fabric of ['Modal', 'Cotton', 'Lace', 'Satin']) await button(fabric).click();
-  for (const color of ['Blush', 'Champagne', 'Sage', 'Midnight', 'Ivory']) {
+  for (const style of ['Long V', 'Babydoll', 'Maxi', 'Chemise', 'Slip'])
+    await button(style).click();
+  for (const fabric of ['Lace trim', 'Modal', 'Cotton', 'Lace', 'Satin'])
+    await button(fabric).click();
+  for (const color of ['Blush', 'Champagne', 'Sage', 'Dusty blue', 'Wine', 'Midnight', 'Ivory']) {
     await button(color).click();
     await expect(button(color)).toHaveAttribute('aria-pressed', 'true');
   }
   await button('Dress form').click();
   await expectEngineRunning(page, engineId);
-  await button('Spin').click();
-  await expect(button('Stop spin')).toBeVisible();
-  await button('Stop spin').click();
+  for (const toggle of ['Spin', 'Breeze']) {
+    await button(toggle).click();
+    await expect(button(toggle)).toHaveAttribute('aria-pressed', 'true');
+    await button(toggle).click();
+    await expect(button(toggle)).toHaveAttribute('aria-pressed', 'false');
+  }
   await button('Reset cloth').click();
   await button('Hanger').click();
   await expectEngineRunning(page, engineId);

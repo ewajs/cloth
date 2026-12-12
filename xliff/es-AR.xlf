@@ -86,10 +86,6 @@
   <source>Reset cloth</source>
   <target>Reiniciar tela</target>
 </trans-unit>
-<trans-unit id="sad5f85de42f143f3">
-  <source>Stop spin</source>
-  <target>Detener giro</target>
-</trans-unit>
 <trans-unit id="sb626a1250ac3d619">
   <source>Spin</source>
   <target>Girar</target>
@@ -318,6 +314,20 @@
   <source>Chemise</source>
   <target>Camisola</target>
   <note from="lit-localize">Nightgown style: short, with side slits</note>
+</trans-unit>
+<trans-unit id="s34b8d4f0889cc8e1">
+  <source>A gentle, gusting breeze</source>
+  <target>Una brisa suave, con ráfagas</target>
+</trans-unit>
+<trans-unit id="s283e25e6a8f054fe">
+  <source>Breeze</source>
+  <target>Brisa</target>
+  <note from="lit-localize">Button: turns a gentle wind on the garment on and off</note>
+</trans-unit>
+<trans-unit id="s255857544a9d5ec0">
+  <source>Reset</source>
+  <target>Reiniciar</target>
+  <note from="lit-localize">Button: puts the cloth back at rest</note>
 </trans-unit>
 </body>
 </file>

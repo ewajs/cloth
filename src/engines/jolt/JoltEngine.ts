@@ -1,6 +1,14 @@
 import type Jolt from 'jolt-physics/wasm';
 import type * as THREE from 'three/webgpu';
-import type { ClothEngine, ClothHandle, ClothSpec, ColliderSpec, FabricId, Vec3 } from '../types';
+import {
+  GRAVITY,
+  type ClothEngine,
+  type ClothHandle,
+  type ClothSpec,
+  type ColliderSpec,
+  type FabricId,
+  type Vec3,
+} from '../types';
 import { JOLT_INFO } from './info';
 
 /** The loaded Jolt module (any of its builds: the browser uses `wasm`, tests the inlined one). */
@@ -173,6 +181,13 @@ class JoltEngine implements ClothEngine {
       this.accumulator -= FIXED_DT;
     }
     for (const cloth of this.cloths.values()) this.sync(cloth);
+  }
+
+  setWind([x, y, z]: Vec3): void {
+    // Soft bodies fall with the physics system's gravity (times their gravity factor, 1 here).
+    const gravity = new this.J.Vec3(x, y - GRAVITY, z);
+    this.jolt.GetPhysicsSystem().SetGravity(gravity);
+    this.J.destroy(gravity);
   }
 
   latestPositions(handle: ClothHandle): Float32Array | null {

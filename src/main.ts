@@ -246,6 +246,11 @@ async function main(): Promise<void> {
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e) }));
+  panel.addEventListener('breeze-toggle', () => {
+    panel.breezing = !panel.breezing;
+    showcase.setBreeze(panel.breezing);
+    log.debug('state', `breeze: ${panel.breezing ? 'on' : 'off'}`);
+  });
   panel.addEventListener('spin-toggle', () => {
     controls.autoRotate = !controls.autoRotate;
     controls.autoRotateSpeed = SPIN_SPEED;

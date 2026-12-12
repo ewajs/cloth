@@ -6,7 +6,7 @@ const SETTLE_MS = 5000;
 
 const ENGINES = ['nedo', 'jolt'] as const;
 const DISPLAYS = ['hanger', 'form'] as const;
-const STYLES = ['slip', 'long-v', 'babydoll'] as const;
+const STYLES = ['slip', 'long-v', 'babydoll', 'maxi', 'chemise'] as const;
 
 for (const engine of ENGINES) {
   for (const display of DISPLAYS) {
@@ -32,4 +32,23 @@ for (const engine of ENGINES) {
       });
     }
   }
+}
+
+// The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.
+for (const engine of ENGINES) {
+  test(`${engine} on the form in the breeze: stays outside the form`, async ({ page }) => {
+    await page.goto(`./?engine=${engine}&display=form&style=maxi&debug`);
+    await expectEngineRunning(page, engine);
+    await page.locator('cloth-panel').getByRole('button', { name: 'Breeze', exact: true }).click();
+    let deepest = 0;
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(1500);
+      const cloth = await readCloth(page);
+      expect(cloth.positions!.every(Number.isFinite), 'positions are finite').toBe(true);
+      deepest = Math.max(deepest, maxPenetration(cloth.positions!, cloth.colliders));
+      expect(stretch(cloth.positions!, cloth.rest!, cloth.triangles!).mean).toBeLessThan(1.03);
+    }
+    console.log(`${engine} breeze: penetration ${(deepest * 1000).toFixed(1)} mm`);
+    expect(deepest, 'deepest point inside a collider (m)').toBeLessThan(0.01);
+  });
 }

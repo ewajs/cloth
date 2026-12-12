@@ -74,8 +74,16 @@ export interface ClothEngine {
   release(): void;
   /** Puts the cloth back in its rest pose. */
   reset(cloth: ClothHandle): void;
+  /**
+   * Sets a wind push, m/s², applied to every point alike on top of gravity (`[0, 0, 0]` for none).
+   * Cheap enough to call every frame.
+   */
+  setWind(acceleration: Vec3): void;
   dispose(): void;
 }
+
+/** Standard gravity, m/s², pointing down (-Y). Engines add the wind to it. */
+export const GRAVITY = 9.81;
 
 export interface EngineContext {
   readonly renderer: THREE.WebGPURenderer;

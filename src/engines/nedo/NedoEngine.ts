@@ -17,6 +17,7 @@ import type {
   FabricId,
   Vec3,
 } from '../types';
+import { GRAVITY } from '../types';
 import { NEDO_INFO } from './info';
 import { fetchNedoWeights } from './weightsSource';
 
@@ -192,6 +193,11 @@ class NedoEngine implements ClothEngine {
     this.release();
     c.body.reset();
     c.snapshot = null;
+  }
+
+  setWind([x, y, z]: Vec3): void {
+    // NeDO only stores the vector (and wakes sleeping bodies), so this is cheap per frame.
+    this.world.setGravity([x, y - GRAVITY, z]);
   }
 
   dispose(): void {

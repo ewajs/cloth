@@ -1,7 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
-import { ChevronDown, Monitor, Moon, Pause, RotateCcw, RotateCw, Sun } from 'lucide';
+import { ChevronDown, Monitor, Moon, Pause, RotateCcw, RotateCw, Sun, Wind } from 'lucide';
 import type { IconNode } from 'lucide';
 import type { FabricId } from '../engines/types';
 import { COLORS, FABRICS, type ColorId } from '../fabrics';
@@ -47,13 +47,13 @@ const TAP_SLOP_PX = 8;
 
 /**
  * The floating control panel: a header (title, fps, theme, collapse) over the engine switch,
- * display, style, fabric, color, reset, spin and credits. It only reports what the visitor picked;
+ * display, style, fabric, color, reset, spin, breeze and credits. It only reports what the visitor picked;
  * `main.ts` decides what to do with it. Each part is its own component in this folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
  * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `reset-cloth`, `spin-toggle`.
+ * (detail: Locale), `reset-cloth`, `spin-toggle`, `breeze-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -65,6 +65,7 @@ export class ClothPanel extends LitElement {
     displays: { attribute: false },
     displayId: { attribute: false },
     spinning: { attribute: false },
+    breezing: { attribute: false },
     garmentStyle: { attribute: false },
     fabric: { attribute: false },
     color: { attribute: false },
@@ -80,6 +81,8 @@ export class ClothPanel extends LitElement {
   declare displays: readonly DisplayId[];
   declare displayId: string | null;
   declare spinning: boolean;
+  /** Whether the breeze is blowing. */
+  declare breezing: boolean;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
   declare fabric: FabricId;
@@ -98,6 +101,7 @@ export class ClothPanel extends LitElement {
     this.displays = [];
     this.displayId = null;
     this.spinning = false;
+    this.breezing = false;
     this.garmentStyle = STYLES[0].id;
     this.fabric = 'satin';
     this.color = COLORS[0].id;
@@ -228,16 +232,29 @@ export class ClothPanel extends LitElement {
         @pick=${(e: CustomEvent<ColorId>) => this.#emit('color-change', e.detail)}
       ></swatch-picker>
       <div class="actions">
-        <button class="btn" @click=${() => this.#emit('reset-cloth', null)}>
-          ${icon(RotateCcw)} ${msg('Reset cloth')}
+        <button
+          class="btn"
+          aria-label=${msg('Reset cloth')}
+          title=${msg('Reset cloth')}
+          @click=${() => this.#emit('reset-cloth', null)}
+        >
+          ${icon(RotateCcw)} ${msg('Reset', { desc: 'Button: puts the cloth back at rest' })}
         </button>
         <button
           class="btn"
           aria-pressed=${this.spinning}
           @click=${() => this.#emit('spin-toggle', null)}
         >
-          ${icon(this.spinning ? Pause : RotateCw)}
-          ${this.spinning ? msg('Stop spin') : msg('Spin')}
+          ${icon(this.spinning ? Pause : RotateCw)} ${msg('Spin')}
+        </button>
+        <button
+          class="btn"
+          aria-pressed=${this.breezing}
+          title=${msg('A gentle, gusting breeze')}
+          @click=${() => this.#emit('breeze-toggle', null)}
+        >
+          ${icon(Wind)}
+          ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
         </button>
       </div>
       <footer>

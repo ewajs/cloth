@@ -28,6 +28,7 @@ function fakeEngine(id: string): ClothEngine {
     moveGrab: vi.fn(),
     release: vi.fn(),
     reset: vi.fn(),
+    setWind: vi.fn(),
     dispose: vi.fn(),
   };
 }
@@ -111,5 +112,36 @@ describe('Showcase', () => {
     expect(dispose).toHaveBeenCalled();
     expect(showcase.engine).toBeNull();
     expect(showcase.snapshot()).toBeNull();
+  });
+
+  it('ramps the breeze in, blows while on, and calms the engine when turned off', async () => {
+    const { showcase, finishCompile } = setup();
+    const engine = fakeEngine('a');
+    const setWind = vi.spyOn(engine, 'setWind');
+    const loading = showcase.useEngine(fakeFactory(engine));
+    await tick();
+    finishCompile();
+    await loading;
+    const strength = () => {
+      const [x, y, z] = setWind.mock.lastCall![0];
+      return Math.hypot(x, y, z);
+    };
+
+    showcase.step(1 / 60);
+    expect(setWind).not.toHaveBeenCalled(); // calm until the visitor asks
+
+    showcase.setBreeze(true);
+    showcase.step(1 / 60);
+    const early = strength();
+    for (let i = 0; i < 120; i++) showcase.step(1 / 60);
+    expect(early).toBeGreaterThan(0);
+    expect(strength()).toBeGreaterThan(early * 10); // rose over the ramp
+
+    showcase.setBreeze(false);
+    for (let i = 0; i < 120; i++) showcase.step(1 / 60);
+    expect(setWind.mock.lastCall![0]).toEqual([0, 0, 0]);
+    const calls = setWind.mock.calls.length;
+    showcase.step(1 / 60);
+    expect(setWind.mock.calls.length).toBe(calls); // nothing more to say once calm
   });
 });
