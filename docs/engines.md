@@ -89,28 +89,41 @@ on garments worn on bodies, so very soft settings sag on a hanger; keep membrane
 ### Safari and iPhone (`webkitShaderPatch.ts`)
 
 On iPhone NeDO didn't start and the demo fell back to Jolt, while
-[vercel-nedo](https://github.com/rauchg/vercel-nedo) runs NeDO on the same phone. The likely cause
-(Duet's diagnosis in #49, from the code) is a bug in WebKit's WGSL-to-Metal compiler, which every
-iOS browser and Safari 26/27 on the Mac share. NeDO adds floats with compare-and-swap loops, and
-WebKit lowers `atomicCompareExchangeWeak` to a Metal helper that builds its result struct from
-`decltype(compare)`. For a local variable that is `thread unsigned int`, and a struct field may not
-carry an address space, so Metal rejects the shader and `createWorld` fails.
+[vercel-nedo](https://github.com/rauchg/vercel-nedo) runs NeDO on the same phone. The cause is a
+bug in WebKit's WGSL-to-Metal compiler, which every iOS browser and Safari 26 on the Mac share
+(#49). Any shader module that uses `atomicCompareExchangeWeak` gets WebKit's Metal helper
+`__wgslAtomicCompareExchangeWeak(T atomic1, S compare, V value)`, which returns
+`__atomic_compare_exchange_result<decltype(compare)>`. `compare` there is the helper's own
+parameter, and its declared type carries Metal's `thread` address space, which a struct field may
+not have, so Metal rejects the module and `createWorld` fails. That is in WebKit's
+`Source/WebGPU/WGSL/Metal/MetalFunctionWriter.cpp` on the Safari 26 release branches
+(`safari-7622`, `7623`, `7624`); WebKit main now uses `S`, which a later Safari will ship. Because
+the bug is inside the helper, nothing at the call site avoids it: a module must not use
+compare-and-swap at all.
 
-vercel-nedo rewrites those loops in fixed point. That changes what the buffers hold, so every
-reader must change too: the gradient buffer alone is written as floats by two other shaders and
-read by the GNN, and fixed point at their scale would cost per-vertex gradients near 1e-3 most of
-their precision. We pass the compare value as an expression instead, `oldBits + 0u`. Its type is a
-plain `unsigned int`, so the helper's struct compiles, and the shader computes exactly the same
-thing. Because it is a no-op, the patch runs in every browser (it wraps `createShaderModule` on
-the shared device before `createWorld`), so Chrome's e2e runs the very shaders an iPhone compiles.
-A unit test reads the pinned nedo-web-sim bundle and checks that every compare-and-swap is
-covered, the DAT surface contact's `surfCorrU32` included (vercel's 0.5.0 patch predates it), and
-that each one is on an `array<atomic<u32>>`, so `+ 0u` type-checks. A version bump that adds a
-new kind of loop fails that test.
+NeDO uses compare-and-swap only for one thing, adding a float into a buffer of `atomic<u32>`
+(gradients, GNN pooling and statistics, DAT surface corrections, render normals). The patch
+rewrites each of those loops into a float add built from `atomicExchange`, which WebKit lowers to
+Metal's own `atomic_exchange_explicit`: take the running sum out (leaving 0), put it back plus our
+value, and if what we took back out of the slot on that second exchange isn't zero, another lane
+added in between, so add theirs on the next turn. Every value is added exactly once, the buffers
+still hold plain `f32` bits, and no reader changes. The only difference from compare-and-swap is
+that a slot reads low while a lane is between its two exchanges, which matters only to a reader in
+the same dispatch; NeDO reads these sums in later passes.
+
+vercel-nedo rewrites the same loops in fixed point instead. That changes what the buffers hold, so
+every reader must change too, and a fixed scale costs small gradients (near 1e-3) most of their
+precision.
+
+The patch runs in every browser (it wraps `createShaderModule` on the shared device before
+`createWorld`), so Chrome's e2e runs the very shaders an iPhone compiles. A unit test reads the
+pinned nedo-web-sim bundle and checks that no compare-and-swap is left in any shader, the DAT
+surface contact's `surfCorrU32` and the rigid-body ones included, that every rewrite targets an
+`array<atomic<u32>>`, and, in a JS model of the loop, that interleaved lanes always leave the full
+sum. A version bump with a loop of another shape fails that test.
 
 **Not confirmed on an Apple device yet**: Playwright's WebKit has no WebGPU. To check on the
 phone, open `?debug`: if NeDO still fails, the diagnostics overlay shows why (`NeDO failed: …`).
-If it does, the next step is the fixed-point rewrite.
 
 ## Jolt (WASM)
 
