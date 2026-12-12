@@ -426,8 +426,9 @@ export class ClothPanel extends LitElement {
    */
   #tryOn() {
     return html`<div class="try-on">
-      ${this.body ? this.#measurements(this.body) : this.#tryOnButton()}
+      ${this.body ? this.#measurements(this.body) : nothing}
       <div class="fit">
+        ${this.body ? nothing : this.#tryOnButton()}
         <button
           class="btn"
           aria-pressed=${this.fit}
@@ -454,13 +455,14 @@ export class ClothPanel extends LitElement {
 
   #tryOnButton() {
     return html`<button
-      class="btn try-on-open"
+      class="btn"
+      aria-label=${msg('Try it on your measurements')}
       aria-disabled=${this.#busy ? 'true' : nothing}
       @click=${() => {
         if (!this.#busy) this.#showDialog('try-on-dialog');
       }}
     >
-      ${icon(Ruler)} ${msg('Try it on your measurements')}
+      ${icon(Ruler)} ${msg('Try it on')}
     </button>`;
   }
 

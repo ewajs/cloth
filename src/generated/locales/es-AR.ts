@@ -52,6 +52,7 @@
 's4c09cf9c8adde910': `parte más angosta`,
 's4d52da10d5084841': `Una demo gratuita y no comercial de simulación de tela en tiempo real, en el navegador.`,
 's4f6c903e66c3b38c': `Arrastrá la tela para tirar de ella; arrastrá alrededor para girar la vista.`,
+'s4ff3746d9b055f1d': `Rayas`,
 's51f77a432036d418': `Gasa`,
 's548baf901a71a5af': `Probátelo: poné tus medidas, mirá tu talle en un maniquí con tu forma y prendé el mapa de calce.`,
 's564f08379d2a5db6': `Marfil`,

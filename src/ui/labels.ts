@@ -58,6 +58,8 @@ export function printLabel(id: PrintId): string {
       return msg('Plain', { desc: 'Print: no print, a solid color' });
     case 'dots':
       return msg('Dots', { desc: 'Print: small round polka dots' });
+    case 'stripes':
+      return msg('Stripes', { desc: 'Print: thin vertical stripes, as on pyjamas' });
     case 'gingham':
       return msg('Gingham', { desc: 'Print: a small two-tone woven check' });
     case 'floral':

@@ -117,7 +117,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Save photo (4:5 product shot) and Copy link;
   - sizes XS to XL (dress form and garment graded together);
   - compare both engines side by side (`?compare`);
-  - prints drawn in the shader, any print on any fabric: dots, gingham and a ditsy floral, with
+  - prints drawn in the shader, any print on any fabric: dots, stripes, gingham and a ditsy floral, with
     square cells on every ring (`upTurns`);
   - any color from a color wheel, shareable as `?color=c45a3b`;
   - Record clip: an 8 s looping MP4 of the camera turning around the garment;

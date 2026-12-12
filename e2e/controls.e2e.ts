@@ -8,7 +8,7 @@ async function exerciseControls(page: Page, engineId: string): Promise<void> {
     await button(style).click();
   for (const fabric of ['Lace trim', 'Chiffon', 'Modal', 'Cotton', 'Lace', 'Satin'])
     await button(fabric).click();
-  for (const print of ['Dots', 'Gingham', 'Floral', 'Plain']) {
+  for (const print of ['Dots', 'Stripes', 'Gingham', 'Floral', 'Plain']) {
     await button(print).click();
     await expect(button(print)).toHaveAttribute('aria-pressed', 'true');
   }
