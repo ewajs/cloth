@@ -5,7 +5,7 @@ import './ui/debug-overlay';
 
 /** The overlay's handle: `main.ts` calls `update` whenever the fps readout refreshes. */
 export interface DebugOverlayHandle {
-  update(fps: number, backend: string, snapshot: ShowcaseSnapshot | null): void;
+  update(fps: number, backend: string, pixelRatio: number, snapshot: ShowcaseSnapshot | null): void;
 }
 
 /** Adds the `?debug` diagnostics overlay to the page. */
@@ -13,11 +13,12 @@ export function startDebugOverlay(): DebugOverlayHandle {
   const overlay = document.createElement('debug-overlay');
   document.body.append(overlay);
   return {
-    update(fps, backend, snapshot) {
+    update(fps, backend, pixelRatio, snapshot) {
       overlay.stats = [
         { label: 'engine', value: snapshot?.engineId ?? 'loading' },
         { label: 'renderer', value: backend },
         { label: 'fps', value: String(fps) },
+        { label: 'pixel ratio', value: String(pixelRatio) },
         { label: 'step (CPU)', value: snapshot ? `${snapshot.stepMs.toFixed(2)} ms` : '-' },
         { label: 'vertices', value: snapshot ? String(snapshot.spec.positions.length / 3) : '-' },
         { label: 'triangles', value: snapshot ? String(snapshot.spec.triangles.length / 3) : '-' },

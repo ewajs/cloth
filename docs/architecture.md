@@ -82,6 +82,15 @@ or English language, else English. The language button in the panel header switc
 - The Spanish strings load as their own small chunk, only for Spanish visitors.
 - The URL does not carry the language: a shared link opens in the reader's own language.
 
+### Render resolution
+
+`AdaptiveResolution` (`src/scene/resolution.ts`) renders at the screen's pixel ratio (at most 2)
+and steps down to 1.5, 1.25 and 1 when frames stay under 50 fps for two one-second windows. A
+learned solver and a Retina-sized render share one GPU, and on phones and older laptops both
+don't fit. It never steps back up on its own, so it can't oscillate. Every engine switch starts
+again from the best ratio, because each engine loads the GPU differently. `?debug` shows the
+current ratio.
+
 ### Diagnostics (`?debug`)
 
 `?debug` turns on debug logs, a small overlay (engine, renderer backend, fps, CPU step time, mesh

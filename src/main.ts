@@ -10,6 +10,7 @@ import { STYLES } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { createDisplays, type Display } from './scene/displays';
+import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase } from './showcase';
 import { ThemeController } from './theme';
@@ -49,7 +50,7 @@ async function main(): Promise<void> {
   localizeDocument();
 
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const resolution = new AdaptiveResolution(renderer, window.devicePixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   // Khronos PBR Neutral keeps fabric colors close to their swatches (ACES shifts and desaturates).
@@ -145,6 +146,7 @@ async function main(): Promise<void> {
     panel.engineId = factory.info.id;
     panel.loading = true;
     overlay.loading = factory.info.name;
+    resolution.reset();
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
@@ -271,6 +273,7 @@ async function main(): Promise<void> {
   void renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp);
     const dt = timer.getDelta();
+    resolution.frame(dt);
     showcase.step(dt);
     controls.update();
     renderer.render(studio.scene, studio.camera);
@@ -279,7 +282,7 @@ async function main(): Promise<void> {
     fps.elapsed += dt;
     if (fps.elapsed >= READOUT_INTERVAL) {
       panel.fps = Math.round(fps.frames / fps.elapsed);
-      diagnostics?.update(panel.fps, backend, showcase.snapshot());
+      diagnostics?.update(panel.fps, backend, resolution.ratio, showcase.snapshot());
       fps.frames = 0;
       fps.elapsed = 0;
     }
