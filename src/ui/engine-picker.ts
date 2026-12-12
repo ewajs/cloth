@@ -15,7 +15,8 @@ export interface EngineOption {
  * cloth collides with itself, its license note (NeDO's weights are non-commercial: shown plainly,
  * as agreed) and, if this browser cannot run it, how to get one that can.
  *
- * Properties: `engines`, `value` (active engine id), `loading` (disables switching).
+ * Properties: `engines`, `value` (active engine id), `loading` (shows it and disables switching),
+ * `disabled` (disables switching without saying why, e.g. while a clip records).
  * Events: `pick` (`CustomEvent<string>`, the chosen engine id).
  */
 export class EnginePicker extends LitElement {
@@ -23,17 +24,20 @@ export class EnginePicker extends LitElement {
     engines: { attribute: false },
     value: { attribute: false },
     loading: { type: Boolean },
+    disabled: { type: Boolean },
   };
 
   declare engines: readonly EngineOption[];
   declare value: string | null;
   declare loading: boolean;
+  declare disabled: boolean;
 
   constructor() {
     super();
     this.engines = [];
     this.value = null;
     this.loading = false;
+    this.disabled = false;
     updateWhenLocaleChanges(this);
   }
 
@@ -62,7 +66,7 @@ export class EnginePicker extends LitElement {
         type="radio"
         name="engine"
         .checked=${selected}
-        ?disabled=${!supported || this.loading}
+        ?disabled=${!supported || this.loading || this.disabled}
         @change=${() => this.#pick(info.id)}
       />
       <span class="text">

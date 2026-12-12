@@ -124,6 +124,16 @@ export class ClipRecorder {
     );
   }
 
+  /** Pauses recording (while the tab is hidden, frames stop coming). */
+  pause(): void {
+    if (this.#recorder.state === 'recording') this.#recorder.pause();
+  }
+
+  /** Picks up recording after `pause`. */
+  resume(): void {
+    if (this.#recorder.state === 'paused') this.#recorder.resume();
+  }
+
   /** Stops recording; resolves with the video. */
   stop(): Promise<Blob> {
     if (this.#recorder.state !== 'inactive') this.#recorder.stop();

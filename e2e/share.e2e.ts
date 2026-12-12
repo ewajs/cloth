@@ -34,9 +34,15 @@ test('Record clip downloads a looping video of the garment', async ({ page }) =>
   const record = panel(page).getByRole('button', { name: 'Record clip' });
   await record.click();
   await expect(panel(page).getByRole('button', { name: /Recording… \d s/ })).toBeVisible();
+  // The clip owns the camera: what would move it or swap the stage is off until it ends.
+  const hanger = panel(page).getByRole('button', { name: 'Hanger', exact: true });
+  await expect(hanger).toBeDisabled();
+  await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeDisabled();
+  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toBeDisabled();
   const clip = await downloading;
   expect(clip.suggestedFilename()).toMatch(/^nightgown-slip-satin-dots-sage\.(mp4|webm)$/);
   // Eight seconds of a rendered studio, not a few empty frames.
   expect((await readFile(await clip.path())).length).toBeGreaterThan(500_000);
   await expect(record).toBeVisible();
+  await expect(hanger).toBeEnabled();
 });
