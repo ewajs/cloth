@@ -4,7 +4,7 @@ import { expect, expectEngineRunning, panel, test, type Page } from './fixtures'
 async function exerciseControls(page: Page, engineId: string): Promise<void> {
   await expectEngineRunning(page, engineId);
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
-  for (const style of ['Long V', 'Babydoll', 'Maxi', 'Chemise', 'Slip'])
+  for (const style of ['Long V', 'Babydoll', 'Maxi', 'Chemise', 'Tank', 'Slip'])
     await button(style).click();
   for (const fabric of ['Lace trim', 'Chiffon', 'Modal', 'Cotton', 'Lace', 'Satin'])
     await button(fabric).click();

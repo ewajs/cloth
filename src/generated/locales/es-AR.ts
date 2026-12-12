@@ -12,6 +12,7 @@
       's0102b6381aae6e27': `Un camisón simulado como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.`,
 's01aa32da9596483c': `Reiniciar tela`,
 's0321f67360403969': `Lunares`,
+'s03c254fb08f4b409': `Musculosa`,
 's08b35907b5589afa': `no`,
 's0b43e70da594dcf9': `Rosa pálido`,
 's0bb51791194b4414': `código`,

@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 20 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, and the breeze: no penetration or over-stretch |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, and the breeze: no penetration or over-stretch |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; `?debug` shows why |

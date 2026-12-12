@@ -33,6 +33,11 @@ export interface SlipParams {
   readonly rows: number;
   /** Segments along each strap (even, so there is an apex vertex). */
   readonly strapSegments: number;
+  /**
+   * Tube columns each strap spans: 2 is a spaghetti strap (one column gap, about 2 cm), more make
+   * a wider strap. Default: 2.
+   */
+  readonly strapColumns?: number;
   /** Front neckline between the straps. Default: straight. */
   readonly neckline?: 'straight' | 'v' | 'scoop';
   /** How far the front neckline dips at the center, meters. */
@@ -117,14 +122,22 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
   const hemOf = (j: number): number =>
     hemY - ((params.hemDrop ?? 0) * (1 - Math.sin((2 * Math.PI * j) / n))) / 2;
 
-  // Strap columns on the front: the pair of columns around each strap's angle. Side 1 is +x.
+  // Strap columns on the front: `width` columns centered on each strap's angle, in increasing
+  // order. Side 1 is +x, so its last column is the inner one and side -1's first is.
+  const width = params.strapColumns ?? 2;
   const thetaStrap = Math.acos(clamp(params.strapOffsetX / params.topHalfWidth, -1, 1));
   const strapColumns = ([1, -1] as const).map((side) => {
     const theta = side === 1 ? thetaStrap : Math.PI - thetaStrap;
-    const j0 = Math.floor((theta / (2 * Math.PI)) * n);
-    return [j0, j0 + 1] as const;
+    const first = Math.floor((theta / (2 * Math.PI)) * n - (width - 2) / 2);
+    return Array.from({ length: width }, (_, c) => first + c);
   });
-  const neckDip = topEdgeDip(params, strapColumns[0][1], strapColumns[1][0], n);
+  const neckDip = topEdgeDip(
+    params,
+    strapColumns[0][0],
+    strapColumns[0][width - 1],
+    strapColumns[1][0],
+    n,
+  );
 
   // Tube body.
   for (let r = 0; r <= rows; r++) {
@@ -226,10 +239,13 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       rail.push(back);
       return rail;
     });
-    const [r0, r1] = rails;
-    for (let s = 0; s < k; s++) {
-      // Winding matches the body so the shared neckline edges are traversed in opposite directions.
-      triangles.push(r0[s], r0[s + 1], r1[s + 1], r0[s], r1[s + 1], r1[s]);
+    for (let c = 0; c + 1 < rails.length; c++) {
+      const [r0, r1] = [rails[c], rails[c + 1]];
+      for (let s = 0; s < k; s++) {
+        // Winding matches the body so the shared neckline edges are traversed in opposite
+        // directions.
+        triangles.push(r0[s], r0[s + 1], r1[s + 1], r0[s], r1[s + 1], r1[s]);
+      }
     }
   }
 
@@ -270,11 +286,12 @@ function ellipsePerimeter(a: number, b: number): number {
 /**
  * How far the top edge sits below the strap tops, per column: the front neckline between the inner
  * strap columns (`left` < `right`, both on the front), and the armholes from each strap's outer
- * column around the side seam to its mirror column on the back. Zero at the strap columns, so the
- * straps attach at the same height; the back between the straps stays straight.
+ * column (`outer`, on the +x side) around the side seam to its mirror column on the back. Zero at
+ * the strap columns, so the straps attach at the same height; the back between them stays straight.
  */
 function topEdgeDip(
   params: SlipParams,
+  outer: number,
   left: number,
   right: number,
   n: number,
@@ -285,7 +302,7 @@ function topEdgeDip(
   const center = (left + right) / 2;
   const halfSpan = (right - left) / 2;
   // Columns from a side seam (0 or n/2) to the outer strap column on the front.
-  const armholeSpan = left - 1;
+  const armholeSpan = outer;
   return (j) => {
     if (j > left && j < right && shape !== 'straight') {
       const u = Math.abs(j - center) / halfSpan; // 0 at the center, 1 at the straps

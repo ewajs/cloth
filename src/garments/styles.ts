@@ -1,6 +1,6 @@
 import { DEFAULT_SLIP, type SlipParams } from './slip';
 
-export type StyleId = 'slip' | 'long-v' | 'babydoll' | 'maxi' | 'chemise';
+export type StyleId = 'slip' | 'long-v' | 'babydoll' | 'maxi' | 'chemise' | 'tank';
 
 export interface GarmentStyle {
   readonly id: StyleId;
@@ -49,6 +49,16 @@ export const STYLES: readonly GarmentStyle[] = [
     neckline: 'scoop',
     neckDepth: 0.05,
     slitHeight: 0.24,
+  }),
+  // The classic cotton nightgown: wide straps, a higher scoop and deeper armholes.
+  style('tank', {
+    length: 1.02,
+    hemHalfWidth: 0.34,
+    hemHalfDepth: 0.1,
+    neckline: 'scoop',
+    neckDepth: 0.07,
+    strapColumns: 4,
+    armholeDepth: 0.08,
   }),
 ];
 

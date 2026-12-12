@@ -94,7 +94,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 184 unit tests, build) passes in CI; local e2e (76
+- `npm run check` (format, i18n, lint, types, 196 unit tests, build) passes in CI; local e2e (80
   tests, both projects) passes on an M1 Pro in Chrome 159.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
@@ -131,7 +131,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - try it on: bust, waist and hips shape the dress form (`?body=`), with the recommended size;
   - armholes on every style; Jolt's satin falls close to the form;
   - a fit map: the garment colored by how close it sits to the form (`?fit`);
-  - a stripes print; compare two sizes side by side on one engine (`?compare=sizes`).
+  - a stripes print; compare two sizes side by side on one engine (`?compare=sizes`);
+  - a Tank style (wide straps).
 - Known gaps:
   - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone

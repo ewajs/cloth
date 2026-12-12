@@ -123,7 +123,12 @@ two optional cuts:
 | Babydoll | 0.6 m | scoop | wide flare |
 | Maxi | 1.18 m | V | high-low hem: the back is 9 cm longer (`hemDrop`) |
 | Chemise | 0.78 m | scoop | side slits 24 cm high (`slitHeight`) |
+| Tank | 1.02 m | scoop | wide straps (`strapColumns` 4, about 6 cm), armholes 8 cm deep |
 
+- **Straps** span `strapColumns` columns of the tube: 2 (the default) is a spaghetti strap, about
+  2 cm wide; the tank's 4 make it about 6 cm. Each column is a rail from the front neckline over the
+  shoulder to the back, and every rail's apex rows are pinned, so a wide strap rests flat on the
+  hanger bar or the shoulder.
 - **Armholes**: on every style the top edge dips 5 cm under each arm (`armholeDepth`), in a
   rounded curve from each strap's front around the side seam to its back, as on a real camisole.
   Without it the sides stood as high as the straps and, seen from the front, showed above the
