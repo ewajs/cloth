@@ -407,6 +407,30 @@
   <source>Download a short looping video of the garment, the camera turning around it</source>
   <target>Descargá un video corto en loop de la prenda, con la cámara girando a su alrededor</target>
 </trans-unit>
+<trans-unit id="s984a3118d85b20e0">
+  <source><x id="0" equiv-text="${recording}"/> s</source>
+  <target><x id="0" equiv-text="${recording}"/> s</target>
+</trans-unit>
+<trans-unit id="s3cf89cb47fdde7e9">
+  <source>Link</source>
+  <target>Enlace</target>
+  <note from="lit-localize">Short button label: copies a link to this setup</note>
+</trans-unit>
+<trans-unit id="s3e092e9d1ee2c5bb">
+  <source>Clip</source>
+  <target>Clip</target>
+  <note from="lit-localize">Short button label: records a video</note>
+</trans-unit>
+<trans-unit id="sf1a78dd2508964c3">
+  <source>Photo</source>
+  <target>Foto</target>
+  <note from="lit-localize">Short button label: saves a photo</note>
+</trans-unit>
+<trans-unit id="sf4de3bfbfaca12e5">
+  <source>Copied</source>
+  <target>Copiado</target>
+  <note from="lit-localize">Short button label: the link was copied</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
