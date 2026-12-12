@@ -6,7 +6,7 @@ import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
-import { bodyToParam, recommendSize, sameBody, type Body } from './garments/body';
+import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
@@ -18,7 +18,7 @@ import { createDisplays, type Display, type DisplayId } from './scene/displays';
 import { PRINTS } from './scene/print';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
-import { Showcase } from './showcase';
+import { Showcase, type Twin } from './showcase';
 import {
   PHOTO_ASPECT,
   PHOTO_PIXEL_RATIO,
@@ -164,6 +164,21 @@ async function main(): Promise<void> {
   /** The supported engine other than `engine`, to compare it with. */
   const otherEngine = (engine: EngineFactory | null): EngineFactory | null =>
     ENGINES.find((f) => f !== engine && f.isSupported(ctx)) ?? null;
+  /** The same setup in the size it is compared with (see `comparedSize`). */
+  const comparedState = (s: AppState): AppState => ({
+    ...s,
+    size: comparedSize(s.size, s.body) ?? s.size,
+  });
+  /**
+   * Comparing sizes: the compared size's display and garment, beside the picked one on the same
+   * stage and in the same engine (see `Twin`), as far apart as two compared engines' stages.
+   */
+  const twinOf = (s: AppState): Twin | null =>
+    s.compare === 'sizes'
+      ? { display: displayOf(comparedState(s), partnerDisplaysFor), shift: 2 * COMPARE_OFFSET }
+      : null;
+  /** Whether two garments stand side by side: two engines, or two sizes. */
+  const sideBySide = (): boolean => partner !== null || state.compare === 'sizes';
   /**
    * The clip being recorded: the camera turns once around the stage while it runs, so orbiting by
    * hand is off. `wasSpinning` is what Spin goes back to afterwards (a press during the clip
@@ -176,7 +191,7 @@ async function main(): Promise<void> {
     canvas,
     studio.camera,
     controls,
-    () => showcases().flatMap((s) => s.grabTarget() ?? []),
+    () => showcases().flatMap((s) => s.grabTargets()),
     () => clip === null,
   );
   const firstDisplay = displayOf(state);
@@ -200,7 +215,7 @@ async function main(): Promise<void> {
     panel.fabric = s.fabric;
     panel.print = s.print;
     panel.color = s.color;
-    panel.comparing = s.compare;
+    panel.compare = s.compare;
     writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
@@ -235,18 +250,21 @@ async function main(): Promise<void> {
     if (next.fit !== prev.fit) for (const s of showcases()) s.setFit(next.fit);
     if (next.engine !== prev.engine) {
       const factory = factoryOf(next);
-      if (factory) await switchEngine(factory);
+      if (factory) await switchEngine(factory); // a twin moves to the new engine with the garment
       // The partner always runs the other engine, so it may have to swap too.
-      if (state.compare) await startPartner();
-    } else if (next.compare !== prev.compare) {
-      if (next.compare) await startPartner();
-      else stopPartner();
-    } else if (
+      if (state.compare === 'engines') await startPartner();
+      return;
+    }
+    if (prev.compare === 'engines' && next.compare !== 'engines') stopPartner();
+    const sizesCompared = (s: AppState) => (s.compare === 'sizes' ? comparedState(s).size : null);
+    if (
       next.display !== prev.display ||
       next.size !== prev.size ||
-      !sameBody(next.body, prev.body)
+      !sameBody(next.body, prev.body) ||
+      sizesCompared(next) !== sizesCompared(prev)
     ) {
-      // A new size or body is a new dress form (new colliders) and a regraded garment.
+      // A new size or body is a new dress form (new colliders) and a regraded garment; so is a
+      // twin coming or going (comparing sizes).
       await setDisplay(displayOf(next), prev);
     } else if (next.style !== prev.style) {
       for (const s of showcases()) s.setStyle(next.style);
@@ -257,6 +275,7 @@ async function main(): Promise<void> {
     } else if (next.color !== prev.color) {
       for (const s of showcases()) s.setColor(colorHex(next.color));
     }
+    if (next.compare === 'engines' && prev.compare !== 'engines') await startPartner();
   }
 
   /**
@@ -270,12 +289,13 @@ async function main(): Promise<void> {
       stopPartner();
       return;
     }
+    const display = displayOf(state, partnerDisplaysFor);
     if (!partner) {
       partner = new Showcase(
         ctx,
         studio.scene,
         studio.camera,
-        displayOf(state, partnerDisplaysFor),
+        display,
         state.style,
         state.fabric,
         colorHex(state.color),
@@ -287,13 +307,12 @@ async function main(): Promise<void> {
       slideTo(-COMPARE_OFFSET);
       easeView(displayOf(state));
     }
-    if (partner.engine === other) return;
     const starting = partner;
     panel.loading = true;
     overlay.loading = other.info.name;
     overlay.tags = [];
     try {
-      await starting.useEngine(other);
+      if (starting.engine !== other) await starting.useEngine(other, display);
       log.debug('engine', `comparing with ${other.info.name}`);
     } catch (err) {
       log.error('engine', `could not start ${other.info.name} to compare`, err);
@@ -308,8 +327,8 @@ async function main(): Promise<void> {
 
   /** Takes the second engine away; the remaining garment slides back to the middle. */
   function stopPartner(): void {
-    if (state.compare) {
-      state = { ...state, compare: false };
+    if (state.compare === 'engines') {
+      state = { ...state, compare: null };
       show(state);
     }
     if (!partner) return;
@@ -317,8 +336,7 @@ async function main(): Promise<void> {
     partner.dispose();
     partner = null;
     overlay.tags = [];
-    slideTo(0);
-    easeView(displayOf(state));
+    arrange();
   }
 
   /** Slides the main stage sideways; the cloth keeps simulating as it moves. */
@@ -327,10 +345,24 @@ async function main(): Promise<void> {
     void tween(from, x, (v) => showcase.setOffset(v));
   }
 
-  /** Names each engine over its garment while comparing. */
+  /**
+   * Moves the main stage to where it stands now: left of center while two garments stand side by
+   * side, in the middle otherwise; and eases the camera to fit.
+   */
+  function arrange(): void {
+    const x = sideBySide() ? -COMPARE_OFFSET : 0;
+    if (showcase.offset !== x) slideTo(x);
+    easeView(displayOf(state));
+  }
+
+  /** Names each engine, or each size, over its garment while comparing. */
   function showTags(): void {
-    const names = showcases().map((s) => s.engine?.info.name ?? '');
-    overlay.tags = partner && names.every(Boolean) ? names : [];
+    const names =
+      state.compare === 'sizes'
+        ? [state, comparedState(state)].map((s) => msg(str`Size ${sizeById(s.size).label}`))
+        : showcases().map((s) => s.engine?.info.name ?? '');
+    const running = showcases().every((s) => s.engine !== null);
+    overlay.tags = sideBySide() && running && names.length > 1 && names.every(Boolean) ? names : [];
   }
 
   /** Starts an engine; if it fails, keeps or starts another one and says so. */
@@ -402,7 +434,7 @@ async function main(): Promise<void> {
     const to = new THREE.Vector3(...display.focus);
     let toDistance = display.distance;
     let toShift = 0;
-    if (partner) {
+    if (sideBySide()) {
       const view = comparedView(display);
       toDistance = view.distance;
       toShift = view.shift;
@@ -431,7 +463,7 @@ async function main(): Promise<void> {
     studio.camera.aspect = window.innerWidth / window.innerHeight;
     studio.camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    if (!partner) {
+    if (!sideBySide()) {
       if (viewShift !== 0) setViewShift(viewShift);
       return;
     }
@@ -466,10 +498,10 @@ async function main(): Promise<void> {
    */
   async function setDisplay(display: Display, prev: AppState): Promise<void> {
     grabber.cancel();
-    easeView(display);
+    arrange(); // eases to `display` (the state's), and slides when a twin comes or goes
     panel.loading = true;
     const [mine, theirs] = await Promise.allSettled([
-      showcase.setDisplay(display),
+      showcase.setDisplay(display, twinOf(state)),
       partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
     ]);
     panel.loading = false;
@@ -483,11 +515,17 @@ async function main(): Promise<void> {
       log.error('engine', 'could not set up the cloth on this display', mine.reason);
       status.textContent = msg('Could not set up the cloth on this display.');
       if (showcase.engine) {
-        state = { ...state, display: prev.display, size: prev.size, body: prev.body };
+        state = {
+          ...state,
+          display: prev.display,
+          size: prev.size,
+          body: prev.body,
+          compare: prev.compare,
+        };
         show(state);
         // The partner may have moved already; comparing turns off rather than reload it back.
         if (partner) stopPartner();
-        else easeView(displayOf(state));
+        else arrange();
       } else {
         // The old engine was unloaded before the new one failed: start another.
         const failed = factoryOf(state);
@@ -528,7 +566,12 @@ async function main(): Promise<void> {
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
   panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e), fit: false }));
-  panel.addEventListener('compare-toggle', () => change({ compare: !state.compare }));
+  panel.addEventListener('compare-toggle', () =>
+    change({ compare: state.compare === 'engines' ? null : 'engines' }),
+  );
+  panel.addEventListener('compare-sizes-toggle', () =>
+    change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
+  );
   // The fit map is shown on the dress form, so turning it on from the hanger brings the form.
   panel.addEventListener('fit-toggle', () =>
     change(state.fit ? { fit: false } : { fit: true, display: 'form' }),
@@ -584,10 +627,17 @@ async function main(): Promise<void> {
   });
 
   show(state);
+  // A shared link comparing sizes: the twin stands beside the garment from the first load.
+  if (state.compare === 'sizes') {
+    void showcase.setTwin(twinOf(state));
+    showcase.setOffset(-COMPARE_OFFSET);
+    arrange();
+  }
   const initial = factoryOf(state);
   if (initial) {
     void switchEngine(initial).then(async () => {
-      if (state.compare) await startPartner();
+      if (state.compare === 'engines') await startPartner();
+      showTags();
       if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
     });
   }
@@ -698,17 +748,25 @@ async function main(): Promise<void> {
       studio.camera.position.z - controls.target.z,
     );
     studio.face(azimuth);
-    const onStage = partner
-      ? [displayOf(state), displayOf(state, partnerDisplaysFor)]
-      : [displayOf(state)];
+    const twin = twinOf(state);
+    const onStage = [
+      displayOf(state),
+      ...(partner ? [displayOf(state, partnerDisplaysFor)] : []),
+      ...(twin ? [twin.display] : []),
+    ];
     for (const display of onStage) display.turning?.rotation.set(0, azimuth, 0);
   }
 
   /** Where each engine's name goes on screen: above its stage, in CSS pixels. */
   const tagPoint = new THREE.Vector3();
   function tagPoints(): [number, number][] {
-    return showcases().map((s) => {
-      tagPoint.set(s.offset, TAG_HEIGHT, 0).project(studio.camera);
+    // Comparing sizes, the twin stands on the main stage, beside its garment.
+    const xs =
+      state.compare === 'sizes'
+        ? [showcase.offset, showcase.offset + 2 * COMPARE_OFFSET]
+        : showcases().map((s) => s.offset);
+    return xs.map((x) => {
+      tagPoint.set(x, TAG_HEIGHT, 0).project(studio.camera);
       return [
         ((tagPoint.x + 1) / 2) * window.innerWidth,
         ((1 - tagPoint.y) / 2) * window.innerHeight,

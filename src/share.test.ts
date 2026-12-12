@@ -8,10 +8,13 @@ describe('photoFileName', () => {
       fabric: 'trim',
       color: 'dusty-blue',
       print: 'none',
-      compare: false,
+      compare: null,
     } as const;
     expect(photoFileName(setup)).toBe('nightgown-maxi-trim-dusty-blue.png');
-    expect(photoFileName({ ...setup, compare: true })).toBe(
+    expect(photoFileName({ ...setup, compare: 'sizes' })).toBe(
+      'nightgown-maxi-trim-dusty-blue-sizes.png',
+    );
+    expect(photoFileName({ ...setup, compare: 'engines' })).toBe(
       'nightgown-maxi-trim-dusty-blue-compare.png',
     );
   });
@@ -22,7 +25,7 @@ describe('photoFileName', () => {
       fabric: 'satin',
       color: '#c45a3b',
       print: 'none',
-      compare: false,
+      compare: null,
     } as const;
     expect(photoFileName(setup)).toBe('nightgown-slip-satin-c45a3b.png');
   });
@@ -33,7 +36,7 @@ describe('photoFileName', () => {
       fabric: 'cotton',
       print: 'gingham',
       color: 'sage',
-      compare: false,
+      compare: null,
     } as const;
     expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-cotton-gingham-sage.mp4');
   });
@@ -44,7 +47,7 @@ describe('photoFileName', () => {
       fabric: 'lace',
       color: 'wine',
       print: 'none',
-      compare: false,
+      compare: null,
     } as const;
     expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-lace-wine.mp4');
   });

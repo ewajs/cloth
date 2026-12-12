@@ -13,7 +13,8 @@ export function photoFileName(
   extension = 'png',
 ): string {
   const print = state.print === 'none' ? '' : `-${state.print}`;
-  const compare = state.compare ? '-compare' : '';
+  const compare =
+    state.compare === 'engines' ? '-compare' : state.compare === 'sizes' ? '-sizes' : '';
   const color = state.color.replace('#', '');
   return `nightgown-${state.style}-${state.fabric}${print}-${color}${compare}.${extension}`;
 }

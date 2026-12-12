@@ -25,7 +25,7 @@ console error or warning, a page error, or an HTTP error.
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
-| `try-on`      | Entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
+| `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
 
 ## Frame rate
@@ -58,6 +58,15 @@ Added later the same night (pixel ratio 2, median over 5 s):
 | NeDO   | hanger  | satin   | off    | 57  |
 | NeDO   | hanger  | chiffon | off    | 56  |
 | Jolt   | form    | chiffon | on     | 120 |
+
+Comparing (pixel ratio 2 unless noted, after 12 s):
+
+| Compare | Engines | fps |
+| ------- | ------- | --- |
+| engines | NeDO + Jolt | 69 |
+| sizes, two NeDO worlds (not shipped) | NeDO × 2 | 30, at pixel ratio 1.25, in slow motion |
+| sizes, one world (shipped) | NeDO | 55 (pixel ratio 1) to 74 |
+| sizes | Jolt | 120 (step 5 ms for both cloths) |
 
 Comparing both engines side by side (pixel ratio 2): form 85 fps, hanger 60, chiffon on the form
 69. That is the same as NeDO alone: Jolt runs on the CPU while NeDO uses the GPU.

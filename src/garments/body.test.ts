@@ -6,6 +6,7 @@ import {
   BODY_LIMITS,
   SIZE_S_BODY,
   bodyToParam,
+  comparedSize,
   parseBody,
   recommendSize,
   wornSize,
@@ -139,4 +140,17 @@ describe('the try-on dress form', () => {
       }
     },
   );
+});
+
+describe('comparedSize', () => {
+  it('compares with the next size up', () => {
+    expect(comparedSize('s', null)).toBe('m');
+    expect(comparedSize('l', { bust: 95, waist: 76, hips: 100 })).toBe('xl');
+  });
+
+  it('compares the largest size with the one below, if it still fits', () => {
+    expect(comparedSize('xl', null)).toBe('l');
+    expect(comparedSize('xl', { bust: 95, waist: 76, hips: 100 })).toBe('l');
+    expect(comparedSize('xl', { bust: 105, waist: 90, hips: 110 })).toBeNull();
+  });
 });

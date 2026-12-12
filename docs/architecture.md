@@ -152,6 +152,16 @@ instead of moving the orbit target, so Spin still turns around the pair. Both de
 screen's shape and the panel's share of it, so a resize (a phone turning) refits them at once. If the partner engine
 cannot start, comparing turns itself off and says so.
 
+**Comparing sizes** (`?compare=sizes`) uses no partner. The one `Showcase` gets a `Twin`: a
+second display (the form graded to the compared size, from the second display cache) and its
+garment, 1.1 m along +x on the same stage and **in the same engine**, with the display's colliders
+copied there. The pair is framed, tagged and grabbed like two compared engines. A second NeDO world
+could not keep up: NeDO needs 120 solver steps per simulated second, one world takes most of this
+GPU, and two dropped to 30 fps in 75% slow motion; one world with both cloths runs at 55 to 75
+fps in real time. A twin coming or going reloads the engine (engines cannot remove colliders), as a
+new display does. `compare` in `AppState` is one choice, `engines`, `sizes` or `null`, and
+`withBody` turns size comparing off when no size is left to compare with.
+
 The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push that gusts on three
 incommensurate frequencies and slowly changes heading, mostly across the view and a little away.
 One `Breeze` for the whole stage ramps it in and out over 1.5 s and keeps its clock; `main.ts`
