@@ -1,4 +1,14 @@
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
+
+/**
+ * Below this width the panel becomes a bottom sheet (phones). Used by CSS (`PHONE_MEDIA`) and JS
+ * (`isPhone()`), so both switch at the same point.
+ */
+export const PHONE_QUERY = '(max-width: 640px)';
+export const PHONE_MEDIA = unsafeCSS(`@media ${PHONE_QUERY}`);
+
+/** Whether the phone layout applies right now. */
+export const isPhone = (): boolean => window.matchMedia(PHONE_QUERY).matches;
 
 /**
  * Styles shared by the UI components (each has its own shadow DOM). They only use tokens from
