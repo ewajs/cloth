@@ -1,5 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { msg, updateWhenLocaleChanges } from '@lit/localize';
 import type { EngineInfo } from '../engines/types';
+import { requirementHelp, weightsNote } from './labels';
 import { sharedStyles } from './shared';
 
 /** An engine as the picker shows it. */
@@ -7,13 +9,6 @@ export interface EngineOption {
   readonly info: EngineInfo;
   readonly supported: boolean;
 }
-
-/** How to get each browser feature an engine may require. */
-const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
-  webgpu:
-    'Needs WebGPU. Try a recent Chrome or Edge on a computer, Chrome on Android, or Safari 26+ on ' +
-    'iPhone, iPad or Mac. If you opened this link inside Instagram or another app, open it in your browser.',
-};
 
 /**
  * The cloth engine switch: one card per engine (a radio button), with where it runs, whether the
@@ -39,16 +34,17 @@ export class EnginePicker extends LitElement {
     this.engines = [];
     this.value = null;
     this.loading = false;
+    updateWhenLocaleChanges(this);
   }
 
   override render() {
-    return html`<div class="label" id="label">Engine</div>
+    return html`<div class="label" id="label">${msg('Engine')}</div>
       <div class="cards" role="radiogroup" aria-labelledby="label">
         ${this.engines.map((e) => this.#renderEngine(e))}
       </div>
       ${
         this.engines.length > 0 && this.engines.every((e) => !e.supported)
-          ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
+          ? html`<p class="note warn">${msg('No cloth engine runs in this browser yet.')}</p>`
           : nothing
       }`;
   }
@@ -57,9 +53,10 @@ export class EnginePicker extends LitElement {
     const selected = info.id === this.value;
     const meta = [
       info.backend === 'webgpu' ? 'GPU' : 'CPU',
-      info.capabilities.selfCollision ? 'self-collision' : 'no self-collision',
+      info.capabilities.selfCollision ? msg('self-collision') : msg('no self-collision'),
     ];
-    if (selected && this.loading) meta.push('loading…');
+    if (selected && this.loading) meta.push(msg('loading…'));
+    const note = weightsNote(info);
     return html`<label class="card" ?data-selected=${selected} ?data-disabled=${!supported}>
       <input
         type="radio"
@@ -74,11 +71,11 @@ export class EnginePicker extends LitElement {
         ${
           !supported && info.requires
             ? html`<span class="note warn"
-                >Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}</span
+                >${msg('Not supported in this browser.')} ${requirementHelp(info.requires)}</span
               >`
             : nothing
         }
-        ${info.license.weights ? html`<span class="note">${info.license.weights}.</span>` : nothing}
+        ${note ? html`<span class="note">${note}</span>` : nothing}
       </span>
     </label>`;
   }

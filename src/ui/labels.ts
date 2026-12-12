@@ -1,0 +1,86 @@
+import { msg } from '@lit/localize';
+import type { EngineInfo, FabricId } from '../engines/types';
+import type { ColorId } from '../fabrics';
+import type { StyleId } from '../garments/styles';
+import type { DisplayId } from '../scene/displays';
+
+/*
+ * Every name the visitor reads for something defined as data elsewhere (displays, styles, fabrics,
+ * colors, engine notes). The data modules keep only ids, so a name exists once, here, and each
+ * call to `msg()` returns it in the current locale. Call these at render time, never at import.
+ */
+
+export function displayLabel(id: DisplayId): string {
+  switch (id) {
+    case 'hanger':
+      return msg('Hanger');
+    case 'form':
+      return msg('Dress form');
+  }
+}
+
+export function styleLabel(id: StyleId): string {
+  switch (id) {
+    case 'slip':
+      return msg('Slip', { desc: 'Nightgown style: a simple slip dress' });
+    case 'long-v':
+      return msg('Long V', { desc: 'Nightgown style: long, with a V neckline' });
+    case 'babydoll':
+      return msg('Babydoll', { desc: 'Nightgown style: short and flared' });
+  }
+}
+
+export function fabricLabel(id: FabricId): string {
+  switch (id) {
+    case 'satin':
+      return msg('Satin');
+    case 'modal':
+      return msg('Modal', { desc: 'The fabric (a soft viscose jersey)' });
+    case 'cotton':
+      return msg('Cotton');
+    case 'lace':
+      return msg('Lace');
+  }
+}
+
+export function colorLabel(id: ColorId): string {
+  switch (id) {
+    case 'ivory':
+      return msg('Ivory');
+    case 'blush':
+      return msg('Blush', { desc: 'Color: a pale pink' });
+    case 'champagne':
+      return msg('Champagne', { desc: 'Color: a pale golden beige' });
+    case 'sage':
+      return msg('Sage', { desc: 'Color: a grey green' });
+    case 'midnight':
+      return msg('Midnight', { desc: 'Color: a very dark blue-black' });
+  }
+}
+
+/** How to get a browser feature an engine requires. */
+export function requirementHelp(requirement: NonNullable<EngineInfo['requires']>): string {
+  switch (requirement) {
+    case 'webgpu':
+      return msg(
+        'Needs WebGPU. Try a recent Chrome or Edge on a computer, Chrome on Android, or Safari 26+ on iPhone, iPad or Mac. If you opened this link inside Instagram or another app, open it in your browser.',
+      );
+  }
+}
+
+/**
+ * An engine's weights license in one line, or null if it has no pretrained weights. Only NeDO has
+ * them; an engine added later shows its own (English) text until it gets a translation here.
+ */
+export function weightsNote(info: EngineInfo): string | null {
+  if (!info.license.weights) return null;
+  if (info.id === 'nedo') return msg('Pretrained weights for non-commercial research use only.');
+  return `${info.license.weights}.`;
+}
+
+/** Why NeDO's weights are non-commercial, in one sentence for the credits. */
+export function nedoWeightsReason(): string {
+  return msg(
+    "NeDO's code is Apache-2.0, but its authors ask that the released pretrained weights be used for non-commercial research only, because their training data is not cleared for commercial use.",
+  );
+}

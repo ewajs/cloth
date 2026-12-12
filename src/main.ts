@@ -1,9 +1,11 @@
+import { msg, str } from '@lit/localize';
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installDebugApi, startDebugOverlay } from './debug';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorById } from './fabrics';
+import { getLocale, initLocale, setLocale } from './i18n';
 import { STYLES } from './garments/styles';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
@@ -25,12 +27,21 @@ const SPIN_SPEED = 1.5;
 /** How often the fps readout (and the debug overlay) refresh, seconds. */
 const READOUT_INTERVAL = 0.5;
 
+/** Puts the page title, canvas label and panel in the current locale. */
+function localizeDocument(): void {
+  document.title = msg('Cloth: a nightgown on switchable cloth engines');
+  canvas.ariaLabel = msg('3D cloth showcase');
+  panel.locale = getLocale();
+}
+
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
   setDebugLogging(debug);
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
   panel.themePreference = theme.preference;
+  await initLocale();
+  localizeDocument();
 
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -86,7 +97,7 @@ async function main(): Promise<void> {
   controls.update();
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
-  panel.displays = displays.map((d) => ({ id: d.id, label: d.label }));
+  panel.displays = displays.map((d) => d.id);
 
   /** Mirrors the state in the panel and the URL (without adding history entries). */
   function show(s: AppState): void {
@@ -131,7 +142,7 @@ async function main(): Promise<void> {
       );
     } catch (err) {
       log.error('engine', `could not start ${factory.info.name}`, err);
-      status.textContent = `Could not start ${factory.info.name} on this device.`;
+      status.textContent = msg(str`Could not start ${factory.info.name} on this device.`);
     } finally {
       panel.loading = false;
     }
@@ -157,7 +168,7 @@ async function main(): Promise<void> {
       log.debug('state', `display: ${display.id}`);
     } catch (err) {
       log.error('engine', 'could not set up the cloth on this display', err);
-      status.textContent = 'Could not set up the cloth on this display.';
+      status.textContent = msg('Could not set up the cloth on this display.');
     } finally {
       panel.loading = false;
     }
@@ -182,6 +193,9 @@ async function main(): Promise<void> {
   panel.addEventListener('theme-change', (e) => {
     theme.setPreference(detail(e));
     panel.themePreference = theme.preference;
+  });
+  panel.addEventListener('locale-change', (e) => {
+    void setLocale(detail(e), true).then(localizeDocument);
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();
@@ -225,6 +239,7 @@ main().catch((err: unknown) => {
   log.error('app', 'could not start the 3D view', err);
   // Without a 3D view the controls do nothing (and their lists were never filled), so hide them.
   panel.hidden = true;
-  status.textContent =
-    'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.';
+  status.textContent = msg(
+    'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.',
+  );
 });

@@ -12,8 +12,3 @@ export const LIBRARIES: readonly { name: string; license: string; homepage: stri
 ];
 
 export const SOURCE_URL = 'https://github.com/ewajs/cloth';
-
-/** Why NeDO's weights are non-commercial, in one sentence for the credits. */
-export const NEDO_WEIGHTS_NOTE =
-  "NeDO's code is Apache-2.0, but its authors ask that the released pretrained weights be used for " +
-  'non-commercial research only, because their training data is not cleared for commercial use.';

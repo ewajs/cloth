@@ -8,7 +8,6 @@ export type DisplayId = 'hanger' | 'form';
 /** What the garment is shown on: the visual, its colliders, and how to build a garment to fit it. */
 export interface Display {
   readonly id: DisplayId;
-  readonly label: string;
   readonly object: THREE.Object3D;
   /** Colliders besides the floor. */
   readonly colliders: readonly ColliderSpec[];
@@ -34,7 +33,6 @@ export function createDisplays(): readonly Display[] {
   return [
     {
       id: 'hanger',
-      label: 'Hanger',
       object: createHanger(new THREE.Vector3(...HANG_POINT)),
       colliders: [],
       focus: [0, 1.2, 0],
@@ -42,7 +40,6 @@ export function createDisplays(): readonly Display[] {
     },
     {
       id: 'form',
-      label: 'Dress form',
       object: createDressForm(),
       colliders: DRESS_FORM,
       focus: [0, 1.05, 0],

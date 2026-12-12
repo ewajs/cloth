@@ -6,7 +6,6 @@ import type { FabricId } from './engines/types';
  */
 export interface Fabric {
   readonly id: FabricId;
-  readonly name: string;
   readonly roughness: number;
   /** Soft rim highlight typical of cloth (MeshPhysicalMaterial sheen). */
   readonly sheen: number;
@@ -16,10 +15,10 @@ export interface Fabric {
 }
 
 export const FABRICS: readonly Fabric[] = [
-  { id: 'satin', name: 'Satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22 },
-  { id: 'modal', name: 'Modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
-  { id: 'cotton', name: 'Cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
-  { id: 'lace', name: 'Lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
+  { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22 },
+  { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
+  { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
+  { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
 ];
 
 export function fabricById(id: FabricId): Fabric {
@@ -34,17 +33,16 @@ export type ColorId = 'ivory' | 'blush' | 'champagne' | 'sage' | 'midnight';
 /** A color swatch offered in the panel. */
 export interface FabricColor {
   readonly id: ColorId;
-  readonly name: string;
   readonly hex: string;
 }
 
-/** Swatches offered in the panel. */
+/** Swatches offered in the panel (names: src/ui/labels.ts). */
 export const COLORS: readonly FabricColor[] = [
-  { id: 'ivory', name: 'Ivory', hex: '#efe7dc' },
-  { id: 'blush', name: 'Blush', hex: '#e3b2ab' },
-  { id: 'champagne', name: 'Champagne', hex: '#d6bf9b' },
-  { id: 'sage', name: 'Sage', hex: '#a7b39b' },
-  { id: 'midnight', name: 'Midnight', hex: '#25242b' },
+  { id: 'ivory', hex: '#efe7dc' },
+  { id: 'blush', hex: '#e3b2ab' },
+  { id: 'champagne', hex: '#d6bf9b' },
+  { id: 'sage', hex: '#a7b39b' },
+  { id: 'midnight', hex: '#25242b' },
 ];
 
 /** The swatch with this id (the first one if the id is unknown). */
