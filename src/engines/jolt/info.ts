@@ -9,6 +9,7 @@ export const JOLT_INFO: EngineInfo = {
     // Jolt soft bodies collide with other bodies, not with themselves.
     selfCollision: false,
   },
+  homepage: 'https://github.com/jrouwe/JoltPhysics.js',
   license: {
     code: 'MIT',
     commercialUse: true,

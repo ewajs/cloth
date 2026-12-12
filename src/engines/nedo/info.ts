@@ -6,6 +6,7 @@ export const NEDO_INFO: EngineInfo = {
   backend: 'webgpu',
   requires: 'webgpu',
   capabilities: { selfCollision: true },
+  homepage: 'https://github.com/zhojyu/nedo',
   license: {
     code: 'Apache-2.0',
     weights: 'Pretrained weights for non-commercial research use only',

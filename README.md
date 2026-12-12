@@ -19,7 +19,7 @@ Work in progress. See [docs/architecture.md](docs/architecture.md) for the desig
 | 1 | Jolt engine (WASM); fallback when WebGPU is missing | in progress |
 | 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | in progress (styles, fabrics and dress form done; touch controls to check) |
 | 3 | Our own XPBD engine on WebGPU | planned |
-| 4 | Credits and licenses page, polish | planned |
+| 4 | Credits and licenses page, polish | in progress (credits dialog done) |
 
 ## Engines and licenses
 

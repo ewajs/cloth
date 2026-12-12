@@ -33,6 +33,8 @@ export interface EngineInfo {
     /** Whether the cloth collides with itself (front panel vs back panel). */
     readonly selfCollision: boolean;
   };
+  /** Project page, linked from the credits. */
+  readonly homepage: string;
   readonly license: {
     readonly code: string;
     /** License or terms of pretrained weights, for learned engines. */

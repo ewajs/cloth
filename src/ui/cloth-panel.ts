@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { EngineInfo, FabricId } from '../engines/types';
 import { COLORS, FABRICS } from '../fabrics';
+import { LIBRARIES, NEDO_WEIGHTS_NOTE, SOURCE_URL } from '../credits';
 import { STYLES, type StyleId } from '../garments/styles';
 
 export interface DisplayOption {
@@ -22,7 +23,7 @@ const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
 
 /**
  * The control panel: engine switch (with each engine's license note), display, style, fabric, color,
- * reset and spin.
+ * reset, spin, and a credits dialog with every engine's and library's license.
  * It only reports what the user picked through events; `main.ts` decides what to do with them.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
@@ -168,8 +169,39 @@ export class ClothPanel extends LitElement {
           </button>
         </div>
         <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
+        <button class="link" @click=${() => this.renderRoot.querySelector('dialog')?.showModal()}>
+          Credits and licenses
+        </button>
       </div>
+      ${this.renderCredits()}
     `;
+  }
+
+  private renderCredits() {
+    const close = (e: Event) => (e.target as HTMLElement).closest('dialog')?.close();
+    return html`<dialog aria-labelledby="credits-title">
+      <h2 id="credits-title">Credits and licenses</h2>
+      <p>A free, non-commercial demo of real-time cloth simulation in the browser.</p>
+      <h3>Cloth engines</h3>
+      <ul>
+        ${this.engines.map(
+          ({ info }) => html`<li>
+            <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>: code
+            ${info.license.code}${info.license.weights ? html`; ${info.license.weights.toLowerCase()}` : nothing}.
+            Commercial use: ${info.license.commercialUse ? 'yes' : 'no'}.
+          </li>`,
+        )}
+      </ul>
+      ${this.engines.some(({ info }) => info.id === 'nedo') ? html`<p class="note">${NEDO_WEIGHTS_NOTE}</p>` : nothing}
+      <h3>Libraries</h3>
+      <ul>
+        ${LIBRARIES.map(
+          (l) => html`<li><a href=${l.homepage} target="_blank" rel="noopener">${l.name}</a>: ${l.license}.</li>`,
+        )}
+      </ul>
+      <p><a href=${SOURCE_URL} target="_blank" rel="noopener">Source code</a> (Apache-2.0).</p>
+      <button @click=${close}>Close</button>
+    </dialog>`;
   }
 
   private renderEngine({ info, supported }: EngineOption) {
@@ -330,6 +362,44 @@ export class ClothPanel extends LitElement {
       align-items: flex-start;
       gap: 0.4rem;
       margin-top: 1rem;
+    }
+    button.link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+      opacity: 0.7;
+      text-decoration: underline;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    dialog {
+      max-width: min(32rem, 90vw);
+      border: none;
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      background: #1b1b20;
+      color: #eee;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    dialog::backdrop {
+      background: rgb(0 0 0 / 0.55);
+    }
+    dialog h2 {
+      margin: 0 0 0.6rem;
+      font-size: 1.05rem;
+    }
+    dialog h3 {
+      margin: 1rem 0 0.3rem;
+      font-size: 0.9rem;
+    }
+    dialog ul {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+    dialog a {
+      color: #f0c9c2;
     }
     .buttons {
       display: flex;
