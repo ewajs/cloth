@@ -20,8 +20,10 @@ import {
 
 /**
  * Prints drawn in the garment's fragment shader (no image textures to license). Like the lace,
- * they follow the `around` and `fromHem` attributes, so a print stays on the fabric as it moves,
- * and every count around is a whole number so the print meets itself at the back.
+ * they follow the `around` and `upTurns` attributes, so a print stays on the fabric as it moves.
+ * Both count turns, so a grid with the same count around and up has square cells on any ring (see
+ * `GarmentMesh.upTurns`), and every count is a whole number so the print meets itself at the back.
+ * Sizes below are on the default slip, whose rings run from about 0.9 to 1.3 m around.
  */
 
 /** The prints any fabric can carry; `none` is plain (names: src/ui/labels.ts). */
@@ -42,6 +44,11 @@ export function printMask(print: Exclude<PrintId, 'none'>) {
   }
 }
 
+/** Height above the hem, in turns (see `GarmentMesh.upTurns`). */
+function turnsUp() {
+  return attribute('upTurns', 'float');
+}
+
 /** The position around the garment, in turns (0 to 1). */
 function turnAround() {
   const around = attribute('around', 'vec2');
@@ -58,18 +65,15 @@ function turnPerPixel() {
   return length(fwidth(attribute('around', 'vec2'))).div(2 * Math.PI);
 }
 
-/** Dots per turn around the garment (about 2.9 cm apart on a ~1.6 m circumference). */
-const DOTS_PER_TURN = 56;
-/** Rows per meter up the garment, keeping the spacing about square. */
-const DOTS_PER_METER = 35;
+/** Dots per turn, around and up (2 to 3 cm apart). */
+const DOTS_PER_TURN = 44;
 /** Dot radius as a fraction of the spacing. */
 const DOT_RADIUS = 0.2;
 
 /** 1 inside a dot, 0 between dots, antialiased; rows are staggered by half a spacing. */
 function dotsMask() {
   const turn = turnAround();
-  const up = attribute('fromHem', 'float');
-  const grid = vec2(turn.mul(DOTS_PER_TURN), up.mul(DOTS_PER_METER));
+  const grid = vec2(turn, turnsUp()).mul(DOTS_PER_TURN);
   const stagger = mod(floor(grid.y), 2).mul(0.5);
   const cell = fract(vec2(grid.x.add(stagger), grid.y)).sub(0.5);
   // Antialiasing width in cell units.
@@ -79,10 +83,8 @@ function dotsMask() {
   );
 }
 
-/** Gingham checks per turn around the garment (about 2.5 cm on a ~1.6 m circumference). */
-const CHECKS_PER_TURN = 64;
-/** Checks per meter up the garment, keeping them about square. */
-const CHECKS_PER_METER = 40;
+/** Gingham checks per turn, around and up (1.7 to 2.5 cm). */
+const CHECKS_PER_TURN = 52;
 
 /**
  * Gingham: bands of the print color half a check wide, running around and up the garment. Where
@@ -92,7 +94,7 @@ const CHECKS_PER_METER = 40;
  */
 function ginghamMask() {
   const across = turnAround().mul(CHECKS_PER_TURN);
-  const up = attribute('fromHem', 'float').mul(CHECKS_PER_METER);
+  const up = turnsUp().mul(CHECKS_PER_TURN);
   const aaAcross = turnPerPixel().mul(CHECKS_PER_TURN);
   const aaUp = fwidth(up);
   const vertical = band(across, aaAcross);
@@ -109,10 +111,8 @@ function band(x: Node<'float'>, aa: Node<'float'>) {
   return mix(sharp, float(0.5), smoothstep(0.3, 0.6, aa));
 }
 
-/** Flowers per turn around the garment (about 4.4 cm apart on a ~1.6 m circumference). */
-const FLOWERS_PER_TURN = 36;
-/** Rows of flowers per meter up the garment, keeping the spacing about square. */
-const FLOWERS_PER_METER = 22;
+/** Flowers per turn, around and up (3 to 4.4 cm apart). */
+const FLOWERS_PER_TURN = 30;
 /** Largest flower radius at the petal tips, as a fraction of the spacing. */
 const FLOWER_RADIUS = 0.24;
 /** Smallest flower, as a fraction of the largest. */
@@ -133,10 +133,7 @@ function hash(id: Node<'vec2'>, seed: readonly [number, number, number]) {
  * rather than in rows. Each flower's eye shows the fabric color, and buds fill some of the gaps.
  */
 function floralMask() {
-  const grid = vec2(
-    turnAround().mul(FLOWERS_PER_TURN),
-    attribute('fromHem', 'float').mul(FLOWERS_PER_METER),
-  );
+  const grid = vec2(turnAround(), turnsUp()).mul(FLOWERS_PER_TURN);
   // Antialiasing width in cell units.
   const aa = fwidth(grid.y).add(turnPerPixel().mul(FLOWERS_PER_TURN)).mul(0.6);
   const disc = (distance: Node<'float'>, radius: Node<'float'>) =>

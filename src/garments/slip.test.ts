@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateClothMesh } from 'nedo-web-sim';
 import { buildSlip, DEFAULT_SLIP } from './slip';
+import { STYLES } from './styles';
 
 describe('buildSlip', () => {
   const anchor = [0, 1.7, 0] as const;
@@ -117,5 +118,47 @@ describe('hem and slits', () => {
     // Each slit row adds a copy of each seam vertex, and each slit adds two border edges per row.
     expect(slit.positions.length - closed.positions.length).toBe(slitRows * 2 * 3);
     expect(borderEdges(slit.triangles) - borderEdges(closed.triangles)).toBe(slitRows * 2 * 2);
+  });
+});
+
+describe('upTurns', () => {
+  /** A ring's circumference, measured from its vertices. */
+  const ringLength = (mesh: ReturnType<typeof buildSlip>, r: number, n: number): number => {
+    let total = 0;
+    for (let j = 0; j < n; j++) {
+      const a = (r * n + j) * 3;
+      const b = (r * n + ((j + 1) % n)) * 3;
+      total += Math.hypot(
+        mesh.positions[b] - mesh.positions[a],
+        mesh.positions[b + 2] - mesh.positions[a + 2],
+      );
+    }
+    return total;
+  };
+
+  for (const style of STYLES) {
+    it(`keeps pattern cells square on the ${style.id}`, () => {
+      const { params } = style;
+      const mesh = buildSlip([0, 1.75, 0], params);
+      const n = params.columns;
+      expect(mesh.upTurns.length).toBe(mesh.positions.length / 3);
+      for (let j = 0; j < n; j++) expect(mesh.upTurns[params.rows * n + j]).toBe(0);
+      // A step up of du turns covers du times the local circumference in meters: as much as the
+      // same du around. Checked on a few rings, against circumferences measured from the vertices.
+      for (const r of [1, Math.round(params.rows / 2), params.rows - 1]) {
+        const j = n / 4; // the front centre
+        const du = mesh.upTurns[(r - 1) * n + j] - mesh.upTurns[(r + 1) * n + j];
+        const dy =
+          mesh.positions[((r - 1) * n + j) * 3 + 1] - mesh.positions[((r + 1) * n + j) * 3 + 1];
+        expect(dy / du / ringLength(mesh, r, n)).toBeCloseTo(1, 1);
+      }
+    });
+  }
+
+  it('rises over the straps and comes back down to the back', () => {
+    const mesh = buildSlip([0, 1.75, 0]);
+    const body = (DEFAULT_SLIP.rows + 1) * DEFAULT_SLIP.columns;
+    const top = Math.max(...mesh.upTurns.subarray(0, body));
+    expect(Math.max(...mesh.upTurns)).toBeGreaterThan(top);
   });
 });

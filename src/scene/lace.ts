@@ -29,26 +29,25 @@ import type { Node } from 'three/webgpu';
  *    leaf between them.
  * 3. **Scalloped hem**: the bottom edge is cut into arcs, as lace trims are.
  *
- * Pattern coordinates come from the `fromHem` and `around` attributes (see `createGarmentMesh`), so
- * the lace stays glued to the fabric while the engine moves `position`. Each count below is a whole
- * number per turn so the pattern meets itself seamlessly at the back.
+ * Pattern coordinates come from the `around` and `upTurns` attributes (see `createGarmentMesh`), so
+ * the lace stays glued to the fabric while the engine moves `position`; both count turns, so the
+ * same count around and up gives square cells on any ring. Each count below is a whole number per
+ * turn so the pattern meets itself seamlessly at the back. The scallops and the trim band follow
+ * `fromHem` (meters), so they keep their size at any girth.
  */
 
-/** Tulle cells per turn around the garment (about 3 mm each on a ~1.6 m circumference). */
-const NET_PER_TURN = 520;
+/** Tulle cells per turn, around and up (2 to 3 mm on the default slip's 0.9 to 1.3 m rings). */
+const NET_PER_TURN = 416;
 /** Thread half-width as a fraction of a tulle cell. */
 const NET_THREAD = 0.12;
-/** Flower motifs per turn (13 tulle cells each), and per meter up the garment. */
-const MOTIFS_PER_TURN = 40;
-const MOTIFS_PER_METER = 24;
+/** Flower motifs per turn, around and up (13 tulle cells each). */
+const MOTIFS_PER_TURN = 32;
 /** Scallops per turn along the hem, and how tall each one is, meters. */
 const SCALLOPS_PER_TURN = 52;
 const SCALLOP_HEIGHT = 0.012;
 /** Opacity of a thread and of a solid motif. */
 const THREAD_OPACITY = 0.75;
 const MOTIF_OPACITY = 0.96;
-/** Approximate garment circumference, meters, to keep tulle cells square going up the garment. */
-const TURN_LENGTH = 1.6;
 
 /** Height of the soft edge where a lace trim meets the solid fabric above it, meters. */
 const TRIM_EDGE = 0.002;
@@ -60,18 +59,19 @@ const TRIM_EDGE = 0.002;
 export function laceOpacity(trim?: number) {
   const around = attribute('around', 'vec2');
   // 0..1 once around the garment by arc length (so motifs keep their size on the flat sides of an
-  // elliptical hem), and meters up from the hem.
+  // elliptical hem), turns up from the hem for the grids, and meters up for the hem's edge.
   const turn = atan(around.y, around.x)
     .div(2 * Math.PI)
     .add(0.5);
   const up = attribute('fromHem', 'float');
+  const upTurns = attribute('upTurns', 'float');
   // How much `turn` changes across a pixel. Not fwidth(turn): turn wraps from 1 to 0 at one side,
   // and the derivative across that wrap would draw a seam. `around` is a point on the unit circle,
   // so the length of its change is the angle swept, and it never jumps.
   const turnPerPixel = length(fwidth(around)).div(2 * Math.PI);
 
   // 1. Tulle: distance to the nearest thread in three directions 60 degrees apart.
-  const net = vec2(turn.mul(NET_PER_TURN), up.mul(NET_PER_TURN / TURN_LENGTH));
+  const net = vec2(turn, upTurns).mul(NET_PER_TURN);
   const lineDistance = (coordinate: Node<'float'>) => abs(fract(coordinate.add(0.5)).sub(0.5));
   const a = net.y;
   const b = net.x.mul(0.866).add(net.y.mul(0.5));
@@ -92,7 +92,7 @@ export function laceOpacity(trim?: number) {
   const tulle = mix(sharpThread, averageThread, smoothstep(0.2, 0.6, aa)).mul(THREAD_OPACITY);
 
   // 2. Flowers on a staggered grid, and a small leaf halfway between neighbours.
-  const motifGrid = vec2(turn.mul(MOTIFS_PER_TURN), up.mul(MOTIFS_PER_METER));
+  const motifGrid = vec2(turn, upTurns).mul(MOTIFS_PER_TURN);
   const stagger = mod(floor(motifGrid.y), 2).mul(0.5);
   const cell = fract(vec2(motifGrid.x.add(stagger), motifGrid.y)).sub(0.5);
   const r = length(cell).mul(2);
