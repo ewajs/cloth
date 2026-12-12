@@ -369,7 +369,7 @@ export class ClothPanel extends LitElement {
     const recording = this.recording;
     return html`<button
       class="btn"
-      title=${msg('Download a short looping video of the garment, the camera swaying around it')}
+      title=${msg('Download a short looping video of the garment, the camera turning around it')}
       aria-pressed=${recording !== null}
       ?disabled=${this.loading}
       @click=${() => this.#emit('record-clip', null)}

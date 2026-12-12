@@ -10,6 +10,11 @@ export type DisplayId = 'hanger' | 'form';
 export interface Display {
   readonly id: DisplayId;
   readonly object: THREE.Object3D;
+  /**
+   * The part that turns with the studio to face the camera (see `Studio.face`), about its own
+   * vertical axis: the hanger's arm, so it always runs back into the backdrop wall.
+   */
+  readonly turning?: THREE.Object3D;
   /** Colliders besides the floor. */
   readonly colliders: readonly ColliderSpec[];
   /** Point the camera orbits around. */
@@ -50,10 +55,12 @@ export function gradeStyle(style: SlipParams, girth: number): SlipParams {
 export function createDisplays(girth = 1): readonly Display[] {
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
   const form = dressForm(girth);
+  const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
   return [
     {
       id: 'hanger',
-      object: createHanger(new THREE.Vector3(...HANG_POINT)),
+      object: hanger.group,
+      turning: hanger.arm,
       colliders: [],
       focus: [0, 1.2, 0],
       distance: 3.1,
@@ -86,14 +93,15 @@ export function createDisplays(girth = 1): readonly Display[] {
 
 /**
  * The display arm, relative to the hang point: it rests in the top of the hook (hook center 0.07 m
- * up, radius 0.035 m) and runs back into the backdrop wall.
+ * up, radius 0.035 m) and runs back into the backdrop wall: past it by 0.7 m, so it still reaches
+ * the wall when the studio has turned and the stage stands 0.55 m off center (comparing engines).
  */
 const ARM_RADIUS = 0.007;
 const ARM_HEIGHT = 0.07 + 0.035 - 0.004 - ARM_RADIUS;
 const ARM_FRONT = 0.06;
-const ARM_BACK = -2.9;
+const ARM_BACK = -3.5;
 
-function createHanger(center: THREE.Vector3): THREE.Group {
+function createHanger(center: THREE.Vector3): { group: THREE.Group; arm: THREE.Group } {
   const group = new THREE.Group();
   const wire = new THREE.MeshStandardMaterial({ color: 0x9a9aa2, metalness: 0.9, roughness: 0.3 });
 
@@ -123,11 +131,14 @@ function createHanger(center: THREE.Vector3): THREE.Group {
   rod.position.set(0, ARM_HEIGHT, (ARM_FRONT + ARM_BACK) / 2);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(ARM_RADIUS * 1.6, 16, 8), arm);
   cap.position.set(0, ARM_HEIGHT, ARM_FRONT);
-  group.add(rod, cap);
+  // Its own group, pivoting on the hook's vertical axis, so it can turn with the studio.
+  const armGroup = new THREE.Group();
+  armGroup.add(rod, cap);
+  group.add(armGroup);
 
   group.position.copy(center);
   group.traverse((o) => {
     o.castShadow = true;
   });
-  return group;
+  return { group, arm: armGroup };
 }

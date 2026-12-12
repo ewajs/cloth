@@ -30,7 +30,7 @@ src/
   generated/         lit-localize output (locale codes, es-AR strings); never edit by hand
   fabrics.ts         fabric looks (render side), color swatches and custom colors
   share.ts           Save photo and Copy link helpers (crop, file name, download, clipboard)
-  clip.ts            Record clip: the camera's sway, and MediaRecorder over a cropped copy of the canvas
+  clip.ts            Record clip: the camera's turn, and MediaRecorder over a cropped copy of the canvas
   engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
     registry.ts      list of engines in order of preference; first supported one is the default
@@ -119,7 +119,9 @@ the slip to it. The hanger has no colliders (the top of each strap is pinned to 
 collides as a set of capsules, which every engine supports, and is drawn as a smooth torso fitted
 just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
-slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider.
+slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider;
+every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
+(`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
 
 **Comparing engines** (`?compare`) puts a second `Showcase`, the partner, next to the first. Each
 `Showcase` keeps its display and garment in a group shifted sideways (±0.55 m, `compareView.ts`).

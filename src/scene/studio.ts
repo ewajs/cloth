@@ -45,12 +45,20 @@ export interface Studio {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   setTheme(theme: Theme): void;
+  /**
+   * Turns the backdrop and its lights to face a camera at this angle around the stage (radians
+   * about +y, 0 = looking from +z), as if the garment stood on a turntable under fixed studio
+   * lights. So every angle, the back included, gets the same studio shot instead of the edge of a
+   * backdrop that only stands behind the garment.
+   */
+  face(azimuth: number): void;
 }
 
 /**
  * A soft product-photography studio: a seamless backdrop, a warm key light that casts the only
  * shadow, a cool rim light from behind to separate the garment from the backdrop, a soft pool of
- * light on the wall, and a dim room environment so satin has something to reflect. What the garment
+ * light on the wall, and a dim room environment so satin has something to reflect. The backdrop
+ * and the three lights turn with the camera (`face`). What the garment
  * hangs on (hanger or dress form) comes from `displays.ts`. Units are meters, Y up.
  */
 export function createStudio(renderer: THREE.WebGPURenderer, aspect: number, theme: Theme): Studio {
@@ -64,6 +72,9 @@ export function createStudio(renderer: THREE.WebGPURenderer, aspect: number, the
   pmrem.dispose();
 
   scene.add(new THREE.HemisphereLight(0xfff6ee, 0x3a342e, 0.25));
+  // Everything that has a front and a back turns with the camera (see Studio.face).
+  const rig = new THREE.Group();
+  scene.add(rig);
 
   const key = new THREE.DirectionalLight(0xfff0de, 2.1);
   key.position.set(1.6, 3.2, 2.4);
@@ -83,22 +94,24 @@ export function createStudio(renderer: THREE.WebGPURenderer, aspect: number, the
   key.shadow.normalBias = SHADOW_NORMAL_BIAS;
   key.shadow.bias = SHADOW_BIAS;
   key.shadow.radius = SHADOW_SOFTNESS;
-  scene.add(key);
+  // The light's target stays at the origin, outside the rig: it shines from the turned position
+  // toward the stage.
+  rig.add(key);
 
   const rim = new THREE.DirectionalLight(0xd6e0ff, 1.4);
   rim.position.set(-2.2, 2.4, -2.5);
-  scene.add(rim);
+  rig.add(rim);
 
   // A soft pool of light on the backdrop behind the garment, as in a studio portrait.
   const pool = new THREE.SpotLight(0xfff3e6, 9, 9, 0.5, 1, 1.6);
   pool.position.set(0, 3.2, 1.5);
   pool.target.position.set(0, 1.3, CYC.coveStart - CYC.coveRadius);
-  scene.add(pool, pool.target);
+  rig.add(pool, pool.target);
 
   const backdropMaterial = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   const backdrop = new THREE.Mesh(cycloramaGeometry(), backdropMaterial);
   backdrop.receiveShadow = true;
-  scene.add(backdrop);
+  rig.add(backdrop);
 
   const setTheme = (next: Theme): void => {
     const colors = PALETTE[next];
@@ -109,7 +122,11 @@ export function createStudio(renderer: THREE.WebGPURenderer, aspect: number, the
   };
   setTheme(theme);
 
-  return { scene, camera, setTheme };
+  const face = (azimuth: number): void => {
+    rig.rotation.y = azimuth;
+  };
+
+  return { scene, camera, setTheme, face };
 }
 
 /** The backdrop: a profile (floor, quarter-circle cove, wall) swept across the stage's width. */

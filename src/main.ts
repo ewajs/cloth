@@ -8,7 +8,7 @@ import { COLORS, FABRICS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { STYLES } from './garments/styles';
-import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipSway } from './clip';
+import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
@@ -532,7 +532,7 @@ async function main(): Promise<void> {
     renderer.render(studio.scene, studio.camera);
   }
 
-  /** The clip being recorded: the camera sways around the stage and back while it runs. */
+  /** The clip being recorded: the camera turns once around the stage while it runs. */
   let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
   const up = new THREE.Vector3(0, 1, 0);
   const orbitOffset = new THREE.Vector3();
@@ -554,13 +554,13 @@ async function main(): Promise<void> {
     log.debug('share', `recording a clip (${mimeType})`);
   }
 
-  /** Moves the camera along the clip's sway (`clipSway`) for a frame of `dt` seconds. */
+  /** Moves the camera along the clip's turn (`clipTurn`) for a frame of `dt` seconds. */
   function turnForClip(dt: number): void {
     if (!clip) return;
-    const before = clipSway(clip.elapsed);
+    const before = clipTurn(clip.elapsed);
     clip.elapsed = Math.min(CLIP_SECONDS, clip.elapsed + dt);
     orbitOffset.subVectors(studio.camera.position, controls.target);
-    orbitOffset.applyAxisAngle(up, clipSway(clip.elapsed) - before);
+    orbitOffset.applyAxisAngle(up, clipTurn(clip.elapsed) - before);
     studio.camera.position.copy(controls.target).add(orbitOffset);
     panel.recording = Math.max(1, Math.ceil(CLIP_SECONDS - clip.elapsed));
   }
@@ -585,6 +585,22 @@ async function main(): Promise<void> {
     );
   }
 
+  /**
+   * Turns the studio (and the hanger's arm with it) to face the camera, wherever it has orbited,
+   * as if the garment stood on a turntable under fixed lights (see `Studio.face`).
+   */
+  function faceCamera(): void {
+    const azimuth = Math.atan2(
+      studio.camera.position.x - controls.target.x,
+      studio.camera.position.z - controls.target.z,
+    );
+    studio.face(azimuth);
+    const onStage = partner
+      ? [displayOf(state), displayOf(state, partnerDisplaysFor)]
+      : [displayOf(state)];
+    for (const display of onStage) display.turning?.rotation.set(0, azimuth, 0);
+  }
+
   /** Where each engine's name goes on screen: above its stage, in CSS pixels. */
   const tagPoint = new THREE.Vector3();
   function tagPoints(): [number, number][] {
@@ -604,6 +620,7 @@ async function main(): Promise<void> {
     for (const s of showcases()) s.step(dt);
     turnForClip(dt);
     controls.update();
+    faceCamera();
     if (overlay.tags.length > 0) overlay.placeTags(tagPoints());
     renderer.render(studio.scene, studio.camera);
     if (clipType) captureClip(clipType);

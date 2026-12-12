@@ -9,6 +9,12 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Seamless backdrop (cyclorama).** The floor curves up into a wall behind the garment (a quarter
   circle cove, 1.4 m radius), so there is no horizon line, as in a photo studio. Fog matching the
   background hides the backdrop's far edges.
+- **The studio turns with the camera.** The backdrop, the key, rim and pool lights (and the
+  hanger's arm) turn about the stage to face the camera wherever it orbits (`Studio.face`), as if
+  the garment stood on a turntable under fixed studio lights. So Spin, orbiting by hand and Record
+  clip show the sides and back against the same backdrop and light as the front, instead of the
+  backdrop's edge and a bare wall. The shadow keeps falling back and to the left. At the starting
+  angle nothing moves, so the default view is unchanged.
 - **Light and dark looks.** Same lights, different backdrop and environment strength:
 
   | | Background | Backdrop | Environment |
@@ -31,7 +37,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
 
 ## Displays
 
-- **Hanger** on a display arm coming out of the backdrop wall, so it does not float.
+- **Hanger** on a display arm coming out of the backdrop wall, so it does not float. The arm turns
+  with the studio about the hook, so it always runs back into the wall.
 - **Dress form.** The colliders are capsules, because every engine supports them. The body is a
   stack of **horizontal** capsules 4 cm apart, one per level of a size S profile (`PROFILE` in
   `src/scene/dressForm.ts`: half-width, half-depth and forward lean at each height). Each capsule's
@@ -169,11 +176,10 @@ falls back to the legacy copy command.
 
 **Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 × 1350 and 30 fps: MP4
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
-otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera sways
-35° to one side, across to the other and back (a sine, so it eases at the turns and ends exactly
-where it started, and the clip loops seamlessly). It is not a full turn because the backdrop only
-stands behind the garment. The camera's angle follows elapsed time, not frames, so the sway takes
-the same 8 s at any frame rate. Orbiting by hand is off while it records, but the cloth can still be
+otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera turns
+once around the garment at a steady speed, front, side, back and front again, so the last frame runs
+into the first and the clip loops seamlessly (the studio turns with it, see above). The camera's
+angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. Orbiting by hand is off while it records, but the cloth can still be
 pulled and the breeze still blows, so a visitor can perform in the clip. The button counts down,
 with a pulsing red light (steady under reduced motion). Each rendered frame is copied into a 2D
 canvas right after it renders, in the same task (as the photo is), and that canvas's stream feeds a
