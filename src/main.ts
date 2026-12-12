@@ -138,5 +138,7 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   console.error(err);
-  status.textContent = 'Could not start the 3D view on this device.';
+  // Without a 3D view the controls do nothing (and their lists were never filled), so hide them.
+  panel.hidden = true;
+  status.textContent = 'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.';
 });
