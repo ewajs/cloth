@@ -79,7 +79,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
-- **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Gingham and Floral
+- **Prints** are their own row, so any print goes on any fabric: Plain, Dots, Stripes, Gingham and
+  Floral
   (`?print=`; `src/scene/print.ts`). They are drawn in the shader on the same coordinates as the
   lace, so a print is glued to the fabric, lines up with the hem and meets itself at the back. Edges are antialiased
   with `fwidth`, and each print fades to its average coverage as it shrinks toward a pixel, so it
@@ -88,6 +89,9 @@ the subject, everything else is quiet. Values live in code as named constants (s
   once per print. Links from before prints had their own row (`fabric=dots`, `fabric=gingham`)
   open as satin with dots and cotton with gingham.
   - **Dots**: a staggered grid of round dots (44 per turn, 2 to 3 cm apart, radius 0.2 of a cell).
+  - **Stripes**: vertical pyjama stripes, 64 per turn (1.4 to 2 cm apart) and a third of the
+    spacing wide. A whole number per turn, so they meet at the back; down a flared skirt they
+    spread apart, as on a gored skirt. On the straps they run across, like a striped binding.
   - **Gingham**: bands of the print color half a check wide (52 per turn: 1.7 to 2.5 cm
     checks), running around and up. Where both cross it shows the full print color, where one runs
     alone half of it: the three tones of a real gingham. On dark swatches the check is light on
@@ -136,7 +140,8 @@ two optional cuts:
   that rate, as on real bodies, and lengths stay the same. A new size is a new set of colliders, so
   it reloads the engine like a display switch. The differences are as subtle as between real
   neighbouring sizes; side by side, XS and XL read clearly.
-- **Try it on**: "Try it on your measurements" in the panel opens a short dialog with bust, waist
+- **Try it on**: the "Try it on" button under the sizes (its accessible name is the full "Try it on
+  your measurements"; it shares the row with Fit map) opens a short dialog with bust, waist
   and hips in cm, each with where to measure ("fullest point", …) and the accepted range as the
   input's min and max. As you type it shows "Your size: L" (a live region). Trying it on switches
   to the dress form shaped to those measurements and to that recommended size; the panel then says

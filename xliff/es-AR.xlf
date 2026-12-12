@@ -537,6 +537,11 @@
   <source>Try it on: enter your measurements, see your size on a dress form with your shape, and turn on the fit map.</source>
   <target>Probátelo: poné tus medidas, mirá tu talle en un maniquí con tu forma y prendé el mapa de calce.</target>
 </trans-unit>
+<trans-unit id="s4ff3746d9b055f1d">
+  <source>Stripes</source>
+  <target>Rayas</target>
+  <note from="lit-localize">Print: thin vertical stripes, as on pyjamas</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

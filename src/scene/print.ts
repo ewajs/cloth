@@ -27,16 +27,18 @@ import {
  */
 
 /** The prints any fabric can carry; `none` is plain (names: src/ui/labels.ts). */
-export type PrintId = 'none' | 'dots' | 'gingham' | 'floral';
+export type PrintId = 'none' | 'dots' | 'stripes' | 'gingham' | 'floral';
 
 /** Prints offered in the panel, plain first (the default). */
-export const PRINTS: readonly PrintId[] = ['none', 'dots', 'gingham', 'floral'];
+export const PRINTS: readonly PrintId[] = ['none', 'dots', 'stripes', 'gingham', 'floral'];
 
 /** Where the print shows its second color (0 the fabric color, 1 the print color). */
 export function printMask(print: Exclude<PrintId, 'none'>) {
   switch (print) {
     case 'dots':
       return dotsMask();
+    case 'stripes':
+      return stripesMask();
     case 'gingham':
       return ginghamMask();
     case 'floral':
@@ -81,6 +83,26 @@ function dotsMask() {
   return float(1).sub(
     smoothstep(float(DOT_RADIUS).sub(aa), float(DOT_RADIUS).add(aa), length(cell)),
   );
+}
+
+/** Stripes per turn around (1.4 to 2 cm apart, wider apart down a flared skirt, as on gores). */
+const STRIPES_PER_TURN = 64;
+/** Stripe width as a fraction of the spacing: a pyjama stripe, narrower than the ground. */
+const STRIPE_WIDTH = 0.32;
+
+/**
+ * Vertical stripes running down the garment, the classic sleepwear stripe. A whole number per turn,
+ * so they meet at the back; when they shrink toward a pixel they fade to their average.
+ */
+function stripesMask() {
+  const x = turnAround().mul(STRIPES_PER_TURN);
+  const aa = turnPerPixel().mul(STRIPES_PER_TURN);
+  // Distance from the stripe's center line, which sits in the middle of each unit of x.
+  const fromCenter = abs(fract(x).sub(0.5));
+  const w = aa.mul(0.6);
+  const half = STRIPE_WIDTH / 2;
+  const sharp = float(1).sub(smoothstep(float(half).sub(w), float(half).add(w), fromCenter));
+  return mix(sharp, float(STRIPE_WIDTH), smoothstep(0.3, 0.6, aa));
 }
 
 /** Gingham checks per turn, around and up (1.7 to 2.5 cm). */

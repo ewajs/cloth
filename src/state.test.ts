@@ -14,7 +14,7 @@ const OPTIONS: StateOptions = {
   styles: ['slip', 'long-v', 'babydoll'],
   sizes: ['s', 'xs', 'm', 'l', 'xl'],
   fabrics: ['satin', 'modal', 'cotton', 'lace'],
-  prints: ['none', 'dots', 'gingham', 'floral'],
+  prints: ['none', 'dots', 'stripes', 'gingham', 'floral'],
   colors: ['ivory', 'blush', 'midnight'],
 };
 
