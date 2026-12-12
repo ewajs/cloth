@@ -33,3 +33,39 @@ export function breezeAt(t: number): Vec3 {
 
 /** The strongest push `breezeAt` can return, m/s². */
 export const BREEZE_MAX = BREEZE_STRENGTH * (1 + GUST_DEPTH);
+
+/** How long the breeze takes to rise or die down, seconds, so toggling it never jerks the cloth. */
+const BREEZE_RAMP_S = 1.5;
+const CALM: Vec3 = [0, 0, 0];
+
+/**
+ * The one breeze on stage: whether the visitor turned it on, how strong it is now (rising and
+ * dying down over `BREEZE_RAMP_S`) and its clock. One for the whole stage, so both engines in a
+ * comparison feel the same gust at the same moment, whenever each one loaded.
+ */
+export class Breeze {
+  #on = false;
+  /** 0 calm to 1 full, before easing. */
+  #level = 0;
+  #time = 0;
+
+  get on(): boolean {
+    return this.#on;
+  }
+
+  set on(on: boolean) {
+    this.#on = on;
+  }
+
+  /** Advances the ramp and the clock by `dt` seconds; returns this frame's push, m/s². */
+  advance(dt: number): Vec3 {
+    const change = dt / BREEZE_RAMP_S;
+    this.#level = Math.min(1, Math.max(0, this.#level + (this.#on ? change : -change)));
+    if (this.#level === 0) return CALM;
+    this.#time += dt;
+    // Ease in and out, so the push starts and stops gently.
+    const level = this.#level * this.#level * (3 - 2 * this.#level);
+    const [x, y, z] = breezeAt(this.#time);
+    return [x * level, y * level, z * level];
+  }
+}

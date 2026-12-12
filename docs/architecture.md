@@ -110,7 +110,9 @@ collider, and reports edge stretch.
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
   cloth starts from rest. Changing style or fabric rebuilds the cloth in the same engine; color is
-  render-only. Changing display reloads the engine, because engines cannot remove colliders.
+  render-only. Changing display reloads the engine, because engines cannot remove colliders. The
+  display goes up only once the new engine exists and the old garment has dissolved: if the engine
+  can't even be created, the old garment keeps running on the old display and the state goes back.
 
 ### Displays
 
@@ -132,13 +134,16 @@ choice (display, size, style, fabric, color, breeze, reset) goes to both. Each s
 3D display objects, so `main.ts` keeps a second display cache. The grabber picks the nearest cloth
 among both, converting the ray into each one's space. The camera backs off until the pair fits
 across the screen. A view offset (`setViewOffset`) shifts the image left of the desktop panel
-instead of moving the orbit target, so Spin still turns around the pair. If the partner engine
+instead of moving the orbit target, so Spin still turns around the pair. Both depend on the
+screen's shape and the panel's share of it, so a resize (a phone turning) refits them at once. If the partner engine
 cannot start, comparing turns itself off and says so.
 
 The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push that gusts on three
 incommensurate frequencies and slowly changes heading, mostly across the view and a little away.
-`Showcase` ramps it in and out over 1.5 s and hands it to the engine each frame with `setWind`;
-both engines add it to gravity. It is uniform over the cloth, so it sways and billows the garment
+One `Breeze` for the whole stage ramps it in and out over 1.5 s and keeps its clock; `main.ts`
+advances it once per frame and every `Showcase` hands that same push to its engine with `setWind`,
+so compared engines feel the same gust at the same moment, whenever each one loaded. Both engines
+add it to gravity. It is uniform over the cloth, so it sways and billows the garment
 rather than making it flap: real wind pushes harder on faces turned into it (aerodynamic drag),
 which NeDO cannot take as input and which we would have to add per vertex in Jolt.
 

@@ -102,6 +102,35 @@ describe('Showcase', () => {
     expect(showcase.snapshot()?.engineId).toBe('old');
   });
 
+  it('moves to a new display only once its engine exists', async () => {
+    const { showcase, finishCompile } = setup();
+    const [hanger, form] = createDisplays();
+    let fail = false;
+    const engine = fakeEngine('a');
+    const factory = fakeFactory(engine, () =>
+      fail ? Promise.reject(new Error('device lost')) : Promise.resolve(engine),
+    );
+    const first = showcase.useEngine(factory);
+    await tick();
+    finishCompile();
+    await first;
+    const collidersOn = (display: typeof hanger) => [{ type: 'plane' }, ...display.colliders];
+    expect(showcase.snapshot()?.colliders).toMatchObject(collidersOn(hanger));
+
+    // The engine can't be created again: the old garment keeps running on the old display.
+    fail = true;
+    await expect(showcase.setDisplay(form)).rejects.toThrow('device lost');
+    expect(showcase.engine).toBe(factory);
+    expect(showcase.snapshot()?.colliders).toMatchObject(collidersOn(hanger));
+
+    fail = false;
+    const moving = showcase.setDisplay(form);
+    await tick();
+    finishCompile();
+    await moving;
+    expect(showcase.snapshot()?.colliders).toMatchObject(collidersOn(form));
+  });
+
   it('cleans up and runs nothing when the new engine fails to compile', async () => {
     const { showcase, finishCompile } = setup();
     const engine = fakeEngine('a');
@@ -115,7 +144,7 @@ describe('Showcase', () => {
     expect(showcase.snapshot()).toBeNull();
   });
 
-  it('ramps the breeze in, blows while on, and calms the engine when turned off', async () => {
+  it('hands the stage wind to the engine, and says calm once', async () => {
     const { showcase, finishCompile } = setup();
     const engine = fakeEngine('a');
     const setWind = vi.spyOn(engine, 'setWind');
@@ -123,26 +152,18 @@ describe('Showcase', () => {
     await tick();
     finishCompile();
     await loading;
-    const strength = () => {
-      const [x, y, z] = setWind.mock.lastCall![0];
-      return Math.hypot(x, y, z);
-    };
 
     showcase.step(1 / 60);
     expect(setWind).not.toHaveBeenCalled(); // calm until the visitor asks
 
-    showcase.setBreeze(true);
-    showcase.step(1 / 60);
-    const early = strength();
-    for (let i = 0; i < 120; i++) showcase.step(1 / 60);
-    expect(early).toBeGreaterThan(0);
-    expect(strength()).toBeGreaterThan(early * 10); // rose over the ramp
+    showcase.step(1 / 60, [0.5, 0, -0.2]);
+    showcase.step(1 / 60, [0.6, 0, -0.3]);
+    expect(setWind.mock.lastCall![0]).toEqual([0.6, 0, -0.3]);
 
-    showcase.setBreeze(false);
-    for (let i = 0; i < 120; i++) showcase.step(1 / 60);
+    showcase.step(1 / 60, [0, 0, 0]);
     expect(setWind.mock.lastCall![0]).toEqual([0, 0, 0]);
     const calls = setWind.mock.calls.length;
-    showcase.step(1 / 60);
+    showcase.step(1 / 60, [0, 0, 0]);
     expect(setWind.mock.calls.length).toBe(calls); // nothing more to say once calm
   });
 });
