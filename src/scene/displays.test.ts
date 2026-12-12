@@ -17,6 +17,11 @@ describe('displays', () => {
     const garment = form.buildGarment(params);
     expect(validateClothMesh(garment.positions, garment.triangles).issues).toEqual([]);
     // Every vertex starts at least a few millimeters clear of the form.
-    expect(deepestPenetration(garment.positions, DRESS_FORM.map((c) => ({ ...c, radius: c.radius + 0.003 })))).toBe(0);
+    expect(
+      deepestPenetration(
+        garment.positions,
+        DRESS_FORM.map((c) => ({ ...c, radius: c.radius + 0.003 })),
+      ),
+    ).toBe(0);
   });
 });

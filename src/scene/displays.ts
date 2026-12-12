@@ -40,7 +40,11 @@ export function createDisplays(): readonly Display[] {
       focus: [0, 1.05, 0],
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (style) =>
-        buildSlip(FORM_ANCHOR, { ...style, topHalfDepth: 0.13, hemHalfDepth: style.hemHalfDepth + 0.1 }),
+        buildSlip(FORM_ANCHOR, {
+          ...style,
+          topHalfDepth: 0.13,
+          hemHalfDepth: style.hemHalfDepth + 0.1,
+        }),
     },
   ];
 }

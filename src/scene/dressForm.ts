@@ -36,7 +36,11 @@ export const DRESS_FORM: readonly Capsule[] = [
 export function createDressForm(): THREE.Group {
   const group = new THREE.Group();
   const linen = new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.9 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x3a3a40, metalness: 0.8, roughness: 0.35 });
+  const metal = new THREE.MeshStandardMaterial({
+    color: 0x3a3a40,
+    metalness: 0.8,
+    roughness: 0.35,
+  });
   const up = new THREE.Vector3(0, 1, 0);
   for (const c of DRESS_FORM) {
     const a = new THREE.Vector3(...c.a);

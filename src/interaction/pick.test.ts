@@ -4,10 +4,18 @@ import { pickVertex } from './pick';
 describe('pickVertex', () => {
   // Three vertices on the z axis line of sight, one off to the side.
   const positions = new Float32Array([
-    0, 0, -2, // 0: far
-    0.01, 0, -1, // 1: near, slightly off axis
-    0.5, 0, -0.5, // 2: off the ray
-    0, 0, 1, // 3: behind the camera
+    0,
+    0,
+    -2, // 0: far
+    0.01,
+    0,
+    -1, // 1: near, slightly off axis
+    0.5,
+    0,
+    -0.5, // 2: off the ray
+    0,
+    0,
+    1, // 3: behind the camera
   ]);
 
   it('picks the nearest vertex within the radius', () => {

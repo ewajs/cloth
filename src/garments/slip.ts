@@ -118,7 +118,11 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       for (let s = 1; s < k; s++) {
         const phi = (Math.PI * s) / k;
         const idx = positions.length / 3;
-        positions.push(fx, necklineY + params.strapHeight * Math.sin(phi), anchor[2] + fz * Math.cos(phi));
+        positions.push(
+          fx,
+          necklineY + params.strapHeight * Math.sin(phi),
+          anchor[2] + fz * Math.cos(phi),
+        );
         uvs.push(jf / n, 1 + s / k);
         rail.push(idx);
         if (s === k / 2) pinned.push(idx);

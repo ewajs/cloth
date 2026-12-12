@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
-const weightsStub = fileURLToPath(new URL('./src/engines/nedo/weightsModuleStub.ts', import.meta.url));
+const weightsStub = fileURLToPath(
+  new URL('./src/engines/nedo/weightsModuleStub.ts', import.meta.url),
+);
 
 /**
  * nedo-web-sim inlines all its pretrained checkpoints as base64 into `dist/weights/index.js`
