@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultState, isDebug, readState, stateToSearch, type StateOptions } from './state';
+import {
+  defaultState,
+  isDebug,
+  readState,
+  stateToSearch,
+  withBody,
+  type StateOptions,
+} from './state';
 
 const OPTIONS: StateOptions = {
   engines: ['nedo', 'jolt'],
@@ -22,6 +29,7 @@ describe('readState', () => {
       print: 'none',
       color: 'ivory',
       compare: false,
+      body: null,
     });
   });
 
@@ -39,6 +47,7 @@ describe('readState', () => {
       print: 'floral',
       color: 'blush',
       compare: true,
+      body: null,
     });
   });
 
@@ -100,6 +109,26 @@ describe('stateToSearch', () => {
     const state = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
     expect(stateToSearch(state, OPTIONS)).toBe('?color=c45a3b');
     expect(readState(stateToSearch(state, OPTIONS), OPTIONS)).toEqual(state);
+  });
+});
+
+describe('the try-on body', () => {
+  it('is read from bust-waist-hips and written right after the size', () => {
+    const state = readState('?display=form&size=l&body=95-76-100&fabric=lace', OPTIONS);
+    expect(state.body).toEqual({ bust: 95, waist: 76, hips: 100 });
+    expect(stateToSearch(state, OPTIONS)).toBe('?display=form&size=l&body=95-76-100&fabric=lace');
+  });
+
+  it('never leaves the garment smaller than the size recommended for the body', () => {
+    // Bust 95 and hips 100 need an L; a link asking for S opens in L.
+    expect(readState('?size=s&body=95-76-100', OPTIONS).size).toBe('l');
+    expect(
+      withBody({ ...defaultState(OPTIONS), body: { bust: 95, waist: 76, hips: 100 } }).size,
+    ).toBe('l');
+  });
+
+  it('is ignored when malformed', () => {
+    expect(readState('?body=tall', OPTIONS).body).toBeNull();
   });
 });
 

@@ -1,0 +1,89 @@
+import { SIZES, type SizeId } from './sizes';
+
+/**
+ * A visitor's body for the try-on: bust, waist and hips around, in centimeters. The dress form is
+ * shaped to it (`dressForm`), while the nightgown keeps the size picked, so the visitor sees how
+ * that size falls on them.
+ */
+export interface Body {
+  readonly bust: number;
+  readonly waist: number;
+  readonly hips: number;
+}
+
+/** The measurements the size S dress form was modeled on (see `PROFILE` in dressForm.ts). */
+export const SIZE_S_BODY: Body = { bust: 86, waist: 66, hips: 92 };
+
+/**
+ * The range each measurement accepts, cm: from a little under XS to XL, the largest size the
+ * nightgown comes in. Outside it no size would fit, or the form would stop looking like a body.
+ */
+export const BODY_LIMITS: { readonly [K in keyof Body]: readonly [min: number, max: number] } = {
+  bust: [74, 107],
+  waist: [54, 98],
+  hips: [80, 114],
+};
+
+/** Clamps each measurement into `BODY_LIMITS` and rounds it to whole centimeters. */
+export function clampBody(body: Body): Body {
+  const clamp = (key: keyof Body) => {
+    const [min, max] = BODY_LIMITS[key];
+    return Math.round(Math.min(max, Math.max(min, body[key])));
+  };
+  return { bust: clamp('bust'), waist: clamp('waist'), hips: clamp('hips') };
+}
+
+/**
+ * Reads a body from its URL form, `bust-waist-hips` in cm (`92-74-100`), clamped into
+ * `BODY_LIMITS`; `null` if it isn't three numbers.
+ */
+export function parseBody(text: string | null): Body | null {
+  const match = /^(\d{2,3})-(\d{2,3})-(\d{2,3})$/.exec(text ?? '');
+  if (!match) return null;
+  return clampBody({ bust: Number(match[1]), waist: Number(match[2]), hips: Number(match[3]) });
+}
+
+/** A body's URL form: `bust-waist-hips` in cm. */
+export function bodyToParam(body: Body): string {
+  return `${body.bust}-${body.waist}-${body.hips}`;
+}
+
+/** The bust and hips each size is cut for, cm: size S times the size's girth. */
+export function sizeChart(id: SizeId): Body {
+  const girth = SIZES.find((s) => s.id === id)?.girth ?? 1;
+  return {
+    bust: SIZE_S_BODY.bust * girth,
+    waist: SIZE_S_BODY.waist * girth,
+    hips: SIZE_S_BODY.hips * girth,
+  };
+}
+
+/**
+ * The size to wear: the smallest whose bust and hips are at least the body's, as a nightgown is
+ * sized (the waist hangs free). XL for anything larger, which `BODY_LIMITS` keeps within XL.
+ */
+export function recommendSize(body: Body): SizeId {
+  const fits = SIZES.find((s) => {
+    const chart = sizeChart(s.id);
+    return chart.bust >= body.bust && chart.hips >= body.hips;
+  });
+  return (fits ?? SIZES[SIZES.length - 1]).id;
+}
+
+/**
+ * The size the nightgown is shown in on `body`: the one picked, but never smaller than the
+ * recommended size. A smaller slip would start out inside the form, which no engine recovers
+ * from gracefully.
+ */
+export function wornSize(picked: SizeId, body: Body | null): SizeId {
+  if (!body) return picked;
+  const order = SIZES.map((s) => s.id);
+  const smallest = recommendSize(body);
+  return order.indexOf(picked) < order.indexOf(smallest) ? smallest : picked;
+}
+
+/** Whether two bodies (or no body) are the same measurements. */
+export function sameBody(a: Body | null, b: Body | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.bust === b.bust && a.waist === b.waist && a.hips === b.hips;
+}
