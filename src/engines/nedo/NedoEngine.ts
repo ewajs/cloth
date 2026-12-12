@@ -37,7 +37,7 @@ const SATIN: ClothMaterial = {
   strainDamping: 0.001,
 };
 
-const MATERIALS: Record<FabricId, ClothMaterial> = {
+const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
   // Satin: light, slippery, folds freely.
   satin: SATIN,
   // Satin with a lace hem band: the band is too narrow to change how it moves.
@@ -70,6 +70,21 @@ const MATERIALS: Record<FabricId, ClothMaterial> = {
     strainDamping: 0.001,
   },
 };
+
+/**
+ * Air drag for every fabric, 1/s (`v *= exp(-rate * dt)`): the top of NeDO's typical range. With
+ * the presets' 0.2 the cloth never came to rest at our 1/120 s substeps: a slip on the hanger kept
+ * swinging and twisting at a mean 3-8 cm/s (rising, not dying away) half a minute after it was
+ * hung. At 1.0 it calms to about 1 cm/s, and a breeze or a pull still swings it freely.
+ */
+const AIR_DRAG = 1;
+
+const MATERIALS: Record<FabricId, ClothMaterial> = Object.fromEntries(
+  Object.entries(FABRIC_MATERIALS).map(([id, material]) => [
+    id,
+    { ...material, dampingRate: AIR_DRAG },
+  ]),
+) as Record<FabricId, ClothMaterial>;
 
 /**
  * Solver timing. NeDO's default is 1/300 s substeps, up to 6 per frame: about 6 ms of GPU work each

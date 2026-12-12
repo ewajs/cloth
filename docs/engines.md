@@ -41,6 +41,20 @@ the README). The panel says so next to the engine switch.
 
 - `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
   satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
+- **Air drag 1.0 for every fabric** (`dampingRate`, 1/s; the presets' 0.2 is overridden). At 0.2
+  the cloth never came to rest at our 1/120 s substeps. Half a minute after it was hung, a slip
+  kept swinging and twisting at a mean vertex speed of 3–8 cm/s, rising rather than dying away (the
+  same before the breeze existed; the solver feeds a little energy back at this step size, and the
+  drag could not take it out). Mean speed every 2 s over 27 s, measured with `window.cloth`:
+
+  | Air drag | Hanger, satin | Form, satin | Hanger, cotton |
+  | --- | --- | --- | --- |
+  | 0.2 (preset) | 2.4–8.3 cm/s | 1.2–6.8 | 3.3–10 |
+  | 0.6 (satin) | 1.8–7.1 | | |
+  | **1.0** | **0.7–2.1** | **0.4–3.2** | **0.7–1.8** |
+
+  Jolt settles to 0.2–0.5 cm/s. A breeze still swings the hem up to 42 cm at 1.0, and a pull still
+  swings it freely.
 - **Why membrane stiffness is at the top of the range.** With NeDO's silk preset (8 N/m) the straps
   stretched by 33% on average (70% on the long V) and the whole slip sank 18 to 33 cm. A strap
   ~2.6 cm wide carrying half the slip's weight at that stiffness stretches by about
