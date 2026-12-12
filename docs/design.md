@@ -166,8 +166,11 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
-Below the colors sit the actions: Reset · Spin · Breeze, then Copy link · Save photo · Record clip
-(`src/share.ts`, `src/clip.ts`; the rows wrap, so Record clip takes a third row in the panel). **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
+Below the colors sit two rows of actions: Reset · Spin · Breeze, then Copy link · Save photo · Record
+clip (`src/share.ts`, `src/clip.ts`). The sharing row shows short words (Link · Photo · Clip, in
+Spanish Enlace · Foto · Clip) so it fits one row and the panel fits a 900 px tall window; each
+button's accessible name is the full phrase and contains its word (WCAG's label in name), so a voice
+command or a test can say either. "Link copied" is also read out from a hidden live region. **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
 resolution is running at, and downloads the centered 4:5 portrait of it (where the garment
 stands) as `nightgown-<style>-<fabric>-<color>.png`. The panel is HTML over the canvas, so it is
 never in the photo. **Copy link** copies the address, which already mirrors the whole setup; the

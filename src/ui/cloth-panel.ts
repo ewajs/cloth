@@ -318,23 +318,34 @@ export class ClothPanel extends LitElement {
           ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
         </button>
       </div>
+      <!-- Sharing fits one row with short visible words; each accessible name contains its word
+        (label in name), so voice control and Playwright find "Save photo" or just "photo". -->
       <div class="actions">
         <button
           class="btn"
           title=${msg('Copy a link to exactly this setup')}
+          aria-label=${this.linkCopied ? msg('Link copied') : msg('Copy link')}
           @click=${() => this.#emit('copy-link', null)}
         >
           ${icon(this.linkCopied ? Check : Link)}
-          <span aria-live="polite">${this.linkCopied ? msg('Link copied') : msg('Copy link')}</span>
+          ${
+            this.linkCopied
+              ? msg('Copied', { desc: 'Short button label: the link was copied' })
+              : msg('Link', { desc: 'Short button label: copies a link to this setup' })
+          }
         </button>
         <button
           class="btn"
           title=${msg('Download a picture of the garment')}
+          aria-label=${msg('Save photo')}
           @click=${() => this.#emit('save-photo', null)}
         >
-          ${icon(Camera)} ${msg('Save photo')}
+          ${icon(Camera)} ${msg('Photo', { desc: 'Short button label: saves a photo' })}
         </button>
         ${this.canRecord ? this.#recordButton() : null}
+        <span class="announce" aria-live="polite"
+          >${this.linkCopied ? msg('Link copied') : ''}</span
+        >
       </div>
       <footer>
         <span class="hint">${msg('Drag the cloth to pull it, drag around it to orbit.')}</span>
@@ -370,15 +381,19 @@ export class ClothPanel extends LitElement {
     return html`<button
       class="btn"
       title=${msg('Download a short looping video of the garment, the camera turning around it')}
+      aria-label=${
+        recording === null
+          ? msg('Record clip', { desc: 'Button: records a short video' })
+          : msg(str`Recording… ${recording} s`)
+      }
       aria-pressed=${recording !== null}
       ?disabled=${this.loading}
       @click=${() => this.#emit('record-clip', null)}
     >
       ${
         recording === null
-          ? html`${icon(Video)} ${msg('Record clip', { desc: 'Button: records a short video' })}`
-          : html`<span class="rec">${icon(CircleDot)}</span>
-              <span aria-live="polite">${msg(str`Recording… ${recording} s`)}</span>`
+          ? html`${icon(Video)} ${msg('Clip', { desc: 'Short button label: records a video' })}`
+          : html`<span class="rec">${icon(CircleDot)}</span>${msg(str`${recording} s`)}`
       }
     </button>`;
   }
@@ -542,6 +557,15 @@ export class ClothPanel extends LitElement {
         display: flex;
         flex-wrap: wrap;
         gap: var(--sp-2);
+      }
+      /* Read out by screen readers only (the copied link), without taking space. */
+      .announce {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       /* The recording light: a soft red pulse (steady when motion is reduced). */
       .rec {
