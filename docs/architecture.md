@@ -119,7 +119,8 @@ the slip to it. The hanger has no colliders (the top of each strap is pinned to 
 collides as a set of capsules, which every engine supports, and is drawn as a smooth torso fitted
 just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
-slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate), not a moving collider;
+slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate, given the frame time so
+a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
 
