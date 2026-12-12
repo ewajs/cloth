@@ -1,0 +1,334 @@
+import type Jolt from 'jolt-physics/wasm';
+import type * as THREE from 'three/webgpu';
+import type {
+  ClothEngine,
+  ClothHandle,
+  ClothSpec,
+  ColliderSpec,
+  FabricId,
+  Vec3,
+} from '../types';
+import { JOLT_INFO } from './info';
+
+/** The loaded Jolt module (any of its builds: the browser uses `wasm`, tests the inlined one). */
+export type JoltModule = typeof Jolt;
+
+interface JoltFabric {
+  /** XPBD compliances (inverse stiffness); 0 is rigid. Stretch and shear stay rigid for fabric. */
+  readonly bendCompliance: number;
+  readonly iterations: number;
+  readonly linearDamping: number;
+  readonly friction: number;
+}
+
+/**
+ * Per-fabric Jolt parameters. First guesses: satin bends freely and slides, cotton holds its folds
+ * and grips. Tune by eye in the browser.
+ */
+const FABRICS: Record<FabricId, JoltFabric> = {
+  satin: { bendCompliance: 1, iterations: 10, linearDamping: 0.1, friction: 0.2 },
+  cotton: { bendCompliance: 1e-2, iterations: 10, linearDamping: 0.2, friction: 0.6 },
+};
+
+const FIXED_DT = 1 / 60;
+/** Substeps per render frame at most; slower frames run in slow motion instead of piling up work. */
+const MAX_SUBSTEPS = 2;
+/** Vertex collision radius, so the cloth rests on the floor instead of on its mid-plane. */
+const VERTEX_RADIUS = 0.004;
+/** Grabbed patch: vertices this close to the picked one move with it. */
+const GRAB_RADIUS = 0.03;
+/** Furthest a grabbed vertex moves per substep, so fast drags pull the cloth instead of tearing it. */
+const GRAB_MAX_STEP = 0.04;
+
+const LAYER_STATIC = 0;
+const LAYER_MOVING = 1;
+
+interface JoltCloth {
+  readonly spec: ClothSpec;
+  readonly mesh: THREE.Mesh;
+  body: Jolt.Body;
+  /** Latest positions on the CPU, read every frame (exact, no lag). */
+  readonly positions: Float32Array;
+}
+
+interface Grab {
+  readonly cloth: JoltCloth;
+  /** Grabbed vertices, their offset from the target and their inverse mass before the grab. */
+  readonly vertices: readonly { index: number; offset: Vec3; invMass: number }[];
+  target: Vec3;
+}
+
+/** Byte layout of Jolt's soft body vertex array, read once so positions move as raw floats. */
+interface VertexLayout {
+  readonly stride: number;
+  readonly position: number;
+  readonly velocity: number;
+}
+
+export function createJoltEngine(J: JoltModule): ClothEngine {
+  return new JoltEngine(J);
+}
+
+/**
+ * Jolt soft bodies on the main thread. The demo has one cloth of about two thousand vertices, which
+ * Jolt steps in a few milliseconds, so a worker would add messaging without buying smoothness yet.
+ */
+class JoltEngine implements ClothEngine {
+  readonly info = JOLT_INFO;
+  private readonly jolt: Jolt.JoltInterface;
+  private readonly bodies: Jolt.BodyInterface;
+  private readonly cloths = new Map<number, JoltCloth>();
+  private readonly colliders: Jolt.BodyID[] = [];
+  private nextId = 0;
+  private grabbed: Grab | null = null;
+  private accumulator = 0;
+  private layout: VertexLayout | null = null;
+
+  constructor(private readonly J: JoltModule) {
+    const pairs = new J.ObjectLayerPairFilterTable(2);
+    pairs.EnableCollision(LAYER_STATIC, LAYER_MOVING);
+    pairs.EnableCollision(LAYER_MOVING, LAYER_MOVING);
+    const broadPhase = new J.BroadPhaseLayerInterfaceTable(2, 2);
+    broadPhase.MapObjectToBroadPhaseLayer(LAYER_STATIC, new J.BroadPhaseLayer(LAYER_STATIC));
+    broadPhase.MapObjectToBroadPhaseLayer(LAYER_MOVING, new J.BroadPhaseLayer(LAYER_MOVING));
+    const settings = new J.JoltSettings();
+    settings.mObjectLayerPairFilter = pairs;
+    settings.mBroadPhaseLayerInterface = broadPhase;
+    settings.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(
+      broadPhase,
+      2,
+      pairs,
+      2,
+    );
+    this.jolt = new J.JoltInterface(settings); // takes ownership of the filters
+    J.destroy(settings);
+    this.bodies = this.jolt.GetPhysicsSystem().GetBodyInterface();
+  }
+
+  addCloth(spec: ClothSpec, mesh: THREE.Mesh): ClothHandle {
+    const cloth: JoltCloth = {
+      spec,
+      mesh,
+      body: this.createBody(spec),
+      positions: spec.positions.slice(),
+    };
+    const id = this.nextId++;
+    this.cloths.set(id, cloth);
+    return { id };
+  }
+
+  removeCloth(handle: ClothHandle): void {
+    const cloth = this.cloths.get(handle.id);
+    if (!cloth) return;
+    if (this.grabbed?.cloth === cloth) this.grabbed = null;
+    this.destroyBody(cloth.body);
+    this.cloths.delete(handle.id);
+  }
+
+  addCollider(spec: ColliderSpec): void {
+    const J = this.J;
+    const shape =
+      spec.type === 'plane'
+        ? new J.PlaneShape(new J.Plane(new J.Vec3(...spec.normal), -spec.offset), undefined, 50)
+        : new J.SphereShape(spec.radius);
+    const position = spec.type === 'sphere' ? new J.RVec3(...spec.center) : new J.RVec3(0, 0, 0);
+    const rotation = new J.Quat(0, 0, 0, 1);
+    const settings = new J.BodyCreationSettings(
+      shape,
+      position,
+      rotation,
+      J.EMotionType_Static,
+      LAYER_STATIC,
+    );
+    this.colliders.push(this.bodies.CreateAndAddBody(settings, J.EActivation_DontActivate));
+    J.destroy(settings);
+    J.destroy(position);
+    J.destroy(rotation);
+  }
+
+  step(frameDt: number): void {
+    this.accumulator = Math.min(this.accumulator + frameDt, MAX_SUBSTEPS * FIXED_DT);
+    while (this.accumulator >= FIXED_DT) {
+      this.applyGrab();
+      this.jolt.Step(FIXED_DT, 1);
+      this.accumulator -= FIXED_DT;
+    }
+    for (const cloth of this.cloths.values()) this.sync(cloth);
+  }
+
+  latestPositions(handle: ClothHandle): Float32Array | null {
+    return this.cloths.get(handle.id)?.positions ?? null;
+  }
+
+  grab(handle: ClothHandle, vertex: number, target: Vec3): void {
+    const cloth = this.cloths.get(handle.id);
+    if (!cloth) return;
+    this.release();
+    const p = cloth.positions;
+    const [cx, cy, cz] = [p[3 * vertex], p[3 * vertex + 1], p[3 * vertex + 2]];
+    const softVertices = this.motion(cloth).GetVertices();
+    const vertices: { index: number; offset: Vec3; invMass: number }[] = [];
+    for (let i = 0; i < p.length / 3; i++) {
+      const offset: Vec3 = [p[3 * i] - cx, p[3 * i + 1] - cy, p[3 * i + 2] - cz];
+      if (Math.hypot(...offset) > GRAB_RADIUS) continue;
+      const v = softVertices.at(i);
+      if (v.mInvMass === 0) continue; // pinned: stays on the hanger
+      vertices.push({ index: i, offset, invMass: v.mInvMass });
+      v.mInvMass = 0; // driven by the pointer while grabbed
+    }
+    if (vertices.length === 0) return;
+    this.grabbed = { cloth, vertices, target };
+    this.bodies.ActivateBody(cloth.body.GetID());
+  }
+
+  moveGrab(target: Vec3): void {
+    if (this.grabbed) this.grabbed.target = target;
+  }
+
+  release(): void {
+    const grab = this.grabbed;
+    if (!grab) return;
+    this.grabbed = null;
+    const softVertices = this.motion(grab.cloth).GetVertices();
+    for (const { index, invMass } of grab.vertices) softVertices.at(index).mInvMass = invMass;
+  }
+
+  reset(handle: ClothHandle): void {
+    const cloth = this.cloths.get(handle.id);
+    if (!cloth) return;
+    if (this.grabbed?.cloth === cloth) this.grabbed = null;
+    // Recreating the body is the simplest exact reset: rest pose, zero velocity, original masses.
+    this.destroyBody(cloth.body);
+    cloth.body = this.createBody(cloth.spec);
+    cloth.positions.set(cloth.spec.positions);
+    this.writeMesh(cloth);
+  }
+
+  dispose(): void {
+    for (const id of [...this.cloths.keys()]) this.removeCloth({ id });
+    for (const id of this.colliders) {
+      this.bodies.RemoveBody(id);
+      this.bodies.DestroyBody(id);
+    }
+    this.colliders.length = 0;
+    this.J.destroy(this.jolt);
+  }
+
+  private createBody(spec: ClothSpec): Jolt.Body {
+    const J = this.J;
+    const fabric = FABRICS[spec.fabric];
+    const shared = new J.SoftBodySharedSettings();
+    const pinned = new Set(spec.pinned);
+    const { positions, triangles } = spec;
+    const vertex = new J.SoftBodySharedSettingsVertex();
+    for (let i = 0; i < positions.length / 3; i++) {
+      const position = new J.Float3(positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]);
+      vertex.mPosition = position;
+      vertex.mInvMass = pinned.has(i) ? 0 : 1;
+      shared.mVertices.push_back(vertex); // copied by value
+      J.destroy(position);
+    }
+    J.destroy(vertex);
+    for (let t = 0; t < triangles.length; t += 3) {
+      const face = new J.SoftBodySharedSettingsFace(triangles[t], triangles[t + 1], triangles[t + 2], 0);
+      shared.AddFace(face);
+      J.destroy(face);
+    }
+    const attributes = new J.SoftBodySharedSettingsVertexAttributes();
+    attributes.mCompliance = 0;
+    attributes.mShearCompliance = 0;
+    attributes.mBendCompliance = fabric.bendCompliance;
+    // Long-range attachments to the pins stop the slip from slowly stretching under its own weight.
+    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
+    shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
+    J.destroy(attributes);
+    shared.Optimize(); // reorders constraints for speed, keeps vertex order
+
+    const origin = new J.RVec3(0, 0, 0);
+    const rotation = new J.Quat(0, 0, 0, 1);
+    const settings = new J.SoftBodyCreationSettings(shared, origin, rotation, LAYER_MOVING);
+    settings.mUpdatePosition = false; // keep the body at the origin so vertex space is world space
+    settings.mNumIterations = fabric.iterations;
+    settings.mLinearDamping = fabric.linearDamping;
+    settings.mFriction = fabric.friction;
+    settings.mVertexRadius = VERTEX_RADIUS;
+    settings.mAllowSleeping = false;
+    const body = this.bodies.CreateSoftBody(settings);
+    this.bodies.AddBody(body.GetID(), J.EActivation_Activate);
+    J.destroy(settings);
+    J.destroy(origin);
+    J.destroy(rotation);
+    return body;
+  }
+
+  private destroyBody(body: Jolt.Body): void {
+    const id = body.GetID();
+    this.bodies.RemoveBody(id);
+    this.bodies.DestroyBody(id);
+  }
+
+  private motion(cloth: JoltCloth): Jolt.SoftBodyMotionProperties {
+    return this.J.castObject(cloth.body.GetMotionProperties(), this.J.SoftBodyMotionProperties);
+  }
+
+  /** Address of vertex 0 and the array layout (measured once from the WebIDL wrappers). */
+  private vertexMemory(cloth: JoltCloth): { base: number; layout: VertexLayout } {
+    const J = this.J;
+    const vertices = this.motion(cloth).GetVertices();
+    const first = vertices.at(0);
+    const base = J.getPointer(first);
+    this.layout ??= {
+      stride: J.getPointer(vertices.at(1)) - base,
+      position: J.getPointer(first.mPosition) - base,
+      velocity: J.getPointer(first.mVelocity) - base,
+    };
+    return { base, layout: this.layout };
+  }
+
+  /**
+   * Moves the grabbed patch towards the pointer, a bounded distance per substep. A target further
+   * from the straps than the fabric reaches is not met: the long-range constraints keep the patch
+   * on the sphere it can reach, so the slip swings towards the pointer instead of stretching.
+   */
+  private applyGrab(): void {
+    const grab = this.grabbed;
+    if (!grab) return;
+    const { base, layout } = this.vertexMemory(grab.cloth);
+    const heap = this.J.HEAPF32; // re-read: the view changes when WASM memory grows
+    for (const { index, offset } of grab.vertices) {
+      const at = (base + index * layout.stride + layout.position) >> 2;
+      const dx = grab.target[0] + offset[0] - heap[at];
+      const dy = grab.target[1] + offset[1] - heap[at + 1];
+      const dz = grab.target[2] + offset[2] - heap[at + 2];
+      const scale = Math.min(1, GRAB_MAX_STEP / (Math.hypot(dx, dy, dz) || 1));
+      heap[at] += dx * scale;
+      heap[at + 1] += dy * scale;
+      heap[at + 2] += dz * scale;
+      const vel = (base + index * layout.stride + layout.velocity) >> 2;
+      heap[vel] = heap[vel + 1] = heap[vel + 2] = 0;
+    }
+  }
+
+  /** Copies Jolt's vertex positions into the CPU snapshot and the bound mesh. */
+  private sync(cloth: JoltCloth): void {
+    const { base, layout } = this.vertexMemory(cloth);
+    const heap = this.J.HEAPF32;
+    const out = cloth.positions;
+    for (let i = 0; i < out.length / 3; i++) {
+      const at = (base + i * layout.stride + layout.position) >> 2;
+      out[3 * i] = heap[at];
+      out[3 * i + 1] = heap[at + 1];
+      out[3 * i + 2] = heap[at + 2];
+    }
+    this.writeMesh(cloth);
+  }
+
+  private writeMesh(cloth: JoltCloth): void {
+    const geometry = cloth.mesh.geometry;
+    const attribute = geometry.getAttribute('position') as THREE.BufferAttribute;
+    (attribute.array as Float32Array).set(cloth.positions);
+    attribute.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+  }
+}

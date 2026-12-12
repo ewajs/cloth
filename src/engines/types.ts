@@ -17,13 +17,14 @@ export interface ClothSpec {
 }
 
 export type ColliderSpec =
+  /** Static plane: the points p with dot(normal, p) = offset. The cloth stays on the normal's side. */
   | { readonly type: 'plane'; readonly normal: Vec3; readonly offset: number }
   | { readonly type: 'sphere'; readonly center: Vec3; readonly radius: number };
 
 export interface EngineInfo {
   readonly id: string;
   readonly name: string;
-  readonly backend: 'webgpu' | 'wasm-worker' | 'js';
+  readonly backend: 'webgpu' | 'wasm' | 'js';
   /** Browser feature the engine cannot run without; the UI explains how to get it. */
   readonly requires: 'webgpu' | null;
   readonly capabilities: {

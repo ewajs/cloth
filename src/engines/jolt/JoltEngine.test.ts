@@ -1,0 +1,75 @@
+import initJolt from 'jolt-physics';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { buildSlip } from '../../garments/slip';
+import type { ClothSpec } from '../types';
+import { createJoltEngine } from './JoltEngine';
+
+const ANCHOR = [0, 1.75, 0] as const;
+
+/** Jolt runs in node through the build with the WASM inlined, so this is the real solver. */
+async function setup() {
+  const engine = createJoltEngine(await initJolt());
+  engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
+  const slip = buildSlip(ANCHOR);
+  const spec: ClothSpec = { ...slip, fabric: 'satin' };
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(slip.positions.slice(), 3));
+  geometry.setIndex(new THREE.BufferAttribute(slip.triangles, 1));
+  const mesh = new THREE.Mesh(geometry);
+  const cloth = engine.addCloth(spec, mesh);
+  return { engine, slip, mesh, cloth };
+}
+
+function lowestY(positions: Float32Array): number {
+  let min = Infinity;
+  for (let i = 1; i < positions.length; i += 3) min = Math.min(min, positions[i]);
+  return min;
+}
+
+function run(engine: { step(dt: number): void }, seconds: number) {
+  for (let t = 0; t < seconds * 60; t++) engine.step(1 / 60);
+}
+
+describe('Jolt engine', () => {
+  it('hangs the slip from its pins and moves the bound mesh', async () => {
+    const { engine, slip, mesh, cloth } = await setup();
+    run(engine, 2);
+    const pos = engine.latestPositions(cloth)!;
+    expect(pos.every(Number.isFinite)).toBe(true);
+    for (const i of slip.pinned) expect(pos[3 * i + 1]).toBeCloseTo(slip.positions[3 * i + 1], 4);
+    // The hem settles below its rest height but the slip does not stretch to the floor.
+    expect(lowestY(pos)).toBeLessThan(lowestY(slip.positions));
+    expect(lowestY(pos)).toBeGreaterThan(0.6);
+    expect(mesh.geometry.getAttribute('position').array).toEqual(pos);
+    engine.dispose();
+  });
+
+  it('drags a vertex towards the pointer and lets go', async () => {
+    const { engine, slip, cloth } = await setup();
+    run(engine, 1);
+    const vertex = slip.positions.length / 3 / 2; // somewhere mid-skirt
+    const before = engine.latestPositions(cloth)!.slice(3 * vertex, 3 * vertex + 3);
+    // Lift it: always reachable, since the long-range constraints stop the slip from stretching.
+    const target = [before[0], before[1] + 0.25, before[2]] as const;
+    engine.grab(cloth, vertex, target);
+    run(engine, 0.5);
+    const held = engine.latestPositions(cloth)!;
+    expect(held[3 * vertex + 1]).toBeCloseTo(target[1], 2);
+    engine.release();
+    run(engine, 2);
+    const after = engine.latestPositions(cloth)!;
+    expect(after[3 * vertex + 1]).toBeLessThan(target[1] - 0.1); // fell back
+    engine.dispose();
+  });
+
+  it('resets to the rest pose', async () => {
+    const { engine, slip, cloth } = await setup();
+    run(engine, 1);
+    engine.reset(cloth);
+    expect(engine.latestPositions(cloth)).toEqual(slip.positions);
+    run(engine, 0.5);
+    expect(engine.latestPositions(cloth)!.every(Number.isFinite)).toBe(true);
+    engine.dispose();
+  });
+});
