@@ -1,0 +1,93 @@
+/*
+ * Design tokens: every color, size and duration the page and its UI components use.
+ * Custom properties inherit through shadow DOM, so the Lit components in src/ui/ read these too.
+ * Themes override only the color tokens. The 3D stage has its own palette in src/scene/studio.ts,
+ * chosen so the panel reads as frosted glass in front of it (see docs/design.md).
+ */
+
+:root {
+  /* Type */
+  --font-ui: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: ui-serif, 'New York', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-xs: 0.72rem;
+  --fs-sm: 0.8rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1.25rem;
+
+  /* Space */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+
+  /* Shape and size */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --panel-width: 19rem;
+  --panel-inset: 1rem;
+  --control-h: 2rem;
+  --swatch-size: 1.75rem;
+  --icon-size: 16px;
+  --blur: 20px;
+
+  /* Motion (src/ui/motion.ts reads these, so JS animations follow them too) */
+  --duration-fast: 140ms;
+  --duration-base: 280ms;
+  --duration-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-scale: 0.95;
+
+  /* Colors: light theme (the default) */
+  color-scheme: light;
+  --bg: #b9b5b0;
+  --surface: rgb(250 248 245 / 0.74);
+  --surface-solid: #f7f4f0;
+  --surface-sunken: rgb(70 55 48 / 0.07);
+  --surface-hover: rgb(70 55 48 / 0.11);
+  --line: rgb(70 55 48 / 0.1);
+  --line-strong: rgb(70 55 48 / 0.2);
+  --text: #2b2724;
+  --text-muted: #6b645e;
+  --text-faint: #8f8881;
+  --ink: #2b2724;
+  --on-ink: #f7f4f0;
+  --accent: #96505e;
+  --accent-soft: rgb(150 80 94 / 0.12);
+  --warn: #93541a;
+  --shadow: 0 18px 50px rgb(45 32 26 / 0.18), 0 2px 6px rgb(45 32 26 / 0.08);
+  --scrim: rgb(35 28 24 / 0.38);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f0e12;
+  --surface: rgb(28 27 33 / 0.72);
+  --surface-solid: #1d1c22;
+  --surface-sunken: rgb(255 250 245 / 0.06);
+  --surface-hover: rgb(255 250 245 / 0.1);
+  --line: rgb(255 250 245 / 0.08);
+  --line-strong: rgb(255 250 245 / 0.16);
+  --text: #ece8e3;
+  --text-muted: #a49d96;
+  --text-faint: #7d776f;
+  --ink: #ece8e3;
+  --on-ink: #1d1c22;
+  --accent: #e3a7b1;
+  --accent-soft: rgb(227 167 177 / 0.14);
+  --warn: #efc394;
+  --shadow: 0 18px 50px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  --scrim: rgb(0 0 0 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --press-scale: 1;
+  }
+}

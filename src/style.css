@@ -1,13 +1,10 @@
+@import './tokens.css';
+
 :root {
-  color-scheme: dark;
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
-  background: #0d0d0f;
-  color: #e9e6e1;
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color var(--duration-slow) var(--ease-out);
 }
 
 html,
@@ -29,8 +26,11 @@ body {
   left: 50%;
   bottom: 1.5rem;
   transform: translateX(-50%);
-  font-size: 0.85rem;
-  opacity: 0.7;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  backdrop-filter: blur(var(--blur));
+  font-size: var(--fs-md);
   pointer-events: none;
 }
 

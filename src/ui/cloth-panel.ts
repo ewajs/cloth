@@ -1,34 +1,47 @@
-import { LitElement, css, html, nothing } from 'lit';
-import type { EngineInfo, FabricId } from '../engines/types';
+import { LitElement, css, html } from 'lit';
+import { animate } from 'motion';
+import { ChevronDown, Monitor, Moon, Pause, RotateCcw, RotateCw, Sun } from 'lucide';
+import type { IconNode } from 'lucide';
+import type { FabricId } from '../engines/types';
 import { COLORS, FABRICS, type ColorId } from '../fabrics';
-import { LIBRARIES, NEDO_WEIGHTS_NOTE, SOURCE_URL } from '../credits';
 import { STYLES, type StyleId } from '../garments/styles';
+import type { ThemePreference } from '../theme';
+import type { ChipOption } from './chip-group';
+import type { EngineOption } from './engine-picker';
+import type { CreditsDialog } from './credits-dialog';
+import { icon } from './icons';
+import { duration, easeOut } from './motion';
+import { sharedStyles } from './shared';
+import './chip-group';
+import './credits-dialog';
+import './engine-picker';
+import './swatch-picker';
 
-export interface DisplayOption {
-  readonly id: string;
-  readonly label: string;
-}
+export type { EngineOption } from './engine-picker';
+/** A place to show the cloth (hanger, dress form) as the panel lists it. */
+export type DisplayOption = ChipOption;
 
-export interface EngineOption {
-  readonly info: EngineInfo;
-  readonly supported: boolean;
-}
-
-/** How to get each browser feature an engine may require. */
-const REQUIREMENT_HELP: Record<NonNullable<EngineInfo['requires']>, string> = {
-  webgpu:
-    'Needs WebGPU. Try a recent Chrome or Edge on a computer, Chrome on Android, or Safari 26+ on ' +
-    'iPhone, iPad or Mac. If you opened this link inside Instagram or another app, open it in your browser.',
+/** The theme button cycles through these, in order. */
+const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
+const THEME_ICONS: Record<ThemePreference, IconNode> = { system: Monitor, light: Sun, dark: Moon };
+const THEME_NAMES: Record<ThemePreference, string> = {
+  system: 'system',
+  light: 'light',
+  dark: 'dark',
 };
 
+/** How far the panel slides in from the right when the page opens. */
+const ENTER_OFFSET_PX = 24;
+
 /**
- * The control panel: engine switch (with each engine's license note), display, style, fabric, color,
- * reset, spin, and a credits dialog with every engine's and library's license.
- * It only reports what the user picked through events; `main.ts` decides what to do with them.
+ * The floating control panel: a header (title, fps, theme, collapse) over the engine switch,
+ * display, style, fabric, color, reset, spin and credits. It only reports what the visitor picked;
+ * `main.ts` decides what to do with it. Each part is its own component in this folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `fabric-change` (detail: FabricId),
- * `color-change` (detail: ColorId), `reset-cloth`, `spin-toggle`.
+ * `color-change` (detail: ColorId), `theme-change` (detail: ThemePreference), `reset-cloth`,
+ * `spin-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -45,7 +58,8 @@ export class ClothPanel extends LitElement {
     color: { attribute: false },
     loading: { attribute: false },
     fps: { attribute: false },
-    collapsed: { state: true },
+    themePreference: { attribute: false },
+    collapsed: { type: Boolean, reflect: true },
   };
 
   declare engines: readonly EngineOption[];
@@ -59,6 +73,8 @@ export class ClothPanel extends LitElement {
   declare color: ColorId;
   declare loading: boolean;
   declare fps: number | null;
+  declare themePreference: ThemePreference;
+  /** Only the header shows; reflected so the CSS can fold the body away. */
   declare collapsed: boolean;
 
   constructor() {
@@ -73,371 +89,241 @@ export class ClothPanel extends LitElement {
     this.color = COLORS[0].id;
     this.loading = false;
     this.fps = null;
+    this.themePreference = 'system';
     this.collapsed = false;
   }
 
+  protected override firstUpdated(): void {
+    void animate(
+      this,
+      { opacity: [0, 1], x: [ENTER_OFFSET_PX, 0] },
+      { duration: duration('slow'), ease: easeOut() },
+    );
+  }
+
   override render() {
+    const nextTheme =
+      THEME_CYCLE[(THEME_CYCLE.indexOf(this.themePreference) + 1) % THEME_CYCLE.length];
     return html`
       <header>
-        <h1>Nightgown, live</h1>
-        <span class="fps" aria-label="frames per second"
-          >${this.fps === null ? '' : `${this.fps} fps`}</span
+        <div class="title">
+          <h1>Nightgown</h1>
+          <span class="subtitle">live cloth simulation</span>
+        </div>
+        <span class="fps" aria-label="frames per second" ?hidden=${this.fps === null}
+          >${this.fps ?? ''} fps</span
         >
         <button
-          class="toggle"
+          class="icon-btn"
+          aria-label="Theme: ${THEME_NAMES[this.themePreference]}. Switch to ${
+            THEME_NAMES[nextTheme]
+          }"
+          title="Theme: ${THEME_NAMES[this.themePreference]}"
+          @click=${() => this.#emit('theme-change', nextTheme)}
+        >
+          ${icon(THEME_ICONS[this.themePreference])}
+        </button>
+        <button
+          class="icon-btn collapse"
+          aria-label=${this.collapsed ? 'Show controls' : 'Hide controls'}
           aria-expanded=${!this.collapsed}
+          aria-controls="body"
           @click=${() => (this.collapsed = !this.collapsed)}
         >
-          ${this.collapsed ? 'Show controls' : 'Hide'}
+          ${icon(ChevronDown)}
         </button>
       </header>
-      ${this.collapsed ? nothing : this.renderControls()}
+      <div class="body" id="body">
+        <div class="inner" ?inert=${this.collapsed}>
+          <div class="controls">${this.#renderControls()}</div>
+        </div>
+      </div>
+      <credits-dialog .engines=${this.engines.map((e) => e.info)}></credits-dialog>
     `;
   }
 
-  private renderControls() {
+  #renderControls() {
+    const styles = STYLES.map((s) => ({ id: s.id, label: s.label }));
+    const fabrics = FABRICS.map((f) => ({ id: f.id, label: f.name }));
     return html`
-      <fieldset>
-        <legend>Engine</legend>
-        ${this.engines.map((e) => this.renderEngine(e))}
-        ${
-          this.engines.every((e) => !e.supported)
-            ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
-            : nothing
-        }
-      </fieldset>
-
-      <fieldset>
-        <legend>Display</legend>
-        <div class="chips">
-          ${this.displays.map(
-            (d) =>
-              html`<button
-                class="chip"
-                aria-pressed=${d.id === this.displayId}
-                ?disabled=${this.loading}
-                @click=${() => this.emit('display-change', d.id)}
-              >
-                ${d.label}
-              </button>`,
-          )}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Style</legend>
-        <div class="chips">
-          ${STYLES.map(
-            (st) =>
-              html`<button
-                class="chip"
-                aria-pressed=${st.id === this.garmentStyle}
-                @click=${() => this.emit('style-change', st.id)}
-              >
-                ${st.label}
-              </button>`,
-          )}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Fabric</legend>
-        <div class="chips">
-          ${FABRICS.map(
-            (f) =>
-              html`<button
-                class="chip"
-                aria-pressed=${f.id === this.fabric}
-                @click=${() => this.emit('fabric-change', f.id)}
-              >
-                ${f.name}
-              </button>`,
-          )}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Color</legend>
-        <div class="swatches">
-          ${COLORS.map(
-            (c) =>
-              html`<button
-                class="swatch"
-                title=${c.name}
-                aria-label=${c.name}
-                aria-pressed=${c.id === this.color}
-                style="--swatch: ${c.hex}"
-                @click=${() => this.emit('color-change', c.id)}
-              ></button>`,
-          )}
-        </div>
-      </fieldset>
-
+      <engine-picker
+        .engines=${this.engines}
+        .value=${this.engineId}
+        ?loading=${this.loading}
+        @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
+      ></engine-picker>
+      <chip-group
+        label="Display"
+        .options=${this.displays}
+        .value=${this.displayId}
+        ?disabled=${this.loading}
+        @pick=${(e: CustomEvent<string>) => this.#emit('display-change', e.detail)}
+      ></chip-group>
+      <chip-group
+        label="Style"
+        .options=${styles}
+        .value=${this.garmentStyle}
+        @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
+      ></chip-group>
+      <chip-group
+        label="Fabric"
+        .options=${fabrics}
+        .value=${this.fabric}
+        @pick=${(e: CustomEvent<string>) => this.#emit('fabric-change', e.detail)}
+      ></chip-group>
+      <swatch-picker
+        label="Color"
+        .colors=${COLORS}
+        .value=${this.color}
+        @pick=${(e: CustomEvent<ColorId>) => this.#emit('color-change', e.detail)}
+      ></swatch-picker>
       <div class="actions">
-        <div class="buttons">
-          <button @click=${() => this.emit('reset-cloth', null)}>Reset cloth</button>
-          <button aria-pressed=${this.spinning} @click=${() => this.emit('spin-toggle', null)}>
-            ${this.spinning ? 'Stop spin' : 'Spin'}
-          </button>
-        </div>
-        <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
-        <button class="link" @click=${() => this.renderRoot.querySelector('dialog')?.showModal()}>
-          Credits and licenses
+        <button class="btn" @click=${() => this.#emit('reset-cloth', null)}>
+          ${icon(RotateCcw)} Reset cloth
+        </button>
+        <button
+          class="btn"
+          aria-pressed=${this.spinning}
+          @click=${() => this.#emit('spin-toggle', null)}
+        >
+          ${icon(this.spinning ? Pause : RotateCw)} ${this.spinning ? 'Stop spin' : 'Spin'}
         </button>
       </div>
-      ${this.renderCredits()}
-    `;
-  }
-
-  private renderCredits() {
-    const close = (e: Event) => (e.target as HTMLElement).closest('dialog')?.close();
-    return html`<dialog aria-labelledby="credits-title">
-      <h2 id="credits-title">Credits and licenses</h2>
-      <p>A free, non-commercial demo of real-time cloth simulation in the browser.</p>
-      <h3>Cloth engines</h3>
-      <ul>
-        ${this.engines.map(
-          ({ info }) =>
-            html`<li>
-              <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>: code
-              ${info.license.code}${info.license.weights ? html`; ${info.license.weights.toLowerCase()}` : nothing}.
-              Commercial use: ${info.license.commercialUse ? 'yes' : 'no'}.
-            </li>`,
-        )}
-      </ul>
-      ${this.engines.some(({ info }) => info.id === 'nedo') ? html`<p class="note">${NEDO_WEIGHTS_NOTE}</p>` : nothing}
-      <h3>Libraries</h3>
-      <ul>
-        ${LIBRARIES.map(
-          (l) =>
-            html`<li>
-              <a href=${l.homepage} target="_blank" rel="noopener">${l.name}</a>: ${l.license}.
-            </li>`,
-        )}
-      </ul>
-      <p><a href=${SOURCE_URL} target="_blank" rel="noopener">Source code</a> (Apache-2.0).</p>
-      <button @click=${close}>Close</button>
-    </dialog>`;
-  }
-
-  private renderEngine({ info, supported }: EngineOption) {
-    const selected = info.id === this.engineId;
-    return html`
-      <label class="engine" ?data-disabled=${!supported}>
-        <input
-          type="radio"
-          name="engine"
-          .checked=${selected}
-          ?disabled=${!supported || this.loading}
-          @change=${() => this.emit('engine-change', info.id)}
-        />
-        <span class="name">${info.name}</span>
-        <span class="meta"
-          >${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${
-            info.capabilities.selfCollision ? '' : ' · no self-collision'
-          }${selected && this.loading ? ' · loading…' : ''}</span
+      <footer>
+        <span class="hint">Drag the cloth to pull it, drag around it to orbit.</span>
+        <button
+          class="link"
+          @click=${() => this.renderRoot.querySelector<CreditsDialog>('credits-dialog')?.show()}
         >
-      </label>
-      ${
-        !supported && info.requires
-          ? html`<p class="note warn">
-              Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}
-            </p>`
-          : nothing
-      }
-      ${info.license.weights ? html`<p class="note">${info.license.weights}.</p>` : nothing}
+          Credits and licenses
+        </button>
+      </footer>
     `;
   }
 
-  private emit(type: string, detail: unknown): void {
+  #emit(type: string, detail: unknown): void {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
-  static override styles = css`
-    :host([hidden]) {
-      display: none;
-    }
-    :host {
-      position: fixed;
-      top: 1rem;
-      right: 1rem;
-      width: 17rem;
-      max-height: calc(100vh - 2rem);
-      overflow-y: auto;
-      box-sizing: border-box;
-      padding: 0.9rem 1rem;
-      border-radius: 14px;
-      background: rgb(20 20 24 / 0.82);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgb(255 255 255 / 0.08);
-      font-size: 0.85rem;
-      color: #e9e6e1;
-    }
-    @media (max-width: 640px) {
-      :host {
-        top: auto;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        width: auto;
-        max-height: 55vh;
-        border-radius: 16px 16px 0 0;
-        padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  static override styles = [
+    sharedStyles,
+    css`
+      :host([hidden]) {
+        display: none;
       }
-    }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    h1 {
-      flex: 1;
-      margin: 0;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-    .fps {
-      opacity: 0.55;
-      font-variant-numeric: tabular-nums;
-    }
-    fieldset {
-      border: 0;
-      margin: 0.9rem 0 0;
-      padding: 0;
-    }
-    legend {
-      padding: 0;
-      margin-bottom: 0.4rem;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      opacity: 0.6;
-    }
-    .engine {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.25rem 0;
-      cursor: pointer;
-    }
-    .engine[data-disabled] {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .engine .name {
-      flex: 1;
-    }
-    .meta {
-      opacity: 0.55;
-      font-size: 0.75rem;
-    }
-    .note {
-      margin: 0.1rem 0 0.5rem 1.6rem;
-      font-size: 0.72rem;
-      line-height: 1.35;
-      opacity: 0.6;
-    }
-    .note.warn {
-      opacity: 0.85;
-      color: #f0c9a0;
-    }
-    button {
-      font: inherit;
-      color: inherit;
-      background: rgb(255 255 255 / 0.07);
-      border: 1px solid rgb(255 255 255 / 0.12);
-      border-radius: 999px;
-      padding: 0.3rem 0.8rem;
-      cursor: pointer;
-    }
-    button:hover {
-      background: rgb(255 255 255 / 0.13);
-    }
-    .toggle {
-      padding: 0.15rem 0.6rem;
-      font-size: 0.75rem;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-    .chip[aria-pressed='true'] {
-      background: #e9e6e1;
-      color: #141418;
-    }
-    .swatches {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .swatch {
-      width: 1.6rem;
-      height: 1.6rem;
-      padding: 0;
-      background: var(--swatch);
-      border: 2px solid rgb(255 255 255 / 0.15);
-    }
-    .swatch[aria-pressed='true'] {
-      border-color: #e9e6e1;
-    }
-    .actions {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.4rem;
-      margin-top: 1rem;
-    }
-    button.link {
-      background: none;
-      border: none;
-      padding: 0;
-      color: inherit;
-      opacity: 0.7;
-      text-decoration: underline;
-      font-size: 0.72rem;
-      cursor: pointer;
-    }
-    dialog {
-      max-width: min(32rem, 90vw);
-      border: none;
-      border-radius: 12px;
-      padding: 1.2rem 1.4rem;
-      background: #1b1b20;
-      color: #eee;
-      font-size: 0.85rem;
-      line-height: 1.45;
-    }
-    dialog::backdrop {
-      background: rgb(0 0 0 / 0.55);
-    }
-    dialog h2 {
-      margin: 0 0 0.6rem;
-      font-size: 1.05rem;
-    }
-    dialog h3 {
-      margin: 1rem 0 0.3rem;
-      font-size: 0.9rem;
-    }
-    dialog ul {
-      margin: 0;
-      padding-left: 1.1rem;
-    }
-    dialog a {
-      color: #f0c9c2;
-    }
-    .buttons {
-      display: flex;
-      gap: 0.4rem;
-    }
-    .chip:disabled {
-      opacity: 0.5;
-      cursor: progress;
-    }
-    .hint {
-      font-size: 0.72rem;
-      opacity: 0.55;
-    }
-  `;
+      :host {
+        position: fixed;
+        top: var(--panel-inset);
+        right: var(--panel-inset);
+        display: flex;
+        flex-direction: column;
+        width: var(--panel-width);
+        max-height: calc(100dvh - 2 * var(--panel-inset));
+        box-sizing: border-box;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--surface);
+        backdrop-filter: blur(var(--blur)) saturate(1.2);
+        -webkit-backdrop-filter: blur(var(--blur)) saturate(1.2);
+        box-shadow: var(--shadow);
+        transition:
+          background-color var(--duration-slow) var(--ease-out),
+          border-color var(--duration-slow) var(--ease-out);
+      }
+      @media (max-width: 640px) {
+        :host {
+          top: auto;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          width: auto;
+          max-height: 60dvh;
+          border-radius: var(--r-lg) var(--r-lg) 0 0;
+          padding-bottom: env(safe-area-inset-bottom);
+        }
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-1);
+        padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+      }
+      .title {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+      }
+      h1 {
+        margin: 0;
+        font: 400 var(--fs-lg) / 1.15 var(--font-display);
+        letter-spacing: 0.01em;
+      }
+      .subtitle {
+        color: var(--text-faint);
+        font-size: var(--fs-xs);
+      }
+      .fps {
+        margin-right: var(--sp-1);
+        padding: 0.1rem var(--sp-2);
+        border-radius: var(--r-pill);
+        background: var(--surface-sunken);
+        color: var(--text-muted);
+        font: var(--fs-xs) var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .fps[hidden] {
+        display: none;
+      }
+      .collapse .icon {
+        transition: transform var(--duration-base) var(--ease-out);
+      }
+      :host([collapsed]) .collapse .icon {
+        transform: rotate(-180deg);
+      }
+      /* Folds with a grid-row transition: 1fr to 0fr animates the content's own height. */
+      .body {
+        display: grid;
+        grid-template-rows: 1fr;
+        min-height: 0;
+        transition:
+          grid-template-rows var(--duration-slow) var(--ease-out),
+          opacity var(--duration-base) var(--ease-out),
+          visibility var(--duration-slow);
+      }
+      /* visibility flips only at the end of the fold, so the content stays visible while it folds. */
+      :host([collapsed]) .body {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .inner {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .controls {
+        display: grid;
+        gap: var(--sp-4);
+        padding: 0 var(--sp-4) var(--sp-4);
+      }
+      .actions {
+        display: flex;
+        gap: var(--sp-2);
+      }
+      footer {
+        display: grid;
+        justify-items: start;
+        gap: var(--sp-2);
+        padding-top: var(--sp-3);
+        border-top: 1px solid var(--line);
+      }
+      .hint {
+        color: var(--text-faint);
+        font-size: var(--fs-xs);
+      }
+    `,
+  ];
 }
 
 customElements.define('cloth-panel', ClothPanel);

@@ -47,3 +47,82 @@ the subject, everything else is quiet. Values live in code as named constants (s
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
   the top of `lace.ts`. The pattern follows each vertex's rest position and its arc-length position
   around the garment, so it is glued to the fabric and tiles evenly around it.
+
+## UI tokens (`src/tokens.css`)
+
+Every color, size and duration the page and the panel use is a CSS custom property in one file.
+Custom properties inherit into shadow DOM, so each Lit component in `src/ui/` styles itself with
+them and never hard-codes a value. A new theme is one more `:root[data-theme='…']` block.
+
+- **Surfaces.** The panel is frosted glass (`--surface`, 72–74% opaque, `--blur` 20 px plus a
+  little saturation), so the studio shows through without hurting legibility. Dialogs use the
+  opaque `--surface-solid`. `--surface-sunken` and `--surface-hover` are low-alpha tints of the
+  text color, so they work on both themes.
+- **Ink and accent.** Picks are shown in two ways. A solid **ink** pill (`--ink` / `--on-ink`, the
+  text color inverted) marks a choice in a row: display, style, fabric, the spin toggle. The
+  muted rose **accent** (`--accent`, lighter in dark mode for contrast) marks the engine card,
+  focus rings and links. It is the only saturated color in the UI, so the garment stays the most
+  colorful thing on screen.
+- **Type.** System UI sans for controls. A system serif (`--font-display`: New York on Apple,
+  Georgia elsewhere) for the title and dialog headings gives the boutique feel with no font files
+  to download or license. Group labels are small caps in `--text-faint`.
+- **Shape.** Pills (`--r-pill`) for every control, 12 px cards, a 20 px panel radius.
+  `--control-h` (2 rem) is the height of every button.
+
+### Themes (`src/theme.ts`)
+
+`ThemeController` resolves the visitor's preference (system, light or dark, stored in
+`localStorage` as `cloth.theme`) and sets `<html data-theme>`. The CSS tokens key off that
+attribute, and the 3D stage is told through `onChange`. It runs before the renderer starts, so
+the page never flashes the other theme. The theme button in the panel header cycles
+system → light → dark, and its icon (monitor, sun, moon) shows the current preference.
+
+## Components (`src/ui/`)
+
+Props go down from `main.ts` to `<cloth-panel>` and on to its parts. Each part reports a pick
+with a `pick` event, and the panel re-emits it as a named event (`style-change`, …). Only
+`main.ts` changes state.
+
+| Component          | What it is                                                                    |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `<cloth-panel>`    | Floating shell: header (title, fps, theme, fold) and the controls below       |
+| `<engine-picker>`  | Radio cards: where each engine runs, self-collision, license note, how to get |
+| `<chip-group>`     | A labelled row of toggle chips with a sliding pill (display, style, fabric)   |
+| `<swatch-picker>`  | Color swatches; the picked color's name sits next to the label                |
+| `<credits-dialog>` | Modal credits and licenses, with animated open and close                      |
+| `<debug-overlay>`  | `?debug` diagnostics (fps, step time, mesh size)                              |
+
+Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
+screen readers and Playwright find every control by its visible label.
+
+## Motion
+
+Motion makes the demo feel responsive. It never decorates. Each animation answers an action, and
+each uses the duration tokens:
+
+| Token             | Value  | Used for                                                          |
+| ----------------- | ------ | ----------------------------------------------------------------- |
+| `--duration-fast` | 140 ms | hover tints, presses, the dialog closing                          |
+| `--duration-base` | 280 ms | the chip pill sliding, the swatch ring, the dialog opening        |
+| `--duration-slow` | 520 ms | the panel sliding in and folding, the theme crossfade, the camera |
+
+All of them use one curve, `--ease-out` (a quick start that settles softly: `cubic-bezier(0.22, 1,
+0.36, 1)`).
+
+- **Pressing** any control scales it to `--press-scale` (0.95) with a CSS transition.
+- **Chip pill.** One absolutely positioned pill per group, moved by Motion to the picked chip's box
+  (`x`, `y`, `width`, `height`), so it slides across a row and between wrapped rows. A
+  `ResizeObserver` re-places it without animating when the layout changes.
+- **Panel.** The panel slides in from the right on load. It folds with a CSS
+  `grid-template-rows: 1fr → 0fr` transition, which animates the content's real height without
+  measuring it. `visibility` flips only at the end, so folded controls leave the tab order and the
+  accessibility tree.
+- **Credits dialog.** It rises 12 px and grows from 97% as it fades in, and it drops back out
+  faster than it came in.
+- **Camera.** Switching between hanger and dress form eases the orbit target to the new focus, and
+  moves the camera by the same amount so the framing holds (`tween` in `src/ui/motion.ts`).
+
+**Reduced motion.** Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration to
+0 and `--press-scale` to 1. CSS transitions then jump. JS animations read the same tokens through
+`duration()` in `src/ui/motion.ts`, so they jump too, and no component has to check the media
+query itself.
