@@ -13,8 +13,16 @@ describe('slip on NeDO (cpu-ref)', () => {
     const world = await createWorld({ backend: 'cpu-ref', weights: await localNedoWeights() });
     const anchor = [0, 1.7, 0] as const;
     const mesh = buildSlip(anchor, {
-      length: 0.6, topHalfWidth: 0.2, hemHalfWidth: 0.28, topHalfDepth: 0.055, hemHalfDepth: 0.07,
-      strapOffsetX: 0.115, strapHeight: 0.15, columns: 16, rows: 8, strapSegments: 4,
+      length: 0.6,
+      topHalfWidth: 0.2,
+      hemHalfWidth: 0.28,
+      topHalfDepth: 0.055,
+      hemHalfDepth: 0.07,
+      strapOffsetX: 0.115,
+      strapHeight: 0.15,
+      columns: 16,
+      rows: 8,
+      strapSegments: 4,
     });
     const body = world.addCloth({
       positions: mesh.positions,

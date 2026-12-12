@@ -1,13 +1,6 @@
 import type Jolt from 'jolt-physics/wasm';
 import type * as THREE from 'three/webgpu';
-import type {
-  ClothEngine,
-  ClothHandle,
-  ClothSpec,
-  ColliderSpec,
-  FabricId,
-  Vec3,
-} from '../types';
+import type { ClothEngine, ClothHandle, ClothSpec, ColliderSpec, FabricId, Vec3 } from '../types';
 import { JOLT_INFO } from './info';
 
 /** The loaded Jolt module (any of its builds: the browser uses `wasm`, tests the inlined one). */
@@ -132,7 +125,13 @@ class JoltEngine implements ClothEngine {
     const { shape, center, rotation } = this.colliderShape(spec);
     const position = new J.RVec3(...center);
     const quat = new J.Quat(...rotation);
-    const settings = new J.BodyCreationSettings(shape, position, quat, J.EMotionType_Static, LAYER_STATIC);
+    const settings = new J.BodyCreationSettings(
+      shape,
+      position,
+      quat,
+      J.EMotionType_Static,
+      LAYER_STATIC,
+    );
     this.colliders.push(this.bodies.CreateAndAddBody(settings, J.EActivation_DontActivate));
     J.destroy(settings);
     J.destroy(position);
@@ -224,7 +223,11 @@ class JoltEngine implements ClothEngine {
         return { shape, center: [0, 0, 0], rotation: [0, 0, 0, 1] };
       }
       case 'sphere':
-        return { shape: new J.SphereShape(spec.radius), center: spec.center, rotation: [0, 0, 0, 1] };
+        return {
+          shape: new J.SphereShape(spec.radius),
+          center: spec.center,
+          rotation: [0, 0, 0, 1],
+        };
       case 'capsule': {
         const [a, b] = [spec.a, spec.b];
         const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -255,7 +258,12 @@ class JoltEngine implements ClothEngine {
     }
     J.destroy(vertex);
     for (let t = 0; t < triangles.length; t += 3) {
-      const face = new J.SoftBodySharedSettingsFace(triangles[t], triangles[t + 1], triangles[t + 2], 0);
+      const face = new J.SoftBodySharedSettingsFace(
+        triangles[t],
+        triangles[t + 1],
+        triangles[t + 2],
+        0,
+      );
       shared.AddFace(face);
       J.destroy(face);
     }

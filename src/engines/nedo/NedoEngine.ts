@@ -27,7 +27,14 @@ import { fetchNedoWeights } from './weightsSource';
 const MATERIALS: Record<FabricId, ClothMaterial> = {
   satin: { ...ClothPresets.silk, strainDamping: 0.001 },
   // Modal jersey: a little heavier than silk and just as soft (first guess, between the presets).
-  modal: { ...ClothPresets.silk, density: 0.16, triKe: 6, triKa: 12, friction: 0.45, strainDamping: 0.001 },
+  modal: {
+    ...ClothPresets.silk,
+    density: 0.16,
+    triKe: 6,
+    triKa: 12,
+    friction: 0.45,
+    strainDamping: 0.001,
+  },
   cotton: { ...ClothPresets.cotton, strainDamping: 0.001 },
   // Lace: a light open net (first guess: silk, lighter, a bit stiffer to bend).
   lace: { ...ClothPresets.silk, density: 0.08, edgeKe: 0.0002, strainDamping: 0.001 },
@@ -106,7 +113,12 @@ class NedoEngine implements ClothEngine {
         this.world.addCollider({ type: 'sphere', center: [...spec.center], radius: spec.radius });
         break;
       case 'capsule':
-        this.world.addCollider({ type: 'capsule', a: [...spec.a], b: [...spec.b], radius: spec.radius });
+        this.world.addCollider({
+          type: 'capsule',
+          a: [...spec.a],
+          b: [...spec.b],
+          radius: spec.radius,
+        });
         break;
     }
   }

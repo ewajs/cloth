@@ -16,7 +16,11 @@ const LACE_HOLE_RADIUS = 0.3;
  * while engines move `position`. The lace pattern is projected on the rest x/y plane rather than on
  * the uvs, because the welded tube has no seam vertices and its uvs jump at the back.
  */
-export function createGarmentMesh(garment: GarmentMesh, fabric: FabricId, color: string): THREE.Mesh {
+export function createGarmentMesh(
+  garment: GarmentMesh,
+  fabric: FabricId,
+  color: string,
+): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
   geometry.setAttribute('rest', new THREE.BufferAttribute(garment.positions, 3));

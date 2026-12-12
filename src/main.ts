@@ -42,7 +42,15 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   const displays = createDisplays();
-  const showcase = new Showcase(ctx, studio.scene, studio.camera, displays[0], STYLES[0].id, 'satin', COLORS[0].hex);
+  const showcase = new Showcase(
+    ctx,
+    studio.scene,
+    studio.camera,
+    displays[0],
+    STYLES[0].id,
+    'satin',
+    COLORS[0].hex,
+  );
   const grabber = new ClothGrabber(canvas, studio.camera, controls, () => showcase.grabTarget());
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
@@ -120,7 +128,7 @@ async function main(): Promise<void> {
 
   const clock = new THREE.Clock();
   const fps = { frames: 0, elapsed: 0 };
-  renderer.setAnimationLoop(() => {
+  void renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
     showcase.step(dt);
     controls.update();
@@ -140,5 +148,6 @@ main().catch((err: unknown) => {
   console.error(err);
   // Without a 3D view the controls do nothing (and their lists were never filled), so hide them.
   panel.hidden = true;
-  status.textContent = 'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.';
+  status.textContent =
+    'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.';
 });

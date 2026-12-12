@@ -84,7 +84,10 @@ export class ClothGrabber {
 
   private setRay(e: PointerEvent): void {
     const rect = this.canvas.getBoundingClientRect();
-    this.ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.ndc.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
     this.raycaster.setFromCamera(this.ndc, this.camera);
   }
 }

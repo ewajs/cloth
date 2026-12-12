@@ -80,8 +80,14 @@ export class ClothPanel extends LitElement {
     return html`
       <header>
         <h1>Nightgown, live</h1>
-        <span class="fps" aria-label="frames per second">${this.fps === null ? '' : `${this.fps} fps`}</span>
-        <button class="toggle" aria-expanded=${!this.collapsed} @click=${() => (this.collapsed = !this.collapsed)}>
+        <span class="fps" aria-label="frames per second"
+          >${this.fps === null ? '' : `${this.fps} fps`}</span
+        >
+        <button
+          class="toggle"
+          aria-expanded=${!this.collapsed}
+          @click=${() => (this.collapsed = !this.collapsed)}
+        >
           ${this.collapsed ? 'Show controls' : 'Hide'}
         </button>
       </header>
@@ -94,23 +100,26 @@ export class ClothPanel extends LitElement {
       <fieldset>
         <legend>Engine</legend>
         ${this.engines.map((e) => this.renderEngine(e))}
-        ${this.engines.every((e) => !e.supported)
-          ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
-          : nothing}
+        ${
+          this.engines.every((e) => !e.supported)
+            ? html`<p class="note warn">No cloth engine runs in this browser yet.</p>`
+            : nothing
+        }
       </fieldset>
 
       <fieldset>
         <legend>Display</legend>
         <div class="chips">
           ${this.displays.map(
-            (d) => html`<button
-              class="chip"
-              aria-pressed=${d.id === this.displayId}
-              ?disabled=${this.loading}
-              @click=${() => this.emit('display-change', d.id)}
-            >
-              ${d.label}
-            </button>`,
+            (d) =>
+              html`<button
+                class="chip"
+                aria-pressed=${d.id === this.displayId}
+                ?disabled=${this.loading}
+                @click=${() => this.emit('display-change', d.id)}
+              >
+                ${d.label}
+              </button>`,
           )}
         </div>
       </fieldset>
@@ -119,13 +128,14 @@ export class ClothPanel extends LitElement {
         <legend>Style</legend>
         <div class="chips">
           ${STYLES.map(
-            (st) => html`<button
-              class="chip"
-              aria-pressed=${st.id === this.garmentStyle}
-              @click=${() => this.emit('style-change', st.id)}
-            >
-              ${st.label}
-            </button>`,
+            (st) =>
+              html`<button
+                class="chip"
+                aria-pressed=${st.id === this.garmentStyle}
+                @click=${() => this.emit('style-change', st.id)}
+              >
+                ${st.label}
+              </button>`,
           )}
         </div>
       </fieldset>
@@ -134,13 +144,14 @@ export class ClothPanel extends LitElement {
         <legend>Fabric</legend>
         <div class="chips">
           ${FABRICS.map(
-            (f) => html`<button
-              class="chip"
-              aria-pressed=${f.id === this.fabric}
-              @click=${() => this.emit('fabric-change', f.id)}
-            >
-              ${f.name}
-            </button>`,
+            (f) =>
+              html`<button
+                class="chip"
+                aria-pressed=${f.id === this.fabric}
+                @click=${() => this.emit('fabric-change', f.id)}
+              >
+                ${f.name}
+              </button>`,
           )}
         </div>
       </fieldset>
@@ -149,14 +160,15 @@ export class ClothPanel extends LitElement {
         <legend>Color</legend>
         <div class="swatches">
           ${COLORS.map(
-            (c) => html`<button
-              class="swatch"
-              title=${c.name}
-              aria-label=${c.name}
-              aria-pressed=${c.hex === this.color}
-              style="--swatch: ${c.hex}"
-              @click=${() => this.emit('color-change', c.hex)}
-            ></button>`,
+            (c) =>
+              html`<button
+                class="swatch"
+                title=${c.name}
+                aria-label=${c.name}
+                aria-pressed=${c.hex === this.color}
+                style="--swatch: ${c.hex}"
+                @click=${() => this.emit('color-change', c.hex)}
+              ></button>`,
           )}
         </div>
       </fieldset>
@@ -185,18 +197,22 @@ export class ClothPanel extends LitElement {
       <h3>Cloth engines</h3>
       <ul>
         ${this.engines.map(
-          ({ info }) => html`<li>
-            <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>: code
-            ${info.license.code}${info.license.weights ? html`; ${info.license.weights.toLowerCase()}` : nothing}.
-            Commercial use: ${info.license.commercialUse ? 'yes' : 'no'}.
-          </li>`,
+          ({ info }) =>
+            html`<li>
+              <a href=${info.homepage} target="_blank" rel="noopener">${info.name}</a>: code
+              ${info.license.code}${info.license.weights ? html`; ${info.license.weights.toLowerCase()}` : nothing}.
+              Commercial use: ${info.license.commercialUse ? 'yes' : 'no'}.
+            </li>`,
         )}
       </ul>
       ${this.engines.some(({ info }) => info.id === 'nedo') ? html`<p class="note">${NEDO_WEIGHTS_NOTE}</p>` : nothing}
       <h3>Libraries</h3>
       <ul>
         ${LIBRARIES.map(
-          (l) => html`<li><a href=${l.homepage} target="_blank" rel="noopener">${l.name}</a>: ${l.license}.</li>`,
+          (l) =>
+            html`<li>
+              <a href=${l.homepage} target="_blank" rel="noopener">${l.name}</a>: ${l.license}.
+            </li>`,
         )}
       </ul>
       <p><a href=${SOURCE_URL} target="_blank" rel="noopener">Source code</a> (Apache-2.0).</p>
@@ -217,14 +233,18 @@ export class ClothPanel extends LitElement {
         />
         <span class="name">${info.name}</span>
         <span class="meta"
-          >${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${info.capabilities.selfCollision
-            ? ''
-            : ' · no self-collision'}${selected && this.loading ? ' · loading…' : ''}</span
+          >${info.backend === 'webgpu' ? 'GPU' : 'CPU'}${
+            info.capabilities.selfCollision ? '' : ' · no self-collision'
+          }${selected && this.loading ? ' · loading…' : ''}</span
         >
       </label>
-      ${!supported && info.requires
-        ? html`<p class="note warn">Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}</p>`
-        : nothing}
+      ${
+        !supported && info.requires
+          ? html`<p class="note warn">
+              Not supported in this browser. ${REQUIREMENT_HELP[info.requires]}
+            </p>`
+          : nothing
+      }
       ${info.license.weights ? html`<p class="note">${info.license.weights}.</p>` : nothing}
     `;
   }

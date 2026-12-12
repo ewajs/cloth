@@ -1,5 +1,11 @@
 import type * as THREE from 'three/webgpu';
-import type { ClothEngine, ClothHandle, EngineContext, EngineFactory, FabricId } from './engines/types';
+import type {
+  ClothEngine,
+  ClothHandle,
+  EngineContext,
+  EngineFactory,
+  FabricId,
+} from './engines/types';
 import { styleById, type StyleId } from './garments/styles';
 import type { Display } from './scene/displays';
 import { applyLook, createGarmentMesh, disposeMesh } from './scene/garmentMesh';
@@ -110,7 +116,12 @@ export class Showcase {
     const mesh = createGarmentMesh(garment, this.fabric, this.color);
     this.scene.add(mesh);
     const cloth = engine.addCloth(
-      { positions: garment.positions, triangles: garment.triangles, pinned: garment.pinned, fabric: this.fabric },
+      {
+        positions: garment.positions,
+        triangles: garment.triangles,
+        pinned: garment.pinned,
+        fabric: this.fabric,
+      },
       mesh,
     );
     return { cloth, mesh };
