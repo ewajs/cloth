@@ -89,11 +89,11 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
-## Verification status (Dec 12, 2026, end of the overnight session)
+## Verification status (Dec 12, 2026, overnight session)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 64 unit tests, build) passes in CI; local e2e (36
+- `npm run check` (format, i18n, lint, types, 91 unit tests, build) passes in CI; local e2e (50
   tests, both projects) passes on an M1 Pro in Chrome 159.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
@@ -107,13 +107,20 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - loading pill, drag hint and "What am I looking at?";
   - garment dissolve on switches;
   - recovery when an engine fails;
-  - adaptive resolution.
+  - adaptive resolution;
+  - dress form rebuilt from stacked capsules (no lumps);
+  - wardrobe: maxi (high-low hem), chemise (side slits), lace trim, chiffon (sheer), wine and
+    dusty blue;
+  - the dress form frames every style whole;
+  - a Breeze toggle (wind as a push added to gravity in both engines);
+  - Save photo (4:5 product shot) and Copy link.
 - Known gaps:
-  - the dress form torso still looks lumpy at the shoulders;
-  - NeDO runs at 56–85 fps at pixel ratio 2;
+  - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
   - no real phone, Safari or Firefox tested yet;
-  - fabric presets were tuned by eye on one machine.
-- Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`.
+  - fabric presets were tuned by eye on one machine;
+  - the breeze is uniform: it sways and billows, it doesn't flap.
+- Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
+  http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
 ## Gotchas
 
