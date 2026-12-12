@@ -28,7 +28,7 @@ src/
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          parametric garment mesh builder (slip.ts) and the styles the panel offers
-  scene/             studio, hanger, garment render mesh
+  scene/             studio, hanger, garment render mesh (lace net cut in the shader)
   interaction/       pointer picking and dragging of the cloth
   ui/                <cloth-panel> Lit component
 test/                test helpers (read nedo-web-sim's packaged weights)

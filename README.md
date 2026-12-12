@@ -17,7 +17,7 @@ Work in progress. See [docs/architecture.md](docs/architecture.md) for the desig
 | --- | --- | --- |
 | 0 | Scaffold, CI, Pages deploy; `ClothEngine` interface; NeDO engine; hanging slip nightgown; panel | in progress |
 | 1 | Jolt engine (WASM); fallback when WebGPU is missing | in progress |
-| 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | in progress (styles done) |
+| 2 | Parametric nightgown silhouettes, fabrics, dress form on a turntable | in progress (styles and fabrics done) |
 | 3 | Our own XPBD engine on WebGPU | planned |
 | 4 | Credits and licenses page, polish | planned |
 
