@@ -3,7 +3,7 @@
 A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
 engines: drag it, change the style, fabric and color, put it on a hanger or a dress form in sizes
 XS to XL, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
-Save a product photo or copy a link to the exact setup. Light and dark, English and Spanish,
+Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
 
 Live demo: https://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions). Use the https
