@@ -18,6 +18,15 @@ test.describe('when NeDO cannot start', () => {
     await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeChecked();
   });
 
+  test('under ?debug the overlay says why, readable on a phone without developer tools', async ({
+    page,
+  }) => {
+    await breakNedo(page);
+    await page.goto('./?debug');
+    await expect.poll(() => panelProp(page, 'engineId')).toBe('jolt');
+    await expect(page.locator('debug-overlay .failure')).toContainText(/^NeDO failed: .+/);
+  });
+
   test('switching from Jolt keeps Jolt running and the state on Jolt', async ({ page }) => {
     await breakNedo(page);
     await page.goto('./?engine=jolt');

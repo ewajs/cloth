@@ -76,6 +76,32 @@ the README). The panel says so next to the engine switch.
 **Gaps.** Its CPU copy of the positions (used for picking) lags a few frames. The model was trained
 on garments worn on bodies, so very soft settings sag on a hanger; keep membrane stiffness high.
 
+### Safari and iPhone (`webkitShaderPatch.ts`)
+
+On iPhone NeDO didn't start and the demo fell back to Jolt, while
+[vercel-nedo](https://github.com/rauchg/vercel-nedo) runs NeDO on the same phone. The likely cause
+(Duet's diagnosis in #49, from the code) is a bug in WebKit's WGSL-to-Metal compiler, which every
+iOS browser and Safari 26/27 on the Mac share. NeDO adds floats with compare-and-swap loops, and
+WebKit lowers `atomicCompareExchangeWeak` to a Metal helper that builds its result struct from
+`decltype(compare)`. For a local variable that is `thread unsigned int`, and a struct field may not
+carry an address space, so Metal rejects the shader and `createWorld` fails.
+
+vercel-nedo rewrites those loops in fixed point. That changes what the buffers hold, so every
+reader must change too: the gradient buffer alone is written as floats by two other shaders and
+read by the GNN, and fixed point at their scale would cost per-vertex gradients near 1e-3 most of
+their precision. We pass the compare value as an expression instead, `oldBits + 0u`. Its type is a
+plain `unsigned int`, so the helper's struct compiles, and the shader computes exactly the same
+thing. Because it is a no-op, the patch runs in every browser (it wraps `createShaderModule` on
+the shared device before `createWorld`), so Chrome's e2e runs the very shaders an iPhone compiles.
+A unit test reads the pinned nedo-web-sim bundle and checks that every compare-and-swap is
+covered, the DAT surface contact's `surfCorrU32` included (vercel's 0.5.0 patch predates it), and
+that each one is on an `array<atomic<u32>>`, so `+ 0u` type-checks. A version bump that adds a
+new kind of loop fails that test.
+
+**Not confirmed on an Apple device yet**: Playwright's WebKit has no WebGPU. To check on the
+phone, open `?debug`: if NeDO still fails, the diagnostics overlay shows why (`NeDO failed: …`).
+If it does, the next step is the fixed-point rewrite.
+
 ## Jolt (WASM)
 
 **What it is.** [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) soft bodies, compiled to

@@ -71,6 +71,7 @@ function localizeDocument(): void {
 
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
+  const diagnostics = debug ? startDebugOverlay() : null;
   setDebugLogging(debug);
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
@@ -336,6 +337,7 @@ async function main(): Promise<void> {
       return true;
     } catch (err) {
       log.error('engine', `could not start ${factory.info.name}`, err);
+      diagnostics?.engineFailed(factory.info.name, err);
       return false;
     } finally {
       panel.loading = false;
@@ -555,7 +557,6 @@ async function main(): Promise<void> {
     });
   }
 
-  const diagnostics = debug ? startDebugOverlay() : null;
   if (debug)
     installDebugApi(
       () => state,
