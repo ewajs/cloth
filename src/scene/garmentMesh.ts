@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { float, mix, normalView, positionViewDirection } from 'three/tsl';
 import { fabricById } from '../fabrics';
 import type { FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
@@ -44,21 +45,43 @@ export function applyLook(mesh: THREE.Mesh, fabric: FabricId, color: string): vo
   material.sheen = look.sheen;
   material.sheenRoughness = look.sheenRoughness;
   material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), 0.5);
-  // Lace all over, a lace trim at the hem, or none: rebuild the opacity only when that changes.
-  const pattern = look.lace === true ? 'lace' : look.trim !== undefined ? 'trim' : 'none';
-  const lace = pattern !== 'none';
+  // Lace all over, a lace trim at the hem, sheer, or none: rebuild the opacity only when that
+  // changes.
+  const pattern =
+    look.lace === true
+      ? 'lace'
+      : look.trim !== undefined
+        ? 'trim'
+        : look.sheer !== undefined
+          ? 'sheer'
+          : 'none';
+  const seeThrough = pattern !== 'none';
   if (pattern !== material.userData.pattern || material.opacityNode === null) {
     const { mask } = dissolveOf(mesh);
     material.userData.pattern = pattern;
-    material.opacityNode = lace ? laceOpacity(look.trim).mul(mask) : mask;
-    // See-through tulle is blended; three draws a double-sided transparent mesh back faces first,
-    // so the far side of the garment shows through the near side. alphaTest drops the cut-away
-    // scallops entirely (no depth writes, no shadow). Other fabrics stay opaque; their alphaTest
+    const fabricOpacity =
+      pattern === 'sheer'
+        ? sheerOpacity(look.sheer ?? 1)
+        : pattern === 'none'
+          ? null
+          : laceOpacity(look.trim);
+    material.opacityNode = fabricOpacity ? fabricOpacity.mul(mask) : mask;
+    // See-through fabric is blended; three draws a double-sided transparent mesh back faces first,
+    // so the far side of the garment shows through the near side. alphaTest drops what is cut away
+    // entirely (lace scallops, dissolve cells: no depth writes, no shadow). Opaque fabrics' alphaTest
     // only cuts the dissolve's cells.
-    material.transparent = lace;
-    material.alphaTest = lace ? 0.02 : 0.5;
+    material.transparent = seeThrough;
+    material.alphaTest = seeThrough ? 0.02 : 0.5;
     material.needsUpdate = true;
   }
+}
+
+/** Opacity rising from `faceOn` seen straight on toward fully opaque at grazing angles. */
+function sheerOpacity(faceOn: number) {
+  // abs(): both sides are drawn, and the back face's normal points away from the eye.
+  const facing = normalView.dot(positionViewDirection).abs();
+  const grazing = float(1).sub(facing);
+  return mix(float(faceOn), float(1), grazing.pow(1.5));
 }
 
 function dissolveOf(mesh: THREE.Mesh): Dissolve {

@@ -27,6 +27,16 @@ describe('garment mesh', () => {
     expect(material.alphaTest).toBe(0.5);
   });
 
+  it('makes chiffon sheer: blended, with its own opacity, and opaque again as satin', () => {
+    const mesh = createGarmentMesh(garment, 'chiffon', '#efe7dc');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    expect(material.transparent).toBe(true);
+    expect(material.userData.pattern).toBe('sheer');
+    applyLook(mesh, 'satin', '#efe7dc');
+    expect(material.transparent).toBe(false);
+    expect(material.userData.pattern).toBe('none');
+  });
+
   it('fades through a uniform, without touching the material setup', () => {
     const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
     const material = mesh.material as THREE.MeshPhysicalNodeMaterial;

@@ -60,6 +60,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Lace trim** is satin with a lace band at the hem: the same mask, solid above `trim` meters
   from the hem (11 cm), with a soft 2 mm edge. Height above the hem comes from a per-vertex
   `fromHem` attribute measured on the pattern, so on a high-low hem the band follows the hem line.
+- **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
+  (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
+  and the sides of the garment read denser while the form shows through the front, as real chiffon
+  does. It is blended like lace (double-sided, back faces first).
 - **Colors** are seven swatches: ivory, blush, champagne, sage, dusty blue, wine and midnight.
 
 ## Styles (`src/garments/styles.ts`, built by `buildSlip`)

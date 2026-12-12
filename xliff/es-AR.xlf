@@ -349,6 +349,11 @@
   <source>Save photo</source>
   <target>Guardar foto</target>
 </trans-unit>
+<trans-unit id="s51f77a432036d418">
+  <source>Chiffon</source>
+  <target>Gasa</target>
+  <note from="lit-localize">Fabric: a light, sheer, see-through fabric</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
