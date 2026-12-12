@@ -94,7 +94,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 143 unit tests, build) passes in CI; local e2e (60
+- `npm run check` (format, i18n, lint, types, 159 unit tests, build) passes in CI; local e2e (64
   tests, both projects) passes on an M1 Pro in Chrome 159.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
@@ -117,15 +117,21 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Save photo (4:5 product shot) and Copy link;
   - sizes XS to XL (dress form and garment graded together);
   - compare both engines side by side (`?compare`);
-  - prints drawn in the shader: polka dots (satin) and gingham (cotton);
+  - prints drawn in the shader, any print on any fabric: dots, gingham and a ditsy floral, with
+    square cells on every ring (`upTurns`);
   - any color from a color wheel, shareable as `?color=c45a3b`;
   - Record clip: an 8 s looping MP4 of the camera turning around the garment;
   - the studio turns with the camera, so every angle (the back too) has the backdrop;
   - NeDO's cloth comes to rest (air drag 1.0); Jolt's cotton and lace fall instead of standing out
-    as bells.
+    as bells;
+  - Duet's review issues #50–#54 fixed: a recording clip owns the camera, cut-away cloth casts no
+    shadow, one breeze for both compared engines, compare refits on resize, no dark-mode fade on
+    load, AA text contrast, keyboard focus kept while loading;
+  - a WebKit shader patch for NeDO in Safari and on iPhone (#49), unconfirmed on a device.
 - Known gaps:
   - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
-  - no real phone, Safari or Firefox tested yet;
+  - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
+    is unconfirmed (`?debug` on the phone shows why if it still falls back);
   - fabric presets were tuned by eye on one machine;
   - the breeze is uniform: it sways and billows, it doesn't flap;
   - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
