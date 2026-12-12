@@ -37,6 +37,7 @@ const FABRICS: Record<FabricId, JoltFabric> = {
   cotton: { bendCompliance: 1.5, iterations: 4, linearDamping: 0.2, friction: 0.6 },
   chiffon: { bendCompliance: 2, iterations: 4, linearDamping: 0.25, friction: 0.3 },
   lace: { bendCompliance: 1.2, iterations: 4, linearDamping: 0.2, friction: 0.4 },
+  velvet: { bendCompliance: 1.8, iterations: 4, linearDamping: 0.3, friction: 0.7 },
 };
 
 /**

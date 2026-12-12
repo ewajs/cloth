@@ -14,7 +14,7 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   rests on the hanger bar or the shoulder over a few centimetres instead of hanging the whole slip
   from one row.
 - **The same colliders**: the floor and, on the dress form, its capsules.
-- **A fabric id** (`satin`, `trim`, `chiffon`, `modal`, `cotton`, `lace`). Lace trim (`trim`)
+- **A fabric id** (`satin`, `trim`, `chiffon`, `modal`, `cotton`, `lace`, `velvet`). Lace trim (`trim`)
   moves exactly like satin in both engines; only its look differs. Prints never reach the engines:
   they only change the shader. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
@@ -39,6 +39,11 @@ the README). The panel says so next to the engine switch.
 | modal | 0.13 | 35 / 70 | 1.5e-4 | 0.45 |
 | cotton | 0.14 | 50 / 100 | 3e-4 (cotton) | 0.6 |
 | lace | 0.07 | 45 / 90 | 2e-4 | 0.35 |
+| velvet | 0.14 | 50 / 100 | 2.5e-4 | 0.7 |
+
+Velvet is as heavy as cotton, not heavier: at 0.17 kg/m² the maxi's worst edge stretched 95% on
+the hanger; at cotton's 0.14 it stretches 39–81% (satin: 35–57%), with the same mean as satin. It differs from cotton by bending a little more
+easily, into rounder folds, and by gripping more (cloth friction 0.7 too).
 
 - `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
   satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
@@ -127,6 +132,7 @@ pass through each other.
 | modal | 3 | 0.15 | 0.45 |
 | cotton | 1.5 | 0.2 | 0.6 |
 | lace | 1.2 | 0.2 | 0.4 |
+| velvet | 1.8 | 0.3 | 0.7 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -135,7 +141,8 @@ and lace (then 0.7) still stood out as smooth A-lines, while chiffon (2) and mod
 the form. Satin, the most fluid of them, now bends at 2.5; cotton (1.5) and lace (1.2) stay a
 little crisper and keep a slight flare. Cotton also differs by gripping (friction) and settling
 sooner (damping). On the hanger, without self-collision, softer satin settles into three straight
-folds instead of one wide inverted fold.
+folds instead of one wide inverted fold. Velvet (1.8) sits between satin and cotton, damps the most
+(it is heavy and settles quickly) and grips the most.
 
 Shared by every fabric:
 

@@ -121,6 +121,7 @@
 'sd6484a0a18e6834d': `Largo en V`,
 'sd9e3bf8be62360c5': `Ningún motor de tela funciona todavía en este navegador.`,
 'sdb0b4c67caf3ff06': str`Comparar con ${0}`,
+'sdbd2c711cd06754b': `Terciopelo`,
 'sdbeafa25c2d738a2': `Grabar clip`,
 'sdea06636cde57f46': `No se pudo iniciar la vista 3D en este dispositivo. Probá con un Chrome, Edge o Safari recientes.`,
 'sdf0803c7da47f8b4': `Motores de tela`,

@@ -1,5 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
+import {
+  color as colorNode,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  uniform,
+} from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import { fabricById } from '../fabrics';
 import type { ColliderSpec, FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
@@ -63,7 +71,7 @@ export function applyLook(
   material.roughness = look.roughness;
   material.sheen = look.sheen;
   material.sheenRoughness = look.sheenRoughness;
-  material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), 0.5);
+  material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), look.sheenTint ?? 0.5);
   // Lace all over, a lace trim at the hem, sheer, or none: rebuild the opacity only when that
   // changes.
   const pattern =
@@ -101,14 +109,21 @@ export function applyLook(
   const colors = mesh.userData.print as PrintColors;
   colors.base.value.set(color);
   colors.dot.value.copy(printColor(color));
-  if (print !== material.userData.print || fitTo !== material.userData.fitTo) {
+  const pile = look.pile === true;
+  if (
+    print !== material.userData.print ||
+    fitTo !== material.userData.fitTo ||
+    pile !== material.userData.pile
+  ) {
     material.userData.print = print;
     material.userData.fitTo = fitTo;
-    material.colorNode = fitTo
+    material.userData.pile = pile;
+    const base = fitTo
       ? fitColor(fitTo)
       : print === 'none'
         ? null
         : mix(colors.base, colors.dot, printMask(print));
+    material.colorNode = pile ? pileShade(base ?? colors.base) : base;
     material.needsUpdate = true;
   }
 }
@@ -130,6 +145,26 @@ function sheerOpacity(faceOn: number) {
   const facing = normalView.dot(positionViewDirection).abs();
   const grazing = float(1).sub(facing);
   return mix(float(faceOn), float(1), grazing.pow(1.5));
+}
+
+/** How much darker velvet's face is seen straight on. */
+const PILE_FACE_DARKEN = 0.35;
+/** How far velvet's color goes toward white at grazing angles. */
+const PILE_RIM_LIGHTEN = 0.55;
+/** How quickly the glow rises toward grazing angles (higher keeps it nearer the silhouette). */
+const PILE_RIM_POWER = 1.6;
+
+/**
+ * Velvet's look: seen straight on the eye looks into the pile and its shadows, so the color is
+ * deeper; toward grazing angles it runs along the fibers, which catch the light, so the color
+ * glows lighter. Folds and the silhouette light up and the flat front goes rich and dark, the way
+ * velvet reads in a photo. three's sheen alone gave a flat, matte look.
+ */
+function pileShade(base: Node<'vec3'> | Node<'color'>) {
+  // abs(): both sides are drawn, and the back face's normal points away from the eye.
+  const facing = normalView.dot(positionViewDirection).abs();
+  const rim = float(1).sub(facing).pow(PILE_RIM_POWER);
+  return mix(base.mul(1 - PILE_FACE_DARKEN), mix(base, colorNode(0xffffff), PILE_RIM_LIGHTEN), rim);
 }
 
 function dissolveOf(mesh: THREE.Mesh): Dissolve {

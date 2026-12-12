@@ -6,7 +6,7 @@ async function exerciseControls(page: Page, engineId: string): Promise<void> {
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
   for (const style of ['Long V', 'Babydoll', 'Maxi', 'Chemise', 'Tank', 'Slip'])
     await button(style).click();
-  for (const fabric of ['Lace trim', 'Chiffon', 'Modal', 'Cotton', 'Lace', 'Satin'])
+  for (const fabric of ['Lace trim', 'Chiffon', 'Modal', 'Cotton', 'Lace', 'Velvet', 'Satin'])
     await button(fabric).click();
   for (const print of ['Dots', 'Stripes', 'Gingham', 'Floral', 'Leopard', 'Plain']) {
     await button(print).click();

@@ -109,7 +109,11 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
 - **Leopard print**: looked at zoomed in on champagne, midnight and blush satin on the form and wine
   chiffon on the Jolt hanger; no rosette is cut off at a cell edge. NeDO on the form at pixel ratio
   2: 85–87 fps with leopard, 87–89 with the floral (within the spread; chiffon with leopard 74).
-- **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
+- **Velvet**: wine, midnight, champagne with leopard, and the fit map on the form; dusty blue and
+  midnight maxi on the NeDO hanger; sage babydoll on Jolt. NeDO's maxi in velvet on the hanger:
+  mean edge stretch 1.003–1.009, worst edge 1.39–1.81 over six runs (satin's maxi: 1.35–1.57). At
+  a density of 0.17 the worst was 1.95, so velvet stays at cotton's 0.14. NeDO on the form at pixel ratio 2: 100–112 fps in velvet, 86–87 in satin.
+ runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
