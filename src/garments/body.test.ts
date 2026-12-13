@@ -77,6 +77,17 @@ describe('recommendSize', () => {
     expect(recommendSize({ bust: 84, waist: 66, hips: 104 })).toBe('l');
     expect(recommendSize({ bust: 107, waist: 98, hips: 114 })).toBe('xl');
   });
+
+  it('goes up a size when the waist would reach past its hip line', () => {
+    expect(recommendSize({ bust: 74, waist: 98, hips: 80 })).toBe('l');
+    expect(recommendSize({ bust: 90, waist: 72, hips: 96 })).toBe('m');
+  });
+
+  it("puts a chart's own measurements in that size, not the next one up", () => {
+    expect(recommendSize({ bust: 80, waist: 60, hips: 85 })).toBe('xs');
+    expect(recommendSize({ bust: 99, waist: 70, hips: 100 })).toBe('l');
+    expect(recommendSize({ bust: BODY_LIMITS.bust[1], waist: 70, hips: 100 })).toBe('xl');
+  });
 });
 
 describe('wornSize', () => {
@@ -117,6 +128,8 @@ describe('the try-on dress form', () => {
     { bust: bMax, waist: wMin, hips: hMin }, // full bust, narrow below
     { bust: bMin, waist: wMin, hips: hMax }, // pear
     { bust: 96, waist: wMax, hips: 100 }, // apple: the waist as wide as anything
+    { bust: bMin, waist: wMax, hips: hMin }, // a wide waist on a narrow frame
+    { bust: 91, waist: wMax, hips: hMin },
     { bust: 90, waist: 72, hips: 98 },
   ];
   it.each(bodies)(

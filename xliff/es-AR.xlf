@@ -636,6 +636,10 @@
   <target>Remera</target>
   <note from="lit-localize">Kind of garment; in Argentina, remera</note>
 </trans-unit>
+<trans-unit id="s0f2d7f9984fc0381">
+  <source>Change your measurements</source>
+  <target>Cambiar tus medidas</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

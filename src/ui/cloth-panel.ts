@@ -491,7 +491,14 @@ export class ClothPanel extends LitElement {
     );
   };
 
+  /** Set when "Use the standard form" is clicked: it disappears, so focus goes to "Try it on". */
+  #refocusTryOn = false;
+
   protected override updated(changed: Map<string, unknown>): void {
+    if (this.#refocusTryOn && changed.has('body') && this.body === null) {
+      this.#refocusTryOn = false;
+      this.renderRoot.querySelector<HTMLElement>('.try-on-button')?.focus({ preventScroll: true });
+    }
     // A short crossfade when the body swaps between the garment and the settings.
     if (changed.has('settingsOpen') && changed.get('settingsOpen') !== undefined) {
       const controls = this.renderRoot.querySelector('.controls');
@@ -545,7 +552,7 @@ export class ClothPanel extends LitElement {
     return html`<div class="try-on">
       ${this.body ? this.#measurements(this.body) : nothing}
       <div class="fit">
-        ${this.body ? nothing : this.#tryOnButton()}
+        ${this.#tryOnButton()}
         <button
           class="btn"
           aria-pressed=${this.fit}
@@ -568,6 +575,13 @@ export class ClothPanel extends LitElement {
         }
         ${this.#compareSizesButton()}
       </div>
+      ${
+        comparedSize(this.size, this.body) === null
+          ? html`<p class="note compare-sizes-note" id="compare-sizes-note">
+              ${msg('No other size fits these measurements')}
+            </p>`
+          : nothing
+      }
     </div>`;
   }
 
@@ -580,11 +594,8 @@ export class ClothPanel extends LitElement {
       class="btn"
       aria-pressed=${this.compare === 'sizes'}
       aria-disabled=${unavailable || this.#busy ? 'true' : nothing}
-      title=${
-        unavailable
-          ? msg('No other size fits these measurements')
-          : msg('See both sizes side by side')
-      }
+      aria-describedby=${unavailable ? 'compare-sizes-note' : nothing}
+      title=${unavailable ? nothing : msg('See both sizes side by side')}
       @click=${() => {
         if (!unavailable && !this.#busy) this.#emit('compare-sizes-toggle', null);
       }}
@@ -593,16 +604,20 @@ export class ClothPanel extends LitElement {
     </button>`;
   }
 
+  /**
+   * Opens the try-on dialog. It stays in place whether or not measurements are in use (only its
+   * words change), so the dialog can give keyboard focus back to it after trying a body on.
+   */
   #tryOnButton() {
     return html`<button
-      class="btn"
-      aria-label=${msg('Try it on your measurements')}
+      class="btn try-on-button"
+      aria-label=${this.body ? msg('Change your measurements') : msg('Try it on your measurements')}
       aria-disabled=${this.#busy ? 'true' : nothing}
       @click=${() => {
         if (!this.#busy) this.#showDialog('try-on-dialog');
       }}
     >
-      ${icon(Ruler)} ${msg('Try it on')}
+      ${icon(Ruler)} ${this.body ? msg('Change') : msg('Try it on')}
     </button>`;
   }
 
@@ -614,16 +629,10 @@ export class ClothPanel extends LitElement {
           class="link"
           aria-disabled=${this.#busy ? 'true' : nothing}
           @click=${() => {
-            if (!this.#busy) this.#showDialog('try-on-dialog');
-          }}
-        >
-          ${msg('Change')}
-        </button>
-        <button
-          class="link"
-          aria-disabled=${this.#busy ? 'true' : nothing}
-          @click=${() => {
-            if (!this.#busy) this.#emit('body-change', null);
+            if (this.#busy) return;
+            // This link goes away with the measurements: keyboard focus moves to "Try it on".
+            this.#refocusTryOn = true;
+            this.#emit('body-change', null);
           }}
         >
           ${msg('Use the standard form')}
@@ -822,7 +831,8 @@ export class ClothPanel extends LitElement {
         justify-items: start;
         margin-top: calc(var(--sp-2) - var(--sp-3));
       }
-      .try-on-note {
+      .try-on-note,
+      .compare-sizes-note {
         margin: 0;
       }
       .fit {

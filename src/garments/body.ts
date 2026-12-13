@@ -48,24 +48,42 @@ export function bodyToParam(body: Body): string {
   return `${body.bust}-${body.waist}-${body.hips}`;
 }
 
-/** The bust and hips each size is cut for, cm: size S times the size's girth. */
+/**
+ * The bust, waist and hips each size is cut for, cm: size S times the size's girth, rounded to whole
+ * centimeters like a size chart (and like the measurements entered), so a bust of exactly 80 is an
+ * XS and 99 an L, as `SIZES` documents (unrounded they came out at 79.98 and 98.9).
+ */
 export function sizeChart(id: SizeId): Body {
   const girth = SIZES.find((s) => s.id === id)?.girth ?? 1;
   return {
-    bust: SIZE_S_BODY.bust * girth,
-    waist: SIZE_S_BODY.waist * girth,
-    hips: SIZE_S_BODY.hips * girth,
+    bust: Math.round(SIZE_S_BODY.bust * girth),
+    waist: Math.round(SIZE_S_BODY.waist * girth),
+    hips: Math.round(SIZE_S_BODY.hips * girth),
   };
 }
 
 /**
+ * How far under a size's hip line the waist must stay, cm. The garments hang about straight from
+ * the bust down past the hips, so a waist fits as long as it stays inside that line: measured over
+ * every style, each size clears the form by 2 mm up to a waist of its chart hips less about 1 cm
+ * (XS 85, S 92, M 98, L 107). A wide waist on a narrow frame (74-98-80) used to get XS and start
+ * 13 mm inside the form.
+ */
+const WAIST_UNDER_HIPS_CM = 1;
+
+/**
  * The size to wear: the smallest whose bust and hips are at least the body's, as a nightgown is
- * sized (the waist hangs free). XL for anything larger, which `BODY_LIMITS` keeps within XL.
+ * sized, and whose hip line the waist stays inside (see `WAIST_UNDER_HIPS_CM`). XL for anything
+ * larger, which `BODY_LIMITS` keeps within XL.
  */
 export function recommendSize(body: Body): SizeId {
   const fits = SIZES.find((s) => {
     const chart = sizeChart(s.id);
-    return chart.bust >= body.bust && chart.hips >= body.hips;
+    return (
+      chart.bust >= body.bust &&
+      chart.hips >= body.hips &&
+      chart.hips - WAIST_UNDER_HIPS_CM >= body.waist
+    );
   });
   return (fits ?? SIZES[SIZES.length - 1]).id;
 }

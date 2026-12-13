@@ -7,7 +7,7 @@ import { sharedStyles } from './shared';
 export interface ChipOption {
   readonly id: string;
   readonly label: string;
-  /** Why this one can't be picked now (shown as its tooltip and description); unset if it can. */
+  /** Why this one can't be picked now (shown under the row, as its description); unset if it can. */
   readonly unavailable?: string;
 }
 
@@ -57,6 +57,11 @@ export class ChipGroup extends LitElement {
   }
 
   override render() {
+    // Why some chips can't be picked, each reason once, in view under the row (a tooltip alone
+    // reaches neither touch screens nor every screen reader).
+    const reasons = [
+      ...new Set(this.options.flatMap((o) => (o.unavailable ? [o.unavailable] : []))),
+    ];
     return html`<div class="label" id="label">${this.label}</div>
       <div class="chips" role="group" aria-labelledby="label">
         <div class="pill" aria-hidden="true"></div>
@@ -66,7 +71,7 @@ export class ChipGroup extends LitElement {
               class="chip"
               aria-pressed=${o.id === this.value}
               aria-disabled=${this.disabled || o.unavailable ? 'true' : nothing}
-              title=${o.unavailable ?? nothing}
+              aria-describedby=${o.unavailable ? `reason-${reasons.indexOf(o.unavailable)}` : nothing}
               @click=${() => {
                 if (!o.unavailable) this.#pick(o.id);
               }}
@@ -74,7 +79,8 @@ export class ChipGroup extends LitElement {
               ${o.label}
             </button>`,
         )}
-      </div>`;
+      </div>
+      ${reasons.map((r, i) => html`<p class="note reason" id="reason-${i}">${r}</p>`)}`;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -126,6 +132,9 @@ export class ChipGroup extends LitElement {
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+      }
+      .reason {
+        margin: var(--sp-1) 0 0;
       }
       .chips {
         position: relative;
