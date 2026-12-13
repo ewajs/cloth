@@ -133,7 +133,7 @@ export const DEFAULT_HOODIE: TopParams = {
   neckDropFront: 0.06,
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
-  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 0 },
+  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 1.1 },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
 };
 
