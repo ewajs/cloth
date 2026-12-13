@@ -802,9 +802,11 @@ const COLLAR_LIE = 0.005;
 const COLLAR_NEAR = 0.2;
 /**
  * The farthest the shirt is taken to sit from the form under the collar, meters: built looser, it
- * settles closer as it hangs, so the collar edge follows it there.
+ * settles closer as it hangs, so the collar edge follows it there. Below the front of the neck it
+ * stays about this far out, hanging from the neckline: any closer and the points start inside the
+ * shirt, and the solvers push them out to stand off the chest.
  */
-const COLLAR_SETTLED = 0.015;
+const COLLAR_SETTLED = 0.03;
 
 /** Rows up the collar's stand, and down its fall (after the roll's row). */
 const COLLAR_STAND_ROWS = 2;
