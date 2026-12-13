@@ -154,7 +154,6 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - fabric presets were tuned by eye on one machine;
   - the breeze is uniform: it sways and billows, it doesn't flap;
   - chiffon can show dark dashes inside sharp edge-on folds (see verification.md).
-
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
