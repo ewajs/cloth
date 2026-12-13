@@ -112,7 +112,7 @@ test.describe('when NeDO fails halfway through its start', () => {
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);
     await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
     await expect(page.locator('#status')).toContainText(
-      'The GPU stopped while NeDO was starting, so the page reloaded with Jolt.',
+      'The GPU stopped while NeDO was starting. Showing Jolt instead.',
     );
   });
 
@@ -120,7 +120,7 @@ test.describe('when NeDO fails halfway through its start', () => {
     await failNedoMidStart(page, 'lose-device-twice');
     await page.goto('./?style=maxi');
     await expect(page.locator('#status')).toContainText(
-      'The GPU stopped responding again, so the page reloaded without WebGPU, on Jolt.',
+      'The GPU stopped again, so WebGPU is off. Showing Jolt.',
     );
     await expect(page).toHaveURL(/engine=jolt/);
     await expect(page).toHaveURL(/style=maxi/);

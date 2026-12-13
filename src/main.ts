@@ -694,11 +694,11 @@ async function main(): Promise<void> {
         const running = showcase.engine.info.name;
         if (lastLoss.webgl) {
           status.textContent = msg(
-            str`The GPU stopped responding again, so the page reloaded without WebGPU, on ${running}.`,
+            str`The GPU stopped again, so WebGPU is off. Showing ${running}.`,
           );
         } else if (lastLoss.failed) {
           status.textContent = msg(
-            str`The GPU stopped while ${lastLoss.failed} was starting, so the page reloaded with ${running}.`,
+            str`The GPU stopped while ${lastLoss.failed} was starting. Showing ${running} instead.`,
           );
         }
         diagnostics?.engineFailed(
