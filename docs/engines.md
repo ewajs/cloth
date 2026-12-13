@@ -53,7 +53,33 @@ shoulders in soft vertical folds rather than standing off the body.
 
 - `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
   satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
-- **Air drag 1.0 for every fabric** (`dampingRate`, 1/s; the presets' 0.2 is overridden). At 0.2
+- **The inertial first guess** (`initialization: 'inertial'`, Dec 12). Each substep's solve starts
+  from a guess. NeDO's default, `'adaptive'` (VBD's gravity-based guess), feeds energy back at our
+  1/120 s step: the whole slip bounced up and down by ~12 cm, every ~0.65 s, forever (on iPhone and
+  in Chrome alike), and the breeze was lost in it. Starting from the inertial prediction it comes
+  to rest. Measured on the M1 Pro at pixel ratio 2, mean vertex speed and the range of the cloth's
+  mean height over 3 s windows (`test-report/nedo-tune.mjs`), breeze sway as the centroid's
+  largest move in 5 s:
+
+  | Setting (hanger, satin) | fps | Bounce 15–18 s | Speed 15–18 s | Breeze sway |
+  | --- | --- | --- | --- | --- |
+  | adaptive (before) | 79 | 12.6 cm | 34 cm/s | lost in the bounce |
+  | adaptive, precision fp32 | 65 | 11.6 cm | 39 cm/s | |
+  | adaptive, without the WebKit patch | 67 | 12.0 cm | 40 cm/s | |
+  | adaptive, 10 iterations | 36 | 2.2 cm | 13 cm/s | 15 cm |
+  | adaptive, 1/180 s | 54 | 5.5 cm | 23 cm/s | 17 cm |
+  | adaptive, 1/240 s × up to 4 | 42 | 0.3 cm | 2.2 cm/s | 13 cm |
+  | gravity | 101 | 0.8 cm | 2.9 cm/s | 42 cm |
+  | air drag 3 (adaptive) | 87 | 0.4 cm | 3.7 cm/s | 15 cm |
+  | **inertial** | **106** | **0.0 cm** | **0.2 cm/s** | **11 cm** |
+
+  With the inertial guess, at rest within 8 s and 0.0–0.2 cm/s by 15 s: form satin (96 fps),
+  form chiffon (92), hanger maxi lace (82), hanger cotton (116), form maxi velvet (92). The breeze
+  sways the slip 11 cm on the hanger and 5 cm on the form (Jolt: 18 and 8). The e2e
+  `stops bouncing, then sways in the breeze` watches this over time for both engines.
+- **Air drag 1.0 for every fabric** (`dampingRate`, 1/s; the presets' 0.2 is overridden). It was
+  chosen before the first guess was found to be the cause; with the inertial guess, 0.4 settles
+  too (0.6 cm/s at 8–11 s) and sways only a little more (13 cm), so it stays at 1.0. At 0.2
   the cloth never came to rest at our 1/120 s substeps. Half a minute after it was hung, a slip
   kept swinging and twisting at a mean vertex speed of 3–8 cm/s, rising rather than dying away (the
   same before the breeze existed; the solver feeds a little energy back at this step size, and the
