@@ -257,6 +257,22 @@ crisp points again (screenshots front and side, both engines; Jolt unchanged). T
 specs, 5 repeats each on both engines, passed 50/50; worst edge in the breeze over the repeats:
 NeDO 1.07–1.12, Jolt 1.25–1.35 (bound 2×). Jolt's small pinch under the arm remains.
 
+**No pinch under the arm (Dec 13, 2026).** The pinch came from the armholes, not from the
+diagonals or the pins: spaced evenly along so flat an outline, Jolt's columns are about 1.7 cm
+apart at the side seams instead of 0.5 cm, so the 4 columns each armhole spans reached 3 cm further
+into the front and back (x 0.132 m instead
+of 0.165 m on the tee), and the sleeve hanging from that 6 cm underarm pulled the body's sides in
+below it. The armholes now span as many even columns as reach the same width (`armholeSpan`, 2 on
+every top). Looked at front and side, zoomed under the arm: Jolt's tee, shirt and hoodie sides fall
+straight below the sleeves, the dark pocket at the hoodie's and the shirt's armpits is gone, and
+the sleeves hang closer to the body, as NeDO's do (NeDO's cut is unchanged). In node, 10 runs of
+each of the five hanger cases through a drag and the breeze: no frame over 1.81 (hoodie), the
+others under 1.76. In Chrome, the Jolt hanger specs 5 times each passed 25/25, worst edge in the
+breeze 1.14–1.26 (was 1.25–1.35); crossing edges at rest, counting the cut's own, jersey tee
+105–116 (was 143–146), cotton tee XL 130–136 (was 137–144); in the breeze, jersey tee 82–129 (was
+143–148), all under the bound of 250. The unit test for `shearEdges` now uses a stronger wind, since this hoodie no longer spikes in the
+old one: worst edge 2.13 without the declared diagonals, 1.49 with them.
+
 ### Finer tops (Dec 13, not adopted)
 
 Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and
