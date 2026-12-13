@@ -161,14 +161,18 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - NeDO's endless bounce fixed (inertial first guess): the cloth comes to rest and sways in the
     breeze, and runs faster;
   - NeDO takes the breeze at 1.8× (`WIND_GAIN`), so both engines sway about as far (the owner
-    saw NeDO's breeze as much subtler on the iPhone).
+    saw NeDO's breeze as much subtler on the iPhone);
+  - Jolt self-collision: our own vertex-against-vertex pass between its steps (`selfCollision.ts`,
+    about +0.5 ms per frame), so a slip on the hanger no longer passes through itself.
 - Known gaps:
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
     is unconfirmed (`?debug` on the phone shows why if it still falls back);
   - fabric presets were tuned by eye on one machine;
   - the breeze is uniform: it sways and billows, it doesn't flap;
-  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md).
+  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
+  - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
+    fast drag can still push a layer through, and the chemise's slit flaps start out crossed.
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
@@ -178,7 +182,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
 - `three` is aliased to `three/webgpu` in `vite.config.ts` so there is one copy of three's core.
 - Jolt's long-range attachments stop the slip from stretching; dragging past its reach makes it
   swing instead (by design, documented in architecture.md).
-- Jolt's vertex layout in the WASM heap is measured at runtime (`getPointer`), not hard-coded.
+- Jolt's vertex layout in the WASM heap is measured at runtime (`getPointer`), not hard-coded;
+  `mInvMass` is a plain number in the bindings, so its offset is found with a sentinel value.
 - Testing WebGPU needs a real GPU: headless Chrome on a box without one returns a null adapter.
 - `@lit/localize`'s `@localized()` is a decorator; without decorators, call
   `updateWhenLocaleChanges(this)` in each component's constructor instead. `msg()` needs one

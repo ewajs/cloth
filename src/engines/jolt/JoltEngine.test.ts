@@ -6,14 +6,15 @@ import { STYLES } from '../../garments/styles';
 import { DRESS_FORM } from '../../scene/dressForm';
 import { createDisplays } from '../../scene/displays';
 import { deepestPenetration } from '../../../test/geometry';
+import { crossingEdges } from '../../../test/selfIntersection';
 import type { ClothSpec } from '../types';
-import { createJoltEngine } from './JoltEngine';
+import { createJoltEngine, type JoltEngineOptions } from './JoltEngine';
 
 const ANCHOR = [0, 1.75, 0] as const;
 
 /** Jolt runs in node through the build with the WASM inlined, so this is the real solver. */
-async function setup(params = STYLES[0].params) {
-  const engine = createJoltEngine(await initJolt());
+async function setup(params = STYLES[0].params, options?: JoltEngineOptions) {
+  const engine = createJoltEngine(await initJolt(), options);
   engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
   const slip = buildSlip(ANCHOR, params);
   const spec: ClothSpec = { ...slip, fabric: 'satin' };
@@ -106,4 +107,23 @@ describe('Jolt engine', () => {
       engine.dispose();
     },
   );
+
+  it('keeps a slip on the hanger from passing through itself', async () => {
+    // Without a body inside, the tube falls flat and its front and back folds meet.
+    const crossings = async (selfCollision: boolean) => {
+      const hanger = createDisplays()[0];
+      const engine = createJoltEngine(await initJolt(), { selfCollision });
+      for (const c of hanger.colliders) engine.addCollider(c);
+      const garment = hanger.buildGarment('nightgown', STYLES[0].params);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
+      const cloth = engine.addCloth({ ...garment, fabric: 'satin' }, new THREE.Mesh(geometry));
+      run(engine, 1.5);
+      const count = crossingEdges(engine.latestPositions(cloth)!, garment.triangles);
+      engine.dispose();
+      return count;
+    };
+    expect(await crossings(false)).toBeGreaterThan(50); // the problem the pass solves
+    expect(await crossings(true)).toBe(0);
+  });
 });
