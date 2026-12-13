@@ -27,6 +27,10 @@ export function garmentLabel(id: GarmentId): string {
       return msg('Nightgown');
     case 'tee':
       return msg('T-shirt', { desc: 'Kind of garment; in Argentina, remera' });
+    case 'hoodie':
+      return msg('Hoodie', {
+        desc: 'Kind of garment: a sweatshirt with a hood; in Argentina, buzo con capucha',
+      });
   }
 }
 
@@ -65,6 +69,10 @@ export function fabricLabel(id: FabricId): string {
       return msg('Velvet', { desc: 'Fabric: a heavy fabric with a soft, short pile' });
     case 'jersey':
       return msg('Jersey', { desc: 'Fabric: the cotton knit tees are made of' });
+    case 'fleece':
+      return msg('Fleece', {
+        desc: 'Fabric: the brushed knit hoodies are made of; in Argentina, frisa',
+      });
   }
 }
 

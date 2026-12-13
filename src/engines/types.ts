@@ -4,7 +4,7 @@ export type Vec3 = readonly [number, number, number];
 
 /** Engine-neutral fabric ids, each mapped by every engine to its own parameters. `trim` is satin with a lace band at the hem (it moves like satin). */
 export type FabricId =
-  'satin' | 'trim' | 'chiffon' | 'modal' | 'cotton' | 'lace' | 'velvet' | 'jersey';
+  'satin' | 'trim' | 'chiffon' | 'modal' | 'cotton' | 'lace' | 'velvet' | 'jersey' | 'fleece';
 
 /** A cloth to simulate, described independently of any engine. Units: meters. */
 export interface ClothSpec {

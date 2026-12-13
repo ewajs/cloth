@@ -45,6 +45,7 @@ const FABRICS: Record<FabricId, JoltFabric> = {
   lace: { bendCompliance: 1.2, iterations: 4, linearDamping: 0.2, friction: 0.4 },
   velvet: { bendCompliance: 1.8, iterations: 4, linearDamping: 0.3, friction: 0.7 },
   jersey: { bendCompliance: 8, iterations: 4, linearDamping: 0.2, friction: 0.5 },
+  fleece: { bendCompliance: 4, iterations: 4, linearDamping: 0.3, friction: 0.7 },
 };
 
 /**
@@ -352,7 +353,9 @@ class JoltEngine implements ClothEngine {
     attributes.mShearCompliance = SHEAR_COMPLIANCE;
     attributes.mBendCompliance = fabric.bendCompliance;
     // Long-range attachments to the pins stop the slip from slowly stretching under its own weight.
-    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
+    // Geodesic (along the cloth), not straight-line: a hoodie's hood starts arched over the neck and
+    // must be free to fall onto the back, further from the shoulder pins than it started.
+    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_GeodesicDistance;
     shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
     J.destroy(attributes);
     // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a

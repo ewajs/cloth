@@ -4,7 +4,7 @@ import type { Body } from '../garments/body';
 import type { GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
-import { buildTop, DEFAULT_TEE, type TopParams } from '../garments/top';
+import { buildTop, DEFAULT_HOODIE, DEFAULT_TEE, type TopParams } from '../garments/top';
 import {
   armColliders,
   createDressForm,
@@ -119,8 +119,11 @@ export function createDisplays(girth = 1, body?: Body, arms = false): readonly D
       distance: arms ? ARMS_DISTANCE : 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (garment, style) =>
-        garment === 'tee'
-          ? buildTop(topFrame(girth, body), gradeTop(DEFAULT_TEE, girth))
+        garment !== 'nightgown'
+          ? buildTop(
+              topFrame(girth, body),
+              gradeTop(garment === 'hoodie' ? DEFAULT_HOODIE : DEFAULT_TEE, girth),
+            )
           : buildSlip(
               FORM_ANCHOR,
               gradeStyle(

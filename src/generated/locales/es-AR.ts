@@ -31,6 +31,7 @@
 's27ac8209aaab6473': `Copiá un enlace a esta misma combinación`,
 's283e25e6a8f054fe': `Brisa`,
 's2a02dfa7e41d7d17': `Busto`,
+'s2ebe6ca994dd4019': `Frisa`,
 's2f35b5823e4552a0': `Babydoll`,
 's2f64461723d3df5d': `Cambiar`,
 's32e85ec426aaf494': `Los dos motores a la vez: el elegido a la izquierda, el otro a la derecha`,
@@ -155,6 +156,7 @@
 'sfd3f715fc9b4329c': `Guardar foto`,
 'sfe62631d98277bc2': `Descargá un video corto en loop de la prenda, con la cámara girando a su alrededor`,
 'sfebb69bee8b5102d': `Código fuente`,
+'sff55e5e0fde2d651': `Buzo con capucha`,
 'sff9f9556c749088c': `Un motor de física para juegos: trata a la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.`,
 'sffa21d3c7d252df8': `Cuadrillé`,
     };
