@@ -17,6 +17,7 @@
 's0b43e70da594dcf9': `Rosa pálido`,
 's0bb51791194b4414': `código`,
 's0ce432b6d4eb3c82': `Cloth: prendas en motores de tela intercambiables`,
+'s0f2d7f9984fc0381': `Cambiar tus medidas`,
 's1125d159f7e64df5': `Soporte`,
 's1230986b06e8f209': str`Tu talle: ${0}`,
 's139200afa0695967': `Liso`,

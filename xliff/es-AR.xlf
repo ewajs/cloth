@@ -640,6 +640,10 @@
   <source>Try a print (dots, stripes, gingham, floral or leopard) in any color from the color wheel.</source>
   <target>Probá un estampado (lunares, rayas, cuadrillé, floreado o leopardo) en cualquier color de la rueda de colores.</target>
 </trans-unit>
+<trans-unit id="s0f2d7f9984fc0381">
+  <source>Change your measurements</source>
+  <target>Cambiar tus medidas</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
