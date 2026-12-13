@@ -86,6 +86,23 @@ What it says:
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
 
+### Linux (Dec 12, 2026)
+
+Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pixel ratio 1.
+
+- **WebGPU needs flags.** Without `--enable-unsafe-webgpu --enable-features=Vulkan` (in
+  `chrome://flags`: "Unsafe WebGPU Support" and "Vulkan") the adapter is null, so the demo starts on
+  Jolt and tells Linux visitors how to turn them on. `playwright.config.ts` passes those flags on
+  Linux.
+- **With the flags, NeDO runs at 3–6 fps**, and so does the [Vercel NeDO
+  demo](https://vercel-nedo.vercel.app) on the same machine (6 fps). `chrome://gpu` reports "WebGPU
+  interop: Disabled": Linux Chrome's WebGPU is still a best-effort path, not ours to fix.
+  `--ignore-gpu-blocklist` and ANGLE on Vulkan don't change it. Jolt runs at 61 fps (the display's
+  refresh).
+- **e2e:** 81 of 83 pass (10.9 min). Two fail because NeDO is that slow: Record clip gets about
+  3 frames a second (a 350 KB file instead of 10 MB), and the fit map hasn't settled in time
+  (4.7 % snug against 5 %). The adapter there has no `shader-f16`, so NeDO runs in fp32.
+
 ## By hand, in a real browser
 
 - **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English
@@ -140,6 +157,6 @@ To measure on another device, open `?debug` and read the overlay (fps, pixel rat
 - **Safari and Firefox on desktop.** Safari 26 has WebGPU and should run NeDO once the WebKit
   shader patch works (docs/engines.md); NeDO used to fall back to Jolt on iPhone. Firefox's WebGPU
   status varies by platform, and without it the demo falls back to Jolt.
-- **A Windows or Linux GPU.**
+- **A Windows GPU.** Linux was tried (see Frame rate): NeDO there is limited by Chrome.
 - **Screen readers.** The controls use native buttons, radios and `aria-pressed`, and e2e finds
   them by role and label, but no one has listened to them with VoiceOver or NVDA.
