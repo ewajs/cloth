@@ -148,3 +148,20 @@ test('the panel folds to its header and back', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'Show controls' }).click();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
 });
+
+test('the settings gear swaps the panel and keyboard focus follows', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  // The engine stays named without opening the settings.
+  await expect(panel(page).locator('.subtitle.wide')).toHaveText('live cloth simulation · NeDO');
+  const gear = panel(page).getByRole('button', { name: 'Settings', exact: true });
+  await gear.focus();
+  await page.keyboard.press('Enter');
+  const back = panel(page).getByRole('button', { name: 'Back to the garment' });
+  await expect(back).toBeFocused();
+  await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeChecked();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(gear).toBeFocused();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
+});
