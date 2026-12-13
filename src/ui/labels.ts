@@ -92,10 +92,27 @@ export function colorLabel(id: ColorId): string {
   }
 }
 
-/** How to get a browser feature an engine requires. */
-export function requirementHelp(requirement: NonNullable<EngineInfo['requires']>): string {
+/**
+ * Whether this is a desktop Linux browser. Chrome there still keeps WebGPU behind flags (Chrome 158,
+ * NVIDIA: no adapter without them), so "try a recent Chrome" is no help. Android and ChromeOS say
+ * Linux too, or nothing at all, and ship WebGPU, so they don't count.
+ */
+export function isDesktopLinux(userAgent: string = navigator.userAgent): boolean {
+  return /Linux/.test(userAgent) && !/Android|CrOS/.test(userAgent);
+}
+
+/** How to get a browser feature an engine requires, for this browser's platform. */
+export function requirementHelp(
+  requirement: NonNullable<EngineInfo['requires']>,
+  linux: boolean = isDesktopLinux(),
+): string {
   switch (requirement) {
     case 'webgpu':
+      if (linux) {
+        return msg(
+          'Needs WebGPU, which Chrome on Linux keeps behind flags: open chrome://flags, turn on "Unsafe WebGPU Support" and "Vulkan", restart Chrome and reload. Or open this link on a Mac, Windows, Android or iPhone.',
+        );
+      }
       return msg(
         'Needs WebGPU. Try a recent Chrome or Edge on a computer, Chrome on Android, or Safari 26+ on iPhone, iPad or Mac. If you opened this link inside Instagram or another app, open it in your browser.',
       );
