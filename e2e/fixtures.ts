@@ -47,6 +47,23 @@ export function panel(page: Page): Locator {
   return page.locator('cloth-panel');
 }
 
+/** The gear that swaps the panel between the garment's controls and the settings. */
+function gear(page: Page): Locator {
+  return panel(page).getByRole('button', { name: /^(Settings|Ajustes)$/ });
+}
+
+/** Shows the settings behind the gear (engine, comparing engines, language, theme). */
+export async function openSettings(page: Page): Promise<void> {
+  if ((await gear(page).getAttribute('aria-pressed')) !== 'true') await gear(page).click();
+  await expect(gear(page)).toHaveAttribute('aria-pressed', 'true');
+}
+
+/** Goes back from the settings to the garment's controls. */
+export async function closeSettings(page: Page): Promise<void> {
+  if ((await gear(page).getAttribute('aria-pressed')) === 'true') await gear(page).click();
+  await expect(gear(page)).toHaveAttribute('aria-pressed', 'false');
+}
+
 /** Reads a property of the panel element, e.g. the active engine id or the fps readout. */
 export function panelProp<T>(page: Page, name: string): Promise<T> {
   return page.evaluate((n) => (document.querySelector('cloth-panel') as never)[n], name);

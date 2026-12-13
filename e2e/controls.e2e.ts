@@ -1,5 +1,13 @@
 import { readCloth } from './cloth';
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import {
+  closeSettings,
+  expect,
+  expectEngineRunning,
+  openSettings,
+  panel,
+  test,
+  type Page,
+} from './fixtures';
 
 /** Clicks every option the panel offers in one engine; any console error fails the test. */
 async function exerciseControls(page: Page, engineId: string): Promise<void> {
@@ -43,7 +51,9 @@ test('every control works on NeDO', async ({ page }) => {
 test('every control works on Jolt', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');
+  await openSettings(page);
   await panel(page).getByRole('radio', { name: /Jolt/ }).check();
+  await closeSettings(page);
   await exerciseControls(page, 'jolt');
 });
 
@@ -80,7 +90,7 @@ test('dragging the cloth and orbiting around it raise no errors', async ({ page 
   await expectEngineRunning(page, 'nedo');
 });
 
-test('the theme button cycles system, light and dark, and the choice persists', async ({
+test('the theme setting switches to dark and back to the system, and the choice persists', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -88,15 +98,16 @@ test('the theme button cycles system, light and dark, and the choice persists', 
   await expectEngineRunning(page, 'nedo');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'light');
-  const themeButton = panel(page).getByRole('button', { name: /^Theme:/ });
-  await themeButton.click(); // system -> light
-  await themeButton.click(); // light -> dark
+  await openSettings(page);
+  const theme = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await theme('Dark').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expectEngineRunning(page, 'nedo');
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(themeButton).toHaveAttribute('title', 'Theme: dark');
-  await themeButton.click(); // dark -> system (light here)
+  await openSettings(page);
+  await expect(theme('Dark')).toHaveAttribute('aria-pressed', 'true');
+  await theme('System').click(); // light here
   await expect(html).toHaveAttribute('data-theme', 'light');
 });
 
@@ -135,5 +146,23 @@ test('the panel folds to its header and back', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'Hide controls' }).click();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
   await panel(page).getByRole('button', { name: 'Show controls' }).click();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
+});
+
+test('the settings gear swaps the panel and keyboard focus follows', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  // The engine stays named without opening the settings.
+  await expect(panel(page).locator('h1')).toHaveText('Cloth');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin · NeDO');
+  const gear = panel(page).getByRole('button', { name: 'Settings', exact: true });
+  await gear.focus();
+  await page.keyboard.press('Enter');
+  const back = panel(page).getByRole('button', { name: 'Back to the garment' });
+  await expect(back).toBeFocused();
+  await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeChecked();
+  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(gear).toBeFocused();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
 });

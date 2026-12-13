@@ -1,4 +1,12 @@
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import {
+  closeSettings,
+  expect,
+  expectEngineRunning,
+  openSettings,
+  panel,
+  test,
+  type Page,
+} from './fixtures';
 
 /** Engine ids on the left and the right (`window.cloth` appears once the page has started). */
 const engines = (page: Page) =>
@@ -18,6 +26,7 @@ test('a compare link opens both engines side by side, each named', async ({ page
   await page.goto('./?display=form&compare&debug');
   await expectEngineRunning(page, 'nedo');
   await expectComparing(page, 'nedo', 'jolt');
+  await openSettings(page);
   await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -27,6 +36,7 @@ test('a compare link opens both engines side by side, each named', async ({ page
 test('picking the other engine swaps the sides; turning it off leaves one', async ({ page }) => {
   await page.goto('./?debug');
   await expectEngineRunning(page, 'nedo');
+  await openSettings(page);
   const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
   await compare.click();
   await expectComparing(page, 'nedo', 'jolt');
@@ -34,6 +44,7 @@ test('picking the other engine swaps the sides; turning it off leaves one', asyn
 
   await panel(page).getByRole('radio', { name: /Jolt/ }).click();
   await expectComparing(page, 'jolt', 'nedo');
+  await closeSettings(page);
 
   // Choices apply to both stages: a new style reaches the right one too.
   const before = await page.evaluate(() => window.cloth!.partnerPositions()!.length);
@@ -42,6 +53,7 @@ test('picking the other engine swaps the sides; turning it off leaves one', asyn
     .poll(() => page.evaluate(() => window.cloth!.partnerPositions()?.length ?? 0))
     .not.toBe(before);
 
+  await openSettings(page);
   await compare.click();
   await expect.poll(() => engines(page)).toEqual(['jolt', null]);
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);

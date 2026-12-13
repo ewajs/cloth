@@ -31,11 +31,11 @@ async function touchDrag(page: Page, x0: number, y0: number, x1: number, y1: num
   await touch('touchEnd', x1, y1);
 }
 
-test('the sheet starts folded to one row with the engine and fps, and opens', async ({ page }) => {
+test('the sheet starts folded to one row naming the garment, and opens', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');
   await expect(panel(page)).toHaveAttribute('collapsed', '');
-  await expect(panel(page).locator('.subtitle.narrow')).toHaveText('NeDO');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin', { useInnerText: true });
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
   await panel(page).getByRole('button', { name: 'Show controls' }).tap();
   await panel(page).getByRole('button', { name: 'Babydoll', exact: true }).tap();

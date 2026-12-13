@@ -11,11 +11,12 @@ describe('preferredLocale', () => {
     expect(preferredLocale(['es-MX'], 'fr')).toBe('es-AR');
   });
 
-  it('maps any Spanish to es-AR and any English to en, in browser order', () => {
+  it('starts in Spanish if any browser language is Spanish, wherever it is listed', () => {
     expect(preferredLocale(['es-ES', 'en'], null)).toBe('es-AR');
     expect(preferredLocale(['es'], null)).toBe('es-AR');
-    expect(preferredLocale(['en-GB', 'es-AR'], null)).toBe('en');
-    expect(preferredLocale(['fr-FR', 'es-AR'], null)).toBe('es-AR');
+    expect(preferredLocale(['en-US', 'es-AR'], null)).toBe('es-AR');
+    expect(preferredLocale(['en-GB', 'fr', 'ES-mx'], null)).toBe('es-AR');
+    expect(preferredLocale(['en-US', 'en'], null)).toBe('en');
   });
 
   it('falls back to English', () => {
