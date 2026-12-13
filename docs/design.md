@@ -248,6 +248,13 @@ nobody needs the settings to see it at its best.
 - Keyboard focus follows the swap: to "Back to the garment" when the settings open, back to the
   gear when they close. The body crossfades with a 6 px rise (`--duration-base`; none under
   reduced motion).
+- **When NeDO is too slow** on the device (see architecture.md, "Too slow to keep"), the switch to
+  Jolt is announced over the stage, not in the panel, so it is seen without opening the gear: a
+  notice at the bottom center (across the top on phones, where the sheet has the bottom edge), with
+  one action ("Try NeDO anyway", or "Switch to Jolt" when NeDO was asked for) and a close button.
+  It stays until acted on or closed; picking an engine closes it too. It is the only thing over the
+  stage that takes the pointer. It rises in like the other messages (no motion under reduced
+  motion).
 - The frame rate moved into the settings ("Running at 85 frames per second"): it matters to whoever
   compares engines, not to someone choosing a color. `?debug` still shows the full overlay.
 
@@ -267,7 +274,7 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 | `<credits-dialog>` | Credits and licenses                                                          |
 | `<about-dialog>`   | "What am I looking at?": what the demo is, the two engines, what to try       |
 | `<try-on-dialog>`  | Bust, waist and hips in cm, with the recommended size as you type             |
-| `<stage-overlay>`  | Over the stage: the loading pill and the one-time drag hint                   |
+| `<stage-overlay>`  | Over the stage: loading pill, one-time drag hint, engine tags, slow notice    |
 | `<debug-overlay>`  | `?debug` diagnostics (fps, step time, mesh size)                              |
 
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so

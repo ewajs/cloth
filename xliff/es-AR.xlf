@@ -570,15 +570,21 @@
   <target>Prenda</target>
   <note from="lit-localize">Label of the row of kinds of garment (nightgown, t-shirt)</note>
 </trans-unit>
-<trans-unit id="sf77b99441ffb694d">
-  <source>Jersey</source>
-  <target>Jersey</target>
-  <note from="lit-localize">Fabric: the cotton knit tees are made of</note>
+<trans-unit id="s501a517f2943ead7">
+  <source><x id="0" equiv-text="${slowName}"/> ran at <x id="1" equiv-text="${fps}"/> fps on this device, so we switched to <x id="2" equiv-text="${fallbackName}"/>.</source>
+  <target><x id="0" equiv-text="${slowName}"/> corría a <x id="1" equiv-text="${fps}"/> cuadros por segundo en este dispositivo, así que cambiamos a <x id="2" equiv-text="${fallbackName}"/>.</target>
 </trans-unit>
-<trans-unit id="s5f28f649bb0c16c6">
-  <source>T-shirt</source>
-  <target>Remera</target>
-  <note from="lit-localize">Kind of garment; in Argentina, remera</note>
+<trans-unit id="s4b09bfb5804f1745">
+  <source>Try <x id="0" equiv-text="${slowName}"/> anyway</source>
+  <target>Probar <x id="0" equiv-text="${slowName}"/> igual</target>
+</trans-unit>
+<trans-unit id="sfca5ce98d082a4e3">
+  <source><x id="0" equiv-text="${slowName}"/> is running at <x id="1" equiv-text="${fps}"/> fps on this device.</source>
+  <target><x id="0" equiv-text="${slowName}"/> está corriendo a <x id="1" equiv-text="${fps}"/> cuadros por segundo en este dispositivo.</target>
+</trans-unit>
+<trans-unit id="sb752d83c4e4619bc">
+  <source>Switch to <x id="0" equiv-text="${fallbackName}"/></source>
+  <target>Cambiar a <x id="0" equiv-text="${fallbackName}"/></target>
 </trans-unit>
 <trans-unit id="s0ce432b6d4eb3c82">
   <source>Cloth: garments on switchable cloth engines</source>
@@ -611,6 +617,16 @@
 <trans-unit id="s5c58d99f6e2e35b1">
   <source>Enter your measurements and the dress form takes your shape. The garment stays in the size you pick, so you can see how it falls on you.</source>
   <target>Ingresá tus medidas y el maniquí toma tu forma. La prenda queda en el talle que elijas, así ves cómo te cae.</target>
+</trans-unit>
+<trans-unit id="sf77b99441ffb694d">
+  <source>Jersey</source>
+  <target>Jersey</target>
+  <note from="lit-localize">Fabric: the cotton knit tees are made of</note>
+</trans-unit>
+<trans-unit id="s5f28f649bb0c16c6">
+  <source>T-shirt</source>
+  <target>Remera</target>
+  <note from="lit-localize">Kind of garment; in Argentina, remera</note>
 </trans-unit>
 </body>
 </file>
