@@ -217,6 +217,7 @@ export class StageOverlay extends LitElement {
         left: calc(var(--stage-free) / 2);
         bottom: var(--sp-5);
         translate: -50% 0;
+        box-sizing: border-box;
         width: max-content;
         max-width: min(36rem, calc(var(--stage-free) - 2 * var(--sp-4)));
         padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);

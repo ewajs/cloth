@@ -27,6 +27,7 @@ body {
   left: calc(var(--stage-free) / 2);
   bottom: 1.5rem;
   transform: translateX(-50%);
+  box-sizing: border-box;
   width: max-content;
   max-width: calc(var(--stage-free) - 2 * var(--sp-4));
   padding: var(--sp-2) var(--sp-4);
