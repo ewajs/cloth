@@ -84,6 +84,27 @@ export interface TopParams {
   readonly collar?: CollarParams;
   /** A button placket down the front, drawn by the shader (`GarmentMesh.placket`). */
   readonly placket?: PlacketParams;
+  /** Soft folds built into the body below the bust (a tee); none keeps the body's rings smooth. */
+  readonly drape?: DrapeParams;
+}
+
+/**
+ * Soft vertical folds below the bust. Width alone doesn't make them: wider rings fall as a trapeze,
+ * and a finer mesh drapes smooth too. So the body's rings are cut with gentle waves around them,
+ * longer than their silhouette by `slack`: the extra cloth has nowhere to go but into folds, the
+ * way a tee's body falls in soft folds from the bust.
+ */
+export interface DrapeParams {
+  /** Waves around the body (folds; a multiple of 2 keeps them symmetric). */
+  readonly waves: number;
+  /** How much longer than the plain ring a fully waved ring is (0.1 is a tenth). */
+  readonly slack: number;
+  /**
+   * Where the waves start, as a fraction of the way from the armpits to the hem. They reach full
+   * depth `DRAPE_EASE` below it and keep it to the hem, so the extra cloth hangs from the bust in
+   * folds; easing in all the way to the hem cuts a flared trapeze instead.
+   */
+  readonly from: number;
 }
 
 /**
@@ -168,6 +189,7 @@ export const DEFAULT_TEE: TopParams = {
   columns: 48,
   armholeColumns: 4,
   rowSpacing: 0.025,
+  drape: { waves: 6, slack: 0.25, from: 0.1 },
 };
 
 /**
@@ -189,6 +211,7 @@ export const DEFAULT_HOODIE: TopParams = {
   sleeveRadius: 0.05,
   hood: { halfWidth: 0.125, halfDepth: 0.05, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 0.9 },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
+  drape: undefined, // the rib waistband gathers it instead
 };
 
 /**
@@ -214,6 +237,7 @@ export const DEFAULT_SHIRT: TopParams = {
   hemCurve: 0.08,
   collar: { stand: 0.028, fallOut: 0.03, fallDown: 0.035, point: 0.7 },
   placket: { halfWidth: 0.016, spacing: 0.085, lowest: 0.12 },
+  drape: undefined, // woven, crisper: it keeps the shirt's smooth front for the placket
 };
 
 /**
@@ -233,6 +257,20 @@ export interface TopFrame {
    * shape above comes closer than `CLEARANCE`, it is pushed out.
    */
   readonly colliders: readonly { readonly a: Vec3; readonly b: Vec3; readonly radius: number }[];
+}
+
+/** How far below `DrapeParams.from` the drape's waves reach full depth (armpits 0, hem 1). */
+const DRAPE_EASE = 0.25;
+
+/**
+ * The drape's wave at `v` (0 at the armpits, 1 at the hem), as a fraction of the ring's radius:
+ * sized so the full rings are `slack` longer (a ring with k waves of relative amplitude w is about
+ * 1 + (k w)^2 / 4 times as long), easing in over `DRAPE_EASE` from `from`.
+ */
+function drapeWave(drape: DrapeParams | undefined, v: number): number {
+  if (!drape || v <= drape.from) return 0;
+  const full = (2 * Math.sqrt(drape.slack)) / drape.waves;
+  return full * smooth(Math.min(1, (v - drape.from) / DRAPE_EASE));
 }
 
 /** How far the cloth starts above the shoulders and arms, meters. */
@@ -289,14 +327,20 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
     const { a: width, b: depth } = ringAt(v);
     const [a, b] = [width * gather, depth * gather];
     const arc = ringArcFractions(a, b, n);
+    const wave = drapeWave(params.drape, v);
     body.push(
-      Array.from({ length: n }, (_, j) =>
-        out.add(
-          [a * Math.cos(theta(j)), lerp(armpitY, hemAt(j), v), b * Math.sin(theta(j))],
+      Array.from({ length: n }, (_, j) => {
+        const swell = 1 + wave * Math.cos((params.drape?.waves ?? 0) * theta(j));
+        return out.add(
+          [
+            a * swell * Math.cos(theta(j)),
+            lerp(armpitY, hemAt(j), v),
+            b * swell * Math.sin(theta(j)),
+          ],
           aroundAt(arc[j]),
           [j / n, 1 - v],
-        ),
-      ),
+        );
+      }),
     );
   }
   const bodyIndex = (r: number, j: number) => body[r][((j % n) + n) % n];

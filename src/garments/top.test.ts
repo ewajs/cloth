@@ -2,9 +2,10 @@ import { validateClothMesh } from 'nedo-web-sim';
 import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
-import { SHOULDER_Y } from '../scene/dressForm';
+import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import type { GarmentId } from './garments';
 import { SIZES } from './sizes';
+import { buildTop, DEFAULT_TEE, type TopParams } from './top';
 
 /**
  * Each top's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. The hoodie
@@ -108,5 +109,40 @@ describe('the hoodie', () => {
     expect(Math.max(...hood)).toBeGreaterThan(4);
     expect(Math.min(...hood)).toBeGreaterThanOrEqual(1);
     expect(new Set(rest)).toEqual(new Set([1]));
+  });
+});
+
+describe('the tee', () => {
+  /** The length of the tee's hem: its edges used by one triangle, near its lowest point. */
+  function hemLength(params: TopParams): number {
+    const tee = buildTop(topFrame(), params);
+    const p = tee.positions;
+    const lowest = Math.min(...p.filter((_, i) => i % 3 === 1));
+    const uses = new Map<string, number>();
+    for (let t = 0; t < tee.triangles.length; t += 3) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [tee.triangles[t + k], tee.triangles[t + ((k + 1) % 3)]];
+        const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+        uses.set(key, (uses.get(key) ?? 0) + 1);
+      }
+    }
+    let length = 0;
+    for (const [key, count] of uses) {
+      const [a, b] = key.split(' ').map(Number);
+      if (count !== 1 || p[a * 3 + 1] > lowest + 0.05 || p[b * 3 + 1] > lowest + 0.05) continue;
+      length += Math.hypot(
+        p[a * 3] - p[b * 3],
+        p[a * 3 + 1] - p[b * 3 + 1],
+        p[a * 3 + 2] - p[b * 3 + 2],
+      );
+    }
+    return length;
+  }
+
+  it('cuts its body longer around than its silhouette below the bust, for soft folds', () => {
+    const slack = DEFAULT_TEE.drape!.slack;
+    const ratio = hemLength(DEFAULT_TEE) / hemLength({ ...DEFAULT_TEE, drape: undefined });
+    expect(ratio).toBeGreaterThan(1 + slack * 0.8);
+    expect(ratio).toBeLessThan(1 + slack * 1.2);
   });
 });

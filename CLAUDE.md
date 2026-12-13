@@ -197,8 +197,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
     fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on
     Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);
-  - tops: the tee lacks deep side folds at the current mesh resolution (a finer mesh added none and
-    cost NeDO fps), Jolt's hems can show small scallops, sleeve prints show a seam under the arm
+  - tops: the tee's built-in drape gives soft side folds but also a slight swing at the hem, Jolt's
+    hems can show small scallops, sleeve prints show a seam under the arm
     (so the hoodie offers only plain and stripes), and the shirt's collar points stand a few
     millimeters off the chest from the side;
   - jeans: striped ones show denser stripes down the inner leg; the legs form shows a small ledge under the pelvis from the
