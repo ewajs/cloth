@@ -88,6 +88,10 @@ function localizeDocument(): void {
 
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
+  // Read before the first `show`, which rewrites the URL with the state's parameters only.
+  const frameDelayMs = debug
+    ? Number(new URLSearchParams(location.search).get(FRAME_DELAY_PARAM)) || 0
+    : 0;
   const diagnostics = debug ? startDebugOverlay() : null;
   setDebugLogging(debug);
   // Before the renderer starts, so the page and panel never flash the other theme.
@@ -761,9 +765,6 @@ async function main(): Promise<void> {
 
   // Timer (not the deprecated Clock): with the Page Visibility API connected, coming back to a
   // hidden tab does not report the whole time away as one huge frame.
-  const frameDelayMs = debug
-    ? Number(new URLSearchParams(location.search).get(FRAME_DELAY_PARAM)) || 0
-    : 0;
   const timer = new THREE.Timer();
   timer.connect(document);
   const fps = { frames: 0, elapsed: 0 };
