@@ -18,7 +18,7 @@ const TOPS = [
 
 /** A top as the dress form with arms builds it, and that form's colliders. */
 function topOn(garment: GarmentId, girth: number) {
-  const form = createDisplays(girth, undefined, true).find((d) => d.id === 'form')!;
+  const form = createDisplays(girth, undefined, 'arms').find((d) => d.id === 'form')!;
   return { tee: form.buildGarment(garment, undefined as never), colliders: form.colliders };
 }
 

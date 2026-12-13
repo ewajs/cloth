@@ -9,6 +9,8 @@ export interface FormRings {
   /** `radii[ring][segment]`: distance from the axis at angle `2 pi segment / segments`. */
   readonly radii: readonly (readonly number[])[];
   readonly segments: number;
+  /** Where each ring's center is, `[x, z]` (see `FormRingOptions.axis`). */
+  readonly centers: readonly (readonly [x: number, z: number])[];
 }
 
 /** Options for `formRings`. Distances in meters. */
@@ -30,7 +32,15 @@ export interface FormRingOptions {
   readonly step: number;
   /** Furthest distance from the axis to search. */
   readonly reach: number;
+  /**
+   * Where the axis passes at each height, `[x, z]`: the rings are centered there. Default: the
+   * vertical axis through the origin (the torso). A leg's axis leans a little outwards.
+   */
+  readonly axis?: (y: number) => readonly [x: number, z: number];
 }
+
+/** The vertical axis through the origin. */
+const ORIGIN_AXIS = (): readonly [number, number] => [0, 0];
 
 /**
  * A smooth, star-shaped surface that follows a union of capsules from the inside: for each height
@@ -41,22 +51,24 @@ export interface FormRingOptions {
  */
 export function formRings(capsules: readonly Capsule[], options: FormRingOptions): FormRings {
   const { bottom, top, rings, segments, inset, step, reach } = options;
+  const axis = options.axis ?? ORIGIN_AXIS;
   const heights = Array.from(
     { length: rings },
     (_, i) => bottom + ((top - bottom) * i) / (rings - 1),
   );
-  const raw = heights.map((y) =>
-    Array.from({ length: segments }, (_, s) => {
+  const raw = heights.map((y) => {
+    const [cx, cz] = axis(y);
+    return Array.from({ length: segments }, (_, s) => {
       const angle = (2 * Math.PI * s) / segments;
       const dx = Math.cos(angle);
       const dz = Math.sin(angle);
       // March inwards from the outside: the first point inside any capsule is the edge.
       for (let t = reach; t > 0; t -= step) {
-        if (capsules.some((c) => insideCapsule([t * dx, y, t * dz], c))) return t;
+        if (capsules.some((c) => insideCapsule([cx + t * dx, y, cz + t * dz], c))) return t;
       }
       return 0;
-    }),
-  );
+    });
+  });
   let smoothed = smoothUp(raw, options.smoothRings);
   for (let pass = 0; pass < options.smoothAroundPasses; pass++) smoothed = smoothAround(smoothed);
   // Pull in by the inset, then never go past the capsules themselves. Clamping after the inset
@@ -68,6 +80,7 @@ export function formRings(capsules: readonly Capsule[], options: FormRingOptions
       ring.map((radius, s) => Math.max(0, Math.min(radius - inset, raw[r][s]))),
     ),
     segments,
+    centers: heights.map((y) => axis(y)),
   };
 }
 

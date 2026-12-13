@@ -1,6 +1,13 @@
 import type { FabricId } from './engines/types';
 import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
-import { bodyToParam, comparedSize, parseBody, wornSize, type Body } from './garments/body';
+import {
+  bodyToParam,
+  comparedSize,
+  parseBody,
+  wornSize,
+  type Body,
+  type SizingRule,
+} from './garments/body';
 import type { GarmentId } from './garments/garments';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
@@ -58,6 +65,8 @@ export interface GarmentRules {
   readonly prints: readonly PrintId[];
   /** Whether it has silhouettes to pick (`style`); the others ignore it. */
   readonly hasStyles: boolean;
+  /** How it is sized on a try-on body (see `SizingRule`). Default: `top`. */
+  readonly sizing?: SizingRule;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -130,26 +139,30 @@ export function readState(search: string, options: StateOptions): AppState {
   // Before prints had their own row they were fabrics: keep those links opening the same look.
   const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
   return withGarment(
-    withBody({
-      engine: options.engines.find((id) => id === engine) ?? null,
-      garment: garment.id,
-      display: pick('display', garment.displays, garment.displays[0]),
-      style: pick('style', options.styles, defaults.style),
-      size: pick('size', options.sizes, defaults.size),
-      fabric: legacy?.fabric ?? pick('fabric', garment.fabrics, garment.fabrics[0]),
-      print:
-        params.has('print') || !legacy
-          ? pick('print', garment.prints, garment.prints[0])
-          : legacy.print,
-      color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
-      compare: !params.has(COMPARE_PARAM)
-        ? null
-        : params.get(COMPARE_PARAM) === 'sizes'
-          ? 'sizes'
-          : 'engines',
-      fit: params.has(FIT_PARAM),
-      body: parseBody(params.get('body')),
-    }),
+    withBody(
+      {
+        engine: options.engines.find((id) => id === engine) ?? null,
+        garment: garment.id,
+        display: pick('display', garment.displays, garment.displays[0]),
+        style: pick('style', options.styles, defaults.style),
+        size: pick('size', options.sizes, defaults.size),
+        fabric: legacy?.fabric ?? pick('fabric', garment.fabrics, garment.fabrics[0]),
+        print:
+          params.has('print') || !legacy
+            ? pick('print', garment.prints, garment.prints[0])
+            : legacy.print,
+        color:
+          options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
+        compare: !params.has(COMPARE_PARAM)
+          ? null
+          : params.get(COMPARE_PARAM) === 'sizes'
+            ? 'sizes'
+            : 'engines',
+        fit: params.has(FIT_PARAM),
+        body: parseBody(params.get('body')),
+      },
+      options,
+    ),
     options,
   );
 }
@@ -157,7 +170,7 @@ export function readState(search: string, options: StateOptions): AppState {
 /**
  * Keeps a state consistent with its garment: a display, fabric or print the garment isn't offered
  * in becomes the garment's first (switching to jeans brings denim). The fit map needs the dress
- * form, so it goes off anywhere else (`?fit&display=hanger` opens on the hanger without it). Apply
+ * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it). Apply
  * after every change.
  */
 export function withGarment(state: AppState, options: StateOptions): AppState {
@@ -166,7 +179,7 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const display = allowed(state.display, rules.displays);
   const fabric = allowed(state.fabric, rules.fabrics);
   const print = allowed(state.print, rules.prints);
-  const fit = state.fit && display === 'form';
+  const fit = state.fit && display !== 'hanger';
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&
@@ -179,12 +192,16 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
 /**
  * Keeps a state consistent with its body: the garment never in a size smaller than the one
  * recommended for the body (it would start out inside the form), and sizes compared only while
- * there is a size to compare with. Apply after every change.
+ * there is a size to compare with. `options` tells how the garment is sized (its `sizing`; without
+ * them, as a top). Apply after every change.
  */
-export function withBody(state: AppState): AppState {
-  const size = wornSize(state.size, state.body);
+export function withBody(state: AppState, options?: StateOptions): AppState {
+  const rule = options ? rulesOf(state.garment, options).sizing : undefined;
+  const size = wornSize(state.size, state.body, rule);
   const compare =
-    state.compare === 'sizes' && comparedSize(size, state.body) === null ? null : state.compare;
+    state.compare === 'sizes' && comparedSize(size, state.body, rule) === null
+      ? null
+      : state.compare;
   return size === state.size && compare === state.compare ? state : { ...state, size, compare };
 }
 

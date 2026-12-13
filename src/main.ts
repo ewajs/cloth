@@ -9,14 +9,14 @@ import { COLORS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
-import { GARMENTS, garmentById } from './garments/garments';
+import { GARMENTS, garmentById, type FormKind } from './garments/garments';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
-import { createDisplays, type Display, type DisplayId } from './scene/displays';
+import { createDisplays, isForm, type Display, type DisplayId } from './scene/displays';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase, type GarmentLook, type Twin } from './showcase';
@@ -133,12 +133,12 @@ async function main(): Promise<void> {
   const displayCache = (): ((
     size: SizeId,
     body: Body | null,
-    arms: boolean,
+    form: FormKind,
   ) => readonly Display[]) => {
     const built = new Map<string, { body: string; displays: readonly Display[] }>();
-    return (size, body, arms) => {
+    return (size, body, form) => {
       const bodyKey = body ? bodyToParam(body) : '';
-      const key = `${size} ${bodyKey} ${arms ? 'arms' : ''}`;
+      const key = `${size} ${bodyKey} ${form}`;
       let entry = built.get(key);
       if (!entry) {
         if (bodyKey !== '') {
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
         }
         entry = {
           body: bodyKey,
-          displays: createDisplays(sizeById(size).girth, body ?? undefined, arms),
+          displays: createDisplays(sizeById(size).girth, body ?? undefined, form),
         };
         built.set(key, entry);
       }
@@ -173,7 +173,7 @@ async function main(): Promise<void> {
     color: colorHex(s.color),
   });
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body, garmentById(s.garment).armsOnForm).find((d) => d.id === s.display)!;
+    cache(s.size, s.body, garmentById(s.garment).form).find((d) => d.id === s.display)!;
   /** The engine shown when the default is too slow here, if it runs here. */
   const slowFallback =
     ENGINES.find((f) => f.info.id === SLOW_FALLBACK && f.isSupported(ctx)) ?? null;
@@ -210,7 +210,7 @@ async function main(): Promise<void> {
   /** The same setup in the size it is compared with (see `comparedSize`). */
   const comparedState = (s: AppState): AppState => ({
     ...s,
-    size: comparedSize(s.size, s.body) ?? s.size,
+    size: comparedSize(s.size, s.body, garmentById(s.garment).sizing) ?? s.size,
   });
   /**
    * Comparing sizes: the compared size's display and garment, beside the picked one on the same
@@ -658,7 +658,7 @@ async function main(): Promise<void> {
   overlay.addEventListener('notice-dismiss', () => setSlowNotice(null));
 
   const change = (patch: Partial<AppState>): void => {
-    const next = withGarment(withBody({ ...state, ...patch }), options);
+    const next = withGarment(withBody({ ...state, ...patch }, options), options);
     const reloads =
       patch.engine !== undefined ||
       next.display !== state.display ||
@@ -677,8 +677,8 @@ async function main(): Promise<void> {
   });
   panel.addEventListener('display-change', (e) => {
     const display = detail<DisplayId>(e);
-    // The fit map measures against the dress form, so it goes off with it.
-    change(display === 'form' ? { display } : { display, fit: false });
+    // The fit map measures against the form, so it goes off on the hanger.
+    change(isForm(display) ? { display } : { display, fit: false });
   });
   panel.addEventListener('garment-change', (e) => change({ garment: detail(e) }));
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
@@ -686,7 +686,9 @@ async function main(): Promise<void> {
   panel.addEventListener('body-change', (e) => {
     const body = detail<Body | null>(e);
     // Trying on shows the form, in the size that fits; the visitor can then pick a larger one.
-    change(body ? { body, display: 'form', size: recommendSize(body) } : { body: null });
+    // `form` is the dress form; a garment shown on the legs form gets that one (`withGarment`).
+    const sizing = garmentById(state.garment).sizing;
+    change(body ? { body, display: 'form', size: recommendSize(body, sizing) } : { body: null });
   });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
@@ -698,7 +700,7 @@ async function main(): Promise<void> {
   panel.addEventListener('compare-sizes-toggle', () =>
     change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
   );
-  // The fit map is shown on the dress form, so turning it on from the hanger brings the form.
+  // The fit map is shown on a form, so turning it on from the hanger brings the form.
   panel.addEventListener('fit-toggle', () =>
     change(state.fit ? { fit: false } : { fit: true, display: 'form' }),
   );

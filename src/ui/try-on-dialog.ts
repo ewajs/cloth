@@ -1,6 +1,13 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
-import { BODY_LIMITS, SIZE_S_BODY, clampBody, recommendSize, type Body } from '../garments/body';
+import {
+  BODY_LIMITS,
+  SIZE_S_BODY,
+  clampBody,
+  recommendSize,
+  type Body,
+  type SizingRule,
+} from '../garments/body';
 import { sizeById } from '../garments/sizes';
 import { ModalDialog } from './modal-dialog';
 
@@ -18,9 +25,12 @@ export class TryOnDialog extends ModalDialog {
   static override properties = {
     measurements: { attribute: false },
     draft: { state: true },
+    sizing: { attribute: false },
   };
 
   declare measurements: Body | null;
+  /** How the garment on stage is sized (see `SizingRule`): the size recommended follows it. */
+  declare sizing: SizingRule;
   /** What the inputs say now; applied only on "Try it on". */
   declare draft: Body;
 
@@ -28,6 +38,7 @@ export class TryOnDialog extends ModalDialog {
     super();
     this.measurements = null;
     this.draft = SIZE_S_BODY;
+    this.sizing = 'top';
     updateWhenLocaleChanges(this);
   }
 
@@ -41,7 +52,7 @@ export class TryOnDialog extends ModalDialog {
   }
 
   protected override body() {
-    const size = sizeById(recommendSize(clampBody(this.draft))).label;
+    const size = sizeById(recommendSize(clampBody(this.draft), this.sizing)).label;
     return html`
       <p class="lead">
         ${msg(

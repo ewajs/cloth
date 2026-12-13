@@ -18,6 +18,8 @@ export function displayLabel(id: DisplayId): string {
       return msg('Hanger');
     case 'form':
       return msg('Dress form');
+    case 'legs':
+      return msg('Legs form', { desc: 'Display: a mannequin of the lower body, for trousers' });
   }
 }
 
