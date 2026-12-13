@@ -1,10 +1,15 @@
-import { readCloth, maxPenetration, stretch } from './cloth';
+import { readCloth, maxPenetration, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, test, type Page } from './fixtures';
 
 /** How long the cloth gets to settle from rest before it is measured, ms. */
 const SETTLE_MS = 5000;
 
 const ENGINES = ['nedo', 'jolt'] as const;
+
+/** How long a hung cloth gets to come to rest before it is watched, ms. */
+const REST_MS = 10_000;
+/** Least the breeze must move the cloth's centroid within 5 s, m (the form holds it closer). */
+const MIN_SWAY = { hanger: 0.04, form: 0.02 } as const;
 const DISPLAYS = ['hanger', 'form'] as const;
 const STYLES = ['slip', 'long-v', 'babydoll', 'maxi', 'chemise', 'tank'] as const;
 
@@ -106,4 +111,35 @@ for (const engine of ENGINES) {
     console.log(`${engine} breeze: penetration ${(deepest * 1000).toFixed(1)} mm`);
     expect(deepest, 'deepest point inside a collider (m)').toBeLessThan(0.01);
   });
+}
+
+// A hung cloth stops bouncing, and the breeze then visibly moves it. NeDO used to bounce up and
+// down by ~12 cm forever on the hanger (its default gravity-based first guess fed energy back at our
+// 1/120 s step); single snapshots couldn't see that, so this watches over time. Only the bounce is
+// checked: Jolt's slip on the hanger keeps slowly twisting (3-5 cm/s) without going up and down.
+for (const engine of ENGINES) {
+  for (const display of DISPLAYS) {
+    test(`${engine} on the ${display}: stops bouncing, then sways in the breeze`, async ({
+      page,
+    }) => {
+      await page.goto(`./?engine=${engine}&display=${display}&debug`);
+      await expectEngineRunning(page, engine);
+      await page.waitForTimeout(REST_MS);
+      const still = await sampleMotion(page, 2000);
+      console.log(
+        `${engine} ${display} at rest: bounce ${(still.bounce * 100).toFixed(2)} cm, speed ${(still.speed * 100).toFixed(2)} cm/s`,
+      );
+      expect(still.bounce, 'range of the mean height at rest (m)').toBeLessThan(0.005);
+
+      const [x0, z0] = still.centers.at(-1)!;
+      await page
+        .locator('cloth-panel')
+        .getByRole('button', { name: 'Breeze', exact: true })
+        .click();
+      const windy = await sampleMotion(page, 5000);
+      const sway = Math.max(...windy.centers.map(([x, z]) => Math.hypot(x - x0, z - z0)));
+      console.log(`${engine} ${display} breeze: centroid moved ${(sway * 100).toFixed(1)} cm`);
+      expect(sway, 'how far the breeze moves the cloth (m)').toBeGreaterThan(MIN_SWAY[display]);
+    });
+  }
 }

@@ -152,15 +152,16 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - a Tank style (wide straps);
   - a leopard print (rosettes, drawn in the shader like the others);
   - velvet (pile shading: a deep face, glowing folds);
-  - Shuffle: a random look in one tap.
+  - Shuffle: a random look in one tap;
+  - NeDO's endless bounce fixed (inertial first guess): the cloth comes to rest and sways in the
+    breeze, and runs faster.
 - Known gaps:
-  - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
+  - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
     is unconfirmed (`?debug` on the phone shows why if it still falls back);
   - fabric presets were tuned by eye on one machine;
   - the breeze is uniform: it sways and billows, it doesn't flap;
-  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
-  - NeDO's cloth still drifts at about 1 cm/s at rest (it used to be 3–8).
+  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md).
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 

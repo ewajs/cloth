@@ -84,7 +84,9 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
  * Air drag for every fabric, 1/s (`v *= exp(-rate * dt)`): the top of NeDO's typical range. With
  * the presets' 0.2 the cloth never came to rest at our 1/120 s substeps: a slip on the hanger kept
  * swinging and twisting at a mean 3-8 cm/s (rising, not dying away) half a minute after it was
- * hung. At 1.0 it calms to about 1 cm/s, and a breeze or a pull still swings it freely.
+ * hung. At 1.0 it calms to about 1 cm/s, and a breeze or a pull still swings it freely. Most of
+ * that motion turned out to come from the first guess (see `INITIAL_GUESS`); with it fixed, 1.0
+ * still settles faster than 0.4 for about the same sway, so it stays.
  */
 const AIR_DRAG = 1;
 
@@ -104,6 +106,15 @@ const MATERIALS: Record<FabricId, ClothMaterial> = Object.fromEntries(
 const FIXED_DT = 1 / 120;
 const MAX_SUBSTEPS = 3;
 const SOLVER_ITERATIONS = 5;
+
+/**
+ * Where each substep's solve starts. NeDO's default, 'adaptive' (VBD's gravity-based guess), feeds
+ * energy back at our 1/120 s step: the slip bounced up and down by ~12 cm forever on the hanger
+ * (period ~0.65 s, mean vertex speed ~34 cm/s) and the breeze was lost in it. Starting from the
+ * inertial prediction (where each vertex would go with its velocity and gravity alone), the same
+ * slip comes to rest within 8 s and the frame is cheaper. Measured in docs/engines.md.
+ */
+const INITIAL_GUESS = 'inertial';
 
 /** Spring that pulls a small patch of cloth towards the pointer. */
 const GRAB = { stiffness: 400, damping: 2, maxForce: 8, radius: 0.03 } as const;
@@ -134,6 +145,7 @@ export async function createNedoEngine({ renderer }: EngineContext): Promise<Clo
     fixedDt: FIXED_DT,
     maxSubsteps: MAX_SUBSTEPS,
     solverIterations: SOLVER_ITERATIONS,
+    initialization: INITIAL_GUESS,
   });
   // Compile shaders now instead of stalling the first simulated frame.
   await world.warmPipelines(['cloth', 'selfContact']);
