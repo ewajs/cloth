@@ -593,13 +593,13 @@
   <source>Needs WebGPU, which Chrome on Linux keeps behind flags: open chrome://flags, turn on "Unsafe WebGPU Support" and "Vulkan", restart Chrome and reload. Or open this link on a Mac, Windows, Android or iPhone.</source>
   <target>Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.</target>
 </trans-unit>
-<trans-unit id="s29cd94677a7f6cf9">
-  <source>The GPU stopped responding on this device.</source>
-  <target>La GPU dejó de responder en este dispositivo.</target>
-</trans-unit>
 <trans-unit id="s76759c62f2978dff">
-  <source>The GPU stopped while <x id="0" equiv-text="${lastLoss.failed}"/> was starting, so the page reloaded with <x id="1" equiv-text="${showcase.engine.info.name}"/>.</source>
+  <source>The GPU stopped while <x id="0" equiv-text="${lastLoss.failed}"/> was starting, so the page reloaded with <x id="1" equiv-text="${running}"/>.</source>
   <target>La GPU se detuvo mientras arrancaba <x id="0" equiv-text="${lastLoss.failed}"/>, así que la página se recargó con <x id="1" equiv-text="${showcase.engine.info.name}"/>.</target>
+</trans-unit>
+<trans-unit id="sc71c57029331df1d">
+  <source>The GPU stopped responding again, so the page reloaded without WebGPU, on <x id="0" equiv-text="${running}"/>.</source>
+  <target>La GPU volvió a dejar de responder, así que la página se recargó sin WebGPU, con <x id="0" equiv-text="${running}"/>.</target>
 </trans-unit>
 </body>
 </file>

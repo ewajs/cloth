@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LOOP_GUARD_MS,
+  AGAIN_WITHIN_MS,
   LOSS_NOTE_KEY,
   leaveLossNote,
-  shouldReload,
+  reloadMode,
   takeLossNote,
   type LossNote,
 } from './deviceLoss';
@@ -19,7 +19,12 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 }
 
 describe('device loss', () => {
-  const note: LossNote = { at: 1000, failed: 'NeDO', reason: 'destroyed: Device was destroyed.' };
+  const note: LossNote = {
+    at: 1000,
+    failed: 'NeDO',
+    webgl: false,
+    reason: 'destroyed: Device was destroyed.',
+  };
 
   it('carries the note across one reload, then forgets it', () => {
     const storage = memoryStorage();
@@ -36,9 +41,10 @@ describe('device loss', () => {
     expect(takeLossNote(storage)).toBeNull();
   });
 
-  it('reloads on a first loss, but not again right after a reload (no loop)', () => {
-    expect(shouldReload(null, 5000)).toBe(true);
-    expect(shouldReload(note, note.at + 2000)).toBe(false);
-    expect(shouldReload(note, note.at + LOOP_GUARD_MS + 1)).toBe(true);
+  it('reloads with WebGPU on a first loss, and without it when lost again right after', () => {
+    expect(reloadMode(null, 5000)).toBe('webgpu');
+    expect(reloadMode(note, note.at + 2000)).toBe('webgl');
+    // Much later it is a new, unrelated loss.
+    expect(reloadMode(note, note.at + AGAIN_WITHIN_MS + 1)).toBe('webgpu');
   });
 });
