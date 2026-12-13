@@ -176,13 +176,15 @@ shows Hanger / Dress form) and closed.
 M1 Pro, Chrome, both engines. Every shot here ran at 120 fps but one NeDO side view at 96.
 
 - **Tee sleeves on the hanger.** From the side the short sleeves stood out like wings, and the body
-  hung as a sheet with a cone at the neck. The cut on the hanger is now flatter
-  (`HANGER_TOP_DEPTH` 0.45 → 0.25), and the sleeves (`sleeveDepth`) and a bare neckline are cut as
-  flat. Jolt's sleeve now lies along the body. NeDO's is narrower, though still a little belled.
-  The fronts read as before.
-  - Hanger e2e: 10/10.
-  - Jolt's jersey tee shows more self-crossings at rest: 176 against 123 before, still within the
-    bound.
+  hung as a sheet with a cone at the neck. The sleeves (`sleeveDepth`) and a bare neckline are now
+  cut at 25% depth on the hanger. Jolt's sleeve lies along the body. NeDO's is narrower, though
+  still a little belled. The fronts read as before.
+  - #110 also cut the body to 25%. After merging, the full suite on main failed once: Jolt's
+    jersey tee pressed front and back together, at 251 crossings in the breeze against a bound of
+    250.
+  - #114 sets the body to 33% (`HANGER_TOP_DEPTH`), with the sleeves and neckline still at 25%:
+    111–128 crossings at rest and 91–149 in the breeze, over 4 runs.
+  - At 45% with flat sleeves, Jolt's side view went back to a cone and the front showed a bust.
 - **Shirt collar on the hanger.** It stood up at the back as a band on both engines. With no
   colliders, `lieOnShirt` never stopped, and the fall dropped straight down over the stand. With
   the form's capsules passed for the collar alone (`collarForm`), it lies on the yoke at the back,
