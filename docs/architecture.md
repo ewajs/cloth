@@ -171,7 +171,7 @@ every frame the studio rig (backdrop and lights) and the hanger's arm turn to fa
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
 
 **Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
-vertical (`formArms` in dressForm.ts; a garment kind asks for them with `armsOnForm`). Each arm
+vertical (`formArms` in dressForm.ts; a garment kind asks for them with `form: 'arms'`). Each arm
 collides as two capsules (upper arm, forearm) and is drawn as a tapered limb a few millimeters inside
 them, rounded at the wrist. The pose leaves about 5 cm between the arm and the side of the
 bust, so a sleeve hangs around its arm instead of lying on the torso: Jolt has no self-collision
@@ -180,6 +180,17 @@ armless form. The arms follow the shoulders when the form is graded; their lengt
 The arms are colliders, so a form with arms is a different display (`createDisplays(girth, body,
 arms)`, cached separately), and switching between a top and a nightgown reloads the engine. The
 form with arms frames the upper body (focus 1.1 m, 3.4 m away) instead of the whole length.
+
+**The legs form, for trousers.** A garment kind with `form: 'legs'` is shown on a lower-body form
+(`legsForm` and `createLegsForm` in dressForm.ts, `display=legs`). Its pelvis is the dress form's own
+capsule levels from just above the waist to the crotch, so its waist and hips are the dress form's
+in every size and try-on body. Each leg is a stack of vertical capsules along a tapered profile
+(`LEG_PROFILE`: axis offset and radius at each height), from inside the pelvis, so the thigh grows
+out of the hip, to the ankles. The legs stand a little apart: from the crotch down there are at least
+2.5 cm between the thighs (unit tested), room for two inner seams. The legs grow with the hips,
+fully at the thigh and half as much at the ankle. They are drawn with the same `formRings` as the
+torso, around an axis that follows each leg (`FormRingOptions.axis`), and stand on two thin rods
+on a base. Framed tall like the maxi (focus 0.62 m, 3.1 m away).
 
 **The tee (`garments/top.ts`).** `buildTop(frame, params)` builds one welded mesh: a body tube from
 the hem up to the armpits; front and back panels from there up to the shoulder seam, where the back's
@@ -252,7 +263,9 @@ the size picked, so you see how that size falls on you. Each of the form's capsu
 the bust's ratio to size S from the bust up and the hips' from the hips down, easing through the
 waist's ratio in between (smoothstep), and the shoulders follow the bust. A unit test measures the
 result: the form's girth at each level matches the entered measurements. The recommended size is
-the smallest whose chart bust and hips cover the body. The garment is never shown smaller than
+the smallest whose chart bust and hips cover the body; a garment kind sized as a bottom
+(`sizing: 'bottom'`, jeans) uses the waist and hips instead, since the bust doesn't reach it
+(`SizingRule`), and on the legs form the bust changes nothing. The garment is never shown smaller than
 that (`withBody` in state.ts), because a slip smaller than the form starts out inside it, which no
 engine recovers from gracefully. A unit test checks that the recommended size clears the form in
 every style at the corners of the accepted range (`BODY_LIMITS`, from under XS to XL), and the

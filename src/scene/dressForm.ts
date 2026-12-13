@@ -265,15 +265,17 @@ const PELVIS_TO_DOWN = 0.62;
 /**
  * One leg of the legs form at size S, from the hip joint (inside the pelvis) to the ankle: at each
  * height (m above the floor), how far the leg's axis is from the middle (m) and its radius (m).
- * Thigh 50 cm around at the top, knee 33, calf 34, ankle 21. The legs stand a little apart (the
- * axes lean out 3 cm from hip to ankle), so the crotch leaves about 3 cm between the thighs: a
- * pant leg's inner seam and its neighbour's fit between them.
+ * The thigh starts inside the pelvis, its outer side within the hip line, so the hip flows into it
+ * with no step. Thigh 47 cm around at the crotch, knee 33, calf 34, ankle 21. The legs stand a
+ * little apart (the axes lean out 4 cm from hip to ankle), so the crotch leaves about 3.5 cm between
+ * the thighs: a pant leg's inner seam and its neighbour's fit between them.
  */
 const LEG_PROFILE: readonly (readonly [y: number, out: number, radius: number])[] = [
-  [0.86, 0.095, 0.08],
-  [0.78, 0.096, 0.078],
-  [0.7, 0.098, 0.072],
-  [0.62, 0.1, 0.065],
+  [0.94, 0.084, 0.07], // inside the pelvis, so the thigh grows out of the hip
+  [0.86, 0.084, 0.079],
+  [0.78, 0.092, 0.075], // crotch
+  [0.7, 0.096, 0.07],
+  [0.62, 0.1, 0.064],
   [0.54, 0.103, 0.058],
   [0.47, 0.106, 0.052], // knee
   [0.4, 0.109, 0.053],
