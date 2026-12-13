@@ -207,6 +207,13 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   penetration 0.0 mm and worst edge 1.06–1.07; Jolt 0.0–0.7 mm and 1.49–1.75. Frame rate on the M1
   Pro at pixel ratio 2: NeDO 79–88 fps (the tee 85–94, the slip 96), Jolt 120 with a 3.9 ms step
   (the tee 2.7–3.0, the slip 3.0); phone emulation (Pixel 7, ratio 2): both 120.
+- **Hoodie polish** (rib bands, the hood lying back, a closer neckline): before and after side by side,
+  front and back, both engines; stripes on both; jersey on the phone in es-AR. The cuffs and the
+  waistband read as ribbed and gather the cloth; from the front the hood frames the neck in a V
+  instead of standing around it. The cream "slits" at the shoulders were the form's shoulders seen
+  under the hood's lifted edge through a wide neckline (no gap in the mesh; 4 triangles also cut
+  13 mm into the neck at rest), now mostly gone. Physics e2e: penetration 0.0 mm on both engines,
+  worst edge 1.05–1.06 (NeDO) and 1.28–1.76 (Jolt).
 - **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
