@@ -82,9 +82,10 @@ const HANGER_TOP_DISTANCE = 2.5;
 /**
  * How deep (front to back) a top is cut for the hanger, as a fraction of its depth on the form: with
  * no body inside it lies nearly flat, and Jolt's bending keeps the shape it starts in, so a top cut
- * round for the form would hang with the form's chest still in it.
+ * round for the form would hang with the form's chest still in it. The sleeves and a bare neckline
+ * are cut as flat as the body: round sleeves on a flat body stand off it like wings from the side.
  */
-const HANGER_TOP_DEPTH = 0.45;
+const HANGER_TOP_DEPTH = 0.25;
 
 /**
  * Top of the slip on the dress form, meters: just clear of the bust and chest (the torso is about
@@ -198,6 +199,15 @@ function hangerDisplay(girth: number, tops: boolean): Display {
         ...graded,
         chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
         hemHalfDepth: graded.hemHalfDepth * HANGER_TOP_DEPTH,
+        sleeveDepth: HANGER_TOP_DEPTH,
+        // A bare neckline (a tee) flattens with the body; a collar or a hood keeps the neckline it
+        // was shaped around, or it loses its shape.
+        ...(graded.collar || graded.hood
+          ? {}
+          : {
+              neckReachFront: graded.neckReachFront * HANGER_TOP_DEPTH,
+              neckReachBack: graded.neckReachBack * HANGER_TOP_DEPTH,
+            }),
       };
       // The whole seam, out to the shoulder point: the bar holds nothing else.
       const reach = frame.armJoint[0] + top.shoulderPointOut + 1e-3;
