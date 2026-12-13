@@ -29,13 +29,15 @@ interface VeilFabric {
 
 /**
  * Starting points from the Veil session (SI units, bending in N·m as `1 / bendCompliance`),
- * filled in for our other fabrics. Bending is far softer than NeDO's `edgeKe` for the same fabric
+ * filled in for our other fabrics, with NeDO's densities so all three engines hang the same mass
+ * (the session's were heavier: chiffon 0.03, jersey 0.18, fleece 0.28, denim 0.4; at 0.03 the
+ * chiffon maxi flew out level in the breeze). Bending is far softer than NeDO's `edgeKe` for the same fabric
  * (satin 1e-6 against 1e-4): Veil's is calibrated to plate energy, close to measured fabric
  * rigidity. Knits get a little slack in their attachments so they hang with some stretch.
  */
 const SATIN: VeilFabric = {
   material: {
-    density: 0.1,
+    density: 0.09,
     warpCompliance: 1 / 3000,
     weftCompliance: 1 / 3000,
     shearCompliance: 1 / 30,
@@ -53,7 +55,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   // The lightest and floppiest, and it catches the air.
   chiffon: {
     material: {
-      density: 0.03,
+      density: 0.05,
       warpCompliance: 1 / 1000,
       weftCompliance: 1 / 1000,
       shearCompliance: 1 / 5,
@@ -82,7 +84,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   // Cotton shirting: holds its folds.
   cotton: {
     material: {
-      density: 0.12,
+      density: 0.14,
       warpCompliance: 1 / 2000,
       weftCompliance: 1 / 2000,
       shearCompliance: 1 / 20,
@@ -111,7 +113,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   // Velvet: heavy, rounded folds, grips.
   velvet: {
     material: {
-      density: 0.2,
+      density: 0.14,
       warpCompliance: 1 / 2000,
       weftCompliance: 1 / 2000,
       shearCompliance: 1 / 20,
@@ -124,7 +126,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   },
   jersey: {
     material: {
-      density: 0.18,
+      density: 0.14,
       warpCompliance: 1 / 300,
       weftCompliance: 1 / 300,
       shearCompliance: 1 / 10,
@@ -137,7 +139,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   },
   fleece: {
     material: {
-      density: 0.28,
+      density: 0.2,
       warpCompliance: 1 / 500,
       weftCompliance: 1 / 500,
       shearCompliance: 1 / 10,
@@ -152,7 +154,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
   // it reads a little limp (see docs/veil-gate.md).
   denim: {
     material: {
-      density: 0.4,
+      density: 0.2,
       warpCompliance: 1 / 5000,
       weftCompliance: 1 / 5000,
       shearCompliance: 1 / 50,

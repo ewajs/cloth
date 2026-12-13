@@ -75,10 +75,9 @@ async function grabPoint(page: Page): Promise<[number, number]> {
 
 test.describe('fps', () => {
   test.skip(PART !== 'fps', 'VEIL_EVIDENCE=fps');
-  test('fps per engine and garment at pixel ratio 2', async ({ page }) => {
-    const rows: string[] = ['| Garment | Engine | fps (median, 5 s) | pixel ratio | vertices |'];
-    rows.push('| --- | --- | --- | --- | --- |');
-    for (const [look, query] of Object.entries(LOOKS)) {
+  for (const [look, query] of Object.entries(LOOKS)) {
+    test(`fps per engine at pixel ratio 2, ${look}`, async ({ page }) => {
+      const rows: string[] = [];
       for (const engine of ['veil', 'jolt', 'nedo']) {
         for (const windy of [false, true]) {
           await page.goto(`./?engine=${engine}&${query}&debug`);
@@ -95,10 +94,10 @@ test.describe('fps', () => {
           rows.push(row);
         }
       }
-    }
-    await mkdir(OUT, { recursive: true });
-    await writeFile(`${OUT}/fps.md`, rows.join('\n') + '\n');
-  });
+      await mkdir(`${OUT}/fps`, { recursive: true });
+      await writeFile(`${OUT}/fps/${look}.md`, rows.join('\n') + '\n');
+    });
+  }
 });
 
 test.describe('sway', () => {

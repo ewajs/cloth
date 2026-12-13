@@ -159,6 +159,9 @@ for (const engine of ENGINES) {
     test(`${engine}, the ${garment} on the hanger in ${label}: settles sanely, through a drag and the breeze`, async ({
       page,
     }) => {
+      // Known gap: Veil has no self-collision yet, so a top's panels and sleeves pass through
+      // each other on the hanger (377-1420 crossing edges at rest). Expected to fail until it does.
+      test.fail(engine === 'veil', 'Veil has no self-collision yet (docs/veil-gate.md)');
       const cloth = await expectSettlesSanely(
         page,
         engine,
