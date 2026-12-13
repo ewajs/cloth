@@ -116,8 +116,8 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 252 unit tests, build) passes in CI; the full local
-  e2e (107 tests, both projects) passed on `main` (0aff203, Dec 13, 2026) on an M1 Pro in Chrome
+- `npm run check` (format, i18n, lint, types, 296 unit tests, build) passes in CI; the full local
+  e2e (127 tests, both projects) passed on `main` (00e2808, Dec 13, 2026) on an M1 Pro in Chrome
   159. Per PR only the specs covering the change run; the full suite runs on `main` every few
   merges.
 - Done since the first browser run:
@@ -151,7 +151,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Duet's review issues #50–#54 fixed: a recording clip owns the camera, cut-away cloth casts no
     shadow, one breeze for both compared engines, compare refits on resize, no dark-mode fade on
     load, AA text contrast, keyboard focus kept while loading;
-  - a WebKit shader patch for NeDO in Safari and on iPhone (#49), unconfirmed on a device;
+  - NeDO runs on the iPhone (WebKit shader patch, #74/#76), confirmed by the owner on the deployed
+    `main`;
   - try it on: bust, waist and hips shape the dress form (`?body=`), with the recommended size;
   - armholes on every style; Jolt's satin falls close to the form;
   - a fit map: the garment colored by how close it sits to the form (`?fit`);
@@ -165,16 +166,37 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - NeDO takes the breeze at 1.8× (`WIND_GAIN`), so both engines sway about as far (the owner
     saw NeDO's breeze as much subtler on the iPhone);
   - Jolt self-collision: our own vertex-against-vertex pass between its steps (`selfCollision.ts`,
-    about +0.5 ms per frame), so a slip on the hanger no longer passes through itself.
+    about +0.5 ms per frame), so a slip on the hanger no longer passes through itself;
+  - play first: the panel opens on the garment, with engine, compare, language, theme and fps
+    behind a gear; the demo is called Cloth; Spanish whenever the browser lists it;
+  - garments beyond nightgowns (`?garment=`), each with its own fabrics and prints: a T-shirt
+    (jersey), a hoodie (fleece, ribbed cuffs and waistband, a stiff hood through the per-vertex
+    stiffness hint in `ClothSpec`) and a shirt (stiff collar, placket and buttons drawn in the
+    shader, shirttail hem); tops sit on the dress form with A-pose arms; jeans on a legs form are
+    in progress;
+  - a too-slow NeDO (under 15 fps for 3 s) switches to Jolt on its own and says why, unless NeDO
+    was asked for by name;
+  - a lost GPU device reloads on Jolt with the same look (WebGL 2 if it happens twice);
+  - Linux: Chrome needs flags for WebGPU and then runs NeDO at 3–6 fps, because it validates each
+    of NeDO's ~530 indirect dispatches per frame on the CPU; the owner decided to wait for Chrome,
+    and the demo tells Linux visitors how to turn WebGPU on;
+  - Duet's review issue #75 fixed (seamless floral and leopard, waist in the size recommendation,
+    visible disabled reasons, fit map without velvet's shading, notices clear of the panel).
 - Known gaps:
-  - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest);
-  - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
-    is unconfirmed (`?debug` on the phone shows why if it still falls back);
+  - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
+    79–88, the shirt 81–89);
+  - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or
+    Firefox yet;
   - fabric presets were tuned by eye on one machine;
   - the breeze is uniform: it sways and billows, it doesn't flap;
   - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
-    fast drag can still push a layer through, and the chemise's slit flaps start out crossed.
+    fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on
+    Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);
+  - tops: the tee lacks deep side folds at the current mesh resolution (a finer mesh added none and
+    cost NeDO fps), Jolt's hems can show small scallops, sleeve prints show a seam under the arm
+    (so the hoodie offers only plain and stripes), and the shirt's collar points stand a few
+    millimeters off the chest from the side.
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
