@@ -49,6 +49,18 @@ describe('shuffleLook', () => {
     expect(new Set(looks.map((l) => l.print)).size).toBe(PRINTS.length);
   });
 
+  it('dresses jeans only in denim, plain or striped, in their own swatches', () => {
+    const random = seeded(4);
+    const jeans: Look = { ...start, garment: 'jeans', fabric: 'denim', color: 'indigo' };
+    const looks = Array.from({ length: 200 }, () => shuffleLook(jeans, random));
+    expect(new Set(looks.map((l) => l.garment))).toEqual(new Set(['jeans']));
+    expect(new Set(looks.map((l) => l.fabric))).toEqual(new Set(['denim']));
+    expect(new Set(looks.map((l) => l.print))).toEqual(new Set(['none', 'stripes']));
+    expect(new Set(looks.map((l) => l.color))).toEqual(
+      new Set(['midnight', 'dusty-blue', 'ivory']),
+    );
+  });
+
   it('also moves away from a custom color', () => {
     const next = shuffleLook({ ...start, color: '#c45a3b' }, seeded(3));
     expect(COLORS.map((c) => c.id)).toContain(next.color);

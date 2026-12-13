@@ -664,6 +664,21 @@
   <target>Maniquí de piernas</target>
   <note from="lit-localize">Display: a mannequin of the lower body, for trousers</note>
 </trans-unit>
+<trans-unit id="s3f16510650e286ab">
+  <source>Indigo</source>
+  <target>Índigo</target>
+  <note from="lit-localize">Color: the deep blue of raw denim</note>
+</trans-unit>
+<trans-unit id="sff74f7dc537f92ae">
+  <source>Denim</source>
+  <target>Denim</target>
+  <note from="lit-localize">Fabric: the sturdy cotton twill jeans are made of; in Argentina, denim or jean</note>
+</trans-unit>
+<trans-unit id="s35ff251630b52144">
+  <source>Jeans</source>
+  <target>Jean</target>
+  <note from="lit-localize">Kind of garment: denim trousers; in Argentina, jean</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

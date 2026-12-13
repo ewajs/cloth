@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide';
 import type { FabricId } from '../engines/types';
-import { COLORS, type ColorChoice } from '../fabrics';
+import { COLORS, swatches, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
@@ -341,7 +341,7 @@ export class ClothPanel extends LitElement {
       ></chip-group>
       <swatch-picker
         label=${msg('Color')}
-        .colors=${COLORS}
+        .colors=${swatches(garmentById(this.garment).colors)}
         .value=${this.color}
         @pick=${(e: CustomEvent<ColorChoice>) => this.#emit('color-change', e.detail)}
       ></swatch-picker>

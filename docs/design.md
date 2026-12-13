@@ -69,7 +69,30 @@ the subject, everything else is quiet. Values live in code as named constants (s
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;
-  cotton, satin and chiffon for the shirt, plain, striped or gingham.
+  cotton, satin and chiffon for the shirt, plain, striped or gingham; denim (matte, a dry low sheen)
+  for the jeans, plain or striped.
+- **Twill** (denim's, `src/scene/denim.ts`):
+  - **Ribs:** fine diagonal ribs 3 mm apart, where the weft (35% toward white) shows between the
+    warp threads, drawn on the rest pose so they stay on the cloth. They show only up close (they
+    fade out between 1.1 and 1.6 m from the camera) and never at grazing angles. Fading them by
+    `fwidth` showed hard-edged triangles of ribs, because a derivative is constant over a triangle.
+  - **Slub streaks:** faint streaks a centimeter or two apart run down the cloth (±5%), as in a
+    ring-spun yarn.
+- **Jeans construction** (`jeansShade`, same file), all on the rest pose:
+  - **Topstitching:** gold thread (`#c8963e` at 45%, about 1 mm wide):
+    - double rows on the waistband, the hem, the front pocket openings (quarter ellipses from the
+      band to the side seam), the back yoke (dipping from 4.5 cm below the band at the sides to 8.5
+      cm at the center back) and the back patch pockets (narrowing to a point);
+    - single rows down the side seams and inseams (where the rest pose crosses z = 0) and the
+      center seams above the crotch (x = 0);
+    - a J-shaped fly.
+  - **Metal:** a brushed steel shank button at the front of the band and copper rivets on the
+    pocket openings.
+  - **Belt loops:** slightly lighter strips over the band.
+  - No arcuate stitching on the back pockets: that design is a trademark.
+- **Indigo** (`#2f3e5c`), the deep blue of raw denim, joins the swatches. Jeans come in their own
+  four (`GarmentKind.colors`): indigo (the default), midnight for black, dusty blue for a light
+  wash, and ivory for white; the other garments offer every swatch, indigo included.
 - **Placket** (the shirt's, `src/scene/placket.ts`): two stitch lines 3.2 cm apart down the front,
   30% darker than the cloth and under 2 mm wide, antialiased with `fwidth`; and pearly off-white
   buttons (`#f2efe6`, 5.5 mm radius, a darker rim at three quarters of it) every 8.5 cm. The

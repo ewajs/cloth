@@ -228,6 +228,21 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   started below the hips as flat-topped tubes wider than the pelvis there; they now start inside
   the pelvis and the hip flows into the thigh. From the side the pelvis still rounds under onto a
   slimmer thigh, a small ledge that trousers cover.
+- **The jeans** (about 2,200 vertices; straight leg, mid rise, a pinned and stiffer waistband;
+  denim, plain or striped; indigo, black, light wash and white): front, side and back on both
+  engines, desktop and phone in en and es-AR, XS and XL, a 100-80-112 try-on (recommends XL),
+  compare engines, the fit map (snug at the band, loose down the legs) and a close-up of the twill.
+  They read as jeans on both engines; Jolt's sit a little fuller over the seat. First version's
+  findings, fixed:
+  - topstitching too bold;
+  - a stray line across the front where the fly's distance flipped sign;
+  - twill showing in hard-edged triangles (faded by `fwidth`, now by distance and facing);
+  - stripes fading to grey across the first leg row (the legs measured `around` on their own,
+    now they keep the seat's).
+
+  Stripes still run denser down the inner leg. Physics e2e: penetration 0.0 mm and no crossing
+  edges on both engines, worst edge 1.03–1.04 (NeDO) and 1.13–1.24 (Jolt). Frame rate on the M1 Pro
+  at pixel ratio 2: NeDO 79 fps (the shirt 80 in the same run), Jolt 120 with a 3.7 ms step.
 - **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
@@ -240,6 +255,10 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   fabrics hide. Two fixes were tried and dropped. No self-shadowing changed nothing. No depth
   writes made the side seams worse, because overlapping layers then blend in draw order. A real
   fix needs order-independent transparency.
+
+- **Striped jeans' inner legs.** The legs keep the seat's turns so stripes run on from it, which
+  leaves the crotch seam's columns half a turn in a narrow strip: the stripes there run about three
+  times denser and, from a distance, read as a lighter strip down the inner leg.
 
 ## Not verified yet
 

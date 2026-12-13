@@ -11,11 +11,12 @@ import type { Node } from 'three/webgpu';
 import { fabricById } from '../fabrics';
 import { log } from '../log';
 import type { ColliderSpec, FabricId } from '../engines/types';
-import type { GarmentMesh, Placket } from '../garments/slip';
+import type { GarmentMesh, PantsDetails, Placket } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
 import { fitColor } from './fitMap';
 import { laceOpacity } from './lace';
 import { printColor, printMask, type PrintId } from './print';
+import { jeansShade, twillShade } from './denim';
 import { placketShade } from './placket';
 import { ribShade } from './rib';
 
@@ -52,6 +53,7 @@ export function createGarmentMesh(
   mesh.userData.print = colors;
   mesh.userData.ribHeight = garment.ribHeight;
   mesh.userData.placket = garment.placket;
+  mesh.userData.pants = garment.pants;
   applyLook(mesh, fabric, color, print, fitTo);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -117,20 +119,25 @@ export function applyLook(
   colors.dot.value.copy(printColor(color));
   // The fit map's colors must match its legend, so velvet's pile shading stays off while it shows.
   const pile = look.pile === true && fitTo === null;
+  const twill = look.twill === true && fitTo === null;
   if (
     print !== material.userData.print ||
     fitTo !== material.userData.fitTo ||
-    pile !== material.userData.pile
+    pile !== material.userData.pile ||
+    twill !== material.userData.twill
   ) {
     material.userData.print = print;
     material.userData.fitTo = fitTo;
     material.userData.pile = pile;
+    material.userData.twill = twill;
     const base = fitTo
       ? fitColor(fitTo)
       : print === 'none'
         ? null
         : mix(colors.base, colors.dot, printMask(print));
-    const shaded = pile ? pileShade(base ?? colors.base) : base;
+    const piled = pile ? pileShade(base ?? colors.base) : base;
+    // Denim's twill and slubs, not on the fit map.
+    const shaded = twill ? twillShade(piled ?? colors.base) : piled;
     // Rib bands (a hoodie's waistband and cuffs), not on the fit map.
     const ribHeight = mesh.userData.ribHeight as number | undefined;
     const ribbed =
@@ -139,10 +146,14 @@ export function applyLook(
         : shaded;
     // A shirt's placket and buttons, not on the fit map either.
     const placket = mesh.userData.placket as Placket | undefined;
-    material.colorNode =
+    const buttoned =
       placket !== undefined && fitTo === null
         ? placketShade(placket, ribbed ?? colors.base)
         : ribbed;
+    // A pair of jeans' topstitching, pockets, button and rivets.
+    const pants = mesh.userData.pants as PantsDetails | undefined;
+    material.colorNode =
+      pants !== undefined && fitTo === null ? jeansShade(pants, buttoned ?? colors.base) : buttoned;
     material.needsUpdate = true;
   }
 }

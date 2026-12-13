@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
 import type { FormKind, GarmentId } from '../garments/garments';
+import { buildPants, DEFAULT_JEANS, gradePants } from '../garments/pants';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import {
@@ -19,6 +20,7 @@ import {
   formArms,
   FORM_ANCHOR,
   legsForm,
+  pantsFrame,
   topFrame,
 } from './dressForm';
 
@@ -103,7 +105,7 @@ export function gradeTop(top: TopParams, girth: number): TopParams {
 }
 
 /** Each top's pattern, before grading. */
-const TOPS: Record<Exclude<GarmentId, 'nightgown'>, TopParams> = {
+const TOPS: Record<Exclude<GarmentId, 'nightgown' | 'jeans'>, TopParams> = {
   tee: DEFAULT_TEE,
   hoodie: DEFAULT_HOODIE,
   shirt: DEFAULT_SHIRT,
@@ -136,7 +138,8 @@ function legsDisplay(girth: number, body?: Body): Display {
     focus: LEGS_FOCUS,
     distance: LEGS_DISTANCE,
     buildGarment: (garment) => {
-      throw new Error(`${garment} is not shown on the legs form`);
+      if (garment !== 'jeans') throw new Error(`${garment} is not shown on the legs form`);
+      return buildPants(pantsFrame(girth, body), gradePants(DEFAULT_JEANS, girth));
     },
   };
 }
@@ -172,8 +175,9 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
     focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
     distance: arms ? ARMS_DISTANCE : 3.5,
     // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-    buildGarment: (garment, style) =>
-      garment !== 'nightgown'
+    buildGarment: (garment, style) => {
+      if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
+      return garment !== 'nightgown'
         ? buildTop(topFrame(girth, body), gradeTop(TOPS[garment], girth))
         : buildSlip(
             FORM_ANCHOR,
@@ -186,7 +190,8 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
               },
               girth,
             ),
-          ),
+          );
+    },
   };
 }
 

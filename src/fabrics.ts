@@ -29,6 +29,11 @@ export interface Fabric {
    * angles, where the eye runs along the fibers instead of into them (see `pileShade`).
    */
   readonly pile?: boolean;
+  /**
+   * Denim's twill: the shader draws its fine diagonal ribs, where the white weft shows between the
+   * indigo warp, and faint slubby streaks down the cloth (see `twillShade`).
+   */
+  readonly twill?: boolean;
 }
 
 export const FABRICS: readonly Fabric[] = [
@@ -44,6 +49,8 @@ export const FABRICS: readonly Fabric[] = [
   { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7 },
   // Fleece (hoodies): brushed and fuzzy, fully matte with a broad, soft sheen.
   { id: 'fleece', roughness: 0.95, sheen: 0.85, sheenRoughness: 0.85 },
+  // Denim (jeans): a sturdy matte twill with a dry, low sheen.
+  { id: 'denim', roughness: 0.9, sheen: 0.35, sheenRoughness: 0.8, twill: true },
 ];
 
 export function fabricById(id: FabricId): Fabric {
@@ -53,7 +60,8 @@ export function fabricById(id: FabricId): Fabric {
 }
 
 /** Id of a color swatch, as it appears in the URL (`?color=blush`). */
-export type ColorId = 'ivory' | 'blush' | 'champagne' | 'sage' | 'dusty-blue' | 'wine' | 'midnight';
+export type ColorId =
+  'ivory' | 'blush' | 'champagne' | 'sage' | 'dusty-blue' | 'indigo' | 'wine' | 'midnight';
 
 /** A color swatch offered in the panel. */
 export interface FabricColor {
@@ -68,9 +76,15 @@ export const COLORS: readonly FabricColor[] = [
   { id: 'champagne', hex: '#d6bf9b' },
   { id: 'sage', hex: '#a7b39b' },
   { id: 'dusty-blue', hex: '#8fa3b8' },
+  { id: 'indigo', hex: '#2f3e5c' },
   { id: 'wine', hex: '#6e2a3a' },
   { id: 'midnight', hex: '#25242b' },
 ];
+
+/** The swatches a garment is offered in (`ids`, in that order), or every swatch. */
+export function swatches(ids?: readonly ColorId[]): readonly FabricColor[] {
+  return ids ? ids.map(colorById) : COLORS;
+}
 
 /** The swatch with this id (the first one if the id is unknown). */
 export function colorById(id: ColorId): FabricColor {

@@ -1,0 +1,222 @@
+import type { Vec3 } from '../engines/types';
+import type { GarmentMesh } from './slip';
+
+/*
+ * Building blocks for the garment builders (tops, pants): a mesh accumulator that keeps the pattern
+ * attributes the shader reads, and small vector and ring helpers.
+ */
+
+/** Accumulates vertices, their pattern attributes and triangles. */
+export class MeshBuilder {
+  readonly #positions: number[] = [];
+  readonly #around: number[] = [];
+  readonly #uvs: number[] = [];
+  readonly #triangles: number[] = [];
+  /** Sleeve vertices: meters up from their hem, and their ring's size over the body's. */
+  readonly #sleeve = new Map<number, { up: number; turnScale: number }>();
+  #fromHem: number[] = [];
+  #upTurns: number[] = [];
+  #turnScale: number[] = [];
+  /** Vertices with a bending stiffness hint other than 1 (see `ClothSpec.stiffness`). */
+  readonly #stiffness = new Map<number, number>();
+  readonly #edges = new Set<string>();
+
+  add(p: Vec3, around: [number, number], uv: [number, number]): number {
+    this.#positions.push(...p);
+    this.#around.push(...around);
+    this.#uvs.push(...uv);
+    return this.#positions.length / 3 - 1;
+  }
+
+  position(i: number): Vec3 {
+    return [this.#positions[i * 3], this.#positions[i * 3 + 1], this.#positions[i * 3 + 2]];
+  }
+
+  /** One triangle a-b-c. */
+  triangle(a: number, b: number, c: number): void {
+    this.#triangle(a, b, c);
+  }
+
+  /** Two triangles over the quad a-b-c-d, alternating the diagonal by `parity`. */
+  quad(a: number, b: number, c: number, d: number, parity: number): void {
+    if (parity % 2 === 0) {
+      this.#triangle(a, b, c);
+      this.#triangle(a, c, d);
+    } else {
+      this.#triangle(a, b, d);
+      this.#triangle(b, c, d);
+    }
+  }
+
+  /** Whether some triangle already runs along a to b, in that direction. */
+  hasEdge(a: number, b: number): boolean {
+    return this.#edges.has(`${a} ${b}`);
+  }
+
+  /**
+   * Moves every vertex but `keep` out of each capsule to `clearance` from its surface, along the
+   * line from the capsule's axis (a few passes, for vertices near two capsules).
+   */
+  pushOut(
+    capsules: readonly { readonly a: Vec3; readonly b: Vec3; readonly radius: number }[],
+    clearance: number,
+    keep: ReadonlySet<number>,
+  ): void {
+    const count = this.#positions.length / 3;
+    for (let pass = 0; pass < PUSH_PASSES; pass++) {
+      for (let i = 0; i < count; i++) {
+        if (keep.has(i)) continue;
+        let p = this.position(i);
+        for (const c of capsules) {
+          const axis = closestOnSegment(p, c.a, c.b);
+          const away = sub(p, axis);
+          const distance = length(away);
+          const wanted = c.radius + clearance;
+          if (distance >= wanted || distance === 0) continue;
+          p = add(axis, scale(away, wanted / distance));
+        }
+        this.#positions.splice(i * 3, 3, ...p);
+      }
+    }
+  }
+
+  setStiffness(i: number, stiffness: number): void {
+    this.#stiffness.set(i, stiffness);
+  }
+
+  setSleeveHeight(i: number, up: number, turnScale: number): void {
+    this.#sleeve.set(i, { up, turnScale });
+  }
+
+  /**
+   * Fills the heights: body and panel vertices measure from the hem (`hemY`) in meters and in
+   * turns of the body (`reference` meters around); sleeve vertices from their own hem, also in
+   * turns of the body, so a print keeps its size from the body onto the sleeves.
+   */
+  finishHeights(hemY: number, reference: number): void {
+    const count = this.#positions.length / 3;
+    this.#fromHem = [];
+    this.#upTurns = [];
+    this.#turnScale = [];
+    for (let i = 0; i < count; i++) {
+      const sleeve = this.#sleeve.get(i);
+      // At least 0: pushing the hem out of the form can lower it a little.
+      const up = sleeve ? sleeve.up : Math.max(0, this.#positions[i * 3 + 1] - hemY);
+      this.#fromHem.push(up);
+      this.#upTurns.push(up / reference);
+      this.#turnScale.push(sleeve ? sleeve.turnScale : 1);
+    }
+  }
+
+  build(pinned: number[]): GarmentMesh {
+    return {
+      positions: new Float32Array(this.#positions),
+      triangles: new Uint32Array(this.#triangles),
+      uvs: new Float32Array(this.#uvs),
+      around: new Float32Array(this.#around),
+      fromHem: new Float32Array(this.#fromHem),
+      upTurns: new Float32Array(this.#upTurns),
+      turnScale: new Float32Array(this.#turnScale),
+      pinned: new Uint32Array(pinned),
+      stiffness: this.#stiffness.size > 0 ? this.#stiffnessArray() : undefined,
+    };
+  }
+
+  #stiffnessArray(): Float32Array {
+    const out = new Float32Array(this.#positions.length / 3).fill(1);
+    for (const [i, s] of this.#stiffness) out[i] = s;
+    return out;
+  }
+
+  #triangle(a: number, b: number, c: number): void {
+    this.#triangles.push(a, b, c);
+    this.#edges.add(`${a} ${b}`).add(`${b} ${c}`).add(`${c} ${a}`);
+  }
+}
+
+/** Passes of `pushOut`: a vertex pushed out of one capsule may land in its neighbor. */
+const PUSH_PASSES = 3;
+
+/** The point of segment a-b closest to p. */
+export function closestOnSegment(p: Vec3, a: Vec3, b: Vec3): Vec3 {
+  const ab = sub(b, a);
+  const len2 = dot(ab, ab);
+  const t = len2 === 0 ? 0 : Math.min(1, Math.max(0, dot(sub(p, a), ab) / len2));
+  return add(a, scale(ab, t));
+}
+
+/** An angle brought into (-pi, pi]. */
+export function wrapAngle(a: number): number {
+  return a - 2 * Math.PI * Math.ceil((a - Math.PI) / (2 * Math.PI));
+}
+
+/** [from, from + 1, ..., to], inclusive. */
+export function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
+export function aroundAt(fraction: number): [number, number] {
+  return [Math.cos(2 * Math.PI * fraction), Math.sin(2 * Math.PI * fraction)];
+}
+
+/** Arc-length fractions of `n` evenly spaced parametric angles on an ellipse (as in slip.ts). */
+export function ringArcFractions(a: number, b: number, n: number): number[] {
+  const point = (j: number) => {
+    const t = (2 * Math.PI * j) / n;
+    return [a * Math.cos(t), b * Math.sin(t)];
+  };
+  const cumulative = [0];
+  for (let j = 1; j <= n; j++) {
+    const [x0, z0] = point(j - 1);
+    const [x1, z1] = point(j);
+    cumulative.push(cumulative[j - 1] + Math.hypot(x1 - x0, z1 - z0));
+  }
+  return cumulative.slice(0, n).map((l) => l / cumulative[n]);
+}
+
+export function ellipsePerimeter(a: number, b: number): number {
+  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+}
+
+export function ringPerimeter(points: Vec3[]): number {
+  let total = 0;
+  for (let i = 0; i < points.length; i++)
+    total += length(sub(points[(i + 1) % points.length], points[i]));
+  return total;
+}
+
+export function smooth(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+export function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function add(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+
+export function sub(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+export function scale(a: Vec3, s: number): Vec3 {
+  return [a[0] * s, a[1] * s, a[2] * s];
+}
+
+export function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+export function cross(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+export function length(a: Vec3): number {
+  return Math.hypot(a[0], a[1], a[2]);
+}
+
+export function normalize(a: Vec3): Vec3 {
+  return scale(a, 1 / length(a));
+}

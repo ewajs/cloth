@@ -37,11 +37,12 @@ src/
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          the kinds of garment and what each is offered in (garments.ts), parametric
-                     garment mesh builders (slip.ts for nightgowns, top.ts for the tee), the
+                     garment mesh builders (slip.ts for nightgowns, top.ts for the tops, pants.ts
+                     for jeans, sharing meshBuilder.ts), the
                      styles and sizes the panel offers, and the
                      try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
-                     drawn smooth inside its capsule colliders), garment mesh, lace, print, fit map and dissolve shaders
+                     drawn smooth inside its capsule colliders, legs form), garment mesh, lace, print, denim, fit map and dissolve shaders
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)
@@ -150,10 +151,12 @@ collider, and reports edge stretch.
 ### Garments
 
 `garments/garments.ts` lists the kinds of garment (`?garment=`; nightgown first, the default) and,
-for each, the displays, fabrics and prints it is offered in, plus whether it has silhouettes to pick
+for each, the displays, fabrics, prints and (optionally) swatches it is offered in, how it is sized
+on a try-on body, plus whether it has silhouettes to pick
 (only nightgowns do: `STYLES`). The panel offers only those, and `withGarment` in state.ts keeps a
 state consistent with them after every change: switching to a garment brings its own first display,
-fabric and print when the current one isn't offered. The style is kept while another garment is on
+fabric, print and swatch when the current one isn't offered (jeans come in indigo, black, a light
+wash or white; a custom color stays). The style is kept while another garment is on
 (it is left out of that garment's URL), so switching back restores the nightgown as it was. Links
 leave out a garment's own defaults, so `?garment=<id>` alone opens it in its first display, fabric and print. Each display
 builds every kind (`Display.buildGarment(garment, style)`).
@@ -192,7 +195,35 @@ fully at the thigh and half as much at the ankle. They are drawn with the same `
 torso, around an axis that follows each leg (`FormRingOptions.axis`), and stand on two thin rods
 on a base. Framed tall like the maxi (focus 0.62 m, 3.1 m away).
 
-**The tee (`garments/top.ts`).** `buildTop(frame, params)` builds one welded mesh: a body tube from
+**The jeans (`garments/pants.ts`).** `buildPants(frame, params)` builds one welded manifold mesh
+around the legs form (`pantsFrame` in dressForm.ts: the form of the jeans' size to follow, the form
+they are on to clear, the leg axes and radii, the waist and the crotch):
+
+- **The seat:** rings from the waistband (3 cm below the natural waist, a mid rise) down to the
+  crotch seam, 1.5 cm below the crotch. Each ring is a superellipse (exponent 3, squarer than an
+  ellipse, so it clears the pelvis's corners) as wide and deep as the form at that height plus ease:
+  4 mm at the band, easing to 1.4 cm from the hips down. Width and depth are found by marching rays
+  in from outside the form every 5 degrees. Lower down, the same ring encloses both thighs.
+- **The crotch seam:** a row of vertices under the crotch from the back center to the front center.
+- **Two legs:** each leg's first ring is half the seat's last ring (front center, around its own
+  side, back center) closed by the seam, which both legs share, as trousers are sewn. Each ring
+  runs counterclockwise around its leg, so every triangle faces out. The leg is lofted down the
+  form's leg: every vertex keeps its direction around the leg's axis while its distance eases, over
+  6 cm, from the D shape to a round tube. The tube tapers from the thigh (9 cm) to the knee (7.2
+  cm) and runs straight to the hem (6.8 cm, 7 cm above the floor). It never comes closer to the
+  form's leg than 8 mm, nor within 5 mm of the middle, so the legs start apart.
+
+The waistband's top ring is pinned, like a belt; the band's rows are 6× stiffer to bend
+(`ClothSpec.stiffness`). About 2,200 vertices in every size. Unit tests check it is manifold (every
+edge on one or two triangles, open only at the waist and the hems), wound consistently and facing
+out, free of slivers, clear of the form and of a try-on body, and continuous around (see below).
+
+Prints count the seat's turns all the way down the legs (`turnScale` 1). A leg's outer columns keep
+the seat's `around`, so stripes run on from the seat without a seam, narrowing with the leg as on a
+gore; the seam's columns span the other half turn. So stripes run about three times denser down the
+inner leg, and the -x leg's first row has a jump at the middle of the crotch seam, between the legs.
+
+**The tee (`garments/top.ts`). `buildTop(frame, params)` builds one welded mesh: a body tube from
 the hem up to the armpits; front and back panels from there up to the shoulder seam, where the back's
 top row is the front's (welded, like a sewn seam), with the neckline dipping lower in front; and two
 sleeves. Each sleeve starts as the armhole loop (the armpit, up the front panel's edge, down the

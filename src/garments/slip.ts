@@ -115,6 +115,19 @@ export interface GarmentMesh {
   readonly stiffness?: Float32Array;
   /** A button placket down the front center, drawn by the shader (a shirt); none on most. */
   readonly placket?: Placket;
+  /** Where a pair of trousers has its waistband, crotch and hem, for the shader's seams. */
+  readonly pants?: PantsDetails;
+}
+
+/**
+ * Heights of a pair of trousers' parts, meters above the floor, for the seams, pockets and rivets
+ * the shader draws (see `jeansShade`): the waistband's top and bottom, the crotch seam and the hem.
+ */
+export interface PantsDetails {
+  readonly bandTop: number;
+  readonly bandBottom: number;
+  readonly seamY: number;
+  readonly hemY: number;
 }
 
 /** A button placket for the shader: where its stitch lines and buttons go, meters. */

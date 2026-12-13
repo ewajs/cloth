@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import { SIZE_S_BODY, type Body } from '../garments/body';
 import { shoulderScale } from '../garments/sizes';
+import type { PantsFrame } from '../garments/pants';
 import type { TopFrame } from '../garments/top';
 import { formRings, type FormRingOptions, type FormRings } from './formSurface';
 
@@ -310,12 +311,39 @@ function hipsGrowth(girth: number, body?: Body): number {
  * and hips matter here); its height stays the same.
  */
 export function legsForm(girth = 1, body?: Body): readonly Capsule[] {
+  const hips = hipsGrowth(girth, body);
+  return [...pelvisLevels(girth, body), ...[1, -1].flatMap((side) => legCapsules(side, hips))];
+}
+
+/** The legs form's pelvis: the dress form's capsule levels from just above the waist to the seat. */
+function pelvisLevels(girth: number, body?: Body): readonly Capsule[] {
   const growth = body ? levelGrowth(body) : () => girth;
-  const pelvis = torsoLevels(growth).filter((_, i) => {
+  return torsoLevels(growth).filter((_, i) => {
     const down = PROFILE[i][0];
     return down >= PELVIS_FROM_DOWN && down <= PELVIS_TO_DOWN;
   });
-  return [...pelvis, ...[1, -1].flatMap((side) => legCapsules(side, hipsGrowth(girth, body)))];
+}
+
+/** The crotch: the lowest point of a pelvis's round undersides, meters. */
+function crotchOf(pelvis: readonly Capsule[]): number {
+  return Math.min(...pelvis.map((c) => c.a[1] - c.radius));
+}
+
+/**
+ * What a pair of trousers is cut around on the legs form (see `buildPants`): the form of their size
+ * (`girth`), whose shape they follow, and the form they are on, a try-on `body` if any, which they
+ * start clear of.
+ */
+export function pantsFrame(girth = 1, body?: Body): PantsFrame {
+  const hips = hipsGrowth(girth, undefined);
+  return {
+    shape: legsForm(girth),
+    colliders: legsForm(girth, body),
+    legAxis: legAxis(1, hips),
+    legRadius: (y) => legProfileAt(y).radius * legGrowth(hips, y),
+    waistY: SHOULDER_Y - WAIST_DOWN,
+    crotchY: Math.min(crotchOf(pelvisLevels(girth)), crotchOf(pelvisLevels(girth, body))),
+  };
 }
 
 /** The capsules of the leg on `side` (+1 is +x), its points scaled by `legGrowth`. */
@@ -332,15 +360,17 @@ function legCapsules(side: number, hips: number): Capsule[] {
 
 /** Where the leg on `side` has its axis at height `y`, `[x, z]` (between `LEG_PROFILE` points). */
 function legAxis(side: number, hips: number): (y: number) => readonly [number, number] {
-  return (y) => {
-    const below = LEG_PROFILE.findIndex(([py]) => py <= y);
-    const i = below === -1 ? LEG_PROFILE.length - 1 : below;
-    const [y1, out1] = LEG_PROFILE[Math.max(0, i - 1)];
-    const [y2, out2] = LEG_PROFILE[i];
-    const t = y1 === y2 ? 0 : (y1 - y) / (y1 - y2);
-    const out = out1 + (out2 - out1) * Math.min(1, Math.max(0, t));
-    return [side * out * legGrowth(hips, y), 0];
-  };
+  return (y) => [side * legProfileAt(y).out * legGrowth(hips, y), 0];
+}
+
+/** `LEG_PROFILE` at height `y`, between its points (its ends above the top and below the ankle). */
+function legProfileAt(y: number): { out: number; radius: number } {
+  const below = LEG_PROFILE.findIndex(([py]) => py <= y);
+  const i = below === -1 ? LEG_PROFILE.length - 1 : below;
+  const [y1, out1, radius1] = LEG_PROFILE[Math.max(0, i - 1)];
+  const [y2, out2, radius2] = LEG_PROFILE[i];
+  const t = y1 === y2 ? 0 : Math.min(1, Math.max(0, (y1 - y) / (y1 - y2)));
+  return { out: out1 + (out2 - out1) * t, radius: radius1 + (radius2 - radius1) * t };
 }
 
 /** The drawn pelvis's flat top, a little above the waist, meters. */
@@ -353,8 +383,7 @@ const PELVIS_BOTTOM_INSET = 0.002;
  * which moves with the size (the lowest level's round underside), to the flat top.
  */
 function pelvisRings(pelvis: readonly Capsule[]): FormRingOptions {
-  const crotch = Math.min(...pelvis.map((c) => c.a[1] - c.radius));
-  return { ...TORSO, bottom: crotch + PELVIS_BOTTOM_INSET, top: PELVIS_TOP, rings: 70 };
+  return { ...TORSO, bottom: crotchOf(pelvis) + PELVIS_BOTTOM_INSET, top: PELVIS_TOP, rings: 70 };
 }
 
 /** How each drawn leg is fitted inside its capsules: from the ankle up into the pelvis. */
