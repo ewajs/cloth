@@ -16,6 +16,7 @@ import { createDissolve, type Dissolve } from './dissolve';
 import { fitColor } from './fitMap';
 import { laceOpacity } from './lace';
 import { printColor, printMask, type PrintId } from './print';
+import { ribShade } from './rib';
 
 /**
  * The render mesh for a garment. It shares vertices with the simulation mesh one to one, so engines
@@ -48,6 +49,7 @@ export function createGarmentMesh(
   mesh.userData.dissolve = createDissolve();
   const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
   mesh.userData.print = colors;
+  mesh.userData.ribHeight = garment.ribHeight;
   applyLook(mesh, fabric, color, print, fitTo);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -126,7 +128,13 @@ export function applyLook(
       : print === 'none'
         ? null
         : mix(colors.base, colors.dot, printMask(print));
-    material.colorNode = pile ? pileShade(base ?? colors.base) : base;
+    const shaded = pile ? pileShade(base ?? colors.base) : base;
+    // Rib bands (a hoodie's waistband and cuffs), not on the fit map.
+    const ribHeight = mesh.userData.ribHeight as number | undefined;
+    material.colorNode =
+      ribHeight !== undefined && fitTo === null
+        ? (shaded ?? colors.base).mul(ribShade(ribHeight))
+        : shaded;
     material.needsUpdate = true;
   }
 }

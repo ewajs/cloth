@@ -55,6 +55,22 @@ export interface TopParams {
   readonly rowSpacing: number;
   /** A hood sewn to the neckline, lying on the back (a hoodie); none for a tee. */
   readonly hood?: HoodParams;
+  /** Rib bands at the hem and the cuffs, gathering the cloth (a hoodie); none for a tee. */
+  readonly rib?: RibParams;
+}
+
+/**
+ * Knitted rib bands at the hem and the cuffs: their rest size is smaller than the cloth above, so
+ * they gather it (the body blouses over the waistband, the sleeves over the cuffs), and they are
+ * shaded with fine ridges (`GarmentMesh.ribHeight`).
+ */
+export interface RibParams {
+  /** Band height, meters. */
+  readonly height: number;
+  /** The band's size over the cloth's above it (the body's width and depth). */
+  readonly gather: number;
+  /** The cuff's radius around the arm, meters (pushed out to clear the arm if smaller). */
+  readonly cuffRadius: number;
 }
 
 /**
@@ -113,6 +129,7 @@ export const DEFAULT_HOODIE: TopParams = {
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
   hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095 },
+  rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
 };
 
 /**
@@ -180,9 +197,11 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
   const body: number[][] = [];
   for (let r = 0; r <= bodyRows; r++) {
     const v = r / bodyRows;
-    const { a, b } = ringAt(v);
-    const arc = ringArcFractions(a, b, n);
     const y = lerp(armpitY, hemY, v);
+    const gather = lerp(1, params.rib?.gather ?? 1, ribBand(y - hemY, params));
+    const { a: width, b: depth } = ringAt(v);
+    const [a, b] = [width * gather, depth * gather];
+    const arc = ringArcFractions(a, b, n);
     body.push(
       Array.from({ length: n }, (_, j) =>
         out.add([a * Math.cos(theta(j)), y, b * Math.sin(theta(j))], aroundAt(arc[j]), [
@@ -308,7 +327,7 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
   out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
-  return out.build(pinned);
+  return { ...out.build(pinned), ribHeight: params.rib?.height };
 }
 
 /**
@@ -362,7 +381,8 @@ function buildSleeve(
     const blend = smooth(t);
     const ring = start.map((v, i) => {
       const along = lerp(v.along, hemAlong, t);
-      const r = lerp(v.distance, params.sleeveRadius, blend);
+      const open = lerp(v.distance, params.sleeveRadius, blend);
+      const r = lerp(open, params.rib?.cuffRadius ?? open, ribBand(hemAlong - along, params));
       const angle = lerp(v.angle, even(i), blend);
       const p = add(
         add(joint, scale(direction, along)),
@@ -397,7 +417,8 @@ function buildSleeve(
  * Column u of the loop rises into the hood at angle phi = pi/2 + 2 pi u / L around its axis, on an
  * ellipse `halfWidth` across and `halfDepth` deep that flattens to a line at the crown, where each
  * column is welded to its mirror across the axis (u and L/2 - u): the crown seam. Columns 0 and L
- * are the two edges of the face opening, which meet at the neckline and at the crown.
+ * are the two edges of the face opening, which meet at the neckline and at the crown and part in
+ * between.
  */
 function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacing: number): void {
   const L = loop.length;
@@ -452,7 +473,9 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
         row.push(row[0]);
         continue;
       }
-      const phi = Math.PI / 2 + (2 * Math.PI * u) / L;
+      // The face opening parts from the chin to the crown, widest in between (`HOOD_FACE`).
+      const gap = HOOD_FACE * Math.sin(Math.PI * t);
+      const phi = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
       const shaped = add(
         point,
         add(scale([1, 0, 0], width * Math.cos(phi)), scale(front, depth * Math.sin(phi))),
@@ -476,12 +499,29 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
   }
 }
 
+/**
+ * How far into a rib band a point `fromHem` meters above the hem (or the cuff) is: 1 inside the
+ * band, 0 a row or more above it, eased in between.
+ */
+function ribBand(fromHem: number, params: TopParams): number {
+  if (!params.rib) return 0;
+  return smooth(
+    Math.min(1, Math.max(0, (params.rib.height + params.rowSpacing - fromHem) / params.rowSpacing)),
+  );
+}
+
 /** Share of the hood's length over which it opens from the neckline to its full size. */
 const HOOD_OPEN = 0.3;
 /** Share of the hood's length after which it flattens towards the crown seam. */
 const HOOD_CLOSE = 0.6;
 /** The crown seam's width over the hood's: under 1 rounds the hood's far corners. */
 const HOOD_CROWN_WIDTH = 0.45;
+/**
+ * How far the face opening's two edges part, as an angle around the hood's axis, where it is widest
+ * (halfway up). Without it they rose together from the chin, and the hood stood around the neck as a
+ * funnel; parted, they frame the neck and the hood lies back.
+ */
+const HOOD_FACE = 0.8;
 /** Rows over which the hood leaves the neckline's own shape for its ellipse. */
 const HOOD_BLEND_ROWS = 3;
 
@@ -573,7 +613,8 @@ class MeshBuilder {
     this.#turnScale = [];
     for (let i = 0; i < count; i++) {
       const sleeve = this.#sleeve.get(i);
-      const up = sleeve ? sleeve.up : this.#positions[i * 3 + 1] - hemY;
+      // At least 0: pushing the hem out of the form can lower it a little.
+      const up = sleeve ? sleeve.up : Math.max(0, this.#positions[i * 3 + 1] - hemY);
       this.#fromHem.push(up);
       this.#upTurns.push(up / reference);
       this.#turnScale.push(sleeve ? sleeve.turnScale : 1);
