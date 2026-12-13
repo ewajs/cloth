@@ -55,7 +55,13 @@ export interface Display {
    * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are built
    * on the form with arms, or on the hanger (see `GarmentKind.displays` and `form`).
    */
-  buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
+  buildGarment(garment: GarmentId, style: SlipParams, hints?: BuildHints): GarmentMesh;
+}
+
+/** What the engine that will run a garment asks of its mesh. */
+export interface BuildHints {
+  /** Space columns evenly, with no slivers (`EngineInfo.capabilities.evenEdges`). Default true. */
+  readonly evenEdges?: boolean;
 }
 
 /** Hanger bar center, and how high strap apexes rest above it (bar radius 5 mm, slightly arched). */
@@ -194,7 +200,7 @@ function hangerDisplay(girth: number, tops: boolean): Display {
     colliders: [],
     focus: tops ? HANGER_TOP_FOCUS : [0, 1.2, 0],
     distance: tops ? HANGER_TOP_DISTANCE : 3.1,
-    buildGarment: (garment, style) => {
+    buildGarment: (garment, style, hints) => {
       if (garment === 'nightgown') return buildSlip(hangerAnchor, gradeStyle(style, girth));
       if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
       // Nothing to clear inside it: no colliders to push the flatter cut back out to the form.
@@ -207,8 +213,10 @@ function hangerDisplay(girth: number, tops: boolean): Display {
         chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
         hemHalfDepth: graded.hemHalfDepth * HANGER_TOP_DEPTH,
         sleeveDepth: HANGER_FLAT,
-        // So flat a cut needs its columns spaced along the outline, or its sides get slivers.
-        evenColumns: true,
+        // So flat a cut needs its columns spaced along the outline, or its sides get slivers that
+        // make Jolt's stretch spike. NeDO handles them and keeps the collar's crisp points with the
+        // columns spaced by angle, which crowd where the collar is.
+        evenColumns: hints?.evenEdges ?? true,
         // A bare neckline (a tee) flattens with the body; a collar or a hood keeps the neckline it
         // was shaped around, or it loses its shape.
         ...(graded.collar || graded.hood

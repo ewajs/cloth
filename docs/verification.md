@@ -250,6 +250,13 @@ engines show a small pinch under the arm. Spacing only the columns across the si
 collar but left the shirt's spikes at the armpit corners (up to 2.13 in node), so it wasn't
 adopted.
 
+**Collar restored on NeDO (Dec 13, 2026).** Only Jolt needs the even spacing: each engine now
+says so (`EngineInfo.capabilities.evenEdges`), and the hanger cut spaces columns evenly only for
+Jolt. NeDO's cut is back to columns spaced by angle, and its shirt collar on the hanger has its
+crisp points again (screenshots front and side, both engines; Jolt unchanged). The hanger physics
+specs, 5 repeats each on both engines, passed 50/50; worst edge in the breeze over the repeats:
+NeDO 1.07–1.12, Jolt 1.25–1.35 (bound 2×). Jolt's small pinch under the arm remains.
+
 ### Finer tops (Dec 13, not adopted)
 
 Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and

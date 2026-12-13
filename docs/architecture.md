@@ -199,7 +199,9 @@ like wings from the side, and the tee's 14 cm deep neckline made a cone. A colla
 the neckline it was shaped around. So flat a cut spaces its body's columns evenly along the chest's
 outline (`TopParams.evenColumns`): spaced by angle, as on the form, they crowded into 5 mm slivers
 down the side seams, whose edges a few millimeters of solver error doubled (the physics e2e's worst
-edge bound is 2×). Jolt's self-collision keeps long sleeves off the
+edge bound is 2×). Only Jolt needs that: the showcase passes the engine's
+`capabilities.evenEdges` to `buildGarment`, and NeDO keeps the angle spacing, which gives the
+shirt collar finer columns and crisper points. Jolt's self-collision keeps long sleeves off the
 body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
 Jeans stay on the legs form.
 

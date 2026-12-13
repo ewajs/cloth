@@ -9,6 +9,8 @@ export const JOLT_INFO: EngineInfo = {
   capabilities: {
     // Jolt soft bodies collide with other bodies, not with themselves; our own pass adds it.
     selfCollision: SELF_COLLISION,
+    // Slivers in a flat hanger cut made its stretch spike past 2× (see docs/engines.md).
+    evenEdges: true,
   },
   homepage: 'https://github.com/jrouwe/JoltPhysics.js',
   license: {

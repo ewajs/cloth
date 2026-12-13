@@ -206,8 +206,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     hems can show small scallops, sleeve prints show a seam under the arm
     (so the hoodie offers only plain and stripes);
   - jeans: the legs form shows a small ledge under the pelvis from the side (the jeans cover it);
-  - on the hanger, NeDO's shirt collar lies crumpled since the cut spaces its columns evenly (the
-    neckline got more of them), and both engines show a small pinch under the arm.
+  - on the hanger, Jolt's tops show a small pinch under the arm (its cut spaces columns evenly,
+    which NeDO's doesn't need: there the collar keeps its crisp points).
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
