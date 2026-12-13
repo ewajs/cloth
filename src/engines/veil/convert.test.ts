@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cornerUvs, toVeilCollider } from './convert';
+import { cornerUvs, restBendingMask, toVeilCollider } from './convert';
 
 describe('toVeilCollider', () => {
   it('turns a plane offset along its normal into a point on it', () => {
@@ -33,5 +33,11 @@ describe('cornerUvs', () => {
     expect(out[2]).toBeCloseTo(1);
     expect(out[0]).toBeCloseTo(0.95);
     expect(out[4]).toBeCloseTo(0.95);
+  });
+});
+
+describe('restBendingMask', () => {
+  it('marks the structured parts (stiffness over 1) to keep their sewn bend', () => {
+    expect([...restBendingMask(new Float32Array([1, 4, 1.5, 0.8]))]).toEqual([0, 1, 1, 0]);
   });
 });

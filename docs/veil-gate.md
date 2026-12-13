@@ -6,7 +6,10 @@ with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAU
 and wind look clearly better? The short answer is at the end ([Verdict](#verdict)).
 
 Measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2, Veil at
-`github:ewajs/veil#72c0a2d` (`MAX_COLLIDERS` 64).
+`github:ewajs/veil#72c0a2d` (`MAX_COLLIDERS` 64). The branch now pins `146102d`, which adds
+per-vertex bending and sewn rest shapes per region: only the shirt and the hoodie were shot again
+for that ([Structured parts](#structured-parts-veil-146102d)); the rest of the evidence is from
+`72c0a2d`, and nothing else changed between the two for our garments.
 
 ## How to look at it
 
@@ -15,10 +18,12 @@ Measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2, 
 - `?engine=veil&compare&vs=jolt` (or `vs=nedo`) puts Veil on the left and the named engine on the
   right. Without `vs`, Veil is compared with NeDO, and NeDO and Jolt with each other as before. `vs`
   is read once at load (the URL is rewritten as the state changes).
-- Two gate knobs, to try by eye: `&veilBending=mesh` keeps the sewn curvature as the bending rest
-  shape (default: flat cloth), `&veilBendScale=10` makes every fabric that much stiffer to bend.
-  Neither changed the hanger slip much (see [What Veil needs](#what-veil-needs)).
-- The evidence is reproducible: `VEIL_EVIDENCE=fps|sway|shots|clips npx playwright test
+- Gate knobs, to try by eye: `&veilBending=mesh` keeps the whole garment's sewn curvature as the
+  bending rest shape (default: only the structured parts), `&veilBendScale=10` makes every fabric
+  that much stiffer to bend, `&veilBendIterations=2` runs bending twice per substep, and
+  `&veilStructure=off` treats collars, cuffs and hoods as plain cloth (as before `146102d`). None
+  changed the hanger slip much (see [What Veil needs](#what-veil-needs)).
+- The evidence is reproducible: `VEIL_EVIDENCE=fps|sway|shots|clips|tops|backs npx playwright test
   e2e/veil-evidence.e2e.ts --project webgpu` writes into `test-report/veil-gate/` (git-ignored).
 
 ## The adapter (`src/engines/veil/`)
@@ -127,12 +132,36 @@ left in all of them.
 
   The physics check counts edges passing through the cloth on tops on the hanger: Veil has 377–1420
   at rest (limit 250), against Jolt's 123 at worst and NeDO's 2.
-- **No structure.** The collar, cuffs and hood shell can't be stiffer than the rest
-  (`ClothSpec.stiffness` has nowhere to go), so the shirt collar lies flat and the hood is a sheet.
+- **Little structure.** With `72c0a2d` the collar, cuffs and hood shell couldn't be stiffer than the
+  rest, so the shirt collar lay flat and the hood was a sheet. `146102d` helps the hood; the collar
+  barely changes ([Structured parts](#structured-parts-veil-146102d)).
 - **On the dress form** the body hides most of it, but a small dark slit shows at the slip's side,
   where front and back cross.
 - **Chiffon in the breeze** may be too much for a product page: it billows out to about 25° in gusts (45° at the session's 30 g/m²).
   That's physically plausible for 50 g/m² chiffon at 1.2 m/s gusts, but more than a "breeze".
+
+## Structured parts (Veil 146102d)
+
+The adapter now passes Cloth's per-vertex `stiffness` as Veil's `bendScale` as it is, and marks the
+vertices with stiffness over 1 (collar, cuffs, placket, hood shell) to keep the sewn mesh's bend
+(`restBending` as a mask, `restBendingMask`, unit tested); the rest still bends back towards flat.
+Shots in `test-report/veil-gate/tops/`, for the shirt and the hoodie on the hanger and on the form:
+`<look>-veil-<before|after|after-bend2>.png` (Veil alone, front),
+`<look>-veil-vs-jolt-<variant>.png` (with Jolt), and `<look>-back-<veil-variant|jolt-ref>.png`
+(the camera turned about 90°, where the hood and the collar's roll show). `before` is
+`veilStructure=off`, `after-bend2` is `veilBendIterations=2`.
+
+- **Hood:** the clearest change. Before, the hood was a thin sheet whose edge flipped out; now it
+  is rounder and its edge lies tucked, closer to a shell. Jolt's hood still stands out more, as a
+  stiff shell.
+- **Collar:** on the hanger the points stand a little crisper and the collar rolls a little
+  rounder from the side; on the form it reads the same as before (and as flat as Jolt's from the
+  front). Small.
+- **Two bending passes** (`after-bend2`) look the same as one, for both, so the adapter keeps
+  Veil's default of 1.
+- **fps:** 120 (the cap) for all four, with one or two bending passes, alone and next to Jolt.
+- **Self-collision still decides the look:** turned to the side, the shirt on the hanger shows its
+  front placket through the back.
 
 ## Tests on this branch
 
@@ -153,11 +182,11 @@ In order of what blocks the gate:
 1. **Self-collision.** It decides the hanger look: every hung top, and the slip, shows its panels
    passing through each other from the front. Jolt's pass (vertex–triangle push with a capped
    correction, `src/engines/jolt/selfCollision.ts`) is enough to hold panels apart; NeDO does it too.
-2. **Per-vertex (or per-edge) bending stiffness, with an optional sewn rest angle per region,** so a
-   collar, cuff, placket or hood can hold its shape (Cloth already sends `ClothSpec.stiffness`).
-3. **More bending reach.** One iteration per substep tops out near 3e-5 N·m on 1 cm triangles, so
-   denim, fleece and cotton can't be as stiff as asked (`veilBendScale=10` and `30` barely changed
-   the slip). More iterations for bending, or a bending model that converges faster.
+2. **Per-vertex bending stiffness, with a sewn rest shape per region:** done in `146102d` and wired
+   in. The hood is rounder; the collar is still soft (see above).
+3. **More bending reach:** `bendIterations` in `146102d`. Two passes changed nothing visible on the
+   collar or the hood, so the adapter stays at 1. A collar likely needs more than doubling the
+   passes, or a bending model that converges faster.
 4. **Shielded air.** Every triangle feels the full flow, so the back panel of a closed garment
    catches as much wind as the front, roughly doubling the push on tubes (the chiffon flying out).
    A cheap occlusion (only faces whose normal points into the flow and are not behind another layer
@@ -176,6 +205,7 @@ On Cloth's side, `ClothSpec` could carry uvs (the adapter reads them from the me
 **Not clearly better yet.** Veil's motion is the best of the three: a pulled slip folds like
 silk, and its breeze is real moving air with travelling gusts, at 120 fps where NeDO runs at 80–110.
 On the dress form and for the jeans it is on par. But on the hanger, where a shop shows most garments,
-its panels and sleeves visibly pass through each other at rest, and structured parts lie flat. A
-seller would see that before the motion. With self-collision and per-vertex bending (items 1 and
-2), the gate is worth running again: this branch reproduces all the evidence in about 15 minutes.
+its panels and sleeves visibly pass through each other at rest. A seller would see that before the
+motion. Per-vertex bending (`146102d`) gives the hood some body, but the collar is still soft. Once
+self-collision is in, the gate is worth running again: this branch reproduces all the evidence in
+about 15 minutes.

@@ -22,7 +22,7 @@
     "i18n:check": "lit-localize extract && lit-localize build 2>&1 | tee /dev/stderr | (! grep -q 'is missing')"
   },
   "dependencies": {
-    "@ewajs/veil": "github:ewajs/veil#72c0a2d",
+    "@ewajs/veil": "github:ewajs/veil#146102d",
     "@lit/localize": "0.12.2",
     "jolt-physics": "1.1.2",
     "lit": "3.3.3",

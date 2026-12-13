@@ -37,3 +37,11 @@ export function cornerUvs(uvs: Float32Array, triangles: Uint32Array): Float32Arr
   }
   return out;
 }
+
+/**
+ * Which vertices keep the sewn mesh's bend as their rest shape: the structured parts (stiffness
+ * over 1: a collar, cuffs, a placket, a hood's shell). The rest bends back towards flat cloth.
+ */
+export function restBendingMask(stiffness: Float32Array): Uint8Array {
+  return Uint8Array.from(stiffness, (s) => (s > 1 ? 1 : 0));
+}

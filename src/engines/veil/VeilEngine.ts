@@ -17,7 +17,7 @@ import type {
   FabricId,
   Vec3,
 } from '../types';
-import { cornerUvs, toVeilCollider } from './convert';
+import { cornerUvs, restBendingMask, toVeilCollider } from './convert';
 import { VEIL_INFO } from './info';
 
 /** A fabric in Veil's terms: its material and how far it may stretch from its pins. */
@@ -169,18 +169,33 @@ const FABRICS: Record<FabricId, VeilFabric> = {
 
 /**
  * Decision-gate knobs, read from the URL so the owner can try them side by side:
- * `?veilBending=mesh` keeps the garment's sewn curvature as its rest shape (the default, `flat`,
- * bends back towards flat cloth), and `?veilBendScale=10` makes every fabric that much stiffer
- * to bend.
+ * `?veilBending=mesh` keeps the whole garment's sewn curvature as its rest shape (by default only
+ * the structured parts do, see `addCloth`), `?veilBendScale=10` makes every fabric that much
+ * stiffer to bend, `?veilBendIterations=2` runs bending twice per substep, and
+ * `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`).
  */
-function gateKnobs(): { restBending: 'flat' | 'mesh'; bendScale: number } {
+function gateKnobs(): {
+  allMesh: boolean;
+  structure: boolean;
+  bendScale: number;
+  bendIterations: number;
+} {
   const params = new URLSearchParams(globalThis.location?.search ?? '');
   const scale = Number(params.get('veilBendScale') ?? '1');
+  const passes = Number(params.get('veilBendIterations') ?? String(BEND_ITERATIONS));
   return {
-    restBending: params.get('veilBending') === 'mesh' ? 'mesh' : 'flat',
+    allMesh: params.get('veilBending') === 'mesh',
+    structure: params.get('veilStructure') !== 'off',
     bendScale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+    bendIterations: Number.isInteger(passes) && passes >= 1 ? passes : BEND_ITERATIONS,
   };
 }
+
+/**
+ * Bending passes per substep. Veil's default, 1: each extra pass costs about 18 dispatches per
+ * substep, and 2 didn't make the shirt collar or the hood visibly firmer (docs/veil-gate.md).
+ */
+const BEND_ITERATIONS = 1;
 
 /** Friction of the forms and the floor (Veil multiplies it with the cloth's, under a square root). */
 const COLLIDER_FRICTION = 0.5;
@@ -206,7 +221,10 @@ export async function createVeilEngine({ renderer }: EngineContext): Promise<Clo
   const backend = renderer.backend as unknown as Backend;
   // Simulate on three's own device, so the output copies straight into the vertex buffers.
   if (!backend.device) throw new Error('Veil needs the WebGPU renderer.');
-  const world = await createWorld({ device: backend.device });
+  const world = await createWorld({
+    device: backend.device,
+    bendIterations: gateKnobs().bendIterations,
+  });
   return new VeilEngine(world, backend);
 }
 
@@ -232,6 +250,7 @@ class VeilEngine implements ClothEngine {
   addCloth(spec: ClothSpec, mesh: THREE.Mesh): ClothHandle {
     const fabric = FABRICS[spec.fabric];
     const knobs = gateKnobs();
+    const structure = knobs.structure ? spec.stiffness : undefined;
     const bendCompliance = (fabric.material.bendCompliance ?? 1) / knobs.bendScale;
     const uv = mesh.geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
     const cloth = this.#world.addCloth({
@@ -240,7 +259,9 @@ class VeilEngine implements ClothEngine {
       pinned: spec.pinned,
       uvs: uv ? cornerUvs(uv.array as Float32Array, spec.triangles) : undefined,
       material: { ...fabric.material, bendCompliance },
-      restBending: knobs.restBending,
+      // Structured parts are stiffer to bend and keep their sewn shape; the rest is plain cloth.
+      bendScale: structure,
+      restBending: knobs.allMesh ? 'mesh' : structure ? restBendingMask(structure) : 'flat',
       attachments: fabric.attachments,
     });
     // The CPU never sees the simulated positions, so three can't compute bounds to cull with.

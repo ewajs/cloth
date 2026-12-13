@@ -177,6 +177,80 @@ test.describe('variants', () => {
   }
 });
 
+test.describe('tops', () => {
+  test.skip(PART !== 'tops', 'VEIL_EVIDENCE=tops');
+  const TOPS = {
+    'shirt-hanger': 'garment=shirt&display=hanger',
+    'hoodie-hanger': 'garment=hoodie&display=hanger',
+    'shirt-form': 'garment=shirt&display=form',
+    'hoodie-form': 'garment=hoodie&display=form',
+  } as const;
+  const VARIANTS = {
+    before: '&veilStructure=off',
+    after: '',
+    'after-bend2': '&veilBendIterations=2',
+  } as const;
+  for (const [look, query] of Object.entries(TOPS)) {
+    test(`structured parts, ${look}`, async ({ page }) => {
+      await mkdir(`${OUT}/tops`, { recursive: true });
+      const rows: string[] = [];
+      for (const [variant, knobs] of Object.entries(VARIANTS)) {
+        // Single stage for the fps, then Veil vs Jolt for the picture.
+        await page.goto(`./?engine=veil&${query}${knobs}&debug`);
+        await expectEngineRunning(page, 'veil');
+        await page.waitForTimeout(8000);
+        const fps: number[] = [];
+        for (let i = 0; i < 10; i++) {
+          fps.push((await panelProp<number | null>(page, 'fps')) ?? 0);
+          await page.waitForTimeout(500);
+        }
+        await page.screenshot({ path: `${OUT}/tops/${look}-veil-${variant}.png` });
+        await page.goto(`./?engine=veil&${query}${knobs}&compare&vs=jolt&debug`);
+        await expect.poll(() => page.evaluate(() => window.cloth?.partnerEngineId())).toBe('jolt');
+        await page.waitForTimeout(9000);
+        await page.screenshot({ path: `${OUT}/tops/${look}-veil-vs-jolt-${variant}.png` });
+        const row = `| ${look} | ${variant} | ${median(fps)} | ${await stat(page, 'fps')} |`;
+        console.log(row);
+        rows.push(row);
+      }
+      await writeFile(`${OUT}/tops/${look}-fps.md`, rows.join('\n') + '\n');
+    });
+  }
+});
+
+test.describe('backs', () => {
+  test.skip(PART !== 'backs', 'VEIL_EVIDENCE=backs');
+  const LOOKS_BACK = {
+    'hoodie-hanger': 'garment=hoodie&display=hanger',
+    'hoodie-form': 'garment=hoodie&display=form',
+    'shirt-hanger': 'garment=shirt&display=hanger',
+  } as const;
+  const VARIANTS = {
+    before: '&veilStructure=off',
+    after: '',
+    'after-bend2': '&veilBendIterations=2',
+  } as const;
+  for (const [look, query] of Object.entries(LOOKS_BACK)) {
+    test(`structured parts from behind, ${look}`, async ({ page }) => {
+      await mkdir(`${OUT}/tops`, { recursive: true });
+      for (const engine of ['veil', 'jolt']) {
+        for (const [variant, knobs] of Object.entries(engine === 'veil' ? VARIANTS : { ref: '' })) {
+          await page.goto(`./?engine=${engine}&${query}${knobs}&debug`);
+          await expectEngineRunning(page, engine);
+          await page.waitForTimeout(8000);
+          // Orbit by dragging the empty studio, left of the garment: three quarters from behind.
+          await page.mouse.move(120, 450);
+          await page.mouse.down();
+          for (let i = 1; i <= 30; i++) await page.mouse.move(120 + i * 20, 450);
+          await page.mouse.up();
+          await page.waitForTimeout(1500);
+          await page.screenshot({ path: `${OUT}/tops/${look}-back-${engine}-${variant}.png` });
+        }
+      }
+    });
+  }
+});
+
 test.describe('clips', () => {
   test.skip(PART !== 'clips', 'VEIL_EVIDENCE=clips');
   const CLIPS: readonly (readonly [Look, 'rest' | 'dragged' | 'breeze'])[] = [
