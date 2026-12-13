@@ -34,23 +34,37 @@ export interface Fabric {
    * indigo warp, and faint slubby streaks down the cloth (see `twillShade`).
    */
   readonly twill?: boolean;
+  /**
+   * How thick the cloth is, meters. Flat-cut double layers are built at least this far apart, with
+   * room to spare (see `flatLayerGap`), so a solver that keeps layers a thickness apart doesn't
+   * start by pushing them apart.
+   */
+  readonly thickness: number;
 }
 
 export const FABRICS: readonly Fabric[] = [
-  { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22 },
-  { id: 'trim', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, trim: 0.11 },
-  { id: 'chiffon', roughness: 0.55, sheen: 1, sheenRoughness: 0.35, sheer: 0.62 },
-  { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5 },
-  { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75 },
-  { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
+  { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, thickness: 0.002 },
+  { id: 'trim', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, trim: 0.11, thickness: 0.002 },
+  { id: 'chiffon', roughness: 0.55, sheen: 1, sheenRoughness: 0.35, sheer: 0.62, thickness: 0.001 },
+  { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5, thickness: 0.002 },
+  { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75, thickness: 0.002 },
+  { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true, thickness: 0.002 },
   // Velvet: no gloss on the face, a soft glow at the rim where the eye runs along the pile.
-  { id: 'velvet', roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenTint: 0.3, pile: true },
+  {
+    id: 'velvet',
+    roughness: 0.95,
+    sheen: 1,
+    sheenRoughness: 0.5,
+    sheenTint: 0.3,
+    pile: true,
+    thickness: 0.003,
+  },
   // Cotton jersey (tees): a matte knit with a soft, low sheen.
-  { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7 },
+  { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7, thickness: 0.002 },
   // Fleece (hoodies): brushed and fuzzy, fully matte with a broad, soft sheen.
-  { id: 'fleece', roughness: 0.95, sheen: 0.85, sheenRoughness: 0.85 },
+  { id: 'fleece', roughness: 0.95, sheen: 0.85, sheenRoughness: 0.85, thickness: 0.004 },
   // Denim (jeans): a sturdy matte twill with a dry, low sheen.
-  { id: 'denim', roughness: 0.9, sheen: 0.35, sheenRoughness: 0.8, twill: true },
+  { id: 'denim', roughness: 0.9, sheen: 0.35, sheenRoughness: 0.8, twill: true, thickness: 0.003 },
 ];
 
 export function fabricById(id: FabricId): Fabric {

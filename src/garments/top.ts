@@ -101,6 +101,13 @@ export interface TopParams {
    * its flat body like cones. None is 1.
    */
   readonly sleeveDepth?: number;
+  /**
+   * The least distance between two layers of cloth built against each other, meters (see
+   * `flatLayerGap`): where a flat cut (`sleeveDepth` under 1) folds round at its sides, the
+   * vertices next to the fold keep half of it on either side, so the fold ends round instead of in a
+   * knife edge; and the collar's two front ends part by it up the stand. None (0) if unset.
+   */
+  readonly layerGap?: number;
 }
 
 /**
@@ -342,6 +349,9 @@ export function buildTop(
     return Math.max(onShoulder, onArm, frame.shoulderY) + CLEARANCE;
   };
 
+  // Only a flat cut folds at its sides; a round one has no layers to keep apart.
+  const foldGap = (params.sleeveDepth ?? 1) < 1 ? (params.layerGap ?? 0) : 0;
+
   // 1. Body rings, from the armpits (row 0) down to the hem.
   const bodyRows = Math.max(2, Math.round((armpitY - hemY) / params.rowSpacing));
   const angles = params.evenColumns
@@ -378,7 +388,7 @@ export function buildTop(
           [
             a * swell * Math.cos(theta(j)),
             lerp(armpitY, hemAt(j), v),
-            b * swell * Math.sin(theta(j)),
+            apart(b * swell * Math.sin(theta(j)), foldGap),
           ],
           aroundAt(arc[j]),
           [j / n, 1 - v],
@@ -475,7 +485,7 @@ export function buildTop(
   ];
   const pinned: number[] = [];
   for (const { sign, loop } of sides) {
-    buildSleeve(out, loop, sign, frame, params, reference);
+    buildSleeve(out, loop, sign, frame, { ...params, layerGap: foldGap }, reference);
   }
   // The shoulder seams, where they rest on the shoulder capsule.
   for (const j of front) {
@@ -502,7 +512,13 @@ export function buildTop(
     const tops = (columns: number[]) => columns.map((j) => panel.get(j)![panelRows]);
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
-    buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar, frame);
+    buildCollar(
+      out,
+      [...neck.slice(start), ...neck.slice(0, start)],
+      params.collar,
+      frame,
+      params.layerGap ?? 0,
+    );
   }
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
@@ -536,6 +552,18 @@ export function armholeSpan(angles: number[], columns: number, n: number): numbe
     if (Math.abs(Math.cos(angles[j]) - reach) < Math.abs(Math.cos(angles[best]) - reach)) best = j;
   return best;
 }
+
+/**
+ * An offset across a flattened layer (front positive, back negative), at least half of `gap` either
+ * side of the fold; a vertex on the fold itself (offset about 0) stays on it.
+ */
+function apart(across: number, gap = 0): number {
+  if (Math.abs(across) < ON_FOLD) return across;
+  return Math.sign(across) * Math.max(Math.abs(across), gap / 2);
+}
+
+/** An offset this small (meters) is a vertex on the fold, not beside it. */
+const ON_FOLD = 1e-9;
 
 /**
  * The sleeve on the side of `sign` (+1 for +x), lofted around the arm: every vertex of the armhole
@@ -595,7 +623,10 @@ function buildSleeve(
       const depth = lerp(1, params.sleeveDepth ?? 1, blend);
       const p = add(
         add(joint, scale(direction, along)),
-        add(scale(e1, r * Math.cos(angle)), scale(e2, r * depth * Math.sin(angle))),
+        add(
+          scale(e1, r * Math.cos(angle)),
+          scale(e2, apart(r * depth * Math.sin(angle), params.layerGap)),
+        ),
       );
       return out.add(p, [-Math.cos(angle), -Math.sin(angle)], [i0(angle), t]);
     });
@@ -730,13 +761,15 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
  * which lies over the shirt on the shoulders, the back and the chest: its edge is cut in the air,
  * then slid back to rest on the shirt (`lieOnShirt`), so the back lies flat and the points rest on
  * the chest instead of standing off it. Columns 0 and L are the collar's two front ends: they share
- * the neckline vertex and part above it, so the collar opens at the front center.
+ * the neckline vertex and part above it, so the collar opens at the front center; up the stand
+ * they stand `gap` apart (sideways), not on top of each other.
  */
 function buildCollar(
   out: MeshBuilder,
   loop: number[],
   collar: CollarParams,
   frame: TopFrame,
+  gap: number,
 ): void {
   const L = loop.length;
   const neck = loop.map((i) => out.position(i));
@@ -775,7 +808,8 @@ function buildCollar(
       const { base, outward, radial, top, edge } = columns[u];
       let p: Vec3;
       if (v <= COLLAR_STAND_ROWS) {
-        p = add(base, [0, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
+        const end = u === 0 ? -1 : u === L ? 1 : 0;
+        p = add(base, [(end * gap) / 2, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
       } else if (v === COLLAR_STAND_ROWS + 1) {
         p = add(top, add(scale(outward, COLLAR_ROLL), [0, COLLAR_ROLL, 0]));
       } else {
