@@ -264,6 +264,12 @@ export interface TopFrame {
    * shape above comes closer than `CLEARANCE`, it is pushed out.
    */
   readonly colliders: readonly { readonly a: Vec3; readonly b: Vec3; readonly radius: number }[];
+  /**
+   * The form the collar's fall is laid over (`lieOnShirt`): the colliders when none is given. The
+   * hanger has no colliders but passes the dress form's here, so the collar keeps its shape from the
+   * form instead of dropping straight down over its stand like a band.
+   */
+  readonly collarForm?: TopFrame['colliders'];
 }
 
 /** How far below `DrapeParams.from` the drape's waves reach full depth (armpits 0, hem 1). */
@@ -722,7 +728,7 @@ function buildCollar(
     // sideways spread) until it rests on the shirt.
     const reachOut = 2 * COLLAR_ROLL + collar.fallOut * reach;
     const cut = add(top, add(scale(outward, reachOut), [0, -collar.fallDown * reach, 0]));
-    const edge = lieOnShirt(cut, radial, reachOut, shirt, frame.colliders);
+    const edge = lieOnShirt(cut, radial, reachOut, shirt, frame.collarForm ?? frame.colliders);
     return { base, outward, radial, top, edge };
   });
   const rows = COLLAR_STAND_ROWS + 1 + COLLAR_FALL_ROWS;
@@ -780,7 +786,7 @@ function lieOnShirt(
   const above = (q: Vec3) => {
     let nearest = shirt[0];
     for (const s of shirt) if (length(sub(s, q)) < length(sub(nearest, q))) nearest = s;
-    return gap(q) - Math.min(gap(nearest), COLLAR_SETTLED);
+    return gap(q) - Math.max(0, Math.min(gap(nearest), COLLAR_SETTLED));
   };
   let q = p;
   for (let moved = 0; moved <= limit && above(q) > COLLAR_LIE; moved += COLLAR_LIE_STEP)
