@@ -199,13 +199,21 @@ frame.
 
 **The hoodie** is the same builder with `DEFAULT_HOODIE`: longer and roomier, long sleeves narrowing
 to the cuff, and a hood (`TopParams.hood`, `buildHood`). The hood is a bag sewn to the neckline:
-each neckline vertex rises into a column of the hood, around an axis that goes up, arches back over
-the neck in a half turn and would then go down the back; the cross-section opens from the neckline
-to an ellipse and flattens again towards the crown, where each column is welded to its mirror (the
-crown seam). The two columns at the front center are the edges of the face opening. It starts
-arched behind the neck, clear of the body and the back panel, and gravity lays it on the back. The
-neckline needs a multiple of 4 vertices (two folds at the crown), which a unit test checks in every
-size.
+each neckline vertex rises into a column of the hood, around an axis that arches back over the neck
+and would then go down the back. The arch starts already leaning back (`tilt`), so the hood rises
+little around the neck. The cross-section opens from the neckline to an ellipse and flattens again
+towards the crown, where each column is welded to its mirror (the crown seam). The two columns at
+the front center are the edges of the face opening: they part right above the chin, framing the
+neck in a V, and close again towards the crown (`HOOD_FACE`). Without the parting they rose
+together from the chin and the hood stood around the neck like a funnel collar. The hood starts
+clear of the body and the back panel, and gravity lays it on the back. The neckline needs a
+multiple of 4 vertices (two folds at the crown), which a unit test checks in every size.
+
+**Rib bands** (`TopParams.rib`): the hoodie's last 6 cm at the hem and at the cuffs are cut 15%
+smaller than the cloth above (the cuffs to 4 cm around the arm), so they gather it: the body blouses
+over the waistband and the sleeves over the cuffs. The mesh's topology doesn't change; only the
+rest shape narrows. `GarmentMesh.ribHeight` tells the shader to draw knitted ridges below that
+height (`src/scene/rib.ts`).
 
 **Sizes and the try-on.** A size grades the dress form and the garment together, around the body
 only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in
