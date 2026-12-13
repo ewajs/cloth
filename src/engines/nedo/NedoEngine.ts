@@ -85,7 +85,7 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
     density: 0.14,
     triKe: 40,
     triKa: 80,
-    edgeKe: 3e-4,
+    edgeKe: 8e-5,
     friction: 0.5,
     strainDamping: 0.001,
   },
