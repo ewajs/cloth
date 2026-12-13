@@ -27,6 +27,11 @@ export interface TopParams {
   readonly chestHalfDepth: number;
   readonly hemHalfWidth: number;
   readonly hemHalfDepth: number;
+  /**
+   * Waist shaping: how much narrower the body is halfway down than a straight line from the chest
+   * to the hem, as a fraction of its width (half that of its depth). 0 is a straight boxy tube.
+   */
+  readonly waistShaping: number;
   /** How far below the shoulder line the armpits are, meters. */
   readonly armpitDepth: number;
   /** How far past the arm's joint (along x) the shoulder seam ends, meters. */
@@ -53,10 +58,11 @@ export interface TopParams {
 /** A tee at size S, for the dress form with arms. */
 export const DEFAULT_TEE: TopParams = {
   length: 0.68,
-  chestHalfWidth: 0.195,
-  chestHalfDepth: 0.13,
-  hemHalfWidth: 0.2,
-  hemHalfDepth: 0.135,
+  chestHalfWidth: 0.19,
+  chestHalfDepth: 0.112,
+  hemHalfWidth: 0.22,
+  hemHalfDepth: 0.145,
+  waistShaping: 0.05,
   armpitDepth: 0.21,
   shoulderPointOut: 0.025,
   neckHalfWidth: 0.075,
@@ -65,7 +71,7 @@ export const DEFAULT_TEE: TopParams = {
   neckReachFront: 0.085,
   neckReachBack: 0.065,
   sleeveLength: 0.07,
-  sleeveRadius: 0.068,
+  sleeveRadius: 0.07,
   columns: 48,
   armholeColumns: 4,
   rowSpacing: 0.025,
@@ -126,8 +132,9 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
   const bodyRows = Math.max(2, Math.round((armpitY - hemY) / params.rowSpacing));
   const theta = (j: number) => (2 * Math.PI * j) / n;
   const ringAt = (v: number) => {
-    const a = lerp(params.chestHalfWidth, params.hemHalfWidth, v);
-    const b = lerp(params.chestHalfDepth, params.hemHalfDepth, v);
+    const shaping = params.waistShaping * Math.sin(Math.PI * v);
+    const a = lerp(params.chestHalfWidth, params.hemHalfWidth, v) * (1 - shaping);
+    const b = lerp(params.chestHalfDepth, params.hemHalfDepth, v) * (1 - shaping / 2);
     return { a, b };
   };
   const reference = ellipsePerimeter(params.chestHalfWidth, params.chestHalfDepth);

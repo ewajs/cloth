@@ -173,7 +173,7 @@ every frame the studio rig (backdrop and lights) and the hanger's arm turn to fa
 **Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
 vertical (`formArms` in dressForm.ts; a garment kind asks for them with `armsOnForm`). Each arm
 collides as two capsules (upper arm, forearm) and is drawn as a tapered limb a few millimeters inside
-them, with a wooden cap at the wrist. The pose leaves about 5 cm between the arm and the side of the
+them, rounded at the wrist. The pose leaves about 5 cm between the arm and the side of the
 bust, so a sleeve hangs around its arm instead of lying on the torso: Jolt has no self-collision
 (yet), and a sleeve pressed against the body panel would pass through it. Nightgowns keep the
 armless form. The arms follow the shoulders when the form is graded; their length doesn't change.

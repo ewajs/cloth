@@ -55,7 +55,7 @@ the subject, everything else is quiet. Values live in code as named constants (s
   A unit test checks the drawn surface never pokes out of the colliders, so cloth resting on them
   never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
   metal pole and a base. For tops the form has arms held out in an A-pose, jersey-covered tapered
-  limbs with a wooden cap at each wrist, like a display mannequin's.
+  limbs rounded at the wrists, like a display mannequin's.
 
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 

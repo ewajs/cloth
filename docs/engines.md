@@ -41,15 +41,16 @@ the README). The panel says so next to the engine switch.
 | cotton | 0.14 | 50 / 100 | 3e-4 (cotton) | 0.6 |
 | lace | 0.07 | 45 / 90 | 2e-4 | 0.35 |
 | velvet | 0.14 | 50 / 100 | 2.5e-4 | 0.7 |
-| jersey | 0.14 | 40 / 80 | 3e-4 | 0.5 |
+| jersey | 0.14 | 40 / 80 | 8e-5 | 0.5 |
 
 Velvet is as heavy as cotton, not heavier: at 0.17 kg/m² the maxi's worst edge stretched 95% on
 the hanger; at cotton's 0.14 it stretches 39–81% (satin: 35–57%), with the same mean as satin. It differs from cotton by bending a little more
 easily, into rounder folds, and by gripping more (cloth friction 0.7 too).
 
-Jersey (the tee's knit) is as heavy and as resistant to bending as cotton but stretches more easily
-in plane (40 / 80, the softest after modal), and grips a little less, so the tee hangs from the
-shoulders in soft vertical folds rather than standing off the body.
+Jersey (the tee's knit) is as heavy as cotton but stretches more easily in plane (40 / 80, the
+softest after modal), bends far more easily (8e-5, between chiffon and satin) and grips a little
+less. At cotton's 3e-4 the tee stood around the form as a stiff tube and its sleeves as cylinders;
+softer, it settles onto the shoulders and the bust and its sleeves fold onto the arms.
 
 - `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
   satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
@@ -194,7 +195,7 @@ self-collision pass** runs between its steps (below).
 | cotton | 1.5 | 0.2 | 0.6 |
 | lace | 1.2 | 0.2 | 0.4 |
 | velvet | 1.8 | 0.3 | 0.7 |
-| jersey | 2 | 0.2 | 0.5 |
+| jersey | 8 | 0.2 | 0.5 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -203,8 +204,8 @@ and lace (then 0.7) still stood out as smooth A-lines, while chiffon (2) and mod
 the form. Satin, the most fluid of them, now bends at 2.5; cotton (1.5) and lace (1.2) stay a
 little crisper and keep a slight flare. Cotton also differs by gripping (friction) and settling
 sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
-(it is heavy and settles quickly) and grips the most. Jersey (2) bends more easily than cotton, so
-the tee's body and sleeves fall close instead of holding their cut shape.
+(it is heavy and settles quickly) and grips the most. Jersey (8) bends the most easily of all: at 2
+the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
 
 Shared by every fabric:
 

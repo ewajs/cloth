@@ -246,7 +246,7 @@ export function createDressForm(
   base.position.y = 0.011;
   group.add(pole, collar, base);
 
-  for (const arm of arms) group.add(createArm(arm, jersey, wood));
+  for (const arm of arms) group.add(createArm(arm, jersey));
 
   group.traverse((o) => {
     o.castShadow = true;
@@ -260,14 +260,16 @@ const ARM_DRAWN = { shoulder: 0.04, elbowAbove: 0.034, elbowBelow: 0.032, wrist:
 /** Profile points along the arm, and around it. */
 const ARM_PROFILE_STEPS = 24;
 const ARM_SEGMENTS = 32;
-const WRIST_CAP_HEIGHT = 0.012;
+/** Steps of the rounded ends, at the shoulder and the wrist. */
+const ARM_END_STEPS = 8;
 
 /**
  * A smooth limb from shoulder to wrist: a lathe whose radius tapers from the shoulder to the elbow
  * and on to the wrist, always a few millimeters inside its capsules, rounded at the shoulder (it
- * sinks into the torso there) and closed at the wrist by a turned wooden cap, as on dress forms.
+ * sinks into the torso there) and at the wrist, all in the form's jersey: inside the round end of
+ * the forearm's capsule, so it reads as one clean limb.
  */
-function createArm(arm: FormArm, jersey: THREE.Material, wood: THREE.Material): THREE.Group {
+function createArm(arm: FormArm, jersey: THREE.Material): THREE.Group {
   const start = new THREE.Vector3(...arm.shoulder);
   const end = new THREE.Vector3(...arm.wrist);
   const length = start.distanceTo(end);
@@ -277,32 +279,28 @@ function createArm(arm: FormArm, jersey: THREE.Material, wood: THREE.Material): 
       ? THREE.MathUtils.lerp(ARM_DRAWN.shoulder, ARM_DRAWN.elbowAbove, t / elbowAt)
       : THREE.MathUtils.lerp(ARM_DRAWN.elbowBelow, ARM_DRAWN.wrist, (t - elbowAt) / (1 - elbowAt));
   // Lathe profile in the arm's frame: y = 0 at the shoulder, -length at the wrist, bottom to top.
-  const profile: THREE.Vector2[] = [new THREE.Vector2(0, -length)];
+  const wrist = ARM_DRAWN.wrist;
+  const profile: THREE.Vector2[] = [];
+  // A rounded end at the wrist, from its tip up to the full wrist radius.
+  for (let i = 0; i < ARM_END_STEPS; i++) {
+    const a = (i / ARM_END_STEPS) * (Math.PI / 2);
+    profile.push(new THREE.Vector2(wrist * Math.sin(a), -length - wrist * Math.cos(a)));
+  }
   for (let i = 0; i <= ARM_PROFILE_STEPS; i++) {
     const t = 1 - i / ARM_PROFILE_STEPS;
     profile.push(new THREE.Vector2(radiusAt(t), -t * length));
   }
   // A rounded top at the shoulder.
-  for (let i = 1; i <= 8; i++) {
-    const a = (i / 8) * (Math.PI / 2);
+  for (let i = 1; i <= ARM_END_STEPS; i++) {
+    const a = (i / ARM_END_STEPS) * (Math.PI / 2);
     profile.push(
       new THREE.Vector2(ARM_DRAWN.shoulder * Math.cos(a), ARM_DRAWN.shoulder * Math.sin(a)),
     );
   }
   const limb = new THREE.Mesh(new THREE.LatheGeometry(profile, ARM_SEGMENTS), jersey);
   limb.name = 'arm';
-  const cap = new THREE.Mesh(
-    new THREE.CylinderGeometry(
-      ARM_DRAWN.wrist + 0.001,
-      ARM_DRAWN.wrist * 0.8,
-      WRIST_CAP_HEIGHT,
-      24,
-    ),
-    wood,
-  );
-  cap.position.y = -length - WRIST_CAP_HEIGHT / 2;
   const group = new THREE.Group();
-  group.add(limb, cap);
+  group.add(limb);
   group.position.copy(start);
   // The lathe runs down its -y axis; turn that onto the arm.
   group.quaternion.setFromUnitVectors(
