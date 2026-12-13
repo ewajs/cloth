@@ -1,4 +1,4 @@
-import { COLORS } from './fabrics';
+import { swatches } from './fabrics';
 import { garmentById } from './garments/garments';
 import { STYLES } from './garments/styles';
 import type { AppState } from './state';
@@ -12,8 +12,8 @@ const PLAIN_ODDS = 0.4;
 /**
  * A random look for the Shuffle button, for the same kind of garment, in the fabrics and prints it
  * is offered in. Style (for nightgowns), fabric and color change whenever there is another one, so
- * every press visibly does something; the color is one of the swatches, which are chosen to look
- * good on every fabric. Some looks are plain, the rest get any print the garment has.
+ * every press visibly does something; the color is one of the garment's swatches, which are chosen
+ * to look good on every fabric. Some looks are plain, the rest get any print the garment has.
  */
 export function shuffleLook(current: Look, random: () => number = Math.random): Look {
   const pick = <T>(options: readonly T[]): T => options[Math.floor(random() * options.length)];
@@ -34,7 +34,7 @@ export function shuffleLook(current: Look, random: () => number = Math.random): 
     fabric: other(kind.fabrics, current.fabric),
     print: printed.length === 0 || random() < PLAIN_ODDS ? 'none' : pick(printed),
     color: other(
-      COLORS.map((c) => c.id),
+      swatches(kind.colors).map((c) => c.id),
       current.color,
     ),
   };

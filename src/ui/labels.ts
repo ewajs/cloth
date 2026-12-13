@@ -35,6 +35,8 @@ export function garmentLabel(id: GarmentId): string {
       });
     case 'shirt':
       return msg('Shirt', { desc: 'Kind of garment: a button-up shirt; in Argentina, camisa' });
+    case 'jeans':
+      return msg('Jeans', { desc: 'Kind of garment: denim trousers; in Argentina, jean' });
   }
 }
 
@@ -77,6 +79,10 @@ export function fabricLabel(id: FabricId): string {
       return msg('Fleece', {
         desc: 'Fabric: the brushed knit hoodies are made of; in Argentina, frisa',
       });
+    case 'denim':
+      return msg('Denim', {
+        desc: 'Fabric: the sturdy cotton twill jeans are made of; in Argentina, denim or jean',
+      });
   }
 }
 
@@ -109,6 +115,8 @@ export function colorLabel(id: ColorId): string {
       return msg('Sage', { desc: 'Color: a grey green' });
     case 'dusty-blue':
       return msg('Dusty blue', { desc: 'Color: a muted grey blue' });
+    case 'indigo':
+      return msg('Indigo', { desc: 'Color: the deep blue of raw denim' });
     case 'wine':
       return msg('Wine', { desc: 'Color: a deep red, like red wine' });
     case 'midnight':

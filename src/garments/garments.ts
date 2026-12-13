@@ -9,7 +9,7 @@ import type { GarmentRules } from '../state';
 export type FormKind = 'torso' | 'arms' | 'legs';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
-export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt';
+export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans';
 
 /**
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
@@ -63,6 +63,18 @@ export const GARMENTS: readonly GarmentKind[] = [
     prints: ['none', 'stripes', 'gingham'],
     hasStyles: false,
     form: 'arms',
+  },
+  // Straight-leg jeans on the legs form, held up by the waistband, sized by waist and hips. Denim
+  // only, plain or with a stripe; raw indigo by default, or black, a light wash or white.
+  {
+    id: 'jeans',
+    displays: ['legs'],
+    fabrics: ['denim'],
+    prints: ['none', 'stripes'],
+    hasStyles: false,
+    form: 'legs',
+    sizing: 'bottom',
+    colors: ['indigo', 'midnight', 'dusty-blue', 'ivory'],
   },
 ];
 

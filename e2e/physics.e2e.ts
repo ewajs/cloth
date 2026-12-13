@@ -1,3 +1,4 @@
+import { crossingEdges } from '../test/selfIntersection';
 import { readCloth, maxPenetration, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, test, type Page } from './fixtures';
 
@@ -141,6 +142,44 @@ for (const engine of ENGINES) {
 
 /** A top's highest point must stay above this after settling: it rests on the shoulders, 1.5 m. */
 const TOP_STAYS_UP = 1.45;
+
+// The jeans, on the legs form: held up by their pinned waistband (1.09 m), the legs must hang to
+// about the ankles without stretching, stay outside the form, and keep the inner thighs from going
+// through each other (Jolt pushes its own cloth apart; NeDO learned to).
+for (const engine of ENGINES) {
+  for (const [query, label] of [
+    ['fabric=denim', 'denim'],
+    ['size=xs', 'size xs'],
+    ['size=xl', 'size xl'],
+    ['size=xl&body=100-80-112', 'a 100-80-112 try-on form'],
+  ] as const) {
+    test(`${engine}, the jeans in ${label}: settle sanely, on the waist`, async ({ page }) => {
+      const cloth = await expectSettlesSanely(
+        page,
+        engine,
+        `garment=jeans&${query}`,
+        `${engine} jeans ${label}`,
+      );
+      const heights = Array.from(cloth).filter((_, i) => i % 3 === 1);
+      expect(Math.max(...heights), 'the waistband (m), held at the waist').toBeGreaterThan(1.07);
+      const hem = Math.min(...heights);
+      expect(hem, 'the hems (m), around the ankles and off the floor').toBeGreaterThan(0.03);
+      expect(hem).toBeLessThan(0.12);
+      const reading = await readCloth(page);
+      const crossing = crossingEdges(new Float32Array(cloth), new Uint32Array(reading.triangles!));
+      console.log(`${engine} jeans ${label}: ${crossing} crossing edges`);
+      expect(crossing, 'edges through the cloth itself (the inner thighs)').toBeLessThan(
+        MAX_JEANS_CROSSINGS,
+      );
+    });
+  }
+}
+
+/**
+ * Edges allowed to pass through the jeans themselves after settling. On Dec 13 there were none on
+ * either engine; a few would be a pinch at the crotch, more the inner thighs passing through.
+ */
+const MAX_JEANS_CROSSINGS = 5;
 
 // The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.
 for (const engine of ENGINES) {

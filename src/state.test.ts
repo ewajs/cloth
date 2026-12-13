@@ -39,6 +39,7 @@ const OPTIONS: StateOptions = {
       prints: ['none'],
       hasStyles: false,
       sizing: 'bottom',
+      colors: ['midnight', 'ivory'],
     },
   ],
   styles: ['slip', 'long-v', 'babydoll'],
@@ -224,6 +225,24 @@ describe('the garment', () => {
   it('returns the same state when nothing has to change', () => {
     const state = defaultState(OPTIONS);
     expect(withGarment(state, OPTIONS)).toBe(state);
+  });
+
+  it('comes in its own swatches, the first by default, and keeps a custom color', () => {
+    const state = readState(`?garment=${BOTTOM}`, OPTIONS);
+    expect(state.color).toBe('midnight');
+    expect(stateToSearch(state, OPTIONS)).toBe(`?garment=${BOTTOM}`);
+    expect(readState(`?garment=${BOTTOM}&color=blush`, OPTIONS).color).toBe('midnight');
+    expect(readState(`?garment=${BOTTOM}&color=ivory`, OPTIONS).color).toBe('ivory');
+    expect(stateToSearch(readState(`?garment=${BOTTOM}&color=ivory`, OPTIONS), OPTIONS)).toBe(
+      `?garment=${BOTTOM}&color=ivory`,
+    );
+    // Switching to it from a swatch it doesn't come in brings its first; one it has stays.
+    const blush = { ...defaultState(OPTIONS), color: 'blush' } as const;
+    expect(withGarment({ ...blush, garment: BOTTOM }, OPTIONS).color).toBe('midnight');
+    const ivory = { ...defaultState(OPTIONS), color: 'ivory' } as const;
+    expect(withGarment({ ...ivory, garment: BOTTOM }, OPTIONS).color).toBe('ivory');
+    const custom = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
+    expect(withGarment({ ...custom, garment: BOTTOM }, OPTIONS).color).toBe('#c45a3b');
   });
 });
 

@@ -43,6 +43,7 @@ the README). The panel says so next to the engine switch.
 | velvet | 0.14 | 50 / 100 | 2.5e-4 | 0.7 |
 | jersey | 0.14 | 40 / 80 | 8e-5 | 0.5 |
 | fleece | 0.2 | 50 / 100 | 1.2e-4 | 0.7 |
+| denim | 0.2 | 50 / 100 | 1e-3 | 0.75 |
 
 Velvet is as heavy as cotton, not heavier: at 0.17 kg/m² the maxi's worst edge stretched 95% on
 the hanger; at cotton's 0.14 it stretches 39–81% (satin: 35–57%), with the same mean as satin. It differs from cotton by bending a little more
@@ -55,6 +56,11 @@ softer, it settles onto the shoulders and the bust and its sleeves fold onto the
 
 The shirt uses the woven fabrics as they are: cotton (as poplin), satin and chiffon. Its collar
 needs no help on NeDO: bending towards its cut shape keeps the points lying on the chest.
+
+Denim (the jeans') starts from NeDO's `denim` preset: it bends ten times stiffer than silk and grips
+(cloth friction 0.8). It is lighter than the preset's 0.4 kg/m² and stiffer in plane, like the
+others, so the legs don't stretch hanging from the waistband: worst edge 1.03–1.04 in every size.
+The legs hang as straight tubes with a slight flare at the hem.
 
 Fleece (the hoodie's) is the heaviest fabric (0.2 kg/m²), a little stiffer to bend than jersey
 because it is thicker, and it grips like velvet. At 2e-4 the hood stayed half upright behind the
@@ -205,6 +211,7 @@ self-collision pass** runs between its steps (below).
 | velvet | 1.8 | 0.3 | 0.7 |
 | jersey | 8 | 0.2 | 0.5 |
 | fleece | 0.8 | 0.3 | 0.7 |
+| denim | 0.4 | 0.3 | 0.75 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -218,6 +225,11 @@ the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and
 Fleece (0.8) bends the least of all here, unlike in NeDO, because the hood has to keep its shape:
 at 2.5 it lay on the back as a wide collar bunched in the middle, at 4 and 6 it crumpled into two
 lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO.
+
+Denim (0.4) is the stiffest to bend, so the jeans' legs hang as tubes with a few broad folds; its
+waistband is 6× stiffer still (`ClothSpec.stiffness`) and pinned. Self-collision keeps the inner
+thighs apart: no edge crossed the cloth after settling in any size or a try-on body, worst edge
+1.13–1.24.
 
 **The hood is stiffer than the fabric** (`ClothSpec.stiffness`, Dec 13): each bend constraint's
 compliance is divided by the mean stiffness of its four vertices, and where that is over 1 the

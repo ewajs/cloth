@@ -1,5 +1,5 @@
 import type { FabricId } from './engines/types';
-import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
+import { isCustomColor, parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
 import {
   bodyToParam,
   comparedSize,
@@ -67,6 +67,8 @@ export interface GarmentRules {
   readonly hasStyles: boolean;
   /** How it is sized on a try-on body (see `SizingRule`). Default: `top`. */
   readonly sizing?: SizingRule;
+  /** The swatches it is offered in, the first its default. Default: every swatch. */
+  readonly colors?: readonly ColorId[];
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -97,6 +99,11 @@ function rulesOf(garment: GarmentId, options: StateOptions): GarmentRules {
   return options.garments.find((g) => g.id === garment) ?? options.garments[0];
 }
 
+/** The swatches a garment is offered in; the first is its default color. */
+function colorsOf(rules: GarmentRules, options: StateOptions): readonly ColorId[] {
+  return rules.colors ?? options.colors;
+}
+
 /** The state before the visitor picks anything: the best engine and the first of everything else. */
 export function defaultState(options: StateOptions): AppState {
   const garment = options.garments[0];
@@ -109,7 +116,7 @@ export function defaultState(options: StateOptions): AppState {
     body: null,
     fabric: garment.fabrics[0],
     print: garment.prints[0],
-    color: options.colors[0],
+    color: colorsOf(garment, options)[0],
     compare: null,
     fit: false,
   };
@@ -152,7 +159,9 @@ export function readState(search: string, options: StateOptions): AppState {
             ? pick('print', garment.prints, garment.prints[0])
             : legacy.print,
         color:
-          options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
+          colorsOf(garment, options).find((id) => id === color) ??
+          parseCustomColor(color) ??
+          colorsOf(garment, options)[0],
         compare: !params.has(COMPARE_PARAM)
           ? null
           : params.get(COMPARE_PARAM) === 'sizes'
@@ -168,8 +177,9 @@ export function readState(search: string, options: StateOptions): AppState {
 }
 
 /**
- * Keeps a state consistent with its garment: a display, fabric or print the garment isn't offered
- * in becomes the garment's first (switching to jeans brings denim). The fit map needs the dress
+ * Keeps a state consistent with its garment: a display, fabric, print or swatch the garment isn't
+ * offered in becomes the garment's first (switching to jeans brings indigo denim; a custom color
+ * stays). The fit map needs the dress
  * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it). Apply
  * after every change.
  */
@@ -179,14 +189,18 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const display = allowed(state.display, rules.displays);
   const fabric = allowed(state.fabric, rules.fabrics);
   const print = allowed(state.print, rules.prints);
+  const color = isCustomColor(state.color)
+    ? state.color
+    : allowed(state.color, colorsOf(rules, options));
   const fit = state.fit && display !== 'hanger';
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&
     print === state.print &&
+    color === state.color &&
     fit === state.fit
     ? state
-    : { ...state, garment: rules.id, display, fabric, print, fit };
+    : { ...state, garment: rules.id, display, fabric, print, color, fit };
 }
 
 /**
@@ -210,13 +224,15 @@ export function withBody(state: AppState, options?: StateOptions): AppState {
  * everything is default. `debug` keeps the `?debug` switch in the URL.
  */
 export function stateToSearch(state: AppState, options: StateOptions, debug = false): string {
-  // A garment's own first display, fabric and print are its defaults (`?garment=tee` is jersey).
+  // A garment's own first display, fabric, print and color are its defaults (`?garment=tee` is
+  // jersey).
   const rules = rulesOf(state.garment, options);
   const defaults: AppState = {
     ...defaultState(options),
     display: rules.displays[0],
     fabric: rules.fabrics[0],
     print: rules.prints[0],
+    color: colorsOf(rules, options)[0],
   };
   const parts: string[] = [];
   if (state.engine !== null) parts.push(`engine=${state.engine}`);

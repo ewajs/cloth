@@ -44,12 +44,14 @@
 's344ea8f4939cdc98': `Color`,
 's3485b66432368aa0': `Mirá los dos talles lado a lado`,
 's34b8d4f0889cc8e1': `Una brisa suave, con ráfagas`,
+'s35ff251630b52144': `Jean`,
 's385f553d4d9c4155': str`Cargando ${0}…`,
 's3a5a9cdd55c72d82': `Algodón`,
 's3b0ab4b52326316f': `Claro`,
 's3cf89cb47fdde7e9': `Enlace`,
 's3d95f40a583ff3c4': `Bibliotecas`,
 's3e092e9d1ee2c5bb': `Clip`,
+'s3f16510650e286ab': `Índigo`,
 's49b45eaecfdd1590': `Maxi`,
 's4b09bfb5804f1745': str`Probar ${0} igual`,
 's4c09cf9c8adde910': `parte más angosta`,
@@ -162,6 +164,7 @@
 'sfebb69bee8b5102d': `Código fuente`,
 'sff4ddac500d8bd49': `Un motor de física de videojuegos: trata la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y anda en todos lados; una pasada propia evita que la tela se atraviese a sí misma.`,
 'sff55e5e0fde2d651': `Buzo con capucha`,
+'sff74f7dc537f92ae': `Denim`,
 'sffa21d3c7d252df8': `Cuadrillé`,
     };
   

@@ -100,6 +100,16 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
     friction: 0.7,
     strainDamping: 0.001,
   },
+  // Denim (jeans): NeDO's denim preset bends ten times stiffer than silk and grips; lighter than its
+  // 0.4 kg/m² and stiffer in plane, like the others, so the legs don't sag from the waistband.
+  denim: {
+    ...ClothPresets.denim,
+    density: 0.2,
+    triKe: 50,
+    triKa: 100,
+    edgeKe: 1e-3,
+    strainDamping: 0.001,
+  },
 };
 
 /**
