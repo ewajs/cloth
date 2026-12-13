@@ -118,6 +118,12 @@ describe('stateToSearch', () => {
     expect(stateToSearch(state, OPTIONS, true)).toBe('?compare&fit&debug');
   });
 
+  it('reads the fit map only on the dress form, where it is measured', () => {
+    expect(readState('?display=form&fit', OPTIONS).fit).toBe(true);
+    expect(readState('?display=hanger&fit', OPTIONS).fit).toBe(false);
+    expect(readState('?fit', OPTIONS).fit).toBe(false);
+  });
+
   it('compares sizes with compare=sizes, and reads it back', () => {
     const state = { ...defaultState(OPTIONS), compare: 'sizes' } as const;
     expect(stateToSearch(state, OPTIONS)).toBe('?compare=sizes');

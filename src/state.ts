@@ -157,7 +157,8 @@ export function readState(search: string, options: StateOptions): AppState {
 /**
  * Keeps a state consistent with its garment: a display, fabric or print the garment isn't offered
  * in becomes the garment's first (switching to jeans brings denim). The fit map needs the dress
- * form, so it goes off if the garment has none. Apply after every change.
+ * form, so it goes off anywhere else (`?fit&display=hanger` opens on the hanger without it). Apply
+ * after every change.
  */
 export function withGarment(state: AppState, options: StateOptions): AppState {
   const rules = rulesOf(state.garment, options);
@@ -165,7 +166,7 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const display = allowed(state.display, rules.displays);
   const fabric = allowed(state.fabric, rules.fabrics);
   const print = allowed(state.print, rules.prints);
-  const fit = state.fit && rules.displays.includes('form');
+  const fit = state.fit && display === 'form';
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&

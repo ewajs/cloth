@@ -111,7 +111,8 @@ export function applyLook(
   const colors = mesh.userData.print as PrintColors;
   colors.base.value.set(color);
   colors.dot.value.copy(printColor(color));
-  const pile = look.pile === true;
+  // The fit map's colors must match its legend, so velvet's pile shading stays off while it shows.
+  const pile = look.pile === true && fitTo === null;
   if (
     print !== material.userData.print ||
     fitTo !== material.userData.fitTo ||
