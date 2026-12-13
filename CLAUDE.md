@@ -69,6 +69,9 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   the garment on show ("Slip · Satin") under it.
 - **Spanish is a must** (owner, Dec 12, 2026): start in Spanish if any of the browser's languages
   is Spanish, not only the first; English otherwise; a saved choice still wins.
+- **A too-slow NeDO falls back to Jolt** (owner, Dec 12, 2026): below 15 fps for three seconds
+  after a 3 s warm-up, the automatic NeDO switches to Jolt, says why ("Try NeDO anyway") and the
+  browser remembers it; a NeDO asked for by link or pick only gets the switch offered.
 - **Docs that matter are the ones the owner reads**: PR descriptions, `docs/architecture.md`,
   `docs/engines.md` (how each engine works, its fabric tuning table and its gaps),
   `docs/design.md` (tokens, themes, motion, phone layout), `docs/verification.md` (fps per engine per
