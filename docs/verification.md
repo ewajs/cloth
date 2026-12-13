@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold |
 | `state`       | Shared links open that setup; picks update the URL; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, and the breeze: no penetration or over-stretch |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, and the breeze: no penetration or over-stretch; watched over time, the cloth stops bouncing and the breeze sways it |
 | `i18n`        | A Spanish browser starts in Spanish; switching to English persists                          |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; `?debug` shows why |
@@ -83,6 +83,11 @@ What it says:
 - **Chiffon costs about 15 fps on NeDO** on the form: blended, double-sided cloth is drawn in two
   passes (back faces, then front). Lace pays the same, but its holes are alpha-tested away.
 - For comparison: before the drape tuning (Dec 12, first run), NeDO ran at ~26 fps at half speed.
+
+**After the inertial first guess** (NeDO, docs/engines.md; frames counted with
+`requestAnimationFrame` over 2 s at pixel ratio 2, 15 s after load): hanger satin 106 fps, form
+satin 96, form chiffon 92, hanger maxi lace 82, hanger cotton 116 (before: hanger satin 79, form
+satin 93). The cloth now comes to rest, so the GPU does less contact work per substep.
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
 
