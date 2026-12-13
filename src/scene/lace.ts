@@ -60,15 +60,20 @@ export function laceOpacity(trim?: number) {
   const around = attribute('around', 'vec2');
   // 0..1 once around the garment by arc length (so motifs keep their size on the flat sides of an
   // elliptical hem), turns up from the hem for the grids, and meters up for the hem's edge.
+  // In the body's turns: less around a sleeve (see `GarmentMesh.turnScale`).
+  const turnScale = attribute('turnScale', 'float');
   const turn = atan(around.y, around.x)
     .div(2 * Math.PI)
-    .add(0.5);
+    .add(0.5)
+    .mul(turnScale);
   const up = attribute('fromHem', 'float');
   const upTurns = attribute('upTurns', 'float');
   // How much `turn` changes across a pixel. Not fwidth(turn): turn wraps from 1 to 0 at one side,
   // and the derivative across that wrap would draw a seam. `around` is a point on the unit circle,
   // so the length of its change is the angle swept, and it never jumps.
-  const turnPerPixel = length(fwidth(around)).div(2 * Math.PI);
+  const turnPerPixel = length(fwidth(around))
+    .div(2 * Math.PI)
+    .mul(turnScale);
 
   // 1. Tulle: distance to the nearest thread in three directions 60 degrees apart.
   const net = vec2(turn, upTurns).mul(NET_PER_TURN);

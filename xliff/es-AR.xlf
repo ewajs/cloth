@@ -2,10 +2,6 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
 <file target-language="es-AR" source-language="en" original="lit-localize-inputs" datatype="plaintext">
 <body>
-<trans-unit id="s440abef82f47c2e9">
-  <source>Cloth: a nightgown on switchable cloth engines</source>
-  <target>Cloth: un camisón en motores de tela intercambiables</target>
-</trans-unit>
 <trans-unit id="sb6cf8adb947eb193">
   <source>3D cloth showcase</source>
   <target>Vista 3D de la tela</target>
@@ -214,29 +210,13 @@
   <source>What am I looking at?</source>
   <target>¿Qué estoy viendo?</target>
 </trans-unit>
-<trans-unit id="s0102b6381aae6e27">
-  <source>A nightgown simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.</source>
-  <target>Un camisón simulado como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.</target>
-</trans-unit>
 <trans-unit id="s6330df4cd692475c">
   <source>Two engines, one garment</source>
   <target>Dos motores, una prenda</target>
 </trans-unit>
-<trans-unit id="sbda6571351b937a8">
-  <source>A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the nightgown from passing through each other.</source>
-  <target>Un solver aprendido: una red neuronal entrenada con simulaciones de tela predice cómo se mueve el género. Corre en tu placa de video (WebGPU) y evita que el frente y la espalda del camisón se atraviesen.</target>
-</trans-unit>
-<trans-unit id="s38a64e2dc637a1bd">
-  <source>A game physics engine: it treats the nightgown as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.</source>
-  <target>Un motor de física para juegos: trata al camisón como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.</target>
-</trans-unit>
 <trans-unit id="sc290d9d14074e85a">
   <source>Try this</source>
   <target>Probá esto</target>
-</trans-unit>
-<trans-unit id="sea8dbef5289bbd8c">
-  <source>Drag the nightgown to pull it, and let go to watch it settle.</source>
-  <target>Arrastrá el camisón para tirar de él, y soltalo para ver cómo se acomoda.</target>
 </trans-unit>
 <trans-unit id="sa40e235674d20fbd">
   <source>A free, non-commercial demo. Each engine’s license is in Credits and licenses.</source>
@@ -245,10 +225,6 @@
 <trans-unit id="s385f553d4d9c4155">
   <source>Loading <x id="0" equiv-text="${this.loading}"/>…</source>
   <target>Cargando <x id="0" equiv-text="${this.loading}"/>…</target>
-</trans-unit>
-<trans-unit id="sa28382de1ce45f62">
-  <source>Drag the nightgown to pull it</source>
-  <target>Arrastrá el camisón para tirar de él</target>
 </trans-unit>
 <trans-unit id="scd480f0253ee2e34">
   <source>Wine</source>
@@ -447,10 +423,6 @@
   <source>Try it on</source>
   <target>Probátelo</target>
 </trans-unit>
-<trans-unit id="s9e4f9658522a0bda">
-  <source>Enter your measurements and the dress form takes your shape. The nightgown stays in the size you pick, so you can see how it falls on you.</source>
-  <target>Ingresá tus medidas y el maniquí toma tu forma. El camisón queda en el talle que elijas, así ves cómo te cae.</target>
-</trans-unit>
 <trans-unit id="s2a02dfa7e41d7d17">
   <source>Bust</source>
   <target>Busto</target>
@@ -482,10 +454,6 @@
 <trans-unit id="scd6211035bb1ce1f">
   <source>widest point</source>
   <target>parte más ancha</target>
-</trans-unit>
-<trans-unit id="s0d8f84bd2017bee5">
-  <source>Color the nightgown by how close it sits to the body</source>
-  <target>Colorea el camisón según qué tan cerca del cuerpo queda</target>
 </trans-unit>
 <trans-unit id="s22292247c032a3ca">
   <source>Fit map</source>
@@ -625,6 +593,48 @@
 <trans-unit id="sc58545c51c5c1fda">
   <source>The GPU stopped while <x id="0" equiv-text="${lastLoss.failed}"/> was starting. Showing <x id="1" equiv-text="${running}"/> instead.</source>
   <target>La GPU se detuvo mientras arrancaba <x id="0" equiv-text="${lastLoss.failed}"/>. Te mostramos <x id="1" equiv-text="${running}"/>.</target>
+</trans-unit>
+<trans-unit id="s0ce432b6d4eb3c82">
+  <source>Cloth: garments on switchable cloth engines</source>
+  <target>Cloth: prendas en motores de tela intercambiables</target>
+</trans-unit>
+<trans-unit id="sf98db354ab0bbb5c">
+  <source>A garment simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.</source>
+  <target>Una prenda simulada como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.</target>
+</trans-unit>
+<trans-unit id="s622b41a4dcfec2bd">
+  <source>A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the garment from passing through each other.</source>
+  <target>Un solver aprendido: una red neuronal entrenada con simulaciones de tela predice cómo se mueve el género. Corre en tu placa de video (WebGPU) y evita que el frente y la espalda de la prenda se atraviesen.</target>
+</trans-unit>
+<trans-unit id="sff9f9556c749088c">
+  <source>A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.</source>
+  <target>Un motor de física para juegos: trata a la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.</target>
+</trans-unit>
+<trans-unit id="s72626b22a6545725">
+  <source>Drag the garment to pull it, and let go to watch it settle.</source>
+  <target>Arrastrá la prenda para tirar de ella, y soltala para ver cómo se acomoda.</target>
+</trans-unit>
+<trans-unit id="s7a9583a33f1b5680">
+  <source>Color the garment by how close it sits to the body</source>
+  <target>Colorea la prenda según qué tan cerca del cuerpo queda</target>
+</trans-unit>
+<trans-unit id="sb3e190c4a15deddb">
+  <source>Drag the garment to pull it</source>
+  <target>Arrastrá la prenda para tirar de ella</target>
+</trans-unit>
+<trans-unit id="s5c58d99f6e2e35b1">
+  <source>Enter your measurements and the dress form takes your shape. The garment stays in the size you pick, so you can see how it falls on you.</source>
+  <target>Ingresá tus medidas y el maniquí toma tu forma. La prenda queda en el talle que elijas, así ves cómo te cae.</target>
+</trans-unit>
+<trans-unit id="sf77b99441ffb694d">
+  <source>Jersey</source>
+  <target>Jersey</target>
+  <note from="lit-localize">Fabric: the cotton knit tees are made of</note>
+</trans-unit>
+<trans-unit id="s5f28f649bb0c16c6">
+  <source>T-shirt</source>
+  <target>Remera</target>
+  <note from="lit-localize">Kind of garment; in Argentina, remera</note>
 </trans-unit>
 </body>
 </file>

@@ -4,7 +4,15 @@ import type { Body } from '../garments/body';
 import type { GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
-import { armColliders, createDressForm, dressForm, formArms, FORM_ANCHOR } from './dressForm';
+import { buildTop, DEFAULT_TEE, type TopParams } from '../garments/top';
+import {
+  armColliders,
+  createDressForm,
+  dressForm,
+  formArms,
+  FORM_ANCHOR,
+  topFrame,
+} from './dressForm';
 
 export type DisplayId = 'hanger' | 'form';
 
@@ -23,7 +31,10 @@ export interface Display {
   readonly focus: Vec3;
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
   readonly distance: number;
-  /** Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. */
+  /**
+   * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are only
+   * built on the form with arms (see `GarmentKind.displays` and `armsOnForm`).
+   */
   buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
 }
 
@@ -38,6 +49,9 @@ const STRAP_REST_HEIGHT = 0.006;
  */
 const FORM_TOP_HALF_WIDTH = 0.18;
 const FORM_TOP_HALF_DEPTH = 0.12;
+/** Framing of the form with arms: the middle of a top, and the distance that keeps both wrists in. */
+const ARMS_FOCUS: Vec3 = [0, 1.1, 0];
+const ARMS_DISTANCE = 3.4;
 
 /**
  * Grades a style to a size: around the body it grows with `girth`, the straps move apart with the
@@ -51,6 +65,23 @@ export function gradeStyle(style: SlipParams, girth: number): SlipParams {
     topHalfDepth: style.topHalfDepth * girth,
     hemHalfDepth: style.hemHalfDepth * girth,
     strapOffsetX: style.strapOffsetX * shoulderScale(girth),
+  };
+}
+
+/**
+ * Grades a top to a size: around the body it grows with `girth`, the neckline and the sleeves with
+ * the shoulders, and its length stays the same.
+ */
+export function gradeTop(top: TopParams, girth: number): TopParams {
+  const shoulders = shoulderScale(girth);
+  return {
+    ...top,
+    chestHalfWidth: top.chestHalfWidth * girth,
+    chestHalfDepth: top.chestHalfDepth * girth,
+    hemHalfWidth: top.hemHalfWidth * girth,
+    hemHalfDepth: top.hemHalfDepth * girth,
+    neckHalfWidth: top.neckHalfWidth * shoulders,
+    sleeveRadius: top.sleeveRadius * shoulders,
   };
 }
 
@@ -73,29 +104,35 @@ export function createDisplays(girth = 1, body?: Body, arms = false): readonly D
       colliders: [],
       focus: [0, 1.2, 0],
       distance: 3.1,
-      buildGarment: (_garment, style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
+      buildGarment: (garment, style) => {
+        if (garment !== 'nightgown') throw new Error(`${garment} is not shown on the hanger`);
+        return buildSlip(hangerAnchor, gradeStyle(style, girth));
+      },
     },
     {
       id: 'form',
       object: createDressForm(form, formArmList),
       colliders: [...form, ...formArmList.flatMap(armColliders)],
-      // Lower and farther than the hanger: long styles reach almost to the floor here.
-      focus: [0, 0.98, 0],
-      distance: 3.5,
+      // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
+      // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
+      focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
+      distance: arms ? ARMS_DISTANCE : 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-      buildGarment: (_garment, style) =>
-        buildSlip(
-          FORM_ANCHOR,
-          gradeStyle(
-            {
-              ...style,
-              topHalfWidth: FORM_TOP_HALF_WIDTH,
-              topHalfDepth: FORM_TOP_HALF_DEPTH,
-              hemHalfDepth: style.hemHalfDepth + 0.1,
-            },
-            girth,
-          ),
-        ),
+      buildGarment: (garment, style) =>
+        garment === 'tee'
+          ? buildTop(topFrame(girth, body), gradeTop(DEFAULT_TEE, girth))
+          : buildSlip(
+              FORM_ANCHOR,
+              gradeStyle(
+                {
+                  ...style,
+                  topHalfWidth: FORM_TOP_HALF_WIDTH,
+                  topHalfDepth: FORM_TOP_HALF_DEPTH,
+                  hemHalfDepth: style.hemHalfDepth + 0.1,
+                },
+                girth,
+              ),
+            ),
     },
   ];
 }

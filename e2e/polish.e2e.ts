@@ -16,7 +16,7 @@ test('the drag hint shows once, leaves at the first touch, and stays away', asyn
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');
   const hint = page.locator('stage-overlay').getByRole('note');
-  await expect(hint).toHaveText('Drag the nightgown to pull it');
+  await expect(hint).toHaveText('Drag the garment to pull it');
   await page.mouse.click(200, 300);
   await expect(hint).toBeHidden();
   await page.reload();

@@ -550,7 +550,7 @@ export class ClothPanel extends LitElement {
           class="btn"
           aria-pressed=${this.fit}
           aria-disabled=${this.#busy ? 'true' : nothing}
-          title=${msg('Color the nightgown by how close it sits to the body')}
+          title=${msg('Color the garment by how close it sits to the body')}
           @click=${() => {
             if (!this.#busy) this.#emit('fit-toggle', null);
           }}

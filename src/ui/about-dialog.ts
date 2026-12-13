@@ -22,7 +22,7 @@ export class AboutDialog extends ModalDialog {
     return html`
       <p class="lead">
         ${msg(
-          'A nightgown simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.',
+          'A garment simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.',
         )}
       </p>
       <h3>${msg('Two engines, one garment')}</h3>
@@ -30,19 +30,19 @@ export class AboutDialog extends ModalDialog {
         <dt>NeDO</dt>
         <dd>
           ${msg(
-            'A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the nightgown from passing through each other.',
+            'A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the garment from passing through each other.',
           )}
         </dd>
         <dt>Jolt</dt>
         <dd>
           ${msg(
-            'A game physics engine: it treats the nightgown as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.',
+            'A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.',
           )}
         </dd>
       </dl>
       <h3>${msg('Try this')}</h3>
       <ul>
-        <li>${msg('Drag the nightgown to pull it, and let go to watch it settle.')}</li>
+        <li>${msg('Drag the garment to pull it, and let go to watch it settle.')}</li>
         <li>
           ${msg('Compare both engines side by side, then turn on the breeze and watch them differ.')}
         </li>

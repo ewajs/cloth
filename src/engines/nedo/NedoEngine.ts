@@ -78,6 +78,17 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
     clothFriction: 0.7,
     strainDamping: 0.001,
   },
+  // Cotton jersey (tees): a knit, as heavy and as hard to bend as woven cotton but stretchier in
+  // plane, and it grips a little less.
+  jersey: {
+    ...ClothPresets.silk,
+    density: 0.14,
+    triKe: 40,
+    triKa: 80,
+    edgeKe: 3e-4,
+    friction: 0.5,
+    strainDamping: 0.001,
+  },
 };
 
 /**
