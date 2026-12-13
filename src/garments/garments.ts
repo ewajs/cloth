@@ -1,4 +1,4 @@
-import { FABRICS, fabricById } from '../fabrics';
+import { contactThickness, FABRICS, fabricById } from '../fabrics';
 import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
@@ -84,20 +84,27 @@ export function garmentById(id: GarmentId): GarmentKind {
 }
 
 /**
- * How much more than a fabric's thickness a flat-cut double layer (a top's sleeves on the hanger)
- * keeps between its front and back. Twice, so a fold's radius is at least the thickness: Veil keeps
- * each vertex a thickness from the nearest triangle but exempts pairs already that close at rest,
- * and those could pass through each other at a tighter fold.
+ * How much more than a fabric's contact thickness a flat-cut double layer (a top's sleeves on the
+ * hanger) keeps between its front and back. Twice, so a fold's radius is at least the contact
+ * thickness: Veil keeps each vertex that far from the nearest triangle but exempts pairs already
+ * that close at rest, and those could pass through each other at a tighter fold.
  */
 const LAYER_GAP_PER_THICKNESS = 2;
 
 /**
- * How far apart the front and back of a flat-cut layer are built for a kind of garment, meters:
- * the thickest fabric it is offered in, with room to spare. The mesh is the same for every fabric,
- * so the thickest one sets it.
+ * The largest contact thickness among the fabrics a kind of garment is offered in, meters (see
+ * `contactThickness`). The mesh is the same for every fabric, so the thickest one sets its gaps.
  */
-export function flatLayerGap(garment: GarmentId): number {
+export function garmentContactThickness(garment: GarmentId): number {
   const kind = GARMENTS.find((g) => g.id === garment);
   if (!kind) throw new Error(`Unknown garment: ${garment}`);
-  return LAYER_GAP_PER_THICKNESS * Math.max(...kind.fabrics.map((f) => fabricById(f).thickness));
+  return Math.max(...kind.fabrics.map((f) => contactThickness(fabricById(f))));
+}
+
+/**
+ * How far apart the front and back of a flat-cut layer are built for a kind of garment, meters:
+ * twice its contact thickness (hoodie 8 mm, tee and shirt 6 mm).
+ */
+export function flatLayerGap(garment: GarmentId): number {
+  return LAYER_GAP_PER_THICKNESS * garmentContactThickness(garment);
 }
