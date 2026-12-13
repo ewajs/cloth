@@ -214,7 +214,8 @@ sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
 the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
 Fleece (0.8) bends the least of all here, unlike in NeDO, because the hood has to keep its shape:
 at 2.5 it lay on the back as a wide collar bunched in the middle, at 4 and 6 it crumpled into two
-lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO.
+lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO. In jersey (8) the
+hood still bunches on the back on Jolt: it reads as a soft hood folded down, not a neat one.
 
 Shared by every fabric:
 
