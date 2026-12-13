@@ -95,12 +95,67 @@ function torsoLevels(growth: (down: number) => number): Capsule[] {
  * What is drawn is a smooth torso fitted just inside them (`formRings`).
  */
 export function dressForm(girth = 1, body?: Body): readonly Capsule[] {
-  const growth = body ? levelGrowth(body) : () => girth;
-  const shoulder = SHOULDER_HALF_SPAN * shoulderScale(growth(0));
+  const shoulder = shoulderHalfSpan(girth, body);
   return [
     capsule([0, SHOULDER_Y - 0.02, 0], [0, SHOULDER_Y + 0.11, 0], 0.05), // neck
     capsule([-shoulder, SHOULDER_Y, 0], [shoulder, SHOULDER_Y, 0], SHOULDER_RADIUS), // shoulders
-    ...torsoLevels(growth),
+    ...torsoLevels(body ? levelGrowth(body) : () => girth),
+  ];
+}
+
+/** Half the shoulder capsule's length for this size or body, meters. */
+function shoulderHalfSpan(girth: number, body?: Body): number {
+  return SHOULDER_HALF_SPAN * shoulderScale(body ? levelGrowth(body)(0) : girth);
+}
+
+/**
+ * One of the dress form's arms, for tops: a straight limb from the shoulder joint through the
+ * elbow to the wrist. It collides as two capsules (`armColliders`) and is drawn as a smooth limb
+ * tapering inside them (`createDressForm`).
+ */
+export interface FormArm {
+  readonly shoulder: Vec3;
+  readonly elbow: Vec3;
+  readonly wrist: Vec3;
+}
+
+/**
+ * How far the arms hang out from the body, radians from vertical: an A-pose. A sleeve then hangs
+ * around its arm instead of lying on the torso, which matters in Jolt (no self-collision there
+ * yet: a sleeve pressed against the body panel would pass through it). 35 degrees leaves about
+ * 5 cm between the arm and the side of the bust, enough for a sleeve under the arm.
+ */
+const ARM_ANGLE = (35 * Math.PI) / 180;
+/** Where the arm joins the shoulder: past the end of the shoulder capsule and a little below it. */
+const ARM_JOINT_OUT = 0.02;
+const ARM_JOINT_DOWN = 0.035;
+/** Shoulder to elbow and elbow to wrist, meters (a size S form). */
+const UPPER_ARM_LENGTH = 0.28;
+const FOREARM_LENGTH = 0.24;
+/** Collider radii: the upper arm and the forearm, meters. */
+const UPPER_ARM_RADIUS = 0.043;
+const FOREARM_RADIUS = 0.035;
+
+/** The two A-pose arms of the form for this size or body (they follow the shoulders' width). */
+export function formArms(girth = 1, body?: Body): readonly FormArm[] {
+  const x = shoulderHalfSpan(girth, body) + ARM_JOINT_OUT;
+  const y = SHOULDER_Y - ARM_JOINT_DOWN;
+  const [dx, dy] = [Math.sin(ARM_ANGLE), -Math.cos(ARM_ANGLE)];
+  return ([1, -1] as const).map((side) => {
+    const along = (length: number): Vec3 => [side * (x + dx * length), y + dy * length, 0];
+    return {
+      shoulder: along(0),
+      elbow: along(UPPER_ARM_LENGTH),
+      wrist: along(UPPER_ARM_LENGTH + FOREARM_LENGTH),
+    };
+  });
+}
+
+/** The arm's colliders: the upper arm and the forearm. */
+export function armColliders(arm: FormArm): readonly Capsule[] {
+  return [
+    capsule(arm.shoulder, arm.elbow, UPPER_ARM_RADIUS),
+    capsule(arm.elbow, arm.wrist, FOREARM_RADIUS),
   ];
 }
 
@@ -129,10 +184,14 @@ export const TORSO: FormRingOptions = {
 };
 
 /**
- * The visual dress form: a smooth jersey-covered torso fitted inside the collider capsules, a turned
- * wooden cap on the neck, and a metal pole on a round base.
+ * The visual dress form: a smooth jersey-covered torso fitted inside the collider capsules
+ * (`colliders`, the torso's: arms are drawn on their own), a turned wooden cap on the neck, a metal
+ * pole on a round base, and `arms` if any, each a tapered limb with a wooden cap at the wrist.
  */
-export function createDressForm(colliders: readonly Capsule[] = DRESS_FORM): THREE.Group {
+export function createDressForm(
+  colliders: readonly Capsule[] = DRESS_FORM,
+  arms: readonly FormArm[] = [],
+): THREE.Group {
   const group = new THREE.Group();
   const jersey = new THREE.MeshPhysicalMaterial({
     color: 0xd9d0c4,
@@ -170,10 +229,69 @@ export function createDressForm(colliders: readonly Capsule[] = DRESS_FORM): THR
   base.position.y = 0.011;
   group.add(pole, collar, base);
 
+  for (const arm of arms) group.add(createArm(arm, jersey, wood));
+
   group.traverse((o) => {
     o.castShadow = true;
     o.receiveShadow = true;
   });
+  return group;
+}
+
+/** Drawn arm radii, meters: at the shoulder, the elbow (upper arm, forearm) and the wrist. */
+const ARM_DRAWN = { shoulder: 0.04, elbowAbove: 0.034, elbowBelow: 0.032, wrist: 0.026 };
+/** Profile points along the arm, and around it. */
+const ARM_PROFILE_STEPS = 24;
+const ARM_SEGMENTS = 32;
+const WRIST_CAP_HEIGHT = 0.012;
+
+/**
+ * A smooth limb from shoulder to wrist: a lathe whose radius tapers from the shoulder to the elbow
+ * and on to the wrist, always a few millimeters inside its capsules, rounded at the shoulder (it
+ * sinks into the torso there) and closed at the wrist by a turned wooden cap, as on dress forms.
+ */
+function createArm(arm: FormArm, jersey: THREE.Material, wood: THREE.Material): THREE.Group {
+  const start = new THREE.Vector3(...arm.shoulder);
+  const end = new THREE.Vector3(...arm.wrist);
+  const length = start.distanceTo(end);
+  const elbowAt = start.distanceTo(new THREE.Vector3(...arm.elbow)) / length;
+  const radiusAt = (t: number): number =>
+    t < elbowAt
+      ? THREE.MathUtils.lerp(ARM_DRAWN.shoulder, ARM_DRAWN.elbowAbove, t / elbowAt)
+      : THREE.MathUtils.lerp(ARM_DRAWN.elbowBelow, ARM_DRAWN.wrist, (t - elbowAt) / (1 - elbowAt));
+  // Lathe profile in the arm's frame: y = 0 at the shoulder, -length at the wrist, bottom to top.
+  const profile: THREE.Vector2[] = [new THREE.Vector2(0, -length)];
+  for (let i = 0; i <= ARM_PROFILE_STEPS; i++) {
+    const t = 1 - i / ARM_PROFILE_STEPS;
+    profile.push(new THREE.Vector2(radiusAt(t), -t * length));
+  }
+  // A rounded top at the shoulder.
+  for (let i = 1; i <= 8; i++) {
+    const a = (i / 8) * (Math.PI / 2);
+    profile.push(
+      new THREE.Vector2(ARM_DRAWN.shoulder * Math.cos(a), ARM_DRAWN.shoulder * Math.sin(a)),
+    );
+  }
+  const limb = new THREE.Mesh(new THREE.LatheGeometry(profile, ARM_SEGMENTS), jersey);
+  limb.name = 'arm';
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      ARM_DRAWN.wrist + 0.001,
+      ARM_DRAWN.wrist * 0.8,
+      WRIST_CAP_HEIGHT,
+      24,
+    ),
+    wood,
+  );
+  cap.position.y = -length - WRIST_CAP_HEIGHT / 2;
+  const group = new THREE.Group();
+  group.add(limb, cap);
+  group.position.copy(start);
+  // The lathe runs down its -y axis; turn that onto the arm.
+  group.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, -1, 0),
+    end.clone().sub(start).normalize(),
+  );
   return group;
 }
 

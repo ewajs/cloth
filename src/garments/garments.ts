@@ -13,6 +13,11 @@ export type GarmentId = 'nightgown';
  */
 export interface GarmentKind extends GarmentRules {
   readonly id: GarmentId;
+  /**
+   * Whether the dress form has its A-pose arms for this garment (tops: sleeves hang around them).
+   * Nightgowns go on the armless form.
+   */
+  readonly armsOnForm: boolean;
 }
 
 /** The kinds of garment, in panel order (names: src/ui/labels.ts). The first is the default. */
@@ -23,6 +28,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: FABRICS.map((f) => f.id),
     prints: PRINTS,
     hasStyles: true,
+    armsOnForm: false,
   },
 ];
 
