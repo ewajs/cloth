@@ -272,8 +272,13 @@ a curved shirttail hem and a turned-down collar.
   (`fallOut`, `fallDown`). Near the front center the fall lengthens into the two points (`point`,
   over `COLLAR_POINT_SPAN` of the neckline) and turns towards its own side (`COLLAR_SPREAD`), so
   the points frame the top button. Without the turn the two ends met below the throat and hung like
-  a cravat. The collar is 8× stiffer than the fabric (`COLLAR_STIFFNESS`, see below), as an
-  interfaced collar is.
+  a cravat. Each column's edge is cut in the air, then slid back level towards the neck until it
+  rests on the shirt beneath it (`lieOnShirt`: `COLLAR_LIE` over the nearest shirt vertex, taking
+  the shirt to settle within `COLLAR_SETTLED` of the form), and the fall runs straight from the
+  roll to it, kept outside the stand. Cut in the air, the back stood out like a shelf and the
+  points stood off the chest; laid on the shirt they lie flat, and they are longer (`point` 1.3)
+  so they still reach down the chest. The collar is 8× stiffer than the fabric
+  (`COLLAR_STIFFNESS`, see below), as an interfaced collar is.
 - **Placket and buttons** (`TopParams.placket`, `GarmentMesh.placket`, `src/scene/placket.ts`):
   drawn in the shader, not modeled. The front band is measured on the pattern, in meters across
   from the front center (from `around`, times the body's perimeter) and up from the hem

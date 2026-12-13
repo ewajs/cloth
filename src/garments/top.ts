@@ -16,6 +16,7 @@ import {
   cross,
   length,
   normalize,
+  closestOnSegment,
 } from './meshBuilder';
 import type { GarmentMesh } from './slip';
 
@@ -235,7 +236,7 @@ export const DEFAULT_SHIRT: TopParams = {
   sleeveRadius: 0.055,
   rib: { height: 0.055, gather: 0.85, cuffRadius: 0.042, hem: false, ribbed: false },
   hemCurve: 0.08,
-  collar: { stand: 0.028, fallOut: 0.03, fallDown: 0.035, point: 0.7 },
+  collar: { stand: 0.028, fallOut: 0.03, fallDown: 0.035, point: 1.3 },
   placket: { halfWidth: 0.016, spacing: 0.085, lowest: 0.12 },
   drape: undefined, // woven, crisper: it keeps the shirt's smooth front for the placket
 };
@@ -460,7 +461,7 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
     const tops = (columns: number[]) => columns.map((j) => panel.get(j)![panelRows]);
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
-    buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar);
+    buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar, frame);
   }
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
@@ -668,45 +669,65 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
 /**
  * The collar on the neckline `loop` (closed, starting at the front center and heading towards -x).
  * Each neckline vertex rises into a column: up the stand, over a roll, then out and down the fall,
- * which lies on the shoulders. Columns 0 and L are the collar's two front ends: they share the
- * neckline vertex and part above it, so the collar opens at the front center.
+ * which lies over the shirt on the shoulders, the back and the chest: its edge is cut in the air,
+ * then slid back to rest on the shirt (`lieOnShirt`), so the back lies flat and the points rest on
+ * the chest instead of standing off it. Columns 0 and L are the collar's two front ends: they share
+ * the neckline vertex and part above it, so the collar opens at the front center.
  */
-function buildCollar(out: MeshBuilder, loop: number[], collar: CollarParams): void {
+function buildCollar(
+  out: MeshBuilder,
+  loop: number[],
+  collar: CollarParams,
+  frame: TopFrame,
+): void {
   const L = loop.length;
   const neck = loop.map((i) => out.position(i));
   const center = scale(
     neck.reduce((sum, p) => add(sum, p), [0, 0, 0] as Vec3),
     1 / L,
   );
+  // The shirt's cloth around the neck, which the fall lies on.
+  const shirt = Array.from({ length: out.vertexCount }, (_, i) => out.position(i)).filter(
+    (p) => length(sub(p, center)) < COLLAR_NEAR,
+  );
+  // Each column's shape: where it rises from, which way its fall reaches, and where its edge lies.
+  const columns = Array.from({ length: L + 1 }, (_, u) => {
+    const base = neck[u % L];
+    // The front ends reach farther, ending in points that turn apart (outward from the neck and
+    // to their own side), so the two points frame the top button instead of meeting below it.
+    const front = Math.max(0, 1 - Math.min(u, L - u) / (L * COLLAR_POINT_SPAN));
+    const side = (u < L / 2 ? -1 : 1) * front;
+    const flat = sub(base, center);
+    const outward = normalize([flat[0] + side * COLLAR_SPREAD * length(flat), 0, flat[2]]);
+    const radial = normalize([flat[0], 0, flat[2]]);
+    const reach = 1 + collar.point * front * front;
+    const top = add(base, [0, collar.stand, 0]);
+    // The edge: out and down from the roll, then slid back towards the neck (keeping its
+    // sideways spread) until it rests on the shirt.
+    const reachOut = 2 * COLLAR_ROLL + collar.fallOut * reach;
+    const cut = add(top, add(scale(outward, reachOut), [0, -collar.fallDown * reach, 0]));
+    const edge = lieOnShirt(cut, radial, reachOut, shirt, frame.colliders);
+    return { base, outward, radial, top, edge };
+  });
   const rows = COLLAR_STAND_ROWS + 1 + COLLAR_FALL_ROWS;
   const grid: number[][] = [[...loop, loop[0]]];
   for (let v = 1; v <= rows; v++) {
     const row: number[] = [];
     for (let u = 0; u <= L; u++) {
-      const base = neck[u % L];
-      // The front ends reach farther, ending in points that turn apart (outward from the neck and
-      // to their own side), so the two points frame the top button instead of meeting below it.
-      const front = Math.max(0, 1 - Math.min(u, L - u) / (L * COLLAR_POINT_SPAN));
-      const side = (u < L / 2 ? -1 : 1) * front;
-      const flat = sub(base, center);
-      const outward = normalize([flat[0] + side * COLLAR_SPREAD * length(flat), 0, flat[2]]);
-      const reach = 1 + collar.point * front * front;
-      const top = add(base, [0, collar.stand, 0]);
+      const { base, outward, radial, top, edge } = columns[u];
       let p: Vec3;
       if (v <= COLLAR_STAND_ROWS) {
         p = add(base, [0, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
       } else if (v === COLLAR_STAND_ROWS + 1) {
         p = add(top, add(scale(outward, COLLAR_ROLL), [0, COLLAR_ROLL, 0]));
       } else {
+        // From just outside the roll, over the stand's top, straight to the edge; wherever that
+        // line is level with the stand, kept outside it (the fall covers the stand).
         const f = (v - COLLAR_STAND_ROWS - 1) / COLLAR_FALL_ROWS;
-        p = add(
-          top,
-          add(scale(outward, 2 * COLLAR_ROLL + collar.fallOut * f * reach), [
-            0,
-            -collar.fallDown * f * reach,
-            0,
-          ]),
-        );
+        const start = add(top, scale(outward, 2 * COLLAR_ROLL));
+        p = add(start, scale(sub(edge, start), f));
+        const inside = dot(sub(base, p), radial) + 2 * COLLAR_ROLL;
+        if (p[1] > base[1] - COLLAR_ROLL && inside > 0) p = add(p, scale(radial, inside));
       }
       const angle = Math.atan2(outward[2], outward[0]);
       const vertex = out.add(p, [Math.cos(angle), Math.sin(angle)], [u / L, 2 + v / rows]);
@@ -725,6 +746,43 @@ function buildCollar(out: MeshBuilder, loop: number[], collar: CollarParams): vo
     }
   }
 }
+
+/**
+ * `p` slid back along `outward` (level, so it keeps its height), at most `limit`, until it lies
+ * `COLLAR_LIE` over the `shirt` beneath it: measured from the form, it stops that much farther out
+ * than the nearest shirt vertex. A point already that close stays.
+ */
+function lieOnShirt(
+  p: Vec3,
+  outward: Vec3,
+  limit: number,
+  shirt: readonly Vec3[],
+  capsules: TopFrame['colliders'],
+): Vec3 {
+  const gap = (q: Vec3) =>
+    Math.min(...capsules.map((c) => length(sub(q, closestOnSegment(q, c.a, c.b))) - c.radius));
+  const above = (q: Vec3) => {
+    let nearest = shirt[0];
+    for (const s of shirt) if (length(sub(s, q)) < length(sub(nearest, q))) nearest = s;
+    return gap(q) - Math.min(gap(nearest), COLLAR_SETTLED);
+  };
+  let q = p;
+  for (let moved = 0; moved <= limit && above(q) > COLLAR_LIE; moved += COLLAR_LIE_STEP)
+    q = add(p, scale(outward, -moved));
+  return q;
+}
+
+/** Step of `lieOnShirt`'s slide, meters. */
+const COLLAR_LIE_STEP = 0.001;
+/** How far the collar's edge lies over the shirt beneath it, meters (about its own thickness). */
+const COLLAR_LIE = 0.005;
+/** Shirt vertices within this distance of the neck's center are the ones the collar can lie on. */
+const COLLAR_NEAR = 0.2;
+/**
+ * The farthest the shirt is taken to sit from the form under the collar, meters: built looser, it
+ * settles closer as it hangs, so the collar edge follows it there.
+ */
+const COLLAR_SETTLED = 0.015;
 
 /** Rows up the collar's stand, and down its fall (after the roll's row). */
 const COLLAR_STAND_ROWS = 2;
