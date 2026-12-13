@@ -313,7 +313,6 @@ export function buildTop(
   pinReach = frame.shoulderHalfSpan + frame.shoulderRadius / 2,
 ): GarmentMesh {
   const n = params.columns;
-  const h = params.armholeColumns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
   const out = new MeshBuilder();
 
@@ -341,6 +340,7 @@ export function buildTop(
     ? evenArcAngles(params.chestHalfWidth, params.chestHalfDepth, n)
     : null;
   const theta = (j: number) => (angles ? angles[j] : (2 * Math.PI * j) / n);
+  const h = angles ? armholeSpan(angles, params.armholeColumns, n) : params.armholeColumns;
   const arcFractions = (a: number, b: number) =>
     angles ? arcFractionsAt(a, b, angles) : ringArcFractions(a, b, n);
   const ringAt = (v: number) => {
@@ -512,6 +512,21 @@ export function buildTop(
       highest: shoulderLine - params.neckDropFront - hemY - params.placket.spacing / 2,
     },
   };
+}
+
+/**
+ * Columns an armhole spans on either side of its side seam when the columns are spaced evenly
+ * along the outline (`angles`): as many as reach as far in from the side as `columns` spaced by
+ * angle do. Counting `columns` along the outline instead would cut a flat top's armhole twice as
+ * far into its front and back, and the sleeve hanging from that long underarm pinches the body's
+ * sides in below it.
+ */
+export function armholeSpan(angles: number[], columns: number, n: number): number {
+  const reach = Math.cos((2 * Math.PI * columns) / n);
+  let best = 1;
+  for (let j = 1; j <= columns; j++)
+    if (Math.abs(Math.cos(angles[j]) - reach) < Math.abs(Math.cos(angles[best]) - reach)) best = j;
+  return best;
 }
 
 /**

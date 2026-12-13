@@ -129,8 +129,8 @@ describe('Jolt engine', () => {
   }, 30_000);
 
   it("holds a top's threads, letting only its quads' diagonals shear", async () => {
-    // Jolt alone took some of the hoodie's rows and columns for diagonals: worst edge 1.66 in this
-    // wind, its rib rows. With the mesh's own diagonals (`shearEdges`): 1.49.
+    // Jolt alone took some of the hoodie's rows and columns for diagonals: worst edge 2.13 in this
+    // strong wind. With the mesh's own diagonals (`shearEdges`): 1.49.
     const worstInWind = async (shearEdges: Uint32Array | undefined) => {
       const hanger = createDisplays(1, undefined, 'arms')[0];
       const engine = createJoltEngine(await initJolt());
@@ -140,7 +140,7 @@ describe('Jolt engine', () => {
       const spec: ClothSpec = { ...hoodie, fabric: 'fleece', shearEdges };
       const cloth = engine.addCloth(spec, new THREE.Mesh(geometry));
       run(engine, 2);
-      engine.setWind([1.4, 0, 0.5]);
+      engine.setWind([3.5, 0, 1.4]);
       let worst = 0;
       for (let t = 0; t < 120; t++) {
         engine.step(1 / 60);

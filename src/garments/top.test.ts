@@ -5,9 +5,9 @@ import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import type { GarmentId } from './garments';
-import { closestOnSegment, length, sub } from './meshBuilder';
+import { closestOnSegment, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
-import { buildTop, DEFAULT_TEE, type TopParams } from './top';
+import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
 
 /**
  * Each top's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. The hoodie
@@ -209,6 +209,18 @@ describe('a top cut flat, as for the hanger', () => {
 
   it('spaces its columns along the outline, without slivers at the side seams', () => {
     expect(shortEdges(false)).toBeGreaterThan(30); // by angle: slivers down both side seams
-    expect(shortEdges(true)).toBeLessThan(5);
+    // A few remain where the sleeve's first rows turn the armpit's corners (4-6 mm), harmless.
+    expect(shortEdges(true)).toBeLessThan(10);
+  });
+
+  it('cuts its armholes as far into the front and back with the columns spaced along the outline', () => {
+    const [a, b, n, h] = [0.19, 0.037, 48, 4];
+    const angles = evenArcAngles(a, b, n);
+    const span = armholeSpan(angles, h, n);
+    // By angle the armhole reaches in to x = a cos(30 deg); along the outline, 4 columns would
+    // reach 3 cm further in; the same width takes 2.
+    expect(a * Math.cos(angles[h])).toBeLessThan(a * Math.cos((2 * Math.PI * h) / n) - 0.02);
+    expect(span).toBe(2);
+    expect(Math.abs(Math.cos(angles[span]) - Math.cos((2 * Math.PI * h) / n))).toBeLessThan(0.02);
   });
 });
