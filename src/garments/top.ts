@@ -87,6 +87,11 @@ export interface HoodParams {
   /** How far it rises from the neckline before arching back, and the arch's radius, meters. */
   readonly rise: number;
   readonly bendRadius: number;
+  /**
+   * How far the hood already leans back where it leaves the neckline, radians from upright: the
+   * arch starts part way round, so the hood rises less around the neck before lying back.
+   */
+  readonly tilt: number;
 }
 
 /** A tee at size S, for the dress form with arms. */
@@ -128,7 +133,7 @@ export const DEFAULT_HOODIE: TopParams = {
   neckDropFront: 0.06,
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
-  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095 },
+  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 0 },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
 };
 
@@ -430,15 +435,19 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
   );
   const neckWidth = Math.max(...neck.map((p) => Math.abs(p[0] - center[0])));
   const neckDepth = Math.max(...neck.map((p) => Math.abs(p[2] - center[2])));
-  const { rise, bendRadius: R } = hood;
+  const { rise, bendRadius: R, tilt } = hood;
   // The hood's axis: up `rise`, a half turn back over the neck, then down the back. `front` is
   // where the face opening faces: forward at the neck, away from the back once laid back.
   const axis = (s: number): { point: Vec3; front: Vec3 } => {
     if (s <= rise) return { point: add(center, [0, s, 0]), front: [0, 0, 1] };
-    const angle = Math.min(Math.PI, (s - rise) / R);
-    const arcPoint = add(center, [0, rise + R * Math.sin(angle), R * Math.cos(angle) - R]);
+    const angle = Math.min(Math.PI, tilt + (s - rise) / R);
+    const arcPoint = add(center, [
+      0,
+      rise + R * (Math.sin(angle) - Math.sin(tilt)),
+      R * (Math.cos(angle) - Math.cos(tilt)),
+    ]);
     const front: Vec3 = [0, Math.sin(angle), Math.cos(angle)];
-    const past = s - rise - Math.PI * R;
+    const past = s - rise - (Math.PI - tilt) * R;
     return { point: past > 0 ? add(arcPoint, [0, -past, 0]) : arcPoint, front };
   };
   const rows = Math.max(4, Math.round(hood.length / rowSpacing));
