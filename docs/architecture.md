@@ -275,9 +275,13 @@ the builder needs of the form: shoulder line and span, the arm's joint, directio
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
 its size from the body onto the sleeve instead of stretching the body's count of stripes around the
-arm. Below the bust the tee's body rings are cut with six gentle waves (`TopParams.drape`), a
-quarter longer than their silhouette: the extra cloth hangs from the bust in soft side folds, the
-way a tee falls, where wider plain rings fall as a smooth trapeze. They reach full depth a quarter
+arm. The tee is a relaxed, boxy cut with dropped shoulders: its shoulder seams run 4.5 cm past
+the arm's joint onto the upper arm (`shoulderPointOut`), its armholes sit 5 cm lower than the
+other tops' (`armpitDepth`), and its body is as wide at the hem as at the chest (43 by 27 cm at
+size S, no waist shaping). The roomy body falls from under the arms in deep folds at the sides,
+and the straight sides keep it from swinging out at the hem. Below the bust its body rings are cut
+with six gentle waves (`TopParams.drape`), a fifth longer than their silhouette, for soft folds in
+front and behind, where wider plain rings fall as a smooth trapeze. They reach full depth a quarter
 of the way down and keep it, since easing them in to the hem cuts a flare instead. The hoodie (its
 rib band gathers it) and the shirt (woven, with its placket) keep smooth rings. The tee is the template for the next tops: a new `TopParams` or a few more pieces on the same
 frame.

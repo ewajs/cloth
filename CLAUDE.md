@@ -191,7 +191,9 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     the form; striped jeans keep even stripes all around each leg;
   - Jolt's tops hold their threads (only their quads' diagonals shear) and the hanger cut has no
     slivers, so the breeze's worst edge on the hanger stays under 2× run after run; its armholes
-    are as wide as NeDO's, so the sides fall straight below the arms (no pinch).
+    are as wide as NeDO's, so the sides fall straight below the arms (no pinch);
+  - the tee is a relaxed drop-shoulder cut: deep folds hang from under the arms, no swing at the
+    hem.
 - Known gaps:
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
@@ -203,8 +205,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
     fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on
     Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);
-  - tops: the tee's built-in drape gives soft side folds but also a slight swing at the hem, Jolt's
-    hems can show small scallops, sleeve prints show a seam under the arm
+  - tops: the tee is a boxy drop-shoulder cut (deep side folds, no swing), so there is no fitted
+    tee; Jolt's hems can show small scallops, sleeve prints show a seam under the arm
     (so the hoodie offers only plain and stripes);
   - jeans: the legs form shows a small ledge under the pelvis from the side (the jeans cover it);
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
