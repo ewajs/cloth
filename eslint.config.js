@@ -11,6 +11,7 @@ export default defineConfig(
       'test-results/**',
       'playwright-report/**',
       'src/generated/**',
+      '.claude/**',
     ],
   },
   js.configs.recommended,
