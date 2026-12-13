@@ -56,6 +56,12 @@ export interface EngineInfo {
   readonly capabilities: {
     /** Whether the cloth collides with itself (front panel vs back panel). */
     readonly selfCollision: boolean;
+    /**
+     * Whether the engine needs evenly sized edges: slivers (a few millimetres next to centimetres)
+     * make Jolt's stretch spike, while NeDO handles them and keeps sharper detail where columns
+     * crowd (a shirt collar on the hanger). Builders space columns evenly when this is true.
+     */
+    readonly evenEdges: boolean;
   };
   /** Project page, linked from the credits. */
   readonly homepage: string;

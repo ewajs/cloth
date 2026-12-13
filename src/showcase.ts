@@ -425,7 +425,9 @@ export class Showcase {
 
   /** Builds the garment for `display` and adds it to `engine`, `shift` meters along +x. */
   private addGarment(engine: ClothEngine, display: Display, shift: number): Garment {
-    const garment = display.buildGarment(this.garment, styleById(this.style).params);
+    const garment = display.buildGarment(this.garment, styleById(this.style).params, {
+      evenEdges: engine.info.capabilities.evenEdges,
+    });
     if (shift !== 0) {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
     }
