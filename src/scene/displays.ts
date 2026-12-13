@@ -49,6 +49,9 @@ const STRAP_REST_HEIGHT = 0.006;
  */
 const FORM_TOP_HALF_WIDTH = 0.18;
 const FORM_TOP_HALF_DEPTH = 0.12;
+/** Framing of the form with arms: the middle of a top, and the distance that keeps both wrists in. */
+const ARMS_FOCUS: Vec3 = [0, 1.1, 0];
+const ARMS_DISTANCE = 3.25;
 
 /**
  * Grades a style to a size: around the body it grows with `girth`, the straps move apart with the
@@ -110,9 +113,10 @@ export function createDisplays(girth = 1, body?: Body, arms = false): readonly D
       id: 'form',
       object: createDressForm(form, formArmList),
       colliders: [...form, ...formArmList.flatMap(armColliders)],
-      // Lower and farther than the hanger: long styles reach almost to the floor here.
-      focus: [0, 0.98, 0],
-      distance: 3.5,
+      // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
+      // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
+      focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
+      distance: arms ? ARMS_DISTANCE : 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (garment, style) =>
         garment === 'tee'
