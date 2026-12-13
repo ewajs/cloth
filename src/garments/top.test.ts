@@ -1,9 +1,11 @@
 import { validateClothMesh } from 'nedo-web-sim';
+import type { Vec3 } from '../engines/types';
 import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import type { GarmentId } from './garments';
+import { closestOnSegment, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
 import { buildTop, DEFAULT_TEE, type TopParams } from './top';
 
@@ -76,6 +78,34 @@ describe.each(TOPS)('the $garment', ({ garment, minVertices, maxVertices }) => {
     expect(Math.max(...scales)).toBe(1);
     expect(Math.min(...Array.from(tee.upTurns))).toBeGreaterThanOrEqual(0);
   });
+});
+
+describe('the shirt', () => {
+  it.each(SIZES)(
+    'lays its collar on the shirt, points on the chest, in size $label',
+    ({ girth }) => {
+      const { tee: shirt, colliders } = topOn('shirt', girth);
+      const capsules = colliders.flatMap((c) => (c.type === 'capsule' ? [c] : []));
+      // The collar's edge (its pattern's v runs from 2 at the neckline to 3 there) lies on the
+      // shirt, which settles within 1.5 cm of the form: cut in the air, the points stood 3.5 cm
+      // or more off it.
+      const edge = Array.from({ length: shirt.positions.length / 3 }, (_, i) => i).filter(
+        (i) => shirt.uvs[2 * i + 1] > 2.999,
+      );
+      expect(edge.length).toBeGreaterThan(8);
+      for (const i of edge) {
+        const p: Vec3 = [
+          shirt.positions[i * 3],
+          shirt.positions[i * 3 + 1],
+          shirt.positions[i * 3 + 2],
+        ];
+        const gap = Math.min(
+          ...capsules.map((c) => length(sub(p, closestOnSegment(p, c.a, c.b))) - c.radius),
+        );
+        expect(gap, `collar edge vertex ${i}, from the form (m)`).toBeLessThan(0.022);
+      }
+    },
+  );
 });
 
 describe('the hoodie', () => {

@@ -128,6 +128,27 @@ about 18 cm apart, its thickness one edge, 2.5 cm). Physics e2e for the tee (jer
 a try-on body), both engines: 10/10 pass. The folds stay soft rather than deep; the hem swings out a
 little more than a fitted tee would.
 
+### Shirt collar laid on the shirt (Dec 13)
+
+The collar's edge used to be cut in the air (out 3 cm and down 3.5 cm from the stand, longer at
+the points), so from the side the points stood off the chest and, on Jolt, the back stood out like
+a shelf. Now each edge slides back level until it rests on the shirt (`lieOnShirt`, see
+architecture.md). Compared in dusty blue from the front, 45° and 90° on both engines:
+
+| Edge | Result |
+| --- | --- |
+| cut in the air (before) | crisp points that stand off the chest; Jolt's back is a shelf |
+| on the form, 12 mm | flat, but the points sink under the shirt (it is built looser than that) |
+| on the shirt as built, 5 mm over it | Jolt flat; NeDO's shirt settles closer, so its points lift again |
+| **on the shirt, taken to settle within 1.5 cm, points 1.3 (shipped)** | Jolt lies flat, back and points; NeDO's back lies flat and its points lift only at the tips |
+
+The points read a little softer from the front than before, since they lie flat and cast less
+shadow. Jolt has a self-collision pass between collar and shirt; NeDO has none and relies on the
+rest shape. Same vertex count (2,354). NeDO 79–89 fps at pixel ratio 2, Jolt 120. Physics e2e
+for the shirt (cotton, satin, chiffon, XS, a try-on body), both engines: 10/10 pass. A new unit
+test checks every collar edge vertex starts within 2.2 cm of the form in every size; before,
+the points started 3.5 cm or more off it.
+
 ### Finer tops (Dec 13, not adopted)
 
 Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and
@@ -237,7 +258,8 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   terracotta, green and cobalt; front, side and back; desktop and phone in en and es-AR, on both
   engines. It reads as a shirt on both. The collar's points first met below the throat and hung
   like a cravat; turned to their own sides they frame the top button. From the side the points
-  stand a few millimeters off the chest. Stripes run down the sleeves and the set-in sleeve shows
+  stood off the chest and, on Jolt, the back of the collar stood out like a shelf; since Dec 13
+  the collar is laid on the shirt (see the collar note below). Stripes run down the sleeves and the set-in sleeve shows
   its seam at the shoulder, as a real shirt's does. Physics e2e: penetration 0.0 mm on both
   engines, worst edge 1.05–1.09 (NeDO) and 1.13–1.20 (Jolt). Frame rate on the M1 Pro at pixel
   ratio 2: NeDO 81–89 fps (the tee 92), Jolt 120 with a 3.7 ms step.

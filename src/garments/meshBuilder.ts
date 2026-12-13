@@ -28,6 +28,11 @@ export class MeshBuilder {
     return this.#positions.length / 3 - 1;
   }
 
+  /** How many vertices have been added so far. */
+  get vertexCount(): number {
+    return this.#positions.length / 3;
+  }
+
   position(i: number): Vec3 {
     return [this.#positions[i * 3], this.#positions[i * 3 + 1], this.#positions[i * 3 + 2]];
   }
