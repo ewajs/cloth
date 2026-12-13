@@ -190,10 +190,11 @@ the form with arms). The hanger has no colliders, so the bar holds everything: `
 only where the shoulder capsule is (as the nightgown's straps are pinned to the bar). `hangOnBar` then
 lifts the top so each pinned vertex rests 4 mm over the bar's arc, interpolating the lift between pins,
 and centers the seams on the hook. The top is built from the form's frame with the chest and hem
-depth cut to 25% (`HANGER_TOP_DEPTH`): Jolt's bend constraints keep the curvature of the shape they
+depth cut to 33% (`HANGER_TOP_DEPTH`): Jolt's bend constraints keep the curvature of the shape they
 start from, so a top cut round for a bust kept a bust on an empty hanger; the flatter cut hangs flat,
-and with no colliders nothing pushes it back out. The sleeves are cut as flat
-(`TopParams.sleeveDepth`), and so is a bare neckline. Round sleeves on the flat body stood off it
+and with no colliders nothing pushes it back out. Flatter, Jolt presses the jersey tee's front and back together
+into folds that pass through each other. The sleeves are cut flatter still, at 25%
+(`TopParams.sleeveDepth`, `HANGER_FLAT`), and so is a bare neckline. Round sleeves on the flat body stood off it
 like wings from the side, and the tee's 14 cm deep neckline made a cone. A collar or a hood keeps
 the neckline it was shaped around. Jolt's self-collision keeps long sleeves off the
 body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
