@@ -25,6 +25,8 @@ export function garmentLabel(id: GarmentId): string {
   switch (id) {
     case 'nightgown':
       return msg('Nightgown');
+    case 'tee':
+      return msg('T-shirt', { desc: 'Kind of garment; in Argentina, remera' });
   }
 }
 
@@ -61,6 +63,8 @@ export function fabricLabel(id: FabricId): string {
       return msg('Lace');
     case 'velvet':
       return msg('Velvet', { desc: 'Fabric: a heavy fabric with a soft, short pile' });
+    case 'jersey':
+      return msg('Jersey', { desc: 'Fabric: the cotton knit tees are made of' });
   }
 }
 

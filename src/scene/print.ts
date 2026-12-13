@@ -60,12 +60,16 @@ function turnsUp() {
   return attribute('upTurns', 'float');
 }
 
-/** The position around the garment, in turns (0 to 1). */
+/**
+ * The position around the garment, in the body's turns: 0 to 1 around the body, less around a
+ * sleeve (see `GarmentMesh.turnScale`), so a print keeps its size on the sleeves.
+ */
 function turnAround() {
   const around = attribute('around', 'vec2');
   return atan(around.y, around.x)
     .div(2 * Math.PI)
-    .add(0.5);
+    .add(0.5)
+    .mul(attribute('turnScale', 'float'));
 }
 
 /**
@@ -73,7 +77,9 @@ function turnAround() {
  * 0 at one side, which would read as a huge derivative there (see lace.ts).
  */
 function turnPerPixel() {
-  return length(fwidth(attribute('around', 'vec2'))).div(2 * Math.PI);
+  return length(fwidth(attribute('around', 'vec2')))
+    .div(2 * Math.PI)
+    .mul(attribute('turnScale', 'float'));
 }
 
 /** Dots per turn, around and up (2 to 3 cm apart). */

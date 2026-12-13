@@ -3,7 +3,7 @@ import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
-export type GarmentId = 'nightgown';
+export type GarmentId = 'nightgown' | 'tee';
 
 /**
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
@@ -29,6 +29,15 @@ export const GARMENTS: readonly GarmentKind[] = [
     prints: PRINTS,
     hasStyles: true,
     armsOnForm: false,
+  },
+  // A crew-neck tee with short sleeves, on the form with arms.
+  {
+    id: 'tee',
+    displays: ['form'],
+    fabrics: ['jersey', 'cotton'],
+    prints: PRINTS,
+    hasStyles: false,
+    armsOnForm: true,
   },
 ];
 
