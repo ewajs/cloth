@@ -609,6 +609,14 @@
   <source>Switch to <x id="0" equiv-text="${fallbackName}"/></source>
   <target>Cambiar a <x id="0" equiv-text="${fallbackName}"/></target>
 </trans-unit>
+<trans-unit id="se25b9425b8807e77">
+  <source>The GPU stopped again, so WebGPU is off. Showing <x id="0" equiv-text="${running}"/>.</source>
+  <target>La GPU se volvió a detener, así que apagamos WebGPU. Te mostramos <x id="0" equiv-text="${running}"/>.</target>
+</trans-unit>
+<trans-unit id="sc58545c51c5c1fda">
+  <source>The GPU stopped while <x id="0" equiv-text="${lastLoss.failed}"/> was starting. Showing <x id="1" equiv-text="${running}"/> instead.</source>
+  <target>La GPU se detuvo mientras arrancaba <x id="0" equiv-text="${lastLoss.failed}"/>. Te mostramos <x id="1" equiv-text="${running}"/>.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

@@ -9,6 +9,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { fabricById } from '../fabrics';
+import { log } from '../log';
 import type { ColliderSpec, FabricId } from '../engines/types';
 import type { GarmentMesh } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
@@ -181,8 +182,19 @@ export function setGarmentFade(mesh: THREE.Mesh, fade: number): void {
   dissolveOf(mesh).fade.value = fade;
 }
 
+/**
+ * Takes a garment mesh off the scene and frees its geometry and material. Never throws: after the
+ * GPU device is lost, three's renderer can hold half-made buffers whose dispose listener throws
+ * ("Invalid unregisterToken"), and that must neither keep the material from being freed nor hide
+ * the error that lost the device.
+ */
 export function disposeMesh(mesh: THREE.Mesh): void {
   mesh.removeFromParent();
-  mesh.geometry.dispose();
-  (mesh.material as THREE.Material).dispose();
+  for (const resource of [mesh.geometry, mesh.material as THREE.Material]) {
+    try {
+      resource.dispose();
+    } catch (err) {
+      log.debug('render', 'dispose failed (lost GPU device?)', err);
+    }
+  }
 }
