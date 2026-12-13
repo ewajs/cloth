@@ -180,7 +180,8 @@ binary is a separate file fetched only when Jolt is picked (the default build in
 `createJoltEngine(module)` takes the loaded module, so tests run the real solver in node with the
 inlined build. The slip becomes one soft body: rigid stretch and shear, per-fabric bend compliance,
 long-range attachments to the pinned strap tops. Why each setting is what it is: docs/engines.md. Grabbing turns a small patch kinematic and moves
-it towards the pointer a bounded distance per substep. Jolt soft bodies have no self-collision.
+it towards the pointer a bounded distance per substep. Jolt soft bodies have no self-collision, so
+`selfCollision.ts` adds a vertex-against-vertex pass after each frame's steps (docs/engines.md).
 
 ### NeDO weights
 

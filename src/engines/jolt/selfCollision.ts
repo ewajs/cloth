@@ -16,6 +16,12 @@
  * layers of a fold rest that far apart, which at this mesh resolution reads as soft, rounded folds.
  */
 
+/**
+ * Whether Jolt cloths run this pass (Jolt's soft bodies don't collide with themselves). It costs
+ * about half a millisecond of CPU per frame for a slip of ~2000 vertices (docs/engines.md).
+ */
+export const SELF_COLLISION = true;
+
 /** Where the vertex data sits in a Float32Array, in floats (Jolt's vertex array, or a test's). */
 export interface VertexView {
   /** Index of vertex 0's first float. */

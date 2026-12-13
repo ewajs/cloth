@@ -10,7 +10,12 @@ import {
   type Vec3,
 } from '../types';
 import { JOLT_INFO } from './info';
-import { SELF_COLLISION_DEFAULTS, SelfCollision, type SelfCollisionOptions } from './selfCollision';
+import {
+  SELF_COLLISION,
+  SELF_COLLISION_DEFAULTS,
+  SelfCollision,
+  type SelfCollisionOptions,
+} from './selfCollision';
 
 /** The loaded Jolt module (any of its builds: the browser uses `wasm`, tests the inlined one). */
 export type JoltModule = typeof Jolt;
@@ -74,12 +79,6 @@ const GRAB_MAX_STEP = 0.04;
  */
 const FOLD_SEED_AMPLITUDE = 0.006;
 const FOLD_SEED_WAVES = 9;
-
-/**
- * Whether cloths collide with themselves, with our own pass between Jolt's steps (Jolt's soft bodies
- * don't). See `selfCollision.ts` and docs/engines.md for what it costs and changes.
- */
-const SELF_COLLISION = true;
 
 const LAYER_STATIC = 0;
 const LAYER_MOVING = 1;
