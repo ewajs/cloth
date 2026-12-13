@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SelfCollision, meanEdgeLength, type VertexView } from './selfCollision';
+import {
+  SELF_COLLISION_DEFAULTS,
+  SelfCollision,
+  meanEdgeLength,
+  type VertexView,
+} from './selfCollision';
 
 /** A square grid of `n` × `n` vertices, `spacing` apart, in the plane y = `y`. */
 function sheet(n: number, spacing: number, y: number) {
@@ -60,6 +65,7 @@ describe('SelfCollision', () => {
       restExclusion: 1.8,
       friction: 0,
       iterations: 4,
+      maxPush: 1,
     });
     expect(pass.thickness).toBeCloseTo(meanEdgeLength(rest, triangles), 6);
     pass.apply(data, VIEW);
@@ -70,6 +76,15 @@ describe('SelfCollision', () => {
     let closing = 0;
     for (let i = 0; i < count; i++) closing += (i < count / 2 ? 1 : -1) * data[i * VIEW.stride + 4];
     expect(closing / (count / 2)).toBeLessThan(0.05);
+  });
+
+  it('closes only part of the gap per pass when the push is capped', () => {
+    const { rest, triangles, data, count } = twoLayers(0.01);
+    const pass = new SelfCollision(rest, triangles, { ...SELF_COLLISION_DEFAULTS, maxPush: 0.1 });
+    pass.apply(data, VIEW);
+    const gap = closestBetweenLayers(data, count);
+    expect(gap).toBeGreaterThan(0.01);
+    expect(gap).toBeLessThan(pass.thickness * 0.5);
   });
 
   it('leaves neighbors on the cloth alone', () => {

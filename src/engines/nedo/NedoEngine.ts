@@ -89,6 +89,17 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
     friction: 0.5,
     strainDamping: 0.001,
   },
+  // Fleece (hoodies): a heavy brushed knit, thicker so a little harder to bend than jersey, and it
+  // grips like velvet.
+  fleece: {
+    ...ClothPresets.silk,
+    density: 0.2,
+    triKe: 50,
+    triKa: 100,
+    edgeKe: 1.2e-4,
+    friction: 0.7,
+    strainDamping: 0.001,
+  },
 };
 
 /**

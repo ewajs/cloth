@@ -42,6 +42,8 @@ export const FABRICS: readonly Fabric[] = [
   { id: 'velvet', roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenTint: 0.3, pile: true },
   // Cotton jersey (tees): a matte knit with a soft, low sheen.
   { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7 },
+  // Fleece (hoodies): brushed and fuzzy, fully matte with a broad, soft sheen.
+  { id: 'fleece', roughness: 0.95, sheen: 0.85, sheenRoughness: 0.85 },
 ];
 
 export function fabricById(id: FabricId): Fabric {

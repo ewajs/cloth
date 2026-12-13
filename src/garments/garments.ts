@@ -3,7 +3,7 @@ import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
-export type GarmentId = 'nightgown' | 'tee';
+export type GarmentId = 'nightgown' | 'tee' | 'hoodie';
 
 /**
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
@@ -25,7 +25,8 @@ export const GARMENTS: readonly GarmentKind[] = [
   {
     id: 'nightgown',
     displays: ['hanger', 'form'],
-    fabrics: FABRICS.map((f) => f.id),
+    // Every fabric but fleece (a hoodie's): jersey nightgowns are common, fleece ones less so.
+    fabrics: FABRICS.map((f) => f.id).filter((id) => id !== 'fleece'),
     prints: PRINTS,
     hasStyles: true,
     armsOnForm: false,
@@ -36,6 +37,16 @@ export const GARMENTS: readonly GarmentKind[] = [
     displays: ['form'],
     fabrics: ['jersey', 'cotton'],
     prints: PRINTS,
+    hasStyles: false,
+    armsOnForm: true,
+  },
+  // A hoodie with long sleeves, its hood lying on the back, on the form with arms. Fleece or
+  // cotton jersey; plain or striped, as hoodies are.
+  {
+    id: 'hoodie',
+    displays: ['form'],
+    fabrics: ['fleece', 'jersey'],
+    prints: ['none', 'stripes'],
     hasStyles: false,
     armsOnForm: true,
   },

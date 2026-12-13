@@ -45,6 +45,7 @@ const FABRICS: Record<FabricId, JoltFabric> = {
   lace: { bendCompliance: 1.2, iterations: 4, linearDamping: 0.2, friction: 0.4 },
   velvet: { bendCompliance: 1.8, iterations: 4, linearDamping: 0.3, friction: 0.7 },
   jersey: { bendCompliance: 8, iterations: 4, linearDamping: 0.2, friction: 0.5 },
+  fleece: { bendCompliance: 0.8, iterations: 4, linearDamping: 0.3, friction: 0.7 },
 };
 
 /**

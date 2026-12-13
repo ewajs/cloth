@@ -644,6 +644,16 @@
   <source>Change your measurements</source>
   <target>Cambiar tus medidas</target>
 </trans-unit>
+<trans-unit id="s2ebe6ca994dd4019">
+  <source>Fleece</source>
+  <target>Frisa</target>
+  <note from="lit-localize">Fabric: the brushed knit hoodies are made of; in Argentina, frisa</note>
+</trans-unit>
+<trans-unit id="sff55e5e0fde2d651">
+  <source>Hoodie</source>
+  <target>Buzo con capucha</target>
+  <note from="lit-localize">Kind of garment: a sweatshirt with a hood; in Argentina, buzo con capucha</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

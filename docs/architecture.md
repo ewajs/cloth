@@ -194,8 +194,18 @@ the builder needs of the form: shoulder line and span, the arm's joint, directio
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
 its size from the body onto the sleeve instead of stretching the body's count of stripes around the
-arm. The tee is the template for the next tops (a hoodie, a shirt): a new `TopParams` or a few more
-pieces on the same frame.
+arm. The tee is the template for the next tops: a new `TopParams` or a few more pieces on the same
+frame.
+
+**The hoodie** is the same builder with `DEFAULT_HOODIE`: longer and roomier, long sleeves narrowing
+to the cuff, and a hood (`TopParams.hood`, `buildHood`). The hood is a bag sewn to the neckline:
+each neckline vertex rises into a column of the hood, around an axis that goes up, arches back over
+the neck in a half turn and would then go down the back; the cross-section opens from the neckline
+to an ellipse and flattens again towards the crown, where each column is welded to its mirror (the
+crown seam). The two columns at the front center are the edges of the face opening. It starts
+arched behind the neck, clear of the body and the back panel, and gravity lays it on the back. The
+neckline needs a multiple of 4 vertices (two folds at the crown), which a unit test checks in every
+size.
 
 **Sizes and the try-on.** A size grades the dress form and the garment together, around the body
 only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in

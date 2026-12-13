@@ -3,19 +3,27 @@ import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y } from '../scene/dressForm';
+import type { GarmentId } from './garments';
 import { SIZES } from './sizes';
 
-/** The tee's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. */
-const MIN_VERTICES = 1400;
-const MAX_VERTICES = 2200;
+/**
+ * Each top's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. The hoodie
+ * has long sleeves and a hood, so more.
+ */
+const TOPS = [
+  { garment: 'tee', minVertices: 1400, maxVertices: 2200 },
+  { garment: 'hoodie', minVertices: 2200, maxVertices: 3600 },
+] as const;
 
-/** The tee as the dress form with arms builds it, and that form's colliders. */
-function teeOn(girth: number) {
+/** A top as the dress form with arms builds it, and that form's colliders. */
+function topOn(garment: GarmentId, girth: number) {
   const form = createDisplays(girth, undefined, true).find((d) => d.id === 'form')!;
-  return { tee: form.buildGarment('tee', undefined as never), colliders: form.colliders };
+  return { tee: form.buildGarment(garment, undefined as never), colliders: form.colliders };
 }
 
-describe('the tee', () => {
+describe.each(TOPS)('the $garment', ({ garment, minVertices, maxVertices }) => {
+  const teeOn = (girth: number) => topOn(garment, girth);
+
   it.each(SIZES)('is one welded manifold mesh in size $label', ({ girth }) => {
     const { tee } = teeOn(girth);
     expect(validateClothMesh(tee.positions, tee.triangles).issues).toEqual([]);
@@ -41,8 +49,8 @@ describe('the tee', () => {
 
   it.each(SIZES)('keeps about as many vertices as the nightgown in size $label', ({ girth }) => {
     const count = teeOn(girth).tee.positions.length / 3;
-    expect(count).toBeGreaterThan(MIN_VERTICES);
-    expect(count).toBeLessThan(MAX_VERTICES);
+    expect(count).toBeGreaterThan(minVertices);
+    expect(count).toBeLessThan(maxVertices);
   });
 
   it('hangs from both shoulders', () => {
@@ -60,10 +68,26 @@ describe('the tee', () => {
     expect(tee.upTurns.length).toBe(count);
     expect(tee.turnScale.length).toBe(count);
     const scales = Array.from(tee.turnScale);
-    // Sleeves are about a third of the body's circumference.
-    expect(Math.min(...scales)).toBeGreaterThan(0.25);
+    // Sleeves are a quarter (a hoodie's cuff) to a half of the body's circumference.
+    expect(Math.min(...scales)).toBeGreaterThan(0.2);
     expect(Math.min(...scales)).toBeLessThan(0.6);
     expect(Math.max(...scales)).toBe(1);
     expect(Math.min(...Array.from(tee.upTurns))).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('the hoodie', () => {
+  it('has its hood arched over the back of the neck, clear of the back', () => {
+    const { tee: hoodie } = topOn('hoodie', 1);
+    const { tee } = topOn('tee', 1);
+    const count = (m: typeof tee) => m.positions.length / 3;
+    const hood = Array.from({ length: count(hoodie) }, (_, i) => i).filter(
+      (i) => hoodie.positions[i * 3 + 1] > SHOULDER_Y + 0.08,
+    );
+    expect(hood.length).toBeGreaterThan(50);
+    // Behind the neck: the hood's back reaches well behind the body.
+    const zs = hood.map((i) => hoodie.positions[i * 3 + 2]);
+    expect(Math.min(...zs)).toBeLessThan(-0.15);
+    expect(count(hoodie)).toBeGreaterThan(count(tee));
   });
 });
