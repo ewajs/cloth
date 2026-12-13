@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee in jersey and cotton, and the breeze: no penetration or over-stretch; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee and the hoodie in their fabrics, sizes and a try-on body, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; failing after its GPU buffers exist still falls back; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
@@ -94,6 +94,38 @@ satin 93). The cloth now comes to rest, so the GPU does less contact work per su
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
 
+### Jolt with self-collision (Dec 13)
+
+Physics e2e after the self-collision pass was turned on (#83) and its push capped (the hoodie), M1
+Pro, Chrome, 5 s from rest. Worst edge is the longest edge over its rest length, now bounded at 2
+in the spec:
+
+| Garment on Jolt | Penetration | Mean stretch | Worst edge |
+| --- | --- | --- | --- |
+| Nightgown, 6 styles × 2 displays, sizes, bodies, chiffon, velvet | 0.0 mm | 0.996–1.000 | 1.08–1.17 |
+| Tee: jersey, cotton, XS, XL, a 107-60-84 body | 0.0 mm | 0.995–1.000 | 1.26–1.63 |
+| Hoodie: fleece, jersey, XS, a 107-60-84 body | 0.0–0.7 mm | 0.993–0.998 | 1.49–1.75 |
+
+NeDO for comparison: 0.0 mm, 1.001–1.003, worst 1.04–1.20. Before the cap, Jolt's hoodie reached
+3.0–7.8 mm inside the form and a worst edge of 2.2 (in node, flickering up to 3.4); the cause and
+the measurements are in docs/engines.md. The pass costs Jolt 0.4–0.7 ms of a 2.7–3.9 ms step.
+
+### Finer tops (Dec 13, not adopted)
+
+Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and
+1.75× the vertices (60 and 64 columns, rows 2.0 and 1.9 cm apart instead of 48 and 2.5) and
+compared from the front and the side on both engines, at pixel ratio 2:
+
+| Mesh | Tee vertices | Hoodie vertices | NeDO tee / hoodie fps | Jolt tee / hoodie step |
+| --- | --- | --- | --- | --- |
+| shipped | 1,654 | 2,428 | 85–91 / 81–88 | 2.7–3.0 / 3.8–3.9 ms |
+| 1.55× | 2,566 | 3,736 | 62–65 / 55–57 | 4.1 / 5.6–5.7 ms |
+| 1.75× | 2,924 | 4,165 | 59–67 / 45–48 | 4.6 / 6.3–6.5 ms |
+
+No new folds appeared: the tops drape the same, a little smoother on NeDO at most. NeDO's hoodie
+falls below 60 fps already at 1.55×, so the shipped mesh stays. Side folds need something other
+than resolution (a looser cut at the sides, or a fabric that buckles more).
+
 ### Linux (Dec 12, 2026)
 
 Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pixel ratio 1.
@@ -167,7 +199,15 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   and bust, its sleeves fold onto the arms and its hem waves a little; it still forms few deep
   folds. Physics e2e: penetration 0.0 mm, mean stretch 0.995–1.002, NeDO's worst edge 1.04–1.10
   (it was up to 1.17).
- runs in Chrome (the patch applies in every browser), and
+- **The hoodie** (2,428 vertices in S; long sleeves, a hood lying on the back, fleece or jersey):
+  ivory, sage, wine, dusty blue and a custom terracotta, plain and stripes, XS, S, M and XL, front,
+  side and back, desktop and phone in es-AR, on both engines. On NeDO the hood lies on the back
+  with its seam down the middle from the first try. On Jolt it first lay as a wide collar bunched in
+  the middle; with fleece stiffer to bend (0.8) it lies as one rounded hood too. Physics e2e: NeDO
+  penetration 0.0 mm and worst edge 1.06–1.07; Jolt 0.0–0.7 mm and 1.49–1.75. Frame rate on the M1
+  Pro at pixel ratio 2: NeDO 79–88 fps (the tee 85–94, the slip 96), Jolt 120 with a 3.9 ms step
+  (the tee 2.7–3.0, the slip 3.0); phone emulation (Pixel 7, ratio 2): both 120.
+- **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
   Smoke e2e runs against `main` locally after each merge.
