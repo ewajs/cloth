@@ -214,17 +214,30 @@ export class StageOverlay extends LitElement {
         left: 50%;
         bottom: var(--sp-5);
         translate: -50% 0;
+        width: max-content;
         max-width: min(36rem, calc(100vw - 2 * var(--sp-4)));
+        padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+        border-radius: var(--r-lg);
         white-space: normal;
         pointer-events: auto;
         font-size: var(--fs-md);
       }
+      /* Phones: across the top, the text above its buttons. */
       @media (max-width: 640px) {
         .notice {
           top: calc(var(--sp-4) + env(safe-area-inset-top));
           bottom: auto;
+          left: var(--sp-4);
+          right: var(--sp-4);
+          translate: none;
+          width: auto;
+          max-width: none;
           flex-wrap: wrap;
-          justify-content: center;
+          justify-content: flex-end;
+          padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+        }
+        .notice > span {
+          flex-basis: 100%;
         }
       }
       .notice .act {
