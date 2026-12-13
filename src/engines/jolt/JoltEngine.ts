@@ -358,6 +358,7 @@ class JoltEngine implements ClothEngine {
     attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
     shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
     J.destroy(attributes);
+    if (spec.shearEdges) holdThreads(shared, spec.triangles, spec.shearEdges, positions.length / 3);
     // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a
     // flared tube and held it like a lampshade. Bend towards flat instead, as NeDO does by default.
     // Stiffer, structured parts (a hood's shell) keep their sewn shape and bend less: see
@@ -541,4 +542,39 @@ function rotationFromY(to: Vec3): [number, number, number, number] {
   const w = 1 + y;
   const n = Math.hypot(z, x, w);
   return [z / n, 0, -x / n, w / n];
+}
+
+/**
+ * Gives back their stretch stiffness to the threads Jolt took for shear edges. Jolt guesses from the
+ * rest shape which edges are the diagonals of quads, which shear softly (`SHEAR_COMPLIANCE`). On a
+ * garment's skewed cells (around the armholes, along a gathered rib band) it takes rows and columns
+ * for diagonals too: about 500 of the hoodie's 7000 edges went soft, and its rib rows stretched to
+ * twice their length in the breeze. Where the mesh says which edges are its diagonals
+ * (`ClothSpec.shearEdges`), every other edge of its triangles gets the stretch compliance; the
+ * diagonals, and the extra edges Jolt adds across quads, keep what Jolt gave them.
+ */
+function holdThreads(
+  shared: Jolt.SoftBodySharedSettings,
+  triangles: Uint32Array,
+  shearEdges: Uint32Array,
+  vertexCount: number,
+): void {
+  const key = (a: number, b: number) => Math.min(a, b) * vertexCount + Math.max(a, b);
+  const diagonals = new Set<number>();
+  for (let i = 0; i < shearEdges.length; i += 2)
+    diagonals.add(key(shearEdges[i], shearEdges[i + 1]));
+  const threads = new Set<number>();
+  for (let t = 0; t < triangles.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const edge = key(triangles[t + k], triangles[t + ((k + 1) % 3)]);
+      if (!diagonals.has(edge)) threads.add(edge);
+    }
+  }
+  const edges = shared.mEdgeConstraints;
+  for (let i = 0; i < edges.size(); i++) {
+    const edge = edges.at(i);
+    if (threads.has(key(edge.get_mVertex(0), edge.get_mVertex(1)))) {
+      edge.mCompliance = STRETCH_COMPLIANCE;
+    }
+  }
 }

@@ -20,6 +20,8 @@ export class MeshBuilder {
   /** Vertices with a bending stiffness hint other than 1 (see `ClothSpec.stiffness`). */
   readonly #stiffness = new Map<number, number>();
   readonly #edges = new Set<string>();
+  /** Each quad's diagonal, as vertex pairs (see `GarmentMesh.shearEdges`). */
+  readonly #shearEdges: number[] = [];
 
   add(p: Vec3, around: [number, number], uv: [number, number]): number {
     this.#positions.push(...p);
@@ -47,9 +49,11 @@ export class MeshBuilder {
     if (parity % 2 === 0) {
       this.#triangle(a, b, c);
       this.#triangle(a, c, d);
+      this.#shearEdges.push(a, c);
     } else {
       this.#triangle(a, b, d);
       this.#triangle(b, c, d);
+      this.#shearEdges.push(b, d);
     }
   }
 
@@ -124,6 +128,7 @@ export class MeshBuilder {
       turnScale: new Float32Array(this.#turnScale),
       pinned: new Uint32Array(pinned),
       stiffness: this.#stiffness.size > 0 ? this.#stiffnessArray() : undefined,
+      shearEdges: new Uint32Array(this.#shearEdges),
     };
   }
 
@@ -166,18 +171,52 @@ export function aroundAt(fraction: number): [number, number] {
 
 /** Arc-length fractions of `n` evenly spaced parametric angles on an ellipse (as in slip.ts). */
 export function ringArcFractions(a: number, b: number, n: number): number[] {
-  const point = (j: number) => {
-    const t = (2 * Math.PI * j) / n;
-    return [a * Math.cos(t), b * Math.sin(t)];
-  };
+  return arcFractionsAt(a, b, evenAngles(n));
+}
+
+/** `n + 1` parametric angles from 0 to 2 pi, evenly spaced. */
+function evenAngles(n: number): number[] {
+  return Array.from({ length: n + 1 }, (_, j) => (2 * Math.PI * j) / n);
+}
+
+/**
+ * Arc-length fractions, from the +x side, of the first `angles.length - 1` parametric angles on an
+ * ellipse with half-axes `a` (x) and `b` (z); `angles` runs from 0 to 2 pi.
+ */
+export function arcFractionsAt(a: number, b: number, angles: readonly number[]): number[] {
+  const n = angles.length - 1;
   const cumulative = [0];
   for (let j = 1; j <= n; j++) {
-    const [x0, z0] = point(j - 1);
-    const [x1, z1] = point(j);
-    cumulative.push(cumulative[j - 1] + Math.hypot(x1 - x0, z1 - z0));
+    const [t0, t1] = [angles[j - 1], angles[j]];
+    const step = Math.hypot(a * (Math.cos(t1) - Math.cos(t0)), b * (Math.sin(t1) - Math.sin(t0)));
+    cumulative.push(cumulative[j - 1] + step);
   }
   return cumulative.slice(0, n).map((l) => l / cumulative[n]);
 }
+
+/**
+ * `n + 1` parametric angles from 0 to 2 pi that split an ellipse with half-axes `a` (x) and `b`
+ * (z) into `n` arcs of equal length. On a flat ellipse, evenly spaced angles crowd at the ends of
+ * the long axis (on a top cut for the hanger, 5 mm apart at the sides and 25 mm at the front);
+ * these don't.
+ */
+export function evenArcAngles(a: number, b: number, n: number): number[] {
+  const fine = evenAngles(n * ARC_SAMPLES);
+  const cumulative = [0, ...arcFractionsAt(a, b, fine).slice(1), 1];
+  const angles = [0];
+  let i = 0;
+  for (let j = 1; j < n; j++) {
+    const target = j / n;
+    while (cumulative[i + 1] < target) i++;
+    const f = (target - cumulative[i]) / (cumulative[i + 1] - cumulative[i]);
+    angles.push(lerp(fine[i], fine[i + 1], f));
+  }
+  angles.push(2 * Math.PI);
+  return angles;
+}
+
+/** Samples per arc in `evenArcAngles`, to measure the ellipse's length finely enough. */
+const ARC_SAMPLES = 64;
 
 export function ellipsePerimeter(a: number, b: number): number {
   return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));

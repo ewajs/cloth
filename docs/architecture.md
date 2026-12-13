@@ -196,7 +196,10 @@ and with no colliders nothing pushes it back out. Flatter, Jolt presses the jers
 into folds that pass through each other. The sleeves are cut flatter still, at 25%
 (`TopParams.sleeveDepth`, `HANGER_FLAT`), and so is a bare neckline. Round sleeves on the flat body stood off it
 like wings from the side, and the tee's 14 cm deep neckline made a cone. A collar or a hood keeps
-the neckline it was shaped around. Jolt's self-collision keeps long sleeves off the
+the neckline it was shaped around. So flat a cut spaces its body's columns evenly along the chest's
+outline (`TopParams.evenColumns`): spaced by angle, as on the form, they crowded into 5 mm slivers
+down the side seams, whose edges a few millimeters of solver error doubled (the physics e2e's worst
+edge bound is 2×). Jolt's self-collision keeps long sleeves off the
 body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
 Jeans stay on the legs form.
 

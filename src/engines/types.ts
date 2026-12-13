@@ -31,6 +31,13 @@ export interface ClothSpec {
    * ignore it (NeDO sets it per body).
    */
   readonly stiffness?: Float32Array;
+  /**
+   * Optional diagonals of a mesh built from quads, as vertex pairs [a0, b0, a1, b1, ...]: the edges
+   * that give way when the cloth shears on the bias. Every other edge runs along a row or a column
+   * (a thread) and keeps its length. A hint for engines that otherwise guess which edges shear
+   * from the rest shape (Jolt), which goes wrong on skewed cells.
+   */
+  readonly shearEdges?: Uint32Array;
 }
 
 export type ColliderSpec =

@@ -207,6 +207,8 @@ function hangerDisplay(girth: number, tops: boolean): Display {
         chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
         hemHalfDepth: graded.hemHalfDepth * HANGER_TOP_DEPTH,
         sleeveDepth: HANGER_FLAT,
+        // So flat a cut needs its columns spaced along the outline, or its sides get slivers.
+        evenColumns: true,
         // A bare neckline (a tee) flattens with the body; a collar or a hood keeps the neckline it
         // was shaped around, or it loses its shape.
         ...(graded.collar || graded.hood
