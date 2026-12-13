@@ -44,6 +44,8 @@ export interface SelfCollisionOptions {
   readonly friction: number;
   /** Passes over the contacts per call. */
   readonly iterations: number;
+  /** Farthest one contact pushes its pair apart per pass, as a fraction of the thickness. */
+  readonly maxPush: number;
 }
 
 /**
@@ -53,12 +55,19 @@ export interface SelfCollisionOptions {
  * hundreds of times (0.6 edge: no better than without the pass; 0.8: half; 1.0: none). Pairs within
  * 1.8 edges at rest are neighbors (the first ring and the diagonals). One pass per rendered frame
  * was enough: running it after every substep or twice per frame didn't remove more crossings.
+ *
+ * Each contact closes at most a tenth of the thickness per pass. Layers pressed against the dress
+ * form (a hood lying on the back) can't move apart; pushed fully apart every frame, they shoved the
+ * garment into the form (up to 6 mm deep) and the solver pulled it out again, so edges near the neck
+ * flickered to 3.4 times their length. A tenth: worst edge 1.53, no penetration, at the cost of some
+ * brief crossings in slips falling flat on the hanger (docs/engines.md).
  */
 export const SELF_COLLISION_DEFAULTS: SelfCollisionOptions = {
   thickness: 1,
   restExclusion: 1.8,
   friction: 0.2,
   iterations: 1,
+  maxPush: 0.1,
 };
 
 /** The own grid cell plus the 13 of its 26 neighbors that come after it in grid order. */
@@ -73,6 +82,8 @@ export class SelfCollision {
   readonly #restExclusion2: number;
   readonly #friction: number;
   readonly #iterations: number;
+  /** Largest push per contact per pass, meters. */
+  readonly #maxPush: number;
   readonly #rest: Float32Array;
   readonly #count: number;
   /** First entry of each grid cell in `#cellEntries` (plus one past the end), grown as needed. */
@@ -100,6 +111,7 @@ export class SelfCollision {
     this.#restExclusion2 = (options.restExclusion * edge) ** 2;
     this.#friction = options.friction;
     this.#iterations = options.iterations;
+    this.#maxPush = options.maxPush * this.thickness;
     this.#rest = rest;
     this.#count = rest.length / 3;
     this.#cellEntries = new Int32Array(this.#count);
@@ -176,6 +188,7 @@ export class SelfCollision {
 
   #solve(data: Float32Array, view: VertexView): void {
     const h = this.thickness;
+    const maxPush = this.#maxPush;
     const rest = this.#rest;
     const start = this.#cellStart;
     const entries = this.#cellEntries;
@@ -220,7 +233,7 @@ export class SelfCollision {
           ey /= d;
           ez /= d;
           // Positions: split the overlap by inverse mass.
-          const push = (h - d) / w;
+          const push = Math.min(h - d, maxPush) / w;
           const pi = base + i * stride + position;
           const pj = base + j * stride + position;
           data[pi] += ex * push * wi;

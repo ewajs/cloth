@@ -60,8 +60,9 @@ the subject, everything else is quiet. Values live in code as named constants (s
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
-  Eight fabrics: satin, lace trim, chiffon, modal, cotton, lace and velvet for the nightgown;
-  jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee.
+  Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
+  nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
+  fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped.
 - **Lace** is an opacity mask computed in the shader, no image textures: fine tulle (three thread
   directions, fading to its average coverage when its holes get smaller than a pixel, so it never
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at

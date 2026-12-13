@@ -42,6 +42,7 @@ the README). The panel says so next to the engine switch.
 | lace | 0.07 | 45 / 90 | 2e-4 | 0.35 |
 | velvet | 0.14 | 50 / 100 | 2.5e-4 | 0.7 |
 | jersey | 0.14 | 40 / 80 | 8e-5 | 0.5 |
+| fleece | 0.2 | 50 / 100 | 1.2e-4 | 0.7 |
 
 Velvet is as heavy as cotton, not heavier: at 0.17 kg/m² the maxi's worst edge stretched 95% on
 the hanger; at cotton's 0.14 it stretches 39–81% (satin: 35–57%), with the same mean as satin. It differs from cotton by bending a little more
@@ -51,6 +52,10 @@ Jersey (the tee's knit) is as heavy as cotton but stretches more easily in plane
 softest after modal), bends far more easily (8e-5, between chiffon and satin) and grips a little
 less. At cotton's 3e-4 the tee stood around the form as a stiff tube and its sleeves as cylinders;
 softer, it settles onto the shoulders and the bust and its sleeves fold onto the arms.
+
+Fleece (the hoodie's) is the heaviest fabric (0.2 kg/m²), a little stiffer to bend than jersey
+because it is thicker, and it grips like velvet. At 2e-4 the hood stayed half upright behind the
+neck; at 1.2e-4 it lies on the back.
 
 - `triKe`/`triKa` are in-plane (membrane) stiffness; `edgeKe` is bending, which is what makes
   satin pool and cotton hold its folds. All fabrics add `strainDamping: 0.001` to settle flutter.
@@ -196,6 +201,7 @@ self-collision pass** runs between its steps (below).
 | lace | 1.2 | 0.2 | 0.4 |
 | velvet | 1.8 | 0.3 | 0.7 |
 | jersey | 8 | 0.2 | 0.5 |
+| fleece | 2.5 | 0.3 | 0.7 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -206,6 +212,8 @@ little crisper and keep a slight flare. Cotton also differs by gripping (frictio
 sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
 (it is heavy and settles quickly) and grips the most. Jersey (8) bends the most easily of all: at 2
 the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
+Fleece (2.5) is much stiffer than jersey here, unlike in NeDO: softer (4 and 6), the hoodie's hood
+crumpled into two lobes on the back instead of lying as one hood.
 
 Shared by every fabric:
 
@@ -223,7 +231,11 @@ Shared by every fabric:
   the garment) in the *starting* positions, not the rest shape, lets gravity turn the flare into
   folds. Reset restores the same seeded start.
 - **Long-range attachments** to the pinned vertices stop the slip from slowly stretching under its
-  own weight. Dragging past their reach makes the slip swing towards the pointer instead.
+  own weight. Dragging past their reach makes the slip swing towards the pointer instead. They
+  measure straight-line distance. Geodesic ones (along the cloth) were tried for the hoodie, whose
+  hood starts arched over the neck, but they are looser: the worst edge on the dress form stretched
+  to 1.45–1.66 instead of 1.11–1.16, and the hood fell just as far with straight-line ones (its
+  mean height differs by 2 cm).
 
 ### Self-collision (`selfCollision.ts`)
 
@@ -239,6 +251,9 @@ covered the front's V. After each rendered frame, a pass keeps vertices of the s
    (closer pairs are neighbors on the cloth), push both apart along the line between them, in inverse
    proportion to their mass; pinned and grabbed vertices don't move.
 3. Remove the relative velocity that brings them together, and 20 % of the sliding part.
+
+Each contact closes at most a tenth of the thickness per pass (`maxPush`), so a gap closes over a
+few frames instead of all at once.
 
 **Why a thickness of one edge** (2.7–3.4 cm on these garments): vertex against vertex leaves a gap,
 since two edges can cross like an X while their four ends stay about 0.7 edge apart. Crossing edges
@@ -262,6 +277,27 @@ rest as before or sooner (hanger slip 2.9 cm/s after 7 s instead of 5.7). On the
 visible changes: the form keeps the layers apart already. **Not fixed:** the chemise's side slits
 start out with their flaps crossing in the rest shape (3–8 crossing edges), and a vertex pass can't
 untangle cloth that is already through itself.
+
+**Why the push is capped** (Dec 13, with the hoodie). Layers pressed between the cloth and the
+form, like the hood lying on the back or the front of the armhole, are less than a thickness apart
+and can't move apart: the form is behind them. Pushed fully apart every frame, they shoved the
+garment into the form and the solver pulled it back, so edges near the neck flickered to 3.4 times
+their length. Measured in node on the dress form after 4 s (worst edge over the last second / deepest
+point inside the form):
+
+| Push per pass | Hoodie, fleece | Hoodie, jersey | Crossings, six slips on the hanger |
+| --- | --- | --- | --- |
+| whole gap | 3.39 / 5.6 mm | 3.25 / 4.3 mm | 1124 |
+| 0.3 | 2.22 / 5.0 mm | 2.73 / 4.7 mm | |
+| 0.2 | 1.87 / 4.1 mm | 1.99 / 4.2 mm | 1239 |
+| 0.1 | **1.53 / 0 mm** | **1.46 / 0.7 mm** | 1791 |
+| 0.05 | | | 4734 |
+
+Crossings are summed over 36 samples in 6 s for each of the six styles at rest on the hanger
+(without a body inside, the slips fall flat); the slip itself stays at 0 at every setting. A tenth
+costs the hanger some brief crossings in the flat-falling styles and buys the tops their fit. Running
+the pass before the substeps instead removed the penetration but left the edges flickering (2.6).
+The nightgown on the form and the tee don't change (worst edges 1.11–1.16 and 1.24).
 
 **Gaps.** Self-collision is vertex against vertex, so a very fast drag can still push one layer
 through another, and folds can't be sharper than about an edge. Runs on the main thread: one cloth costs ~2.6 ms of CPU per frame here at 120 Hz (about twice that per frame at

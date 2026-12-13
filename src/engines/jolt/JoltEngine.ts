@@ -353,9 +353,10 @@ class JoltEngine implements ClothEngine {
     attributes.mShearCompliance = SHEAR_COMPLIANCE;
     attributes.mBendCompliance = fabric.bendCompliance;
     // Long-range attachments to the pins stop the slip from slowly stretching under its own weight.
-    // Geodesic (along the cloth), not straight-line: a hoodie's hood starts arched over the neck and
-    // must be free to fall onto the back, further from the shoulder pins than it started.
-    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_GeodesicDistance;
+    // Straight-line limits, not geodesic: geodesic ones are looser (the path along the cloth is
+    // longer) and let the worst edges stretch to 1.45-1.66 instead of 1.11-1.16 on the dress form.
+    // The hoodie's hood falls onto the back either way (its mean height differs by 2 cm).
+    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
     shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
     J.destroy(attributes);
     // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a
