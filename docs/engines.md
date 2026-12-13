@@ -180,8 +180,8 @@ phone, open `?debug`: if NeDO still fails, the diagnostics overlay shows why (`N
 WebAssembly, on the CPU main thread. It is an XPBD solver: every substep it predicts where each
 vertex goes under gravity, then repeatedly nudges vertices to satisfy constraints (keep edge lengths,
 resist shear, resist bending, stay out of colliders). A constraint's *compliance* is its inverse
-stiffness: 0 is rigid, larger is softer. **No self-collision**: the front and back of the slip can
-pass through each other.
+stiffness: 0 is rigid, larger is softer. Jolt's soft bodies don't collide with themselves; **our own
+self-collision pass** runs between its steps (below).
 
 **Licensing.** MIT; fine for a commercial build.
 
@@ -203,8 +203,7 @@ the slip as a smooth cone. At 1 both fell like cloth on the hanger, but on the d
 and lace (then 0.7) still stood out as smooth A-lines, while chiffon (2) and modal (3) fell close to
 the form. Satin, the most fluid of them, now bends at 2.5; cotton (1.5) and lace (1.2) stay a
 little crisper and keep a slight flare. Cotton also differs by gripping (friction) and settling
-sooner (damping). On the hanger, without self-collision, softer satin settles into three straight
-folds instead of one wide inverted fold. Velvet (1.8) sits between satin and cotton, damps the most
+sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
 (it is heavy and settles quickly) and grips the most. Jersey (8) bends the most easily of all: at 2
 the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
 
@@ -226,8 +225,46 @@ Shared by every fabric:
 - **Long-range attachments** to the pinned vertices stop the slip from slowly stretching under its
   own weight. Dragging past their reach makes the slip swing towards the pointer instead.
 
-**Gaps.** No self-collision, so a fast drag can push the front through the back. Runs on the main
-thread: one cloth costs ~2.6 ms of CPU per frame here at 120 Hz (about twice that per frame at
+### Self-collision (`selfCollision.ts`)
+
+Without it, a slip on the hanger (no body inside) fell flat, and its front and back folds passed
+through each other: the back showed through the front in vertical strips, and the back's neckline
+covered the front's V. After each rendered frame, a pass keeps vertices of the same cloth at least a
+*thickness* apart:
+
+1. Sort the vertices into a dense grid of thickness-sized cells over the cloth's bounding box
+   (counting sort; neighbors are index offsets, and each pair is visited once from the own cell and
+   the 13 cells after it).
+2. For each pair closer than the thickness that was more than 1.8 edges apart in the rest shape
+   (closer pairs are neighbors on the cloth), push both apart along the line between them, in inverse
+   proportion to their mass; pinned and grabbed vertices don't move.
+3. Remove the relative velocity that brings them together, and 20 % of the sliding part.
+
+**Why a thickness of one edge** (2.7–3.4 cm on these garments): vertex against vertex leaves a gap,
+since two edges can cross like an X while their four ends stay about 0.7 edge apart. Crossing edges
+(an edge through a triangle it doesn't touch) on the satin slip on the hanger after 2 s: 314 without
+the pass, 307 at 0.6 edge, 173 at 0.8, 0 at 1.0. One pass per frame was enough (after every substep
+or twice per frame removed no more). The cost of the bigger thickness is softer, rounder folds:
+layers rest an edge apart.
+
+Measured in node (crossings at worst during the scenario / at the end; CPU per frame at 60 Hz):
+
+| Scenario | Off | On | CPU added |
+| --- | --- | --- | --- |
+| Slip on the hanger, at rest | 314 / 313 | 0 / 0 | +0.5 ms |
+| Maxi in chiffon on the hanger, breeze | 718 / 323 | 67 / 0 | +0.5 ms |
+| Babydoll on the hanger, breeze | 556 / 210 | 0 / 0 | +0.25 ms |
+| Maxi on the form, dragged across | 97 / 0 | 2 / 0 | +0.35 ms |
+| Maxi on the form, breeze | 160 / 0 | 0 / 0 | +0.3 ms |
+
+In Chrome (Linux desktop, `?debug` step time) the pass adds 0.4–0.7 ms per frame; the cloth comes to
+rest as before or sooner (hanger slip 2.9 cm/s after 7 s instead of 5.7). On the dress form nothing
+visible changes: the form keeps the layers apart already. **Not fixed:** the chemise's side slits
+start out with their flaps crossing in the rest shape (3–8 crossing edges), and a vertex pass can't
+untangle cloth that is already through itself.
+
+**Gaps.** Self-collision is vertex against vertex, so a very fast drag can still push one layer
+through another, and folds can't be sharper than about an edge. Runs on the main thread: one cloth costs ~2.6 ms of CPU per frame here at 120 Hz (about twice that per frame at
 60 Hz, which runs twice the substeps); move it to a worker if a heavier garment or a
 slow phone needs it.
 

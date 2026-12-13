@@ -1,4 +1,5 @@
 import type { EngineInfo } from '../types';
+import { SELF_COLLISION } from './selfCollision';
 
 export const JOLT_INFO: EngineInfo = {
   id: 'jolt',
@@ -6,8 +7,8 @@ export const JOLT_INFO: EngineInfo = {
   backend: 'wasm',
   requires: null,
   capabilities: {
-    // Jolt soft bodies collide with other bodies, not with themselves.
-    selfCollision: false,
+    // Jolt soft bodies collide with other bodies, not with themselves; our own pass adds it.
+    selfCollision: SELF_COLLISION,
   },
   homepage: 'https://github.com/jrouwe/JoltPhysics.js',
   license: {

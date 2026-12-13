@@ -10,6 +10,12 @@ import {
   type Vec3,
 } from '../types';
 import { JOLT_INFO } from './info';
+import {
+  SELF_COLLISION,
+  SELF_COLLISION_DEFAULTS,
+  SelfCollision,
+  type SelfCollisionOptions,
+} from './selfCollision';
 
 /** The loaded Jolt module (any of its builds: the browser uses `wasm`, tests the inlined one). */
 export type JoltModule = typeof Jolt;
@@ -84,6 +90,8 @@ interface JoltCloth {
   body: Jolt.Body;
   /** Latest positions on the CPU, read every frame (exact, no lag). */
   readonly positions: Float32Array;
+  /** Keeps the cloth from passing through itself, or null when that's off. */
+  readonly selfCollision: SelfCollision | null;
 }
 
 interface Grab {
@@ -98,10 +106,24 @@ interface VertexLayout {
   readonly stride: number;
   readonly position: number;
   readonly velocity: number;
+  readonly invMass: number;
 }
 
-export function createJoltEngine(J: JoltModule): ClothEngine {
-  return new JoltEngine(J);
+/** Options for tests and experiments; the app uses the defaults. */
+export interface JoltEngineOptions {
+  /** Run the self-collision pass (default `SELF_COLLISION`), optionally with other tuning. */
+  readonly selfCollision?: boolean | Partial<SelfCollisionOptions>;
+  /** Run it after every substep instead of once per frame. */
+  readonly selfCollisionEverySubstep?: boolean;
+}
+
+export function createJoltEngine(J: JoltModule, options: JoltEngineOptions = {}): ClothEngine {
+  const self = options.selfCollision ?? SELF_COLLISION;
+  return new JoltEngine(
+    J,
+    self === false ? null : { ...SELF_COLLISION_DEFAULTS, ...(self === true ? {} : self) },
+    options.selfCollisionEverySubstep ?? false,
+  );
 }
 
 /**
@@ -119,7 +141,11 @@ class JoltEngine implements ClothEngine {
   private accumulator = 0;
   private layout: VertexLayout | null = null;
 
-  constructor(private readonly J: JoltModule) {
+  constructor(
+    private readonly J: JoltModule,
+    private readonly selfCollide: SelfCollisionOptions | null,
+    private readonly selfEverySubstep: boolean,
+  ) {
     const pairs = new J.ObjectLayerPairFilterTable(2);
     pairs.EnableCollision(LAYER_STATIC, LAYER_MOVING);
     pairs.EnableCollision(LAYER_MOVING, LAYER_MOVING);
@@ -146,6 +172,9 @@ class JoltEngine implements ClothEngine {
       mesh,
       body: this.createBody(spec),
       positions: spec.positions.slice(),
+      selfCollision: this.selfCollide
+        ? new SelfCollision(spec.positions, spec.triangles, this.selfCollide)
+        : null,
     };
     this.seedFolds(cloth);
     this.sync(cloth);
@@ -185,8 +214,10 @@ class JoltEngine implements ClothEngine {
     while (this.accumulator >= FIXED_DT) {
       this.applyGrab();
       this.jolt.Step(FIXED_DT, 1);
+      if (this.selfEverySubstep) this.collideSelf();
       this.accumulator -= FIXED_DT;
     }
+    if (!this.selfEverySubstep) this.collideSelf();
     for (const cloth of this.cloths.values()) this.sync(cloth);
   }
 
@@ -367,6 +398,7 @@ class JoltEngine implements ClothEngine {
       stride: J.getPointer(vertices.at(1)) - base,
       position: J.getPointer(first.mPosition) - base,
       velocity: J.getPointer(first.mVelocity) - base,
+      invMass: invMassOffset(J, first, base, J.getPointer(vertices.at(1)) - base),
     };
     return { base, layout: this.layout };
   }
@@ -392,6 +424,21 @@ class JoltEngine implements ClothEngine {
       heap[at + 2] += dz * scale;
       const vel = (base + index * layout.stride + layout.velocity) >> 2;
       heap[vel] = heap[vel + 1] = heap[vel + 2] = 0;
+    }
+  }
+
+  /** Runs each cloth's self-collision pass on Jolt's vertex array. */
+  private collideSelf(): void {
+    for (const cloth of this.cloths.values()) {
+      if (!cloth.selfCollision) continue;
+      const { base, layout } = this.vertexMemory(cloth);
+      cloth.selfCollision.apply(this.J.HEAPF32, {
+        base: base >> 2,
+        stride: layout.stride >> 2,
+        position: layout.position >> 2,
+        velocity: layout.velocity >> 2,
+        invMass: layout.invMass >> 2,
+      });
     }
   }
 
@@ -443,6 +490,32 @@ class JoltEngine implements ClothEngine {
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
   }
+}
+
+/**
+ * Byte offset of `mInvMass` in a soft body vertex. It is a plain number in the bindings, so
+ * `getPointer` can't measure it: write a value no vertex has, find it in the vertex's floats, and
+ * put the real one back.
+ */
+function invMassOffset(
+  J: JoltModule,
+  vertex: Jolt.SoftBodyVertex,
+  base: number,
+  stride: number,
+): number {
+  const SENTINEL = 12345.5;
+  const saved = vertex.mInvMass;
+  vertex.mInvMass = SENTINEL;
+  let offset = -1;
+  for (let at = 0; at < stride; at += 4) {
+    if (J.HEAPF32[(base + at) >> 2] === SENTINEL) {
+      offset = at;
+      break;
+    }
+  }
+  vertex.mInvMass = saved;
+  if (offset < 0) throw new Error('Jolt soft body vertex: mInvMass not found');
+  return offset;
 }
 
 /** Shortest rotation (x, y, z, w) taking +Y onto the unit vector `to`. */

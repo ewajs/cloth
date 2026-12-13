@@ -60,6 +60,19 @@ describe('garment mesh', () => {
     expect(material.colorNode).toBeNull();
   });
 
+  it("shades velvet's pile, but not under the fit map, whose colors must match its legend", () => {
+    const mesh = createGarmentMesh(garment, 'velvet', '#6b2737');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    expect(material.userData.pile).toBe(true);
+    applyLook(mesh, 'velvet', '#6b2737', 'none', [
+      { type: 'capsule', a: [0, 1, 0], b: [0, 1.4, 0], radius: 0.12 },
+    ]);
+    expect(material.userData.pile).toBe(false);
+    expect(material.colorNode).not.toBeNull();
+    applyLook(mesh, 'velvet', '#6b2737');
+    expect(material.userData.pile).toBe(true);
+  });
+
   it('swaps one print for another with a new shader', () => {
     const mesh = createGarmentMesh(garment, 'satin', '#efe7dc', 'dots');
     const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
