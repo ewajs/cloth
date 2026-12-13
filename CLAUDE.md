@@ -100,8 +100,10 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 - Work in small PRs with a Before/After description. For this demo he has authorized merging your
   own PRs to `main` once CI is green; he reviews the result on Pages. Never leave `main` broken,
   never force-push it, never change repo settings.
-- Before merging your own PR: CI green, local e2e passing in both projects, screenshots looked at;
-  then retest on `main`. If `main` breaks, revert with a PR right away.
+- Before merging your own PR: CI green, the e2e specs that cover the change pass locally,
+  screenshots of visual changes looked at. The full e2e suite runs on `main` every few merges, not
+  per PR (decided Dec 13, 2026: full runs per PR bottlenecked the shared Mac GPU). If `main` breaks,
+  fix it (or revert) in the next PR right away.
 - Autonomous sessions run until the owner stops them. When the agreed plan runs out, keep making
   the product better on your own judgment (more garments and textures, sizes, a "try on", whatever
   takes the demo further), deciding and documenting instead of asking.
