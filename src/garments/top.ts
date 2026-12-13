@@ -572,6 +572,34 @@ function apart(across: number, gap = 0): number {
 /** An offset this small (meters) is a vertex on the fold, not beside it. */
 const ON_FOLD = 1e-9;
 
+/** Steps per sleeve column in the tables that space a flat sleeve's rings along its outline. */
+const OUTLINE_STEPS = 16;
+
+/**
+ * The parametric angle at a fraction `s` of the way around an ellipse `flatness` times as deep as
+ * it is wide, from angle 0 (whole turns add 2 pi), measured along its outline; `steps` sets the
+ * table's resolution.
+ */
+function alongOutline(flatness: number, steps: number): (s: number) => number {
+  const table = evenArcAngles(1, flatness, steps);
+  return (s: number) => {
+    const turns = Math.floor(s);
+    const f = (s - turns) * steps;
+    const j = Math.min(steps - 1, Math.floor(f));
+    return 2 * Math.PI * turns + lerp(table[j], table[j + 1], f - j);
+  };
+}
+
+/** The inverse of `alongOutline`: how far around the outline (in turns) parametric angle `angle` is. */
+function outlineFraction(flatness: number, angle: number, steps: number): number {
+  const table = evenArcAngles(1, flatness, steps);
+  const turns = Math.floor(angle / (2 * Math.PI));
+  const a = angle - 2 * Math.PI * turns;
+  let j = 0;
+  while (j < steps - 1 && table[j + 1] < a) j++;
+  return turns + (j + (a - table[j]) / (table[j + 1] - table[j])) / steps;
+}
+
 /**
  * The sleeve on the side of `sign` (+1 for +x), lofted around the arm: every vertex of the armhole
  * `loop` (its first ring) slides along the arm's axis to the hem, keeping its direction around
@@ -606,13 +634,23 @@ function buildSleeve(
     return { along, distance: length(radial), angle: Math.atan2(dot(radial, e2), dot(radial, e1)) };
   });
   // The loop goes once around the arm: unwrap its angles, then ease them to even spacing (unless
-  // it somehow doesn't circle the arm, then keep them).
+  // it somehow doesn't circle the arm, then keep them). A sleeve cut flat spaces them evenly
+  // along its flattened outline, as the flat body does: evenly by angle, they would crowd at the
+  // fold (2 mm apart on the hoodie's sleeves, against 23 mm on average).
   for (let i = 1; i < L; i++)
     start[i].angle +=
       wrapAngle(start[i].angle - start[i - 1].angle) - (start[i].angle - start[i - 1].angle);
   const turn = start[L - 1].angle - start[0].angle + wrapAngle(start[0].angle - start[L - 1].angle);
   const circles = Math.abs(Math.abs(turn) - 2 * Math.PI) < 0.1;
-  const even = (i: number): number => (circles ? start[0].angle + (turn * i) / L : start[i].angle);
+  const flatness = params.sleeveDepth ?? 1;
+  const around =
+    flatness < 1 ? alongOutline(flatness, L * OUTLINE_STEPS) : (s: number) => 2 * Math.PI * s;
+  const first = flatness < 1 ? outlineFraction(flatness, start[0].angle, L * OUTLINE_STEPS) : 0;
+  const even = (i: number): number => {
+    if (!circles) return start[i].angle;
+    if (flatness >= 1) return start[0].angle + (turn * i) / L;
+    return around(first + (Math.sign(turn) * i) / L);
+  };
 
   const hemAlong = Math.max(...start.map((v) => v.along)) + params.sleeveLength;
   const longest = hemAlong - Math.min(...start.map((v) => v.along));

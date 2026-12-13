@@ -85,9 +85,11 @@ export function garmentById(id: GarmentId): GarmentKind {
 
 /**
  * How much more than a fabric's thickness a flat-cut double layer (a top's sleeves on the hanger)
- * keeps between its front and back: room to spare for a solver's contact margin.
+ * keeps between its front and back. Twice, so a fold's radius is at least the thickness: Veil keeps
+ * each vertex a thickness from the nearest triangle but exempts pairs already that close at rest,
+ * and those could pass through each other at a tighter fold.
  */
-const LAYER_GAP_PER_THICKNESS = 1.5;
+const LAYER_GAP_PER_THICKNESS = 2;
 
 /**
  * How far apart the front and back of a flat-cut layer are built for a kind of garment, meters:
