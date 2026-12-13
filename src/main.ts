@@ -2,6 +2,7 @@ import { msg, str } from '@lit/localize';
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installDebugApi, startDebugOverlay } from './debug';
+import { leaveLossNote, shouldReload, takeLossNote } from './deviceLoss';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, FABRICS, colorHex } from './fabrics';
@@ -82,6 +83,8 @@ async function main(): Promise<void> {
   const debug = isDebug(location.search);
   const diagnostics = debug ? startDebugOverlay() : null;
   setDebugLogging(debug);
+  /** Set when this page is a reload after the GPU device was lost (see `deviceLoss.ts`). */
+  const lastLoss = takeLossNote(sessionStorage);
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
   panel.themePreference = theme.preference;
@@ -373,8 +376,12 @@ async function main(): Promise<void> {
     if (!(await load(factory))) await recover(factory);
   }
 
+  /** The engine `load` is starting, if any: the likely cause if the GPU device is lost meanwhile. */
+  let engineStarting: EngineFactory | null = null;
+
   /** Loads an engine into the showcase. Resolves to whether it started. */
   async function load(factory: EngineFactory): Promise<boolean> {
+    engineStarting = factory;
     grabber.cancel();
     panel.engineId = factory.info.id;
     panel.loading = true;
@@ -394,6 +401,7 @@ async function main(): Promise<void> {
       diagnostics?.engineFailed(factory.info.name, err);
       return false;
     } finally {
+      engineStarting = null;
       panel.loading = false;
       overlay.loading = null;
     }
@@ -630,6 +638,38 @@ async function main(): Promise<void> {
     for (const s of showcases()) s.reset();
   });
 
+  /**
+   * A lost device takes every engine with it (they all render through it), so the page reloads
+   * with a fresh one and the same state; on an engine that simulates on the CPU if one was starting
+   * (see `deviceLoss.ts`). three's own handler skips losses whose reason is "destroyed", which is
+   * what a software adapter giving up reports, so this listens to the device directly.
+   */
+  function watchDeviceLoss(): void {
+    const device = (renderer.backend as { device?: GPUDevice }).device;
+    if (!device) return; // the WebGL 2 backend
+    let leaving = false;
+    addEventListener('pagehide', () => (leaving = true));
+    void device.lost.then((info) => {
+      if (leaving) return;
+      const reason = `${info.reason ?? 'unknown'}: ${info.message}`;
+      log.warn('render', `GPU device lost (${reason})`);
+      void renderer.setAnimationLoop(null);
+      const failed = engineStarting;
+      const now = Date.now();
+      if (!shouldReload(lastLoss, now)) {
+        panel.hidden = true;
+        status.textContent = msg('The GPU stopped responding on this device.');
+        return;
+      }
+      const cpu = ENGINES.find((f) => f.info.backend !== 'webgpu' && f.isSupported(ctx));
+      if (failed && cpu) state = { ...state, engine: cpu.info.id };
+      leaveLossNote(sessionStorage, { at: now, failed: failed?.info.name ?? null, reason });
+      history.replaceState(null, '', `${location.pathname}${stateToSearch(state, options, debug)}`);
+      location.reload();
+    });
+  }
+  watchDeviceLoss();
+
   show(state);
   // A shared link comparing sizes: the twin stands beside the garment from the first load.
   if (state.compare === 'sizes') {
@@ -642,6 +682,15 @@ async function main(): Promise<void> {
     void switchEngine(initial).then(async () => {
       if (state.compare === 'engines') await startPartner();
       showTags();
+      if (lastLoss?.failed && showcase.engine) {
+        status.textContent = msg(
+          str`The GPU stopped while ${lastLoss.failed} was starting, so the page reloaded with ${showcase.engine.info.name}.`,
+        );
+        diagnostics?.engineFailed(
+          lastLoss.failed,
+          new Error(`GPU device lost (${lastLoss.reason})`),
+        );
+      }
       if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
     });
   }

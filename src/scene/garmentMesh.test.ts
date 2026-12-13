@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { FABRICS } from '../fabrics';
 import { buildSlip } from '../garments/slip';
-import { applyLook, createGarmentMesh, setGarmentFade } from './garmentMesh';
+import { applyLook, createGarmentMesh, disposeMesh, setGarmentFade } from './garmentMesh';
 
 describe('garment mesh', () => {
   const garment = buildSlip([0, 1.75, 0]);
@@ -11,6 +11,18 @@ describe('garment mesh', () => {
     const mesh = createGarmentMesh(garment, id, '#efe7dc');
     expect(mesh.geometry.getAttribute('rest').array).toEqual(garment.positions);
     expect(mesh.geometry.getAttribute('position').array).not.toBe(garment.positions);
+  });
+
+  it('disposes the material even when the geometry dispose throws (a lost GPU device)', () => {
+    const mesh = createGarmentMesh(garment, 'satin', '#efe7dc');
+    // What three's renderer does with a buffer it never finished making on a lost device.
+    mesh.geometry.addEventListener('dispose', () => {
+      throw new TypeError("Invalid unregisterToken ('undefined')");
+    });
+    let materialDisposed = false;
+    (mesh.material as THREE.Material).addEventListener('dispose', () => (materialDisposed = true));
+    expect(() => disposeMesh(mesh)).not.toThrow();
+    expect(materialDisposed).toBe(true);
   });
 
   it('makes only lace see-through, and undoes it when the fabric changes', () => {

@@ -54,3 +54,49 @@ test.describe('when NeDO cannot start', () => {
     expect(await panelProp(page, 'engineId')).toBe('jolt');
   });
 });
+
+/**
+ * NeDO's first compute pipeline fails, once per tab: after its world and GPU buffers exist, so the
+ * failure lands halfway through NeDO's start. `lose-device` destroys the GPU device first, as a
+ * software adapter giving up does (the reload after it must then start normally).
+ */
+async function failNedoMidStart(page: Page, how: 'reject' | 'lose-device'): Promise<void> {
+  await page.addInitScript((how) => {
+    if (sessionStorage.getItem('test.nedo-failed')) return;
+    const proto = GPUDevice.prototype;
+    const original = Object.getOwnPropertyDescriptor(proto, 'createComputePipelineAsync')!;
+    proto.createComputePipelineAsync = function (descriptor) {
+      Object.defineProperty(proto, 'createComputePipelineAsync', original);
+      sessionStorage.setItem('test.nedo-failed', '1');
+      if (how === 'reject') return Promise.reject(new Error('injected pipeline failure'));
+      this.destroy();
+      return this.createComputePipelineAsync(descriptor);
+    };
+  }, how);
+}
+
+test.describe('when NeDO fails halfway through its start', () => {
+  test.use({ allowConsole: [/\[engine\]|\[render\]/] });
+
+  test('a failure after its GPU buffers exist still falls back to Jolt', async ({ page }) => {
+    await failNedoMidStart(page, 'reject');
+    await page.goto('./');
+    await expect.poll(() => panelProp(page, 'engineId')).toBe('jolt');
+    await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+    await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
+    await expect(page.locator('#status')).toContainText('Showing Jolt instead');
+  });
+
+  test('losing the GPU device reloads the same look on Jolt, and says why', async ({ page }) => {
+    await failNedoMidStart(page, 'lose-device');
+    await page.goto('./?style=maxi&color=sage');
+    await expect(page).toHaveURL(/engine=jolt/);
+    await expect(page).toHaveURL(/style=maxi/);
+    await expect.poll(() => panelProp(page, 'engineId')).toBe('jolt');
+    await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+    await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
+    await expect(page.locator('#status')).toContainText(
+      'The GPU stopped while NeDO was starting, so the page reloaded with Jolt.',
+    );
+  });
+});
