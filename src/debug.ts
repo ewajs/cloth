@@ -1,6 +1,7 @@
 import type { ColliderSpec } from './engines/types';
 import type { Showcase, ShowcaseSnapshot } from './showcase';
 import type { AppState } from './state';
+import { failureText } from './failureText';
 import './ui/debug-overlay';
 
 /** The overlay's handle: `main.ts` calls `update` whenever the fps readout refreshes. */
@@ -13,9 +14,6 @@ export interface DebugOverlayHandle {
   engineFailed(name: string, err: unknown): void;
 }
 
-/** Longest failure message the overlay shows (shader errors can run to pages). */
-const FAILURE_MAX_CHARS = 400;
-
 /** Adds the `?debug` diagnostics overlay to the page. */
 export function startDebugOverlay(): DebugOverlayHandle {
   const overlay = document.createElement('debug-overlay');
@@ -23,7 +21,7 @@ export function startDebugOverlay(): DebugOverlayHandle {
   return {
     engineFailed(name, err) {
       const message = err instanceof Error ? err.message : String(err);
-      overlay.failure = `${name} failed: ${message.slice(0, FAILURE_MAX_CHARS)}`;
+      overlay.failure = `${name} failed: ${failureText(message)}`;
     },
     update(fps, backend, pixelRatio, snapshot) {
       overlay.stats = [
