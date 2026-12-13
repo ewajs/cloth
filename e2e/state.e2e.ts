@@ -21,6 +21,29 @@ test('picking options updates the URL, leaving defaults out', async ({ page }) =
   await expect(page).toHaveURL(/\/cloth\/$/);
 });
 
+test('switching garments offers only what each is made in, and comes back as it was', async ({
+  page,
+}) => {
+  await page.goto('./?style=maxi&fabric=velvet');
+  await expectEngineRunning(page, 'nedo');
+  const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await button('T-shirt').click();
+  // Velvet isn't a tee fabric: the tee comes in its own first fabric; it has no styles.
+  await expect(page).toHaveURL(/\?garment=tee$/);
+  expect(await panelProp(page, 'garment')).toBe('tee');
+  await expect(button('Jersey')).toBeVisible();
+  await expect(button('Velvet')).toHaveCount(0);
+  await expect(button('Maxi')).toHaveCount(0);
+  await expectEngineRunning(page, 'nedo');
+  await button('Cotton').click();
+  await expect(page).toHaveURL(/\?garment=tee&fabric=cotton$/);
+  // Back to the nightgown: its style comes back, it stays on the form the tee was on, and cotton
+  // is a nightgown fabric too.
+  await button('Nightgown').click();
+  await expect(page).toHaveURL(/\?display=form&style=maxi&fabric=cotton$/);
+  await expectEngineRunning(page, 'nedo');
+});
+
 test('unknown values in the URL fall back to defaults', async ({ page }) => {
   await page.goto('./?engine=physx&style=tutu');
   await expectEngineRunning(page, 'nedo');

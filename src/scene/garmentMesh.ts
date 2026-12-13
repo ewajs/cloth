@@ -39,6 +39,7 @@ export function createGarmentMesh(
   geometry.setAttribute('around', new THREE.BufferAttribute(garment.around, 2));
   geometry.setAttribute('fromHem', new THREE.BufferAttribute(garment.fromHem, 1));
   geometry.setAttribute('upTurns', new THREE.BufferAttribute(garment.upTurns, 1));
+  geometry.setAttribute('turnScale', new THREE.BufferAttribute(garment.turnScale, 1));
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 

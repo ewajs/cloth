@@ -40,6 +40,8 @@ export const FABRICS: readonly Fabric[] = [
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true },
   // Velvet: no gloss on the face, a soft glow at the rim where the eye runs along the pile.
   { id: 'velvet', roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenTint: 0.3, pile: true },
+  // Cotton jersey (tees): a matte knit with a soft, low sheen.
+  { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7 },
 ];
 
 export function fabricById(id: FabricId): Fabric {

@@ -99,6 +99,12 @@ export interface GarmentMesh {
    * real bias-cut print.
    */
   readonly upTurns: Float32Array;
+  /**
+   * How many of the body's turns one turn around this vertex's own tube is: 1 on the body, less on
+   * a sleeve (its ring over the body's). Prints and lace multiply the turn around by it, so a print
+   * keeps its size from the body onto the sleeves, and `upTurns` counts the body's turns too.
+   */
+  readonly turnScale: Float32Array;
   readonly pinned: Uint32Array;
 }
 
@@ -256,6 +262,7 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
     around: new Float32Array(around),
     fromHem: new Float32Array(fromHem),
     upTurns: new Float32Array(upTurns),
+    turnScale: new Float32Array(positions.length / 3).fill(1),
     pinned: new Uint32Array(pinned),
   };
 }

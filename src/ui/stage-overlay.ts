@@ -124,7 +124,7 @@ export class StageOverlay extends LitElement {
       ${
         this.showHint
           ? html`<div class="pill hint" role="note">
-              <span class="hand">${icon(Hand)}</span>${msg('Drag the nightgown to pull it')}
+              <span class="hand">${icon(Hand)}</span>${msg('Drag the garment to pull it')}
             </div>`
           : nothing
       }

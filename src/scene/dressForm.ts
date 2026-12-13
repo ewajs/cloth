@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import { SIZE_S_BODY, type Body } from '../garments/body';
 import { shoulderScale } from '../garments/sizes';
+import type { TopFrame } from '../garments/top';
 import { formRings, type FormRingOptions, type FormRings } from './formSurface';
 
 /** Height of the shoulder line (center of the shoulder capsule), meters above the floor. */
@@ -149,6 +150,22 @@ export function formArms(girth = 1, body?: Body): readonly FormArm[] {
       wrist: along(UPPER_ARM_LENGTH + FOREARM_LENGTH),
     };
   });
+}
+
+/** What a top is built around on this form (see `buildTop`): its shoulders and its +x arm. */
+export function topFrame(girth = 1, body?: Body): TopFrame {
+  const [arm] = formArms(girth, body);
+  const along = [0, 1, 2].map((k) => arm.elbow[k] - arm.shoulder[k]);
+  const length = Math.hypot(...along);
+  return {
+    shoulderY: SHOULDER_Y,
+    shoulderRadius: SHOULDER_RADIUS,
+    shoulderHalfSpan: shoulderHalfSpan(girth, body),
+    armJoint: arm.shoulder,
+    armDirection: [along[0] / length, along[1] / length, along[2] / length],
+    armRadius: UPPER_ARM_RADIUS,
+    colliders: [...dressForm(girth, body), ...formArms(girth, body).flatMap(armColliders)],
+  };
 }
 
 /** The arm's colliders: the upper arm and the forearm. */

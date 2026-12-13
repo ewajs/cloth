@@ -10,7 +10,7 @@ test.describe('in a Spanish browser', () => {
     await expect(panel(page)).toContainText('Arrastrá la tela');
     await panel(page).getByRole('button', { name: 'Encaje', exact: true }).click();
     await expect(page).toHaveURL(/fabric=lace/);
-    await expect(page).toHaveTitle(/camisón/);
+    await expect(page).toHaveTitle(/prendas/);
   });
 
   test('the language setting switches to English and the choice persists', async ({ page }) => {

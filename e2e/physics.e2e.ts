@@ -36,6 +36,7 @@ async function expectSettlesSanely(page: Page, engine: string, query: string, la
   // fabric does not stretch on average (it did by up to 70% in NeDO's straps before #18).
   expect(depth, 'deepest point inside a collider (m)').toBeLessThan(0.01);
   expect(s.mean, 'mean edge stretch').toBeLessThan(1.03);
+  return positions;
 }
 
 for (const engine of ENGINES) {
@@ -96,7 +97,30 @@ for (const engine of ENGINES) {
       `${engine} velvet`,
     );
   });
+  // The tee, over the form with arms: in each of its fabrics, the smallest and largest sizes and a
+  // try-on body. Its sleeves must stay outside the arms, and it must stay up on the shoulders.
+  for (const [query, label] of [
+    ['fabric=jersey', 'jersey'],
+    ['fabric=cotton', 'cotton'],
+    ['size=xs', 'size xs'],
+    ['size=xl', 'size xl'],
+    ['size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
+  ] as const) {
+    test(`${engine}, the tee in ${label}: settles sanely`, async ({ page }) => {
+      const cloth = await expectSettlesSanely(
+        page,
+        engine,
+        `garment=tee&${query}`,
+        `${engine} tee ${label}`,
+      );
+      const top = Math.max(...cloth.filter((_, i) => i % 3 === 1));
+      expect(top, 'highest point of the tee (m), on the shoulders').toBeGreaterThan(TEE_STAYS_UP);
+    });
+  }
 }
+
+/** The tee's highest point must stay above this after settling: it rests on the shoulders, 1.5 m. */
+const TEE_STAYS_UP = 1.45;
 
 // The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.
 for (const engine of ENGINES) {

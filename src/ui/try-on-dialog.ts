@@ -45,7 +45,7 @@ export class TryOnDialog extends ModalDialog {
     return html`
       <p class="lead">
         ${msg(
-          'Enter your measurements and the dress form takes your shape. The nightgown stays in the size you pick, so you can see how it falls on you.',
+          'Enter your measurements and the dress form takes your shape. The garment stays in the size you pick, so you can see how it falls on you.',
         )}
       </p>
       <form
