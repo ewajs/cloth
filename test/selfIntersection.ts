@@ -5,6 +5,24 @@
  * stays fast on garment-sized meshes.
  */
 export function crossingEdges(positions: Float32Array, triangles: Uint32Array): number {
+  return crossings(positions, triangles).length;
+}
+
+/**
+ * Each crossing as an edge `[a, b]` and the first index `t` (into `triangles`, a multiple of 3) of
+ * a triangle it passes through, for naming which parts of a garment cross.
+ */
+export function crossingPairs(
+  positions: Float32Array,
+  triangles: Uint32Array,
+): { a: number; b: number; t: number }[] {
+  return crossings(positions, triangles);
+}
+
+function crossings(
+  positions: Float32Array,
+  triangles: Uint32Array,
+): { a: number; b: number; t: number }[] {
   const cell = meanEdgeLength(positions, triangles);
   const grid = new Map<string, number[]>();
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
@@ -20,7 +38,7 @@ export function crossingEdges(positions: Float32Array, triangles: Uint32Array): 
           else grid.set(k, [t]);
         }
   }
-  let crossing = 0;
+  const out: { a: number; b: number; t: number }[] = [];
   for (const [a, b] of edges(triangles)) {
     const [lo, hi] = bounds(positions, [a, b]);
     const seen = new Set<number>();
@@ -36,14 +54,14 @@ export function crossingEdges(positions: Float32Array, triangles: Uint32Array): 
             const k = triangles[t + 2];
             if (i === a || i === b || j === a || j === b || k === a || k === b) continue;
             if (segmentHitsTriangle(positions, a, b, i, j, k)) {
+              out.push({ a, b, t });
               hit = true;
               break;
             }
           }
         }
-    if (hit) crossing++;
   }
-  return crossing;
+  return out;
 }
 
 /** Mean length of the mesh's edges. */

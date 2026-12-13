@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { crossingEdges } from '../test/selfIntersection';
+import { crossingEdges, crossingPairs } from '../test/selfIntersection';
 import { readCloth, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, panel, panelProp, test, type Page } from './fixtures';
 
@@ -303,6 +303,162 @@ test.describe('probe', () => {
           `${knobs}: ${garment} hanger: crossings rest ${atRest}, breeze ${blown}; worst edge rest ${sRest.toFixed(2)}, breeze ${sWind.toFixed(2)}`,
         );
       }
+    });
+  }
+});
+
+/**
+ * Worst edge stretch, sampled in the page every few frames for `ms`: the worst ratio and its edge,
+ * and the first sample over 2x. Times are seconds since navigation; frames count animation frames.
+ */
+function watchStretch(page: Page, ms: number) {
+  return page.evaluate(async (ms) => {
+    const api = window.cloth!;
+    const rest = api.restPositions()!;
+    const tri = api.triangles()!;
+    const len = (p: number[], i: number, j: number) =>
+      Math.hypot(p[3 * i] - p[3 * j], p[3 * i + 1] - p[3 * j + 1], p[3 * i + 2] - p[3 * j + 2]);
+    const w = window as unknown as { veilFrames: number };
+    interface Hit {
+      a: number;
+      b: number;
+      restLength: number;
+      ratio: number;
+      s: number;
+      frame: number;
+    }
+    let worst: Hit | null = null;
+    let first: Hit | null = null;
+    const series: [number, number][] = [];
+    const end = performance.now() + ms;
+    let last = '';
+    while (performance.now() < end) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const p = api.positions();
+      if (!p) continue;
+      const sig = `${p[0]},${p[1]},${p[p.length - 1]}`;
+      if (sig === last) continue;
+      last = sig;
+      let best: Hit | null = null;
+      for (let t = 0; t < tri.length; t += 3)
+        for (let e = 0; e < 3; e++) {
+          const a = tri[t + e];
+          const b = tri[t + ((e + 1) % 3)];
+          const r0 = len(rest, a, b);
+          const ratio = len(p, a, b) / r0;
+          if (!best || ratio > best.ratio)
+            best = {
+              a,
+              b,
+              restLength: r0,
+              ratio,
+              s: performance.now() / 1000,
+              frame: w.veilFrames,
+            };
+        }
+      if (!best) continue;
+      series.push([+best.s.toFixed(2), +best.ratio.toFixed(3)]);
+      if (!worst || best.ratio > worst.ratio) worst = best;
+      if (!first && best.ratio > 2) first = best;
+    }
+    return { worst, firstOver2: first, series };
+  }, ms);
+}
+
+/** The part (and front/back at rest) of vertex `v`, from the builder's `topParts`. */
+function region(parts: [string, number][], rest: number[], v: number): string {
+  let name = parts[0][0];
+  for (const [n, start] of parts) if (v >= start) name = n;
+  return `${name} ${rest[3 * v + 2] >= 0 ? 'front' : 'back'}`;
+}
+
+test.describe('dump', () => {
+  test.skip(PART !== 'dump', 'VEIL_EVIDENCE=dump');
+  test.describe.configure({ timeout: 300_000 });
+  const DUMPS = [
+    { garment: 'hoodie', fabric: 'fleece', size: 's', file: 'hoodie-veil-spec.json' },
+    { garment: 'shirt', fabric: 'chiffon', size: 'xs', file: 'chiffon-shirt-xs-veil-spec.json' },
+  ].filter((d) => !process.env.VEIL_DUMP_ONLY || d.garment === process.env.VEIL_DUMP_ONLY);
+  const SAMPLE_MS = 12_000;
+  const DIR = process.env.VEIL_DUMP_DIR ?? 'test-report';
+  for (const look of DUMPS) {
+    test(`veil spec dump, ${look.garment} ${look.fabric} ${look.size}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const w = window as unknown as { veilFrames: number };
+        w.veilFrames = 0;
+        const tick = () => {
+          w.veilFrames++;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      const knobs = process.env.VEIL_KNOBS ?? '';
+      const url = `./?engine=veil&garment=${look.garment}&display=hanger&fabric=${look.fabric}&size=${look.size}&debug&dumpVeil${knobs ? `&${knobs}` : ''}`;
+      // Breeze off, no drag: from load.
+      await page.goto(url);
+      await expectEngineRunning(page, 'veil');
+      const still = await watchStretch(page, SAMPLE_MS);
+      const dump = await page.evaluate(
+        () => (window as unknown as { veilDump: Record<string, unknown> }).veilDump,
+      );
+      const reading = await readCloth(page);
+      const parts = await page.evaluate(
+        () => (globalThis as unknown as { topParts: [string, number][] }).topParts,
+      );
+      const tri = new Uint32Array(reading.triangles!);
+      const key = (c: { a: number; b: number; t: number }) => `${c.a},${c.b},${c.t}`;
+      const sewn = new Set(crossingPairs(new Float32Array(reading.rest!), tri).map(key));
+      const pairs = crossingPairs(new Float32Array(reading.positions!), tri).filter(
+        (c) => !sewn.has(key(c)),
+      );
+      const regions: Record<string, number> = {};
+      for (const c of pairs) {
+        const name = `edge ${region(parts, reading.rest!, c.a)} x triangle ${region(parts, reading.rest!, tri[c.t])}`;
+        regions[name] = (regions[name] ?? 0) + 1;
+      }
+      // Breeze on from load, no drag.
+      await page.goto(url);
+      await expectEngineRunning(page, 'veil');
+      await breeze(page);
+      const winds: unknown[] = [];
+      const [windy] = await Promise.all([
+        watchStretch(page, SAMPLE_MS),
+        (async () => {
+          for (let i = 0; i < 6; i++) {
+            await page.waitForTimeout(2000);
+            winds.push(
+              await page.evaluate(
+                () => (window as unknown as { veilDump: { wind: unknown } }).veilDump.wind,
+              ),
+            );
+          }
+        })(),
+      ]);
+      const { wind, ...given } = dump;
+      const out = {
+        url,
+        note: 'No drag in either run. s: seconds since navigation; frame: animation frames since navigation. series: [s, worst edge ratio] per CPU snapshot (every 4 frames).',
+        ...given,
+        windWithBreezeOff: wind,
+        windWithBreezeOnEvery2s: winds,
+        parts,
+        stretchBreezeOff: still,
+        stretchBreezeOn: windy,
+        crossingsAfter12sBreezeOff: {
+          count: pairs.length,
+          sewnIntoRestShape: sewn.size,
+          byRegion: regions,
+          pairs: pairs.map((c) => ({
+            edge: [c.a, c.b],
+            triangle: [tri[c.t], tri[c.t + 1], tri[c.t + 2]],
+          })),
+        },
+      };
+      await mkdir(DIR, { recursive: true });
+      await writeFile(`${DIR}/${look.file}`, JSON.stringify(out));
+      console.log(
+        `${look.garment} ${look.fabric} ${look.size} ${knobs}: worst off ${JSON.stringify(still.worst)} first>2 ${JSON.stringify(still.firstOver2)}; on ${JSON.stringify(windy.worst)} first>2 ${JSON.stringify(windy.firstOver2)}; crossings ${pairs.length} ${JSON.stringify(regions)}`,
+      );
     });
   }
 });

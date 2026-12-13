@@ -97,6 +97,9 @@ function localizeDocument(): void {
   panel.locale = getLocale();
 }
 
+/** Gate-only (veil-gate): the URL as loaded, before the state rewrites it (Veil's knobs read it). */
+(globalThis as { veilGateSearch?: string }).veilGateSearch = location.search;
+
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
   // Read before the first `show`, which rewrites the URL with the state's parameters only.

@@ -26,7 +26,8 @@ All measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio
 - **What still holds it back:**
   - layers tangle after a quick pull and stay crossed;
   - the hoodie looks wrong on the hanger: its hood hangs as a strip, and a stretched edge reaches
-    2.4-3 times its length;
+    2.4-3 times its length (self-collision's 4 mm fleece thickness pushing apart the flat sleeves'
+    layers, which are 2.4 mm apart as cut; see "The hoodie's stretched edge" below);
   - the chiffon shirt crosses itself even at rest;
   - the hoodie costs 106 fps.
 
@@ -50,14 +51,41 @@ Edges passing through the cloth itself on a top on the hanger, beyond those alre
 
 At rest, self-collision works: the tees and the cotton shirt are as clean as NeDO. The crossings
 come from the pull. A probe (`VEIL_EVIDENCE=probe`, `test-report/veil-gate/probe*.log`) found the
-breeze alone adds none (0–5 on the tee and the shirt). The physics check's quick pull (150 px in a
-few frames) leaves 230–630 crossings 2 s later, and about as many with self-collision turned off.
-The layers pass through each other faster than self-collision can stop them (Veil's stated limit is
-about 3.5 m/s closing speed), and once crossed they stay crossed. Thickness 3 or 4 mm changed
-nothing.
+breeze alone adds few (0–5 on the tee and the shirt). The physics check's quick pull (150 px in a
+few frames) leaves 230–650 crossings 2 s later, against 510–830 with self-collision off
+(`probe3.log`). The layers pass through each other faster than self-collision can stop them (Veil's
+stated limit is about 3.5 m/s closing speed), and once crossed they stay crossed. A 2 mm thickness
+for every fabric (`&veilThickness=2`) helps: 136–420 after the pull, and the hoodie at rest drops
+from 242–379 crossings to 22–36.
 
-The hoodie's stretched edge is there with self-collision off too (2.3–5.6) and with structured parts
-off (3.1). With `72c0a2d` it was 1.18, so something between the two Veil versions stretches it.
+Earlier probe variants were wrong: the app rewrites the URL to its state before the lazily loaded
+engine reads the gate's knobs, so every load after the first in a probe ran with the defaults
+(fixed: `main.ts` keeps the URL as loaded). The numbers above are from the fixed probe.
+
+### The hoodie's stretched edge
+
+Measured from load with no drag (`VEIL_EVIDENCE=dump`, sampled every 4 frames for 12 s, hoodie S on
+the hanger):
+
+| Veil | Self-collision | Worst edge, breeze off | Worst edge, breeze on |
+| --- | --- | --- | --- |
+| `f8378c3` | on (4 mm fleece) | 8.6, over 2 from the first sample (1.5 s after load) | 6.4, over 2 from the first sample (2.3 s) |
+| `f8378c3` | off | 1.27 | 1.21 |
+| `f8378c3` | on, 2 mm | 1.47 in one run, 3.2 in the probe | 1.74 |
+| `146102d` | (none) | 1.22 | 1.20 |
+
+The edges over 2 are the shortest in the mesh: ring edges at the sides of the sleeves, which are cut
+flat for the hanger, so front and back lie 2.4–3.6 mm apart (the mean edge is 23 mm). The fleece's
+4 mm thickness pushes the two layers apart, and those short edges stretch to 8 times their length
+(2 cm). So it isn't the bending change: `146102d` is as clean as `72c0a2d`. Either Veil skips
+self-collision between vertices that are close at rest (within the thickness), or our sleeves are cut
+at least the thickness apart. The exact spec handed to Veil, with the edge and its timing, is in
+`test-report/hoodie-veil-spec.json`, and the chiffon shirt XS's in
+`test-report/chiffon-shirt-xs-veil-spec.json` (in the main checkout; git-ignored).
+
+The chiffon shirt XS never goes over 2 (worst 1.74 still, 1.92 in the breeze), but it holds 544
+crossings 12 s after load with no pull: sleeve with itself 196, collar through the panels 115, body
+front through body back 78, body with sleeve 88, panels with sleeves 42.
 
 In the tests, the cotton shirt and the cotton tee sit on the limit after the pull (they pass in some
 runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
@@ -119,9 +147,10 @@ In `test-report/veil-gate/shots/`, `clips/` and `tops/` (same names as before), 
 1. **Layers that stay apart through a quick pull,** or that come apart again once crossed: today a
    fast pull leaves hundreds of crossed edges for good. More substeps or continuous contact while a
    grab moves fast, or an untangling pass, would fix what a visitor sees first.
-2. **The hoodie on the hanger:** a stretched edge of 2.4–3 (1.18 with `72c0a2d`) and the hood
-   hanging as a strip. Likely a regression in Veil since `72c0a2d`; `?engine=veil&garment=hoodie&display=hanger`
-   shows it.
+2. **The hoodie on the hanger:** a stretched edge of 2.4–8.6 and the hood hanging as a strip.
+   Self-collision pushes apart layers that are closer at rest than the thickness (the flat sleeves,
+   2.4 mm against 4 mm); `146102d` without self-collision is clean. Ignoring pairs that start
+   within the thickness would fix it; `?engine=veil&garment=hoodie&display=hanger` shows it.
 3. **The chiffon shirt crosses at rest** (1 mm chiffon in a close fit): thicker contact for thin
    fabrics, or a minimum contact distance per world.
 4. **Cost:** the hoodie drops to 106 fps alone and 83 next to Jolt. Self-collision's broad phase on
@@ -134,6 +163,9 @@ In `test-report/veil-gate/shots/`, `clips/` and `tops/` (same names as before), 
 - `?engine=veil&compare&vs=jolt` (or `vs=nedo`) puts Veil on the left and the named engine on the
   right. Without `vs`, Veil is compared with NeDO, and NeDO and Jolt with each other as before. `vs`
   is read once at load (the URL is rewritten as the state changes).
+- `&debug&dumpVeil` keeps every argument handed to Veil (cloth spec, colliders, world options, the
+  last wind) on `window.veilDump`; `VEIL_EVIDENCE=dump` writes it with the worst edge over time and
+  the crossings by garment part (`VEIL_DUMP_DIR`, `VEIL_DUMP_ONLY=hoodie`, `VEIL_KNOBS`).
 - Gate knobs, to try by eye: `&veilBending=mesh` keeps the whole garment's sewn curvature as the
   bending rest shape (default: only the structured parts), `&veilBendScale=10` makes every fabric
   that much stiffer to bend, `&veilBendIterations=2` runs bending twice per substep, and

@@ -316,6 +316,8 @@ export function buildTop(
   const h = params.armholeColumns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
   const out = new MeshBuilder();
+  // Gate-only (veil-gate): where each part's vertices start, for naming crossings in probes.
+  const parts: [string, number][] = [['body', 0]];
 
   const shoulderLine = frame.shoulderY + frame.shoulderRadius;
   const armpitY = shoulderLine - params.armpitDepth;
@@ -392,6 +394,7 @@ export function buildTop(
   }
 
   // 2. Panels, from the armpit ring (row 0) up to the shoulder seams (row `rows`).
+  parts.push(['panels', out.vertexCount]);
   const panelRows = Math.max(2, Math.round((shoulderLine - armpitY) / params.rowSpacing));
   const front = range(h, n / 2 - h);
   const back = range(n / 2 + h, n - h);
@@ -467,6 +470,7 @@ export function buildTop(
   ];
   const pinned: number[] = [];
   for (const { sign, loop } of sides) {
+    parts.push([sign > 0 ? 'sleeve +x' : 'sleeve -x', out.vertexCount]);
     buildSleeve(out, loop, sign, frame, params, reference);
   }
   // The shoulder seams, where they rest on the shoulder capsule.
@@ -485,6 +489,7 @@ export function buildTop(
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     // Start at the front center, heading towards -x along the front.
     const start = n / 4 - a;
+    parts.push(['hood', out.vertexCount]);
     buildHood(out, [...neck.slice(start), ...neck.slice(0, start)], params.hood, params.rowSpacing);
   }
   // 5. The collar, sewn to the same neckline.
@@ -494,6 +499,7 @@ export function buildTop(
     const tops = (columns: number[]) => columns.map((j) => panel.get(j)![panelRows]);
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
+    parts.push(['collar', out.vertexCount]);
     buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar, frame);
   }
 
@@ -503,6 +509,7 @@ export function buildTop(
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
   const ribbed = params.rib && params.rib.ribbed !== false;
+  (globalThis as { topParts?: [string, number][] }).topParts = parts;
   return {
     ...out.build(pinned),
     ribHeight: ribbed ? params.rib?.height : undefined,

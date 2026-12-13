@@ -1,5 +1,9 @@
 import {
   createWorld,
+  DEFAULT_GRAVITY,
+  DEFAULT_MATERIAL,
+  DEFAULT_MAX_FRAME_DT,
+  DEFAULT_SUBSTEP_DT,
   MAX_COLLIDERS,
   type GpuWorld,
   type ClothHandle as VeilCloth,
@@ -168,6 +172,16 @@ const FABRICS: Record<FabricId, VeilFabric> = {
 };
 
 /**
+ * The URL as loaded (`main.ts` keeps it before the app rewrites the URL to its state, which drops
+ * the gate's own parameters before this lazily loaded module runs).
+ */
+function gateSearch(): string {
+  return (
+    (globalThis as { veilGateSearch?: string }).veilGateSearch ?? globalThis.location?.search ?? ''
+  );
+}
+
+/**
  * Decision-gate knobs, read from the URL so the owner can try them side by side:
  * `?veilBending=mesh` keeps the whole garment's sewn curvature as its rest shape (by default only
  * the structured parts do, see `addCloth`), `?veilBendScale=10` makes every fabric that much
@@ -183,7 +197,7 @@ function gateKnobs(): {
   bendScale: number;
   bendIterations: number;
 } {
-  const params = new URLSearchParams(globalThis.location?.search ?? '');
+  const params = new URLSearchParams(gateSearch());
   const scale = Number(params.get('veilBendScale') ?? '1');
   const passes = Number(params.get('veilBendIterations') ?? String(BEND_ITERATIONS));
   return {
@@ -221,6 +235,27 @@ const COLLIDER_FRICTION = 0.5;
 /** Frames between CPU position snapshots (used for picking only), as for NeDO. */
 const SNAPSHOT_EVERY = 4;
 
+/**
+ * Gate-only: under `?dumpVeil` every argument handed to Veil is kept on `window.veilDump` (typed
+ * arrays as plain arrays), so a probe can write the exact spec to a file for the Veil session.
+ */
+const DUMP: Record<string, unknown> | null = new URLSearchParams(gateSearch()).has('dumpVeil')
+  ? ((globalThis as unknown as { veilDump: Record<string, unknown> }).veilDump = {
+      cloths: [],
+      colliders: [],
+      wind: null,
+    })
+  : null;
+
+/** A plain-JSON copy of a value: typed arrays become arrays. */
+function plain(value: unknown): unknown {
+  if (ArrayBuffer.isView(value)) return Array.from(value as unknown as ArrayLike<number>);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+  return value;
+}
+
 /** The parts of three's WebGPU backend the binding reaches into (not in three's public types). */
 interface Backend {
   readonly device?: GPUDevice;
@@ -239,10 +274,18 @@ export async function createVeilEngine({ renderer }: EngineContext): Promise<Clo
   const backend = renderer.backend as unknown as Backend;
   // Simulate on three's own device, so the output copies straight into the vertex buffers.
   if (!backend.device) throw new Error('Veil needs the WebGPU renderer.');
-  const world = await createWorld({
-    device: backend.device,
-    bendIterations: gateKnobs().bendIterations,
-  });
+  const options = { bendIterations: gateKnobs().bendIterations };
+  const world = await createWorld({ device: backend.device, ...options });
+  if (DUMP)
+    DUMP.world = {
+      passed: options,
+      resolved: {
+        substepDt: DEFAULT_SUBSTEP_DT,
+        maxFrameDt: DEFAULT_MAX_FRAME_DT,
+        gravity: DEFAULT_GRAVITY,
+        ...options,
+      },
+    };
   return new VeilEngine(world, backend);
 }
 
@@ -271,7 +314,7 @@ class VeilEngine implements ClothEngine {
     const structure = knobs.structure ? spec.stiffness : undefined;
     const bendCompliance = (fabric.material.bendCompliance ?? 1) / knobs.bendScale;
     const uv = mesh.geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
-    const cloth = this.#world.addCloth({
+    const veilSpec = {
       positions: spec.positions,
       triangles: spec.triangles,
       pinned: spec.pinned,
@@ -287,7 +330,13 @@ class VeilEngine implements ClothEngine {
       bendScale: structure,
       restBending: knobs.allMesh ? 'mesh' : structure ? restBendingMask(structure) : 'flat',
       attachments: fabric.attachments,
-    });
+    } satisfies Parameters<GpuWorld['addCloth']>[0];
+    const cloth = this.#world.addCloth(veilSpec);
+    if (DUMP)
+      (DUMP.cloths as unknown[]).push({
+        spec: plain(veilSpec),
+        resolvedMaterial: { ...DEFAULT_MATERIAL, ...veilSpec.material },
+      });
     // The CPU never sees the simulated positions, so three can't compute bounds to cull with.
     mesh.frustumCulled = false;
     const id = this.#nextId++;
@@ -313,7 +362,9 @@ class VeilEngine implements ClothEngine {
     // The legs form needs 32; say so plainly rather than let Veil drop one.
     if (++this.#colliders > MAX_COLLIDERS)
       throw new Error(`Veil holds at most ${MAX_COLLIDERS} colliders per world.`);
-    this.#world.addCollider(toVeilCollider(spec, COLLIDER_FRICTION));
+    const collider = toVeilCollider(spec, COLLIDER_FRICTION);
+    this.#world.addCollider(collider);
+    if (DUMP) (DUMP.colliders as unknown[]).push(plain(collider));
   }
 
   step(frameDt: number): void {
@@ -356,7 +407,9 @@ class VeilEngine implements ClothEngine {
   setWind(): void {}
 
   setAirVelocity(air: AirFlow): void {
-    this.#world.setWind({ velocity: air.velocity, gustiness: air.gustiness });
+    const wind = { velocity: air.velocity, gustiness: air.gustiness };
+    this.#world.setWind(wind);
+    if (DUMP) DUMP.wind = plain(wind);
   }
 
   gpuStepMs(): number | null {
