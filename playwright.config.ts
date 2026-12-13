@@ -12,8 +12,9 @@ const LINUX_WEBGPU_ARGS = ['--enable-unsafe-webgpu', '--enable-features=Vulkan']
 /**
  * Browser tests, run locally only: CI has no GPU (see CLAUDE.md, "Browser tests").
  *
- * - `webgpu`: real Chrome, headed, on a machine with a GPU (macOS, or Linux with a desktop session). Strict: if Chrome gets no WebGPU adapter
- *   the tests fail, because falling back to Jolt is not what this project checks.
+ * - `webgpu`: real Chrome, headed, on a machine with a GPU (macOS, or Linux with a desktop session).
+ *   Strict: if Chrome gets no WebGPU adapter the tests fail, because falling back to Jolt is not what
+ *   this project checks.
  * - `no-webgpu`: the same Chrome with WebGPU removed from the page, as in browsers without it; the
  *   demo must start on Jolt.
  */
