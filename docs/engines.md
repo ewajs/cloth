@@ -251,6 +251,16 @@ Shared by every fabric:
 - **Shear compliance 1e-3.** Woven fabric shears easily on the bias. With rigid shear the triangle
   mesh *locks* (it cannot fold without stretching), and a flared slip hung as a stiff cone. 1e-3 lets
   it fall into folds; 1e-2 already sags (worst edge 1.7×).
+- **Only diagonals shear.** Jolt guesses from the rest shape which edges are a quad's diagonals and
+  gives only those the shear compliance. On the tops' skewed cells (around the armholes, along a
+  gathered rib band) it guessed wrong: about 500 of the hoodie's 7000 edges were rows or columns
+  made soft, and its rib rows stretched to 2.3× in the breeze. Meshes built from quads (the tops,
+  the jeans) now pass their diagonals (`ClothSpec.shearEdges`), and every other edge gets the
+  stretch compliance back after `CreateConstraints` (`holdThreads`). The nightgown doesn't pass
+  them: Jolt's guess there is part of how its drape was tuned. Tried first: stiffer shear
+  everywhere calmed the shirt and the tee but not the hoodie (1e-4: up to 2.11×), and would stiffen
+  every drape; more iterations (6, 8), smaller steps (1/240 s), distance bends, geodesic or no
+  long-range attachments, and no self-collision didn't help.
 - **Bend rest angle 0.** Jolt takes each bend's rest angle from the starting shape, so the slip
   "remembered" being a flared tube and held it like a lampshade. We zero them after
   `CreateConstraints`, so it bends towards flat, as NeDO does.

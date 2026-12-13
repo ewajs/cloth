@@ -201,6 +201,55 @@ M1 Pro, Chrome, both engines. Every shot here ran at 120 fps but one NeDO side v
   print's jump at the middle of each inseam. A unit test bounds the spread at mid-leg below 1.3×
   (it was 4.96×). Jeans e2e: 8/8.
 
+### Jolt's worst edge on the hanger (Dec 13)
+
+Jolt's tops on the hanger failed the physics e2e now and then with nothing changed: in the breeze
+their worst edge measured 1.31–2.14 (hoodie) and 1.32–2.01 (shirt) over five runs, against a bound
+of 2×. Replayed in node (settle, a drag at the hem, then the breeze, with jittered frame times),
+the worst edge spiked for 1–26 frames at a time, from two causes:
+
+- **Soft threads.** Jolt guesses from the rest shape which edges are the diagonals of quads, and
+  gives only those the soft shear compliance. On the tops' skewed cells it also took about 500 of
+  the hoodie's 7000 edges that run along rows and columns, and the hoodie's rib rows stretched to
+  2.3×. Meshes built from quads now pass their diagonals (`ClothSpec.shearEdges`), and Jolt keeps
+  every other edge stiff (see engines.md).
+- **Slivers at the side seams.** The hanger's flat cut (33% deep) spaced its 48 columns by angle,
+  so they crowded at the sides: 5 mm apart there, 25 mm at the front. A few millimeters of solver
+  error doubles a 5 mm edge. The cut now spaces them evenly along the outline (`evenColumns`).
+
+Ruled out: no self-collision (spikes of 2.0–2.4 without it), 6 or 8 iterations, 1/240 s steps,
+distance bends, geodesic or no long-range attachments. Stiffer shear everywhere (1e-4) calmed the
+shirt and the tee but not the hoodie (2.11), and would stiffen every drape.
+
+Node, 20 runs per case, worst edge through 3.6–4.4 s of breeze (peak) and at its end:
+
+| Case | Peak before | Peak after | End before | End after |
+| --- | --- | --- | --- | --- |
+| Hoodie, fleece | 1.91 (max 2.31) | 1.56 (max 1.81) | 1.45 (max 1.92) | 1.35 (max 1.81) |
+| Shirt, cotton | 1.63 (max 2.36) | 1.50 (max 1.57) | 1.34 (max 1.38) | 1.31 (max 1.42) |
+| Shirt, chiffon, XS | 1.91 (max 2.29) | 1.45 (max 1.74) | 1.48 (max 1.68) | 1.26 (max 1.52) |
+| Tee, jersey | 1.83 (max 2.31) | 1.43 (max 1.49) | 1.36 (max 1.48) | 1.17 (max 1.31) |
+| Tee, cotton, XL | 1.47 (max 1.56) | 1.45 (max 1.52) | 1.28 (max 1.43) | 1.19 (max 1.33) |
+
+Medians, with the maximum over the 20 runs. Before, the first four cases went over 1.9 in runs of
+1–26 frames; after, no frame of the 100 runs did. In Chrome on the M1 Pro, the five hanger tests
+ran 5 times each on both engines (50/50): Jolt's worst edge in the breeze measured 1.22–1.39
+(hoodie), 1.20–1.23 (shirt), 1.19–1.27 (chiffon), 1.23–1.28 (jersey tee) and 1.18–1.23 (cotton
+tee, XL); NeDO's 1.04–1.12. The whole physics spec passed too (90/90), with the jeans and the tops
+on the form now passing their diagonals as well. Jolt's step costs the same (the same
+constraints, some stiffer): 5.4 ms per frame for the hoodie in node either way.
+
+The same tests with both changes switched off, 4 runs in Chrome: Jolt's worst edge 1.28–1.90
+(hoodie), 1.34–1.40 (shirt), 1.33–1.39 (chiffon), 1.26–1.43 (jersey tee), 1.24–1.37 (cotton tee).
+Crossings added in the breeze, before → after: jersey tee 116–130 → 30–49, chiffon shirt 27–31 →
+75–110, cotton shirt 0–4 → 7–47 (bound 250). Looked at from the front and the side on both
+engines: Jolt's shirt and hoodie sleeves now hang beside the body, as NeDO's do, instead of
+tucked behind it. Two costs: NeDO's shirt collar on the hanger lies crumpled instead of in crisp
+points (the even columns put more of them in the neckline, so the collar is cut finer), and both
+engines show a small pinch under the arm. Spacing only the columns across the side seams kept the
+collar but left the shirt's spikes at the armpit corners (up to 2.13 in node), so it wasn't
+adopted.
+
 ### Finer tops (Dec 13, not adopted)
 
 Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and
@@ -351,9 +400,6 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   writes made the side seams worse, because overlapping layers then blend in draw order. A real
   fix needs order-independent transparency.
 
-- **Jolt's breeze on the hanger.** Its worst edge varies a lot from run to run. Over five runs of
-  the same tests, the hoodie measured 1.31–2.14 and the shirt 1.32–2.01, against the e2e bound of
-  2×. Those two tests can fail now and then, with nothing changed.
 
 ## Not verified yet
 
