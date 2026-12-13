@@ -58,8 +58,10 @@ test('Shuffle puts a new look on the cloth each time', async ({ page }) => {
     await expect.poll(() => new URL(page.url()).search).not.toBe(search);
     search = new URL(page.url()).search;
     // Every style has its own number of rings, so the new style is on the cloth, not just the URL.
-    await expect.poll(async () => (await readCloth(page)).positions?.length).not.toBe(vertices);
-    vertices = (await readCloth(page)).positions!.length;
+    // While the garment is rebuilt there are briefly no positions: that counts as not yet.
+    const count = async () => (await readCloth(page)).positions?.length ?? vertices;
+    await expect.poll(count).not.toBe(vertices);
+    vertices = await count();
   }
 });
 
