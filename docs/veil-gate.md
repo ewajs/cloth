@@ -3,13 +3,129 @@
 **Branch only, do not merge.** This branch puts [Veil](https://github.com/ewajs/veil), our own XPBD
 cloth solver on WebGPU, behind `ClothEngine` as a third engine, so it can be judged side by side
 with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAUDE.md: do its drape
-and wind look clearly better? The short answer is at the end ([Verdict](#verdict)).
+and wind look clearly better?
 
-Measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2, Veil at
-`github:ewajs/veil#72c0a2d` (`MAX_COLLIDERS` 64). The branch now pins `146102d`, which adds
-per-vertex bending and sewn rest shapes per region: only the shirt and the hoodie were shot again
-for that ([Structured parts](#structured-parts-veil-146102d)); the rest of the evidence is from
-`72c0a2d`, and nothing else changed between the two for our garments.
+The branch pins Veil `f8378c3` (self-collision, sheltered insides, a soft grab, GPU timing). The
+[rerun](#rerun-with-self-collision-veil-f8378c3) below is the current answer. The sections after it
+are the first run (Veil `72c0a2d`, no self-collision) and the structured-parts step (`146102d`),
+kept for the history; their evidence is in `test-report/veil-gate/before-m4/`.
+
+All measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2.
+
+## Rerun with self-collision (Veil f8378c3)
+
+### Verdict
+
+**Closer, and better on the hanger at rest, but not yet clearly better overall.** For the owner:
+
+- **What now beats Jolt and NeDO:** a satin slip on the hanger now hangs like a real slip, front
+  and back apart, with soft folds. A pull holds a 5 cm patch and drapes in broad, silky folds; Jolt
+  moves like card, NeDO is stiffer. The breeze is moving air: it ripples and turns the cloth, and
+  the light fabrics move most. The shirt on the hanger now reads as a shirt, front placket and
+  buttons in front, its back clean from the side.
+- **What still holds it back:**
+  - layers tangle after a quick pull and stay crossed;
+  - the hoodie looks wrong on the hanger: its hood hangs as a strip, and a stretched edge reaches
+    2.4-3 times its length;
+  - the chiffon shirt crosses itself even at rest;
+  - the hoodie costs 106 fps.
+
+  A seller trying the demo pulls the cloth first, and tangled layers show.
+- **When to look again:** once the pull no longer leaves layers crossed and the hoodie is fixed.
+  Everything else is at or past the bar. This branch reproduces all the evidence in about 40 min.
+
+### Crossing edges (the gate's count)
+
+Edges passing through the cloth itself on a top on the hanger, beyond those already in the cut
+(`e2e/physics.e2e.ts`: settle 5 s, the quick sideways pull of the hem, then 4 s of breeze; limit
+250). Two or three runs each: the count after the pull varies a lot from run to run.
+
+| Top on the hanger | Veil at rest | Veil after the pull and breeze | Veil before self-collision, at rest | Jolt, worst | NeDO, worst |
+| --- | --- | --- | --- | --- | --- |
+| Tee, jersey | 0–8 | 536–760 | 610 | 123 | 2 |
+| Tee, cotton, XL | 2–15 | 217–380 | 377 | | |
+| Shirt, cotton | 1–4 | 213–278 | 636 | | |
+| Shirt, chiffon, XS | 348–514 | 1486–2366 | 1420 | | |
+| Hoodie, fleece | fails first: worst edge 2.4–3.4 (limit 2) | | 870 | | |
+
+At rest, self-collision works: the tees and the cotton shirt are as clean as NeDO. The crossings
+come from the pull. A probe (`VEIL_EVIDENCE=probe`, `test-report/veil-gate/probe*.log`) found the
+breeze alone adds none (0–5 on the tee and the shirt). The physics check's quick pull (150 px in a
+few frames) leaves 230–630 crossings 2 s later, and about as many with self-collision turned off.
+The layers pass through each other faster than self-collision can stop them (Veil's stated limit is
+about 3.5 m/s closing speed), and once crossed they stay crossed. Thickness 3 or 4 mm changed
+nothing.
+
+The hoodie's stretched edge is there with self-collision off too (2.3–5.6) and with structured parts
+off (3.1). With `72c0a2d` it was 1.18, so something between the two Veil versions stretches it.
+
+In the tests, the cotton shirt and the cotton tee sit on the limit after the pull (they pass in some
+runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
+the hoodie fail every time and are marked as expected failures; a pass flags them.
+
+### Frame rate and solver time
+
+Median over 5 s after 8 s, single stage, pixel ratio 2. "Solver GPU" is Veil's own compute time per
+frame from timestamp queries (`world.stats.gpuMs`, now in the `?debug` overlay as `step (GPU)` for
+engines that measure it). The frame budget at 120 Hz is 8.3 ms.
+
+| Garment (vertices) | Veil fps | Solver GPU | breeze fps | breeze solver GPU | Jolt fps | NeDO fps |
+| --- | --- | --- | --- | --- | --- | --- |
+| Slip, hanger (1,900) | 120 | 3.5 ms | 120 | 3.2 ms | 120 | 112 / 104 |
+| Chiffon maxi, hanger (2,332) | 120 | 2.6 ms | 120 | 3.3 ms | 120 | 85 / 85 |
+| Hoodie, hanger (2,372) | **106** | 4.8 ms | **106** | 7.5 ms | 120 | 94 / 79 |
+| Shirt, hanger (2,354) | 120 | 3.2 ms | 120 | 4.6 ms | 120 | 92 / 82 |
+| Jeans, 32 colliders (2,287) | 120 | 2.7 ms | 120 | 3.3 ms | 120 | 84 / 120 |
+| Slip, dress form (1,900) | 120 | 2.7 ms | 120 | 2.8 ms | 120 | 100 / 98 |
+
+Self-collision raised the solver from about 1.3 ms (the Veil session's figure without it) to
+2.6–3.5 ms, and the breeze to 3.2–7.5 ms; the hoodie is the heavy case. Side by side with Jolt, Veil
+holds 120 except the hoodie (83 fps, 13 ms solver). Side by side with NeDO the two share the GPU and
+the adaptive resolution drops the tops to pixel ratio 1.25–1.5 (49–87 fps).
+
+### The breeze
+
+The insides now catch a fifth of the wind (`innerWind` 0.2: our garments wind counter-clockwise
+from outside, checked by `winding.test.ts`). That took about 40% off the push on a closed garment,
+so the air is now 0.85 m/s (was 0.7). Centroid sway over 8 s, max / mean:
+
+| Garment | Veil | Jolt | NeDO |
+| --- | --- | --- | --- |
+| Slip, hanger | 27.5 / 12.4 cm | 18.0 / 7.9 cm | 19.1 / 11.1 cm |
+| Slip, dress form | 7.4 / 3.8 cm | 7.9 / 5.1 cm | 7.9 / 5.1 cm |
+| Chiffon maxi, hanger | 44.6 / 28.7 cm | 20.9 / 9.5 cm | 23.7 / 13.5 cm |
+
+### What it looks like now
+
+In `test-report/veil-gate/shots/`, `clips/` and `tops/` (same names as before), Veil on the left.
+
+- **Slip on the hanger:** clean at rest, front and back apart. It reads more like satin than either
+  other engine.
+- **Shirt on the hanger:** placket and buttons in front. From the side the back is clean (it showed
+  the placket through it with `146102d`; `tops/shirt-hanger-back-veil-after.png` against
+  `before-m4/tops/`). In the breeze a sleeve tangles into the front.
+- **Hoodie on the hanger:** the sleeves hang outside the body now, but a cuff sticks out at the hem.
+  From the side, the hood hangs off the back as a long strip down to the hem.
+- **Pulling (soft grab, 5 cm):** no more tent. The patch follows the hand and the cloth folds
+  broadly around it, on the slip, the chiffon, the jeans' leg and the slip on the form. This is the
+  best pull of the three.
+- **Chiffon maxi:** sheer, soft vertical folds at rest. In gusts it still swings out far.
+- **Slip on the dress form:** fine at rest; in the breeze a dark gap opens near the hem where front
+  and back part.
+- **Jeans:** on par with both.
+
+### What Veil needs now
+
+1. **Layers that stay apart through a quick pull,** or that come apart again once crossed: today a
+   fast pull leaves hundreds of crossed edges for good. More substeps or continuous contact while a
+   grab moves fast, or an untangling pass, would fix what a visitor sees first.
+2. **The hoodie on the hanger:** a stretched edge of 2.4–3 (1.18 with `72c0a2d`) and the hood
+   hanging as a strip. Likely a regression in Veil since `72c0a2d`; `?engine=veil&garment=hoodie&display=hanger`
+   shows it.
+3. **The chiffon shirt crosses at rest** (1 mm chiffon in a close fit): thicker contact for thin
+   fabrics, or a minimum contact distance per world.
+4. **Cost:** the hoodie drops to 106 fps alone and 83 next to Jolt. Self-collision's broad phase on
+   the double-layered hood is the likely cost.
 
 ## How to look at it
 
@@ -21,9 +137,10 @@ for that ([Structured parts](#structured-parts-veil-146102d)); the rest of the e
 - Gate knobs, to try by eye: `&veilBending=mesh` keeps the whole garment's sewn curvature as the
   bending rest shape (default: only the structured parts), `&veilBendScale=10` makes every fabric
   that much stiffer to bend, `&veilBendIterations=2` runs bending twice per substep, and
-  `&veilStructure=off` treats collars, cuffs and hoods as plain cloth (as before `146102d`). None
-  changed the hanger slip much (see [What Veil needs](#what-veil-needs)).
-- The evidence is reproducible: `VEIL_EVIDENCE=fps|sway|shots|clips|tops|backs npx playwright test
+  `&veilStructure=off` treats collars, cuffs and hoods as plain cloth (as before `146102d`),
+  `&veilThickness=4` sets every fabric's thickness in mm, and `&veilSelf=off` turns self-collision
+  off.
+- The evidence is reproducible: `VEIL_EVIDENCE=fps|sway|shots|clips|tops|backs|probe npx playwright test
   e2e/veil-evidence.e2e.ts --project webgpu` writes into `test-report/veil-gate/` (git-ignored).
 
 ## The adapter (`src/engines/veil/`)
@@ -40,7 +157,9 @@ for that ([Structured parts](#structured-parts-veil-146102d)); the rest of the e
   that span the back seam (u jumps 1 → 0) up by one (`cornerUvs`, unit tested).
 - **Pins and attachments:** the garments' own pins (strap tops, the tops' shoulder seams, the jeans'
   waistband) with Veil's long-range attachments: tight for wovens, 10% slack for knits (modal,
-  jersey, fleece). Grabbing goes to `world.grab`.
+  jersey, fleece). Grabbing goes to `world.grab` with a 5 cm patch (`f8378c3`).
+- **Self-collision** (`f8378c3`): on for every cloth, keeping layers each fabric's thickness apart;
+  `EngineInfo.capabilities.selfCollision` is true.
 - **Colliders:** `{ type }` becomes `{ kind }`; a plane's `offset` becomes `point = normal ·
   offset`; collider friction 0.5. The dress form has 19 colliders, 23 with arms, the legs form 32:
   over Veil's first limit of 16, which the Veil session raised to 64 the same day. The adapter
@@ -66,12 +185,14 @@ for that ([Structured parts](#structured-parts-veil-146102d)); the rest of the e
   measured fabric rigidity, and Veil can't reach more than about 3e-5 on our meshes anyway.
 - **Wind:** a new optional `ClothEngine.setAirVelocity({ velocity, gustiness })`. The stage's one
   `Breeze` now also gives its breeze as moving air: the same heading (and its slow wander), at a
-  mean `BREEZE_AIR_SPEED` of 0.7 m/s, with gustiness 0.75 (the push's own gust depth). Engines that
+  mean `BREEZE_AIR_SPEED` of 0.85 m/s (0.7 before the insides were sheltered), with gustiness 0.75 (the push's own gust depth). Engines that
   have the method get it instead of `setWind`; NeDO and Jolt keep the uniform push. As the Veil
   session advised, Veil makes the gusts itself, so they travel downwind across the cloth, which is
   what makes it flap. Driving the speed from our gust envelope instead would lose that.
 
-## Frame rate
+## First run (Veil 72c0a2d, no self-collision)
+
+### Frame rate
 
 Median over 5 s after 8 s, single stage, pixel ratio 2. 120 is the display's refresh: the panel
 can't show headroom above it.
@@ -89,7 +210,7 @@ Side by side (two worlds, pixel ratio 2): Veil with Jolt holds 118–120 on ever
 NeDO 61–93 (the overlay in the shots), which is NeDO's own cost. The jeans' 32 colliders don't show: Veil stays at the cap.
 Veil's CPU time per step is 0.10–0.15 ms. Veil is the cheapest of the three here.
 
-## The breeze
+### The breeze
 
 How far the breeze moves the cloth's centroid from rest, over 8 s (`VEIL_EVIDENCE=sway`):
 
@@ -105,7 +226,7 @@ mass, so the light chiffon blows twice as far as satin. In the other engines eve
 same push per kilogram. At 1.2 m/s the slip swung 48 cm. The gusts travel, so the hem ripples and
 the garment turns, where Jolt and NeDO lean as one piece.
 
-## What it looks like
+### What it looks like
 
 Screenshots in `test-report/veil-gate/shots/` (`<garment>-veil-vs-<jolt|nedo>-<rest|dragged|breeze-4s|breeze-7s>.png`),
 8 s clips in `test-report/veil-gate/clips/` (the camera turns once around both stages), Veil on the
@@ -140,7 +261,7 @@ left in all of them.
 - **Chiffon in the breeze** may be too much for a product page: it billows out to about 25° in gusts (45° at the session's 30 g/m²).
   That's physically plausible for 50 g/m² chiffon at 1.2 m/s gusts, but more than a "breeze".
 
-## Structured parts (Veil 146102d)
+### Structured parts (Veil 146102d)
 
 The adapter now passes Cloth's per-vertex `stiffness` as Veil's `bendScale` as it is, and marks the
 vertices with stiffness over 1 (collar, cuffs, placket, hood shell) to keep the sewn mesh's bend
@@ -163,7 +284,7 @@ Shots in `test-report/veil-gate/tops/`, for the shirt and the hoodie on the hang
 - **Self-collision still decides the look:** turned to the side, the shirt on the hanger shows its
   front placket through the back.
 
-## Tests on this branch
+### Tests on this branch
 
 - `e2e/veil.e2e.ts` (6 tests, strict about console errors): Veil in the picker and from a link;
   `?vs=jolt` and `?vs=nedo` comparisons; default partners; the jeans on the legs form (more than 16
@@ -171,11 +292,16 @@ Shots in `test-report/veil-gate/tops/`, for the shirt and the hoodie on the hang
 - `e2e/physics.e2e.ts` runs every shared check on Veil too: 40 of 45 pass, with the same limits as
   NeDO and Jolt. Penetration is 0.0 mm everywhere; mean stretch is 1.002–1.011; the worst edge is
   1.44 (shirt on a try-on form); the cloth comes to rest (bounce 0.02 cm). The five tops-on-the-hanger
-  self-crossing checks fail for lack of self-collision. They are marked `test.fail` for Veil, so they
-  flag the day Veil passes them. Last run: 51 passed (`veil.e2e.ts` and the Veil physics checks, the five expected failures included).
+  self-crossing checks fail for lack of self-collision.
 - All other specs pass in both projects (61 tests), Veil's addition changing nothing for NeDO and Jolt.
+- With `f8378c3`, in the full run: 50 of the 51 Veil tests passed. The one failure was the cotton
+  shirt passing a check marked as expected to fail; it and the cotton tee are now `fixme` (see the
+  rerun). An earlier
+  run, before the breeze went up to 0.85 m/s, also had the form's sway at 5.4 cm (floor 6 cm), and
+  once the hung slip didn't come to rest (16 cm/s; 1.4–3.7 cm/s in three later runs). The other 55
+  specs pass in both projects.
 
-## What Veil needs
+### What Veil needs
 
 In order of what blocks the gate:
 
@@ -200,7 +326,7 @@ In order of what blocks the gate:
 On Cloth's side, `ClothSpec` could carry uvs (the adapter reads them from the mesh) and the
 `?vs=` choice could become part of `AppState` if a third engine ships.
 
-## Verdict
+### First verdict (72c0a2d)
 
 **Not clearly better yet.** Veil's motion is the best of the three: a pulled slip folds like
 silk, and its breeze is real moving air with travelling gusts, at 120 fps where NeDO runs at 80–110.
