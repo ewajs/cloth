@@ -20,6 +20,7 @@ import {
   formArms,
   FORM_ANCHOR,
   legsForm,
+  LEGS_BASE_TOP,
   pantsFrame,
   topFrame,
 } from './dressForm';
@@ -130,11 +131,12 @@ export function createDisplays(
 
 /** The legs form, for jeans. */
 function legsDisplay(girth: number, body?: Body): Display {
-  const colliders = legsForm(girth, body);
+  const form = legsForm(girth, body);
+  const base: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: LEGS_BASE_TOP };
   return {
     id: 'legs',
-    object: createLegsForm(colliders, girth, body),
-    colliders,
+    object: createLegsForm(form, girth, body),
+    colliders: [...form, base],
     focus: LEGS_FOCUS,
     distance: LEGS_DISTANCE,
     buildGarment: (garment) => {

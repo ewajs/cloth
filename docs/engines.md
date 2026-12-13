@@ -211,7 +211,7 @@ self-collision pass** runs between its steps (below).
 | velvet | 1.8 | 0.3 | 0.7 |
 | jersey | 8 | 0.2 | 0.5 |
 | fleece | 0.8 | 0.3 | 0.7 |
-| denim | 0.4 | 0.3 | 0.75 |
+| denim | 1 | 0.3 | 0.75 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -226,8 +226,10 @@ Fleece (0.8) bends the least of all here, unlike in NeDO, because the hood has t
 at 2.5 it lay on the back as a wide collar bunched in the middle, at 4 and 6 it crumpled into two
 lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO.
 
-Denim (0.4) is the stiffest to bend, so the jeans' legs hang as tubes with a few broad folds; its
-waistband is 6× stiffer still (`ClothSpec.stiffness`) and pinned. Self-collision keeps the inner
+Denim (1) bends like cotton. At 0.4 the jeans' legs hung as straight tubes and their hems stood
+on the base without breaking: the extra length cut into the bottom of each leg (see
+architecture.md, "The jeans") only stacked on NeDO. At 1 both engines break into soft folds above the
+hem. The waistband is 6× stiffer still (`ClothSpec.stiffness`) and pinned. Self-collision keeps the inner
 thighs apart: no edge crossed the cloth after settling in any size or a try-on body, worst edge
 1.13–1.24.
 

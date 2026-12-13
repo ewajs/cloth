@@ -286,6 +286,12 @@ const LEG_PROFILE: readonly (readonly [y: number, out: number, radius: number])[
   [0.09, 0.124, 0.033], // ankle
 ];
 
+/**
+ * Height of the top of the legs form's round base, meters: the jeans' hems rest on it (the legs
+ * display adds it as a plane collider), so their extra length stacks there instead of hanging.
+ */
+export const LEGS_BASE_TOP = 0.022;
+
 /** Height of the ankles (where the legs end) and of the hip joints, meters. */
 const ANKLE_Y = LEG_PROFILE[LEG_PROFILE.length - 1][0];
 const HIP_JOINT_Y = LEG_PROFILE[0][0];
@@ -425,8 +431,8 @@ export function createLegsForm(colliders: readonly Capsule[], girth = 1, body?: 
     rod.position.set(x, ANKLE_Y / 2, 0);
     group.add(rod);
   });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.022, 64), metal);
-  base.position.y = 0.011;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, LEGS_BASE_TOP, 64), metal);
+  base.position.y = LEGS_BASE_TOP / 2;
   group.add(base);
   group.traverse((o) => {
     o.castShadow = true;

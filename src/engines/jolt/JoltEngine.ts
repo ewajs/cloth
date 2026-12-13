@@ -47,7 +47,7 @@ const FABRICS: Record<FabricId, JoltFabric> = {
   jersey: { bendCompliance: 8, iterations: 4, linearDamping: 0.2, friction: 0.5 },
   fleece: { bendCompliance: 0.8, iterations: 4, linearDamping: 0.3, friction: 0.7 },
   // Denim: the stiffest to bend, so the legs hang as tubes with a few broad folds; it grips.
-  denim: { bendCompliance: 0.4, iterations: 4, linearDamping: 0.3, friction: 0.75 },
+  denim: { bendCompliance: 1, iterations: 4, linearDamping: 0.3, friction: 0.75 },
 };
 
 /**

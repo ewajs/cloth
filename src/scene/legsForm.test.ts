@@ -4,7 +4,7 @@ import type { ColliderSpec, Vec3 } from '../engines/types';
 import { SIZE_S_BODY, type Body } from '../garments/body';
 import { SIZES } from '../garments/sizes';
 import { createDisplays } from './displays';
-import { createLegsForm, dressForm, legsForm } from './dressForm';
+import { createLegsForm, dressForm, legsForm, LEGS_BASE_TOP } from './dressForm';
 
 type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
 
@@ -120,7 +120,11 @@ describe('the legs form', () => {
     const displays = createDisplays(1, undefined, 'legs');
     expect(displays.map((d) => d.id)).toEqual(['hanger', 'legs']);
     const legs = displays[1];
-    expect(legs.colliders).toEqual(legsForm());
+    // The form, plus the top of its base, which the jeans' hems rest on.
+    expect(legs.colliders).toEqual([
+      ...legsForm(),
+      { type: 'plane', normal: [0, 1, 0], offset: LEGS_BASE_TOP },
+    ]);
     expect(legs.focus[1]).toBeGreaterThan(0.4);
     expect(legs.focus[1]).toBeLessThan(0.8);
   });

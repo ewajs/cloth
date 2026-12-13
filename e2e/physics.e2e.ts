@@ -144,7 +144,7 @@ for (const engine of ENGINES) {
 const TOP_STAYS_UP = 1.45;
 
 // The jeans, on the legs form: held up by their pinned waistband (1.09 m), the legs must hang to
-// about the ankles without stretching, stay outside the form, and keep the inner thighs from going
+// the base and break there without stretching, stay outside the form, and keep the inner thighs from going
 // through each other (Jolt pushes its own cloth apart; NeDO learned to).
 for (const engine of ENGINES) {
   for (const [query, label] of [
@@ -163,8 +163,9 @@ for (const engine of ENGINES) {
       const heights = Array.from(cloth).filter((_, i) => i % 3 === 1);
       expect(Math.max(...heights), 'the waistband (m), held at the waist').toBeGreaterThan(1.07);
       const hem = Math.min(...heights);
-      expect(hem, 'the hems (m), around the ankles and off the floor').toBeGreaterThan(0.03);
-      expect(hem).toBeLessThan(0.12);
+      // The hems rest on the form's base (its top at 0.022 m), where their extra length breaks.
+      expect(hem, 'the hems (m), on the base and not through it').toBeGreaterThan(0.018);
+      expect(hem).toBeLessThan(0.06);
       const reading = await readCloth(page);
       const crossing = crossingEdges(new Float32Array(cloth), new Uint32Array(reading.triangles!));
       console.log(`${engine} jeans ${label}: ${crossing} crossing edges`);
