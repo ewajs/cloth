@@ -87,22 +87,27 @@ describe('the shirt', () => {
       const { tee: shirt, colliders } = topOn('shirt', girth);
       const capsules = colliders.flatMap((c) => (c.type === 'capsule' ? [c] : []));
       // The collar's edge (its pattern's v runs from 2 at the neckline to 3 there) lies on the
-      // shirt, which settles within 1.5 cm of the form: cut in the air, the points stood 3.5 cm
-      // or more off it.
-      const edge = Array.from({ length: shirt.positions.length / 3 }, (_, i) => i).filter(
-        (i) => shirt.uvs[2 * i + 1] > 2.999,
-      );
+      // shirt around it: no more than 1 cm farther from the form than that shirt's farthest
+      // vertex within 5 cm. Cut in the air, the points stood 3.5 cm or more off the form, where
+      // the shirt beneath sat within 1.5 cm of it.
+      const vertices = Array.from({ length: shirt.positions.length / 3 }, (_, i) => i);
+      const at = (i: number): Vec3 => [
+        shirt.positions[i * 3],
+        shirt.positions[i * 3 + 1],
+        shirt.positions[i * 3 + 2],
+      ];
+      const fromForm = (p: Vec3) =>
+        Math.min(...capsules.map((c) => length(sub(p, closestOnSegment(p, c.a, c.b))) - c.radius));
+      const edge = vertices.filter((i) => shirt.uvs[2 * i + 1] > 2.999);
+      const body = vertices.filter((i) => shirt.uvs[2 * i + 1] < 2);
       expect(edge.length).toBeGreaterThan(8);
       for (const i of edge) {
-        const p: Vec3 = [
-          shirt.positions[i * 3],
-          shirt.positions[i * 3 + 1],
-          shirt.positions[i * 3 + 2],
-        ];
-        const gap = Math.min(
-          ...capsules.map((c) => length(sub(p, closestOnSegment(p, c.a, c.b))) - c.radius),
+        const p = at(i);
+        const around = body.filter((j) => length(sub(at(j), p)) < 0.05).map((j) => fromForm(at(j)));
+        expect(around.length, `shirt around collar edge vertex ${i}`).toBeGreaterThan(0);
+        expect(fromForm(p), `collar edge vertex ${i} over the shirt (m)`).toBeLessThan(
+          Math.max(...around) + 0.01,
         );
-        expect(gap, `collar edge vertex ${i}, from the form (m)`).toBeLessThan(0.022);
       }
     },
   );
