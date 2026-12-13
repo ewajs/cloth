@@ -232,8 +232,10 @@ cloth stays in sight while the engine changes. The demo starts on the best engin
 (NeDO with WebGPU, else Jolt; if NeDO fails to start it falls back to Jolt and says so), so
 nobody needs the settings to see it at its best.
 
-- The running engine stays named without opening the gear: after the desktop subtitle ("live cloth
-  simulation · NeDO") and, while it loads, in the phone's folded row.
+- The header reads **Cloth** (the demo's name, the same in Spanish) over the garment on show:
+  "Slip · Satin · NeDO" on the desktop, "Slip · Satin" in the phone's folded row. So the running
+  engine stays named without opening the gear; while one loads, the line says so ("NeDO ·
+  loading…").
 - Keyboard focus follows the swap: to "Back to the garment" when the settings open, back to the
   gear when they close. The body crossfades with a 6 px rise (`--duration-base`; none under
   reduced motion).

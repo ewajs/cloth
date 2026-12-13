@@ -153,7 +153,8 @@ test('the settings gear swaps the panel and keyboard focus follows', async ({ pa
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');
   // The engine stays named without opening the settings.
-  await expect(panel(page).locator('.subtitle.wide')).toHaveText('live cloth simulation · NeDO');
+  await expect(panel(page).locator('h1')).toHaveText('Cloth');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin · NeDO');
   const gear = panel(page).getByRole('button', { name: 'Settings', exact: true });
   await gear.focus();
   await page.keyboard.press('Enter');

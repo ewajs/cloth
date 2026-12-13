@@ -35,7 +35,7 @@ test('the sheet starts folded to one row naming the garment, and opens', async (
   await page.goto('./');
   await expectEngineRunning(page, 'nedo');
   await expect(panel(page)).toHaveAttribute('collapsed', '');
-  await expect(panel(page).locator('.subtitle.narrow')).toHaveText('Slip · Satin');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin', { useInnerText: true });
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
   await panel(page).getByRole('button', { name: 'Show controls' }).tap();
   await panel(page).getByRole('button', { name: 'Babydoll', exact: true }).tap();

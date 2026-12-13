@@ -22,14 +22,6 @@
   <source>Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.</source>
   <target>No se pudo iniciar la vista 3D en este dispositivo. Probá con un Chrome, Edge o Safari recientes.</target>
 </trans-unit>
-<trans-unit id="s5aa35ce08c7ece5a">
-  <source>Nightgown</source>
-  <target>Camisón</target>
-</trans-unit>
-<trans-unit id="scc028ecc19349cfa">
-  <source>live cloth simulation</source>
-  <target>simulación en vivo</target>
-</trans-unit>
 <trans-unit id="sefcf950b3cc4fc3b">
   <source>Language</source>
   <target>Idioma</target>

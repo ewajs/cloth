@@ -26,3 +26,13 @@ test.describe('in a Spanish browser', () => {
     await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
   });
 });
+
+test('an English-first browser that also lists Spanish starts in Spanish', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'languages', { get: () => ['en-US', 'es-AR'] }),
+  );
+  await page.goto('./');
+  await expectEngineRunning(page, 'nedo');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
+  await expect(panel(page).getByRole('button', { name: 'Satén', exact: true })).toBeVisible();
+});

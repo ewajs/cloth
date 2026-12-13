@@ -45,6 +45,9 @@ import './try-on-dialog';
 
 export type { EngineOption } from './engine-picker';
 
+/** The demo's name: the same in every language. */
+const DEMO_NAME = 'Cloth';
+
 /** The theme choices, in the order the settings list them. */
 const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const themeLabel = (preference: ThemePreference): string =>
@@ -222,9 +225,10 @@ export class ClothPanel extends LitElement {
       <header @pointerdown=${this.#onHeaderDown} @pointerup=${this.#onHeaderUp}>
         <div class="handle" aria-hidden="true"></div>
         <div class="title">
-          <h1>${msg('Nightgown')}</h1>
-          <span class="subtitle wide">${msg('live cloth simulation')}${this.#engineSuffix()}</span>
-          <span class="subtitle narrow">${this.#summary()}</span>
+          <h1>${DEMO_NAME}</h1>
+          <span class="subtitle"
+            >${this.#summary()}<span class="engine-name">${this.#engineSuffix()}</span></span
+          >
         </div>
         <button
           class="icon-btn settings"
@@ -477,15 +481,18 @@ export class ClothPanel extends LitElement {
     }
   }
 
-  /** The running engine after the desktop subtitle, so it stays in view behind the gear. */
+  /**
+   * The running engine after the garment in the desktop subtitle, so it stays in view with the
+   * settings closed. Not while loading: the summary names the engine then.
+   */
   #engineSuffix(): string {
     const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name;
-    return name ? ` · ${name}` : '';
+    return name && !this.loading ? ` · ${name}` : '';
   }
 
   /**
-   * One line about what is on stage, for the phone sheet's folded row: the garment, or the engine
-   * while it loads (the wait is worth explaining).
+   * One line about what is on stage, under the title: the garment, or the engine while it loads
+   * (the wait is worth explaining).
    */
   #summary(): string {
     if (this.loading) {
@@ -660,8 +667,7 @@ export class ClothPanel extends LitElement {
           background-color var(--duration-slow) var(--ease-out),
           border-color var(--duration-slow) var(--ease-out);
       }
-      .handle,
-      .subtitle.narrow {
+      .handle {
         display: none;
       }
       /* Phones: a bottom sheet. Folded, only the header row shows (the garment, settings, open). */
@@ -694,11 +700,9 @@ export class ClothPanel extends LitElement {
           background: var(--line-strong);
           transform: translateX(-50%);
         }
-        .subtitle.wide {
+        /* The folded row is narrow: the garment only. */
+        .engine-name {
           display: none;
-        }
-        .subtitle.narrow {
-          display: block;
         }
       }
       header {

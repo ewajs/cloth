@@ -11,17 +11,15 @@ export type Locale = (typeof LOCALES)[number];
 const STORAGE_KEY = 'cloth.locale';
 
 /**
- * The locale to start in: the stored choice if valid, else the first browser language we have
- * (any Spanish maps to `es-AR`, the only Spanish here), else English.
+ * The locale to start in: the stored choice if valid, else Spanish (`es-AR`, the only Spanish
+ * here) if any of the browser's languages is Spanish, wherever it is in the list, else English.
+ * Spanish is the demo's first audience (the owner's decision), so an English-first browser that
+ * also lists Spanish gets Spanish.
  */
 export function preferredLocale(languages: readonly string[], stored: string | null): Locale {
   if (isLocale(stored)) return stored;
-  for (const language of languages) {
-    const base = language.toLowerCase().split('-')[0];
-    if (base === 'es') return 'es-AR';
-    if (base === 'en') return 'en';
-  }
-  return sourceLocale;
+  const spanish = languages.some((language) => language.toLowerCase().split('-')[0] === 'es');
+  return spanish ? 'es-AR' : sourceLocale;
 }
 
 function isLocale(value: string | null): value is Locale {
