@@ -64,6 +64,7 @@
 's663678c56bb15cd2': `Satén con puntilla`,
 's6aa9b3839f05bd43': `cargando…`,
 's6d81fb2bf707e95b': `Camisola`,
+'s6ec7577ee91eb182': `Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.`,
 's6fcdc5b446c47448': `Para comparar hacen falta los dos motores, y NeDO necesita WebGPU`,
 's71f79b49f2c99e9e': str`Talle ${0}`,
 's75c2ffe7311fd4a2': str`No se pudo iniciar ${0} en este dispositivo.`,

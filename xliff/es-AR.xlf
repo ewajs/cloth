@@ -597,6 +597,10 @@
   <target>Sistema</target>
   <note from="lit-localize">Theme option: follow the device</note>
 </trans-unit>
+<trans-unit id="s6ec7577ee91eb182">
+  <source>Needs WebGPU, which Chrome on Linux keeps behind flags: open chrome://flags, turn on "Unsafe WebGPU Support" and "Vulkan", restart Chrome and reload. Or open this link on a Mac, Windows, Android or iPhone.</source>
+  <target>Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
