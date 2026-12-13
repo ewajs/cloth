@@ -141,6 +141,16 @@ a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
 
+**Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
+vertical (`formArms` in dressForm.ts; a garment kind asks for them with `armsOnForm`). Each arm
+collides as two capsules (upper arm, forearm) and is drawn as a tapered limb a few millimeters inside
+them, with a wooden cap at the wrist. The pose leaves about 5 cm between the arm and the side of the
+bust, so a sleeve hangs around its arm instead of lying on the torso: Jolt has no self-collision
+(yet), and a sleeve pressed against the body panel would pass through it. Nightgowns keep the
+armless form. The arms follow the shoulders when the form is graded; their length doesn't change.
+The arms are colliders, so a form with arms is a different display (`createDisplays(girth, body,
+arms)`, cached separately), and switching between a top and a nightgown reloads the engine.
+
 **Sizes and the try-on.** A size grades the dress form and the garment together, around the body
 only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in
 cm, `garments/body.ts`) decouples them: the form takes the visitor's shape and the garment keeps

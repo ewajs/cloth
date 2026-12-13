@@ -107,17 +107,21 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   /**
-   * Displays graded to each size (and shaped to each try-on body), built the first time they are
-   * picked. Each stage needs its own (a 3D object stands in one place), so comparing engines keeps
-   * a second cache.
+   * Displays graded to each size (and shaped to each try-on body), with or without the form's arms
+   * (for tops), built the first time they are picked. Each stage needs its own (a 3D object stands
+   * in one place), so comparing engines keeps a second cache.
    */
-  const displayCache = (): ((size: SizeId, body: Body | null) => readonly Display[]) => {
+  const displayCache = (): ((
+    size: SizeId,
+    body: Body | null,
+    arms: boolean,
+  ) => readonly Display[]) => {
     const built = new Map<string, readonly Display[]>();
-    return (size, body) => {
-      const key = body ? `${size} ${bodyToParam(body)}` : size;
+    return (size, body, arms) => {
+      const key = `${size} ${body ? bodyToParam(body) : ''} ${arms ? 'arms' : ''}`;
       let displays = built.get(key);
       if (!displays) {
-        displays = createDisplays(sizeById(size).girth, body ?? undefined);
+        displays = createDisplays(sizeById(size).girth, body ?? undefined, arms);
         built.set(key, displays);
       }
       return displays;
@@ -143,7 +147,7 @@ async function main(): Promise<void> {
     color: colorHex(s.color),
   });
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body).find((d) => d.id === s.display)!;
+    cache(s.size, s.body, garmentById(s.garment).armsOnForm).find((d) => d.id === s.display)!;
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
