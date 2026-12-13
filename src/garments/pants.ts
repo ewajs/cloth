@@ -53,7 +53,16 @@ export interface PantsParams {
   readonly kneeRadius: number;
   readonly hemRadius: number;
   readonly kneeY: number;
+  /** Height of the hem, meters: just above the legs form's base, which it rests on. */
   readonly hemY: number;
+  /**
+   * The break: how far up from the hem the leg is cut longer than the room it has, and by how much
+   * (0.2 is a fifth more cloth than height), so the hem stacks into folds on the base the way jeans
+   * break on a shoe. The extra length is built in as a gentle ripple of the rings in and out, uneven
+   * around the leg so the folds settle diagonally instead of as a bellows.
+   */
+  readonly breakLength: number;
+  readonly breakSlack: number;
   /** The least ease a leg keeps around the form's leg. */
   readonly legEase: number;
   /** Vertices around the seat (a multiple of 4), and the spacing between rings. */
@@ -63,7 +72,7 @@ export interface PantsParams {
   readonly bandStiffness: number;
 }
 
-/** Straight-leg jeans with a mid rise, ending just above the ankle. */
+/** Straight-leg jeans with a mid rise, long enough to break on the base below the ankles. */
 export const DEFAULT_JEANS: PantsParams = {
   rise: 0.03,
   bandHeight: 0.04,
@@ -74,7 +83,9 @@ export const DEFAULT_JEANS: PantsParams = {
   kneeRadius: 0.072,
   hemRadius: 0.068,
   kneeY: 0.47,
-  hemY: 0.07,
+  hemY: 0.03,
+  breakLength: 0.2,
+  breakSlack: 0.3,
   legEase: 0.008,
   columns: 40,
   rowSpacing: 0.024,
@@ -194,9 +205,13 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
       const [ax, az] = frame.legAxis(y);
       const radius = legRadius(frame, params, y, seamY);
       const loft = smooth(Math.min(1, (seamY - y) / LOFT_LENGTH));
+      const ripple = breakRipple(params, y, k, legRows);
       const ring = offsets.map(([dx, dz], i) => {
         const d = Math.hypot(dx, dz);
-        const [ox, oz] = [lerp(dx, (radius * dx) / d, loft), lerp(dz, (radius * dz) / d, loft)];
+        const r =
+          lerp(d, radius, loft) +
+          ripple * (1 - RIPPLE_EVENNESS * Math.cos(Math.atan2(dz, dx) + RIPPLE_TWIST * k));
+        const [ox, oz] = [(r * dx) / d, (r * dz) / d];
         return out.add([side * ax + ox, y, az + oz], aroundAt(around[i]), [around[i], y - hemY]);
       });
       const count = ring.length;
@@ -220,6 +235,23 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
   out.finishHeights(hemY, seatPerimeter);
   const details: PantsDetails = { bandTop, bandBottom, seamY, hemY };
   return { ...out.build(pinned), pants: details };
+}
+
+/** How uneven the break's ripple is around the leg (0 a bellows), and how it turns ring to ring. */
+const RIPPLE_EVENNESS = 0.6;
+const RIPPLE_TWIST = 1.3;
+
+/**
+ * The break's ripple at ring `k` of `rows` (height `y`): an outward offset that alternates sign ring
+ * to ring, sized so the cloth between two rings is `breakSlack` longer than their height apart, and
+ * easing in from the top of the break so the leg above stays straight.
+ */
+function breakRipple(params: PantsParams, y: number, k: number, rows: number): number {
+  const into = (params.hemY + params.breakLength - y) / params.breakLength;
+  if (into <= 0 || k === rows) return 0;
+  const spacing = params.rowSpacing;
+  const amplitude = (spacing * Math.sqrt((1 + params.breakSlack) ** 2 - 1)) / 2;
+  return (k % 2 === 0 ? 1 : -1) * amplitude * smooth(Math.min(1, into));
 }
 
 /**

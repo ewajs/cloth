@@ -201,8 +201,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     cost NeDO fps), Jolt's hems can show small scallops, sleeve prints show a seam under the arm
     (so the hoodie offers only plain and stripes), and the shirt's collar points stand a few
     millimeters off the chest from the side;
-  - jeans fall straight, without the stacking a real hem shows at the ankle; striped jeans show
-    denser stripes down the inner leg; the legs form shows a small ledge under the pelvis from the
+  - jeans: striped ones show denser stripes down the inner leg; the legs form shows a small ledge under the pelvis from the
     side (the jeans cover it).
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.

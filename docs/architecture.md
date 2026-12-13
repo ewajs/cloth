@@ -210,8 +210,13 @@ they are on to clear, the leg axes and radii, the waist and the crotch):
   runs counterclockwise around its leg, so every triangle faces out. The leg is lofted down the
   form's leg: every vertex keeps its direction around the leg's axis while its distance eases, over
   6 cm, from the D shape to a round tube. The tube tapers from the thigh (9 cm) to the knee (7.2
-  cm) and runs straight to the hem (6.8 cm, 7 cm above the floor). It never comes closer to the
-  form's leg than 8 mm, nor within 5 mm of the middle, so the legs start apart.
+  cm) and runs straight to the hem (6.8 cm). It never comes closer to the form's leg than 8 mm, nor
+  within 5 mm of the middle, so the legs start apart.
+- **The break:** the hem sits 3 cm above the floor, just over the form's round base (2.2 cm high),
+  which the legs display adds as a plane collider, so the hems rest on it. The bottom 20 cm of each
+  leg is cut 30 % longer than the room it has: its rings ripple in and out (alternating ring to
+  ring, uneven around the leg and turning from ring to ring), so the extra cloth stacks on the base
+  in diagonal folds, the way jeans break on a shoe, instead of folding like a bellows.
 
 The waistband's top ring is pinned, like a belt; the band's rows are 6× stiffer to bend
 (`ClothSpec.stiffness`). About 2,200 vertices in every size. Unit tests check it is manifold (every

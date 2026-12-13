@@ -232,7 +232,10 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   denim, plain or striped; indigo, black, light wash and white): front, side and back on both
   engines, desktop and phone in en and es-AR, XS and XL, a 100-80-112 try-on (recommends XL),
   compare engines, the fit map (snug at the band, loose down the legs) and a close-up of the twill.
-  They read as jeans on both engines; Jolt's sit a little fuller over the seat. First version's
+  They read as jeans on both engines; Jolt's sit a little fuller over the seat. The break (Dec 13):
+  the hems now rest on the base and stack into soft diagonal folds on both engines (NeDO's a little
+  crisper), instead of standing straight 5 cm above it; no penetration, no edge through the cloth,
+  worst edge 1.03–1.04 on NeDO and 1.26–1.34 on Jolt, same vertex count (2,287 in S). First version's
   findings, fixed:
   - topstitching too bold;
   - a stray line across the front where the fly's distance flipped sign;
