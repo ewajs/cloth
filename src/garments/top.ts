@@ -39,7 +39,7 @@ export interface TopParams {
   /** How far forward (and back) of the neck's middle the neckline runs, meters. */
   readonly neckReachFront: number;
   readonly neckReachBack: number;
-  /** Sleeve length along the arm from the armhole, and its hem's radius around the arm, meters. */
+  /** Underarm seam (armpit to hem, along the arm), and the hem's radius around the arm, meters. */
   readonly sleeveLength: number;
   readonly sleeveRadius: number;
   /** Vertices around the body (a multiple of 4). */
@@ -57,14 +57,14 @@ export const DEFAULT_TEE: TopParams = {
   chestHalfDepth: 0.13,
   hemHalfWidth: 0.2,
   hemHalfDepth: 0.135,
-  armpitDepth: 0.255,
+  armpitDepth: 0.21,
   shoulderPointOut: 0.025,
   neckHalfWidth: 0.075,
   neckDropFront: 0.07,
   neckDropBack: 0.02,
   neckReachFront: 0.085,
   neckReachBack: 0.065,
-  sleeveLength: 0.15,
+  sleeveLength: 0.07,
   sleeveRadius: 0.068,
   columns: 48,
   armholeColumns: 4,
@@ -255,9 +255,10 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
 }
 
 /**
- * The sleeve on the side of `sign` (+1 for +x): rings from the armhole `loop` (its first ring)
- * along a curve that leaves the armhole square to it and arrives along the arm, ending in a round
- * hem `params.sleeveRadius` around the arm.
+ * The sleeve on the side of `sign` (+1 for +x), lofted around the arm: every vertex of the armhole
+ * `loop` (its first ring) slides along the arm's axis to the hem, keeping its direction around
+ * the axis while its distance eases to `params.sleeveRadius`. So the sleeve follows the arm from
+ * the start (no puff where the armhole faces sideways) and ends in a round hem square to it.
  */
 function buildSleeve(
   out: MeshBuilder,
@@ -268,77 +269,59 @@ function buildSleeve(
   reference: number,
 ): void {
   const L = loop.length;
-  const points = loop.map((i) => out.position(i));
-  const center = average(points);
-  // The loop's normal (Newell's method), pointing out of the body.
-  let normal: Vec3 = [0, 0, 0];
-  for (let i = 0; i < L; i++) {
-    const [p, q] = [points[i], points[(i + 1) % L]];
-    normal = add(normal, [
-      (p[1] - q[1]) * (p[2] + q[2]),
-      (p[2] - q[2]) * (p[0] + q[0]),
-      (p[0] - q[0]) * (p[1] + q[1]),
-    ]);
-  }
-  normal = normalize(normal);
-  if (normal[0] * sign < 0) normal = scale(normal, -1);
-
-  // The arm, on this side.
+  // The arm on this side, and directions around it: angle 0 faces the body and the ground (the
+  // underarm), where the print's turn wraps out of sight.
   const joint: Vec3 = [sign * frame.armJoint[0], frame.armJoint[1], frame.armJoint[2]];
   const direction: Vec3 = [
     sign * frame.armDirection[0],
     frame.armDirection[1],
     frame.armDirection[2],
   ];
-  const startAlong = dot(sub(center, joint), direction);
-  const end = add(joint, scale(direction, startAlong + params.sleeveLength));
-  const reach = length(sub(end, center)) / 3;
-  const curve = (u: number): Vec3 =>
-    bezier(center, add(center, scale(normal, reach)), sub(end, scale(direction, reach)), end, u);
+  const e1 = normalize([sign * direction[1], -sign * direction[0], 0]);
+  const e2 = cross(direction, e1);
 
-  // A frame on the loop's plane, carried along the curve without twisting.
-  const down = normalize(sub([0, -1, 0], scale(normal, -normal[1])));
-  let e1 = down;
-  let tangent = normal;
-  const local = points.map((p) => {
-    const d = sub(p, center);
-    const e2 = cross(tangent, e1);
-    return {
-      angle: Math.atan2(dot(d, e2), dot(d, e1)),
-      radius: Math.hypot(dot(d, e1), dot(d, e2)),
-    };
+  // Where each armhole vertex sits relative to the arm: how far along, how far out, at what angle.
+  const start = loop.map((i) => {
+    const d = sub(out.position(i), joint);
+    const along = dot(d, direction);
+    const radial = sub(d, scale(direction, along));
+    return { along, distance: length(radial), angle: Math.atan2(dot(radial, e2), dot(radial, e1)) };
   });
+  // The loop goes once around the arm: unwrap its angles, then ease them to even spacing (unless
+  // it somehow doesn't circle the arm, then keep them).
+  for (let i = 1; i < L; i++)
+    start[i].angle +=
+      wrapAngle(start[i].angle - start[i - 1].angle) - (start[i].angle - start[i - 1].angle);
+  const turn = start[L - 1].angle - start[0].angle + wrapAngle(start[0].angle - start[L - 1].angle);
+  const circles = Math.abs(Math.abs(turn) - 2 * Math.PI) < 0.1;
+  const even = (i: number): number => (circles ? start[0].angle + (turn * i) / L : start[i].angle);
 
-  const rows = Math.max(2, Math.round(params.sleeveLength / params.rowSpacing) + 1);
-  const ringLength: number[] = [0];
-  let previous = center;
+  const hemAlong = Math.max(...start.map((v) => v.along)) + params.sleeveLength;
+  const longest = hemAlong - Math.min(...start.map((v) => v.along));
+  const rows = Math.max(2, Math.round(longest / params.rowSpacing));
   const rings: number[][] = [loop];
   for (let k = 1; k <= rows; k++) {
-    const u = k / rows;
-    const c = curve(u);
-    const nextTangent = normalize(sub(curve(Math.min(1, u + 1e-3)), curve(Math.max(0, u - 1e-3))));
-    e1 = normalize(sub(e1, scale(nextTangent, dot(e1, nextTangent))));
-    tangent = nextTangent;
-    const e2 = cross(tangent, e1);
-    ringLength.push(ringLength[k - 1] + length(sub(c, previous)));
-    previous = c;
-    const blend = smooth(u);
-    const ring = local.map(({ angle, radius }) => {
-      const r = lerp(radius, params.sleeveRadius, blend);
-      // The wrap of the print's turn sits under the arm (angle pi from `down`), out of sight.
-      const around: [number, number] = [-Math.cos(angle), -Math.sin(angle)];
-      const p = add(c, add(scale(e1, r * Math.cos(angle)), scale(e2, r * Math.sin(angle))));
-      return out.add(p, around, [i0(angle), u]);
+    const t = k / rows;
+    const blend = smooth(t);
+    const ring = start.map((v, i) => {
+      const along = lerp(v.along, hemAlong, t);
+      const r = lerp(v.distance, params.sleeveRadius, blend);
+      const angle = lerp(v.angle, even(i), blend);
+      const p = add(
+        add(joint, scale(direction, along)),
+        add(scale(e1, r * Math.cos(angle)), scale(e2, r * Math.sin(angle))),
+      );
+      return out.add(p, [-Math.cos(angle), -Math.sin(angle)], [i0(angle), t]);
     });
     rings.push(ring);
   }
-  // Sleeve heights: meters from its hem, and the ring's size relative to the body for the print.
-  const total = ringLength[rows];
+  // Sleeve heights: meters along the arm from its hem, and the ring's size over the body's.
   for (let k = 1; k <= rows; k++) {
     const perimeter = ringPerimeter(rings[k].map((i) => out.position(i)));
-    for (const i of rings[k]) {
-      out.setSleeveHeight(i, total - ringLength[k], perimeter / reference);
-    }
+    rings[k].forEach((i, j) => {
+      const up = (hemAlong - start[j].along) * (1 - k / rows);
+      out.setSleeveHeight(i, up, perimeter / reference);
+    });
   }
   // Winding: the loop's edges must run the other way from the body's and panels'.
   const flip = out.hasEdge(loop[0], loop[1]);
@@ -472,6 +455,11 @@ function closestOnSegment(p: Vec3, a: Vec3, b: Vec3): Vec3 {
   return add(a, scale(ab, t));
 }
 
+/** An angle brought into (-pi, pi]. */
+function wrapAngle(a: number): number {
+  return a - 2 * Math.PI * Math.ceil((a - Math.PI) / (2 * Math.PI));
+}
+
 /** [from, from + 1, ..., to], inclusive. */
 function range(from: number, to: number): number[] {
   return Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -505,14 +493,6 @@ function ringPerimeter(points: Vec3[]): number {
   for (let i = 0; i < points.length; i++)
     total += length(sub(points[(i + 1) % points.length], points[i]));
   return total;
-}
-
-function bezier(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: number): Vec3 {
-  const v = 1 - u;
-  return add(
-    add(scale(p0, v * v * v), scale(p1, 3 * v * v * u)),
-    add(scale(p2, 3 * v * u * u), scale(p3, u * u * u)),
-  );
 }
 
 /** A sleeve vertex's u: its place around the sleeve, 0 to 1. */
@@ -554,8 +534,4 @@ function length(a: Vec3): number {
 
 function normalize(a: Vec3): Vec3 {
   return scale(a, 1 / length(a));
-}
-
-function average(points: Vec3[]): Vec3 {
-  return scale(points.reduce(add, [0, 0, 0] as Vec3), 1 / points.length);
 }
