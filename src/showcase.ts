@@ -59,6 +59,8 @@ export interface ShowcaseSnapshot {
   readonly colliders: readonly ColliderSpec[];
   /** Mean CPU time of `engine.step` over the last frames, ms (GPU work is not included). */
   readonly stepMs: number;
+  /** GPU time of the solver on a recent frame, ms, for engines that measure it; otherwise `null`. */
+  readonly gpuStepMs: number | null;
   /** The twin's latest positions (in the engine's space, beside the garment), or `null`. */
   readonly twinPositions: Float32Array | null;
 }
@@ -380,6 +382,7 @@ export class Showcase {
       spec: l.spec,
       colliders: this.colliders(),
       stepMs: this.stepMs,
+      gpuStepMs: l.engine.gpuStepMs?.() ?? null,
       twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
     };
   }

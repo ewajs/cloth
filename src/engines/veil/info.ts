@@ -6,8 +6,8 @@ export const VEIL_INFO: EngineInfo = {
   backend: 'webgpu',
   requires: 'webgpu',
   capabilities: {
-    // Not yet: front and back panels may pass through each other (see docs/veil-gate.md).
-    selfCollision: false,
+    // Point–triangle, within and between cloths of one world, keeping layers a thickness apart.
+    selfCollision: true,
     // XPBD with one iteration per substep handles uneven edges; keep NeDO's sharper collar cut.
     evenEdges: false,
   },

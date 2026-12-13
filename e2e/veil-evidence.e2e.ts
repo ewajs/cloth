@@ -85,11 +85,15 @@ test.describe('fps', () => {
           if (windy) await breeze(page);
           await page.waitForTimeout(8000);
           const fps: number[] = [];
+          const gpu: number[] = [];
           for (let i = 0; i < 10; i++) {
             fps.push((await panelProp<number | null>(page, 'fps')) ?? 0);
+            const ms = parseFloat(await stat(page, 'step (GPU)'));
+            if (Number.isFinite(ms)) gpu.push(ms);
             await page.waitForTimeout(500);
           }
-          const row = `| ${look}${windy ? ', breeze' : ''} | ${engine} | ${median(fps)} | ${await stat(page, 'pixel ratio')} | ${await stat(page, 'vertices')} |`;
+          const gpuMs = gpu.length > 0 ? `${median(gpu).toFixed(2)} ms` : '-';
+          const row = `| ${look}${windy ? ', breeze' : ''} | ${engine} | ${median(fps)} | ${gpuMs} | ${await stat(page, 'pixel ratio')} | ${await stat(page, 'vertices')} |`;
           console.log(row);
           rows.push(row);
         }

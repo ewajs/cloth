@@ -114,6 +114,11 @@ export interface ClothEngine {
    * into it. When an engine has it, the stage calls this instead of `setWind`. Cheap per frame.
    */
   setAirVelocity?(air: AirFlow): void;
+  /**
+   * Optional: GPU time the solver took on a recent frame, ms, or `null` while unmeasured (the device
+   * lacks timestamp queries, or no frame has been timed yet). For the `?debug` overlay.
+   */
+  gpuStepMs?(): number | null;
   dispose(): void;
 }
 

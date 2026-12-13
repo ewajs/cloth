@@ -197,6 +197,19 @@ function gateKnobs(): {
  */
 const BEND_ITERATIONS = 1;
 
+/**
+ * Share of the wind a triangle's back feels (Veil's `innerWind`): air that reaches a garment's
+ * inside has come through a panel already. Our meshes wind counter-clockwise seen from outside
+ * (`winding.test.ts`), as Veil needs for this.
+ */
+const INNER_WIND = 0.2;
+
+/**
+ * How far a pull reaches along the fabric, m: Veil holds a patch this big around the grabbed vertex
+ * (2-3 triangles), firm at the center and soft at the edge, instead of one vertex that tents.
+ */
+const GRAB_RADIUS = 0.05;
+
 /** Friction of the forms and the floor (Veil multiplies it with the cloth's, under a square root). */
 const COLLIDER_FRICTION = 0.5;
 
@@ -258,7 +271,7 @@ class VeilEngine implements ClothEngine {
       triangles: spec.triangles,
       pinned: spec.pinned,
       uvs: uv ? cornerUvs(uv.array as Float32Array, spec.triangles) : undefined,
-      material: { ...fabric.material, bendCompliance },
+      material: { ...fabric.material, bendCompliance, innerWind: INNER_WIND },
       // Structured parts are stiffer to bend and keep their sewn shape; the rest is plain cloth.
       bendScale: structure,
       restBending: knobs.allMesh ? 'mesh' : structure ? restBendingMask(structure) : 'flat',
@@ -309,7 +322,7 @@ class VeilEngine implements ClothEngine {
   grab(handle: ClothHandle, vertex: number, target: Vec3): void {
     const c = this.#cloths.get(handle.id);
     if (!c) return;
-    this.#world.grab(c.cloth, vertex, target);
+    this.#world.grab(c.cloth, vertex, target, { radius: GRAB_RADIUS });
   }
 
   moveGrab(target: Vec3): void {
@@ -333,6 +346,10 @@ class VeilEngine implements ClothEngine {
 
   setAirVelocity(air: AirFlow): void {
     this.#world.setWind({ velocity: air.velocity, gustiness: air.gustiness });
+  }
+
+  gpuStepMs(): number | null {
+    return this.#world.stats.gpuMs;
   }
 
   dispose(): void {
