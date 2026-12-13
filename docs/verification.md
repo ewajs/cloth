@@ -26,6 +26,7 @@ console error or warning, a page error, or an HTTP error.
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
 | `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
+| `slow`        | A too-slow NeDO (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try NeDO anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast NeDO is left alone |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
 
 ## Frame rate
@@ -100,10 +101,26 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   Jolt and tells Linux visitors how to turn them on. `playwright.config.ts` passes those flags on
   Linux.
 - **With the flags, NeDO runs at 3–6 fps**, and so does the [Vercel NeDO
-  demo](https://vercel-nedo.vercel.app) on the same machine (6 fps). `chrome://gpu` reports "WebGPU
-  interop: Disabled": Linux Chrome's WebGPU is still a best-effort path, not ours to fix.
-  `--ignore-gpu-blocklist` and ANGLE on Vulkan don't change it. Jolt runs at 61 fps (the display's
-  refresh).
+  demo](https://vercel-nedo.vercel.app) on the same machine (6 fps). The GPU is not the problem
+  (about 10 % busy; NeDO's compute pass takes 3.7 ms per substep by timestamp queries). **Cause:
+  Chrome validates every indirect dispatch on the CPU, about 0.6 ms each, and NeDO issues about
+  530 per frame** at our settings (Jolt issues none). A 60-line page reproduces it with nothing of
+  NeDO: 500 direct dispatches run at 60 fps, 500 indirect at 3 fps. With
+  `--enable-dawn-features=skip_validation` (a debug flag visitors can't set, and unsafe) the same
+  NeDO runs at 60 fps. The dispatches are inside nedo-web-sim's solver, and no option removes them.
+  The owner decided (Dec 12, 2026) to wait for Chrome rather than patch it: on Linux the demo
+  switches to Jolt on its own when NeDO runs that slowly (architecture.md, "Too slow to keep").
+  `--ignore-gpu-blocklist`, ANGLE on Vulkan, `--use-vulkan=native`, `disable_robustness` and
+  turning off lazy clears don't change it. Jolt runs at 61 fps (the display's refresh).
+- **The switch to Jolt, for real** (no `frameDelay`, Chrome with the flags, desktop and Pixel 7
+  emulation, English and Spanish): the notice appeared 25–26 s after the page opened, on Jolt, with
+  `engine=jolt` in the URL and the browser remembered; a second visit started on Jolt directly.
+  That run had the monitor off (1 fps everywhere), so it includes NeDO's slow load at 1 fps; with
+  the screen on, NeDO runs at 3 fps and loads faster.
+- **Measurement pitfall: keep the monitor on.** When the desktop's screen blanks (GNOME's idle
+  delay, 10 minutes) every WebGPU canvas drops to 1–2 fps, Jolt included: X falls back to a
+  roughly 1 Hz fake vblank. Headless Chrome there only gets SwiftShader. So GPU numbers from that
+  machine need its screen on.
 - **e2e:** 81 of 83 pass (10.9 min). Two fail because NeDO is that slow: Record clip gets about
   3 frames a second (a 350 KB file instead of 10 MB), and the fit map hasn't settled in time
   (4.7 % snug against 5 %). The adapter there has no `shader-f16`, so NeDO runs in fp32.

@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
+import type { GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
-import { createDressForm, dressForm, FORM_ANCHOR } from './dressForm';
+import { armColliders, createDressForm, dressForm, formArms, FORM_ANCHOR } from './dressForm';
 
 export type DisplayId = 'hanger' | 'form';
 
@@ -22,7 +23,8 @@ export interface Display {
   readonly focus: Vec3;
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
   readonly distance: number;
-  buildGarment(style: SlipParams): GarmentMesh;
+  /** Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. */
+  buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
 }
 
 /** Hanger bar center, and how high strap apexes rest above it (bar radius 5 mm, slightly arched). */
@@ -55,10 +57,13 @@ export function gradeStyle(style: SlipParams, girth: number): SlipParams {
 /**
  * The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`).
  * With a `body` (the try-on), the form takes its shape instead, and the garments keep `girth`.
+ * `arms` gives the form its A-pose arms, for tops (see `formArms`); nightgowns go on the armless
+ * form, as on a real one.
  */
-export function createDisplays(girth = 1, body?: Body): readonly Display[] {
+export function createDisplays(girth = 1, body?: Body, arms = false): readonly Display[] {
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
   const form = dressForm(girth, body);
+  const formArmList = arms ? formArms(girth, body) : [];
   const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
   return [
     {
@@ -68,17 +73,17 @@ export function createDisplays(girth = 1, body?: Body): readonly Display[] {
       colliders: [],
       focus: [0, 1.2, 0],
       distance: 3.1,
-      buildGarment: (style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
+      buildGarment: (_garment, style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
     },
     {
       id: 'form',
-      object: createDressForm(form),
-      colliders: form,
+      object: createDressForm(form, formArmList),
+      colliders: [...form, ...formArmList.flatMap(armColliders)],
       // Lower and farther than the hanger: long styles reach almost to the floor here.
       focus: [0, 0.98, 0],
       distance: 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-      buildGarment: (style) =>
+      buildGarment: (_garment, style) =>
         buildSlip(
           FORM_ANCHOR,
           gradeStyle(

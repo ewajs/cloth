@@ -126,7 +126,7 @@ describe('the try-on dress form', () => {
       const form = createDisplays(size.girth, body).find((d) => d.id === 'form')!;
       const capsules = form.colliders.filter((c): c is Capsule => c.type === 'capsule');
       for (const style of STYLES) {
-        const garment = form.buildGarment(style.params);
+        const garment = form.buildGarment('nightgown', style.params);
         let closest = Infinity;
         for (let i = 0; i < garment.positions.length; i += 3) {
           const p: Vec3 = [

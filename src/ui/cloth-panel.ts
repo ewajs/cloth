@@ -21,19 +21,20 @@ import {
   X,
 } from 'lucide';
 import type { FabricId } from '../engines/types';
-import { COLORS, FABRICS, type ColorChoice } from '../fabrics';
+import { COLORS, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { comparedSize, recommendSize, type Body } from '../garments/body';
 import type { CompareMode } from '../state';
+import { GARMENTS, garmentById, type GarmentId } from '../garments/garments';
 import { STYLES, type StyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
 import type { ModalDialog } from './modal-dialog';
 import { icon } from './icons';
-import { displayLabel, fabricLabel, printLabel, styleLabel } from './labels';
-import { PRINTS, type PrintId } from '../scene/print';
+import { displayLabel, fabricLabel, garmentLabel, printLabel, styleLabel } from './labels';
+import type { PrintId } from '../scene/print';
 import { duration, easeOut } from './motion';
 import { isPhone, PHONE_MEDIA, sharedStyles } from './shared';
 import './chip-group';
@@ -78,13 +79,14 @@ const TAP_SLOP_PX = 8;
 
 /**
  * The floating control panel. Play comes first: a header (title, settings gear, collapse) over the
- * garment's controls (display, style, size and try-on, fabric, print, color, reset, spin, breeze,
+ * garment's controls (garment, display, style, size and try-on, fabric, print, color, reset, spin, breeze,
  * shuffle, sharing and credits). The gear swaps them for the technical settings (engine with
  * NeDO's license note, comparing engines, language, theme, frame rate). It only reports what the
  * visitor picked; `main.ts` decides what to do with it. Each part is its own component in this
  * folder.
  *
- * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
+ * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `garment-change`
+ * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
@@ -105,6 +107,7 @@ export class ClothPanel extends LitElement {
     recording: { attribute: false },
     compare: { attribute: false },
     canCompare: { attribute: false },
+    garment: { attribute: false },
     garmentStyle: { attribute: false },
     size: { attribute: false },
     body: { attribute: false },
@@ -137,6 +140,8 @@ export class ClothPanel extends LitElement {
   declare compare: CompareMode | null;
   /** Whether this browser runs more than one engine, so they can be compared. */
   declare canCompare: boolean;
+  /** The kind of garment; it decides the styles, fabrics and prints offered. */
+  declare garment: GarmentId;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
   /** Size the form and garment are graded to. */
@@ -174,6 +179,7 @@ export class ClothPanel extends LitElement {
     this.recording = null;
     this.compare = null;
     this.canCompare = false;
+    this.garment = GARMENTS[0].id;
     this.garmentStyle = STYLES[0].id;
     this.size = DEFAULT_SIZE;
     this.body = null;
@@ -263,10 +269,12 @@ export class ClothPanel extends LitElement {
   }
 
   #renderControls() {
+    const kind = garmentById(this.garment);
+    const garments = GARMENTS.map((g) => ({ id: g.id, label: garmentLabel(g.id) }));
     const displays = this.displays.map((id) => ({ id, label: displayLabel(id) }));
     const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
-    const fabrics = FABRICS.map((f) => ({ id: f.id, label: fabricLabel(f.id) }));
-    const prints = PRINTS.map((id) => ({ id, label: printLabel(id) }));
+    const fabrics = kind.fabrics.map((id) => ({ id, label: fabricLabel(id) }));
+    const prints = kind.prints.map((id) => ({ id, label: printLabel(id) }));
     // On a try-on body, sizes smaller than the recommended one would start inside the form.
     const fits = this.body ? SIZES.findIndex((s) => s.id === recommendSize(this.body!)) : 0;
     const sizes = SIZES.map((s, i) => ({
@@ -274,20 +282,39 @@ export class ClothPanel extends LitElement {
       label: s.label,
       unavailable: i < fits ? msg('Too small for your measurements') : undefined,
     }));
+    // A row with one choice says nothing: it is left out (a tee is only shown on the form).
     return html`
-      <chip-group
-        label=${msg('Display')}
-        .options=${displays}
-        .value=${this.displayId}
-        ?disabled=${this.#busy}
-        @pick=${(e: CustomEvent<string>) => this.#emit('display-change', e.detail)}
-      ></chip-group>
-      <chip-group
-        label=${msg('Style')}
-        .options=${styles}
-        .value=${this.garmentStyle}
-        @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
-      ></chip-group>
+      ${
+        garments.length > 1
+          ? html`<chip-group
+              label=${msg('Garment', { desc: 'Label of the row of kinds of garment (nightgown, t-shirt)' })}
+              .options=${garments}
+              .value=${this.garment}
+              @pick=${(e: CustomEvent<string>) => this.#emit('garment-change', e.detail)}
+            ></chip-group>`
+          : nothing
+      }
+      ${
+        displays.length > 1
+          ? html`<chip-group
+              label=${msg('Display')}
+              .options=${displays}
+              .value=${this.displayId}
+              ?disabled=${this.#busy}
+              @pick=${(e: CustomEvent<string>) => this.#emit('display-change', e.detail)}
+            ></chip-group>`
+          : nothing
+      }
+      ${
+        kind.hasStyles
+          ? html`<chip-group
+              label=${msg('Style')}
+              .options=${styles}
+              .value=${this.garmentStyle}
+              @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
+            ></chip-group>`
+          : nothing
+      }
       <chip-group
         label=${msg('Size', { desc: 'Clothing size (XS to XL); in Argentina, talle' })}
         .options=${sizes}
@@ -499,7 +526,10 @@ export class ClothPanel extends LitElement {
       const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
       return `${name} · ${msg('loading…')}`;
     }
-    return `${styleLabel(this.garmentStyle)} · ${fabricLabel(this.fabric)}`;
+    const what = garmentById(this.garment).hasStyles
+      ? styleLabel(this.garmentStyle)
+      : garmentLabel(this.garment);
+    return `${what} · ${fabricLabel(this.fabric)}`;
   }
 
   /** Whether controls that reload the cloth are off: while an engine loads or a clip records. */

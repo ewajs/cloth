@@ -1,10 +1,12 @@
 import { validateClothMesh } from 'nedo-web-sim';
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { deepestPenetration } from '../../test/geometry';
+import { deepestPenetration, distanceToSegment } from '../../test/geometry';
+import type { Vec3 } from '../engines/types';
 import { SIZES } from '../garments/sizes';
 import { STYLES } from '../garments/styles';
 import { createDisplays } from './displays';
-import { dressForm } from './dressForm';
+import { armColliders, createDressForm, dressForm, formArms, SHOULDER_Y } from './dressForm';
 
 describe('displays', () => {
   const displays = createDisplays();
@@ -19,7 +21,7 @@ describe('displays', () => {
     'fits the $style.id style in size $size.label around that size of form without touching it',
     ({ size, style }) => {
       const sized = createDisplays(size.girth).find((d) => d.id === 'form')!;
-      const garment = sized.buildGarment(style.params);
+      const garment = sized.buildGarment('nightgown', style.params);
       expect(validateClothMesh(garment.positions, garment.triangles).issues).toEqual([]);
       // Every vertex starts at least a few millimeters clear of the form.
       expect(
@@ -34,10 +36,10 @@ describe('displays', () => {
   it('grades the garment around the body, not in length', () => {
     const style = STYLES[0].params;
     const extent = (girth: number) => {
-      const p = form.buildGarment(style).positions;
+      const p = form.buildGarment('nightgown', style).positions;
       const g = createDisplays(girth)
         .find((d) => d.id === 'form')!
-        .buildGarment(style).positions;
+        .buildGarment('nightgown', style).positions;
       const span = (a: Float32Array, axis: number) => {
         let lo = Infinity;
         let hi = -Infinity;
@@ -52,5 +54,55 @@ describe('displays', () => {
     const xl = extent(1.24);
     expect(xl.width).toBeGreaterThan(1.15);
     expect(xl.height).toBeCloseTo(1, 2);
+  });
+});
+
+describe('the form with arms (for tops)', () => {
+  const plain = createDisplays().find((d) => d.id === 'form')!;
+  const armed = createDisplays(1, undefined, true).find((d) => d.id === 'form')!;
+  const arms = formArms();
+
+  it('adds the two arms to the colliders and leaves the armless form as it was', () => {
+    expect(plain.colliders).toEqual(dressForm());
+    expect(armed.colliders).toEqual([...dressForm(), ...arms.flatMap(armColliders)]);
+  });
+
+  it('holds the arms out, mirrored, clear of the bust for a sleeve to pass under', () => {
+    const [right, left] = arms;
+    expect(left.wrist).toEqual([-right.wrist[0], right.wrist[1], right.wrist[2]]);
+    // Where the arm passes the bust (18 cm below the shoulder line), its underside is 4 cm or
+    // more from the side of the body.
+    const bustY = SHOULDER_Y - 0.18;
+    const t = (right.shoulder[1] - bustY) / (right.shoulder[1] - right.wrist[1]);
+    const x = right.shoulder[0] + t * (right.wrist[0] - right.shoulder[0]);
+    const [upper] = armColliders(right);
+    const bust = dressForm().find((c) => Math.abs(c.a[1] - bustY) < 1e-9)!;
+    const bodySide = bust.b[0] + bust.radius;
+    expect(x - upper.radius - bodySide).toBeGreaterThan(0.04);
+  });
+
+  it('follows the shoulders when the form is graded', () => {
+    expect(formArms(1.24)[0].shoulder[0]).toBeGreaterThan(arms[0].shoulder[0]);
+    expect(formArms(1.24)[0].shoulder[1]).toBe(arms[0].shoulder[1]);
+  });
+
+  it('draws each arm inside its capsules, so a sleeve never looks sunk into it', () => {
+    const group = createDressForm(dressForm(), arms);
+    group.updateMatrixWorld(true);
+    const capsules = arms.flatMap(armColliders);
+    let worst = -Infinity;
+    group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.name !== 'arm') return;
+      const position = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+      const v = new THREE.Vector3();
+      for (let i = 0; i < position.count; i++) {
+        v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
+        const p: Vec3 = [v.x, v.y, v.z];
+        // How far outside the nearest capsule (negative: inside).
+        const outside = Math.min(...capsules.map((c) => distanceToSegment(p, c.a, c.b) - c.radius));
+        worst = Math.max(worst, outside);
+      }
+    });
+    expect(worst).toBeLessThan(-0.001);
   });
 });

@@ -1,5 +1,6 @@
 import { msg } from '@lit/localize';
 import type { EngineInfo, FabricId } from '../engines/types';
+import type { GarmentId } from '../garments/garments';
 import type { ColorId } from '../fabrics';
 import type { PrintId } from '../scene/print';
 import type { StyleId } from '../garments/styles';
@@ -17,6 +18,13 @@ export function displayLabel(id: DisplayId): string {
       return msg('Hanger');
     case 'form':
       return msg('Dress form');
+  }
+}
+
+export function garmentLabel(id: GarmentId): string {
+  switch (id) {
+    case 'nightgown':
+      return msg('Nightgown');
   }
 }
 

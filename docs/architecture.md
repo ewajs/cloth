@@ -21,7 +21,7 @@ non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, display, style, size, body, fabric, print, color, fit) and its URL form; pure
+  state.ts           AppState (engine, garment, display, style, size, body, fabric, print, color, fit) and its URL form; pure
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
@@ -36,8 +36,9 @@ src/
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
-  garments/          parametric garment mesh builder (slip.ts), the styles and sizes the panel offers,
-                     and the try-on body (body.ts: measurements, recommended size)
+  garments/          the kinds of garment and what each is offered in (garments.ts), parametric
+                     garment mesh builder (slip.ts), the styles and sizes the panel offers, and the
+                     try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
                      drawn smooth inside its capsule colliders), garment mesh, lace, print, fit map and dissolve shaders
                      (how they look and why: docs/design.md)
@@ -56,8 +57,8 @@ e2e/                 Playwright browser tests (local only; see README, Developme
 
 0. `state.ts` holds what the visitor picked as one plain `AppState`, read from the URL on load.
    Every panel event becomes a patch of that state; `main.ts` applies it (`apply()`: switch engine,
-   change display, rebuild the garment or recolor it; style, fabric, print and color go to
-   `Showcase.setLook` together, so Shuffle's four changes rebuild the garment once) and mirrors it back to the panel and the URL
+   change display, rebuild the garment or recolor it; garment, style, fabric, print and color go to
+   `Showcase.setLook` together, so Shuffle's changes rebuild the garment once) and mirrors it back to the panel and the URL
    with `history.replaceState`, leaving defaults out so links stay short. URL writes are held to one
    per 150 ms, the last always landing: dragging the color picker changes the state on every move,
    and Safari throws after about 100 URL updates in 10 s. Copy link builds the link from the state.
@@ -98,6 +99,33 @@ don't fit. It never steps back up on its own, so it can't oscillate. Every engin
 again from the best ratio, because each engine loads the GPU differently. `?debug` shows the
 current ratio.
 
+### Too slow to keep (`src/slowEngine.ts`)
+
+Below about 15 fps a lower resolution can't rescue an engine: NeDO on Linux Chrome sits at 3 fps
+at pixel ratio 1, because Chrome validates every indirect dispatch on the CPU (see
+verification.md). `SlowEngineGuard` takes over where `AdaptiveResolution` gives up. It is fed every
+frame's duration, like `AdaptiveResolution`, and trips once when the running engine stays under
+15 fps for three consecutive one-second windows, after a 3 s warm-up. It doesn't wait for the
+resolution to step down through every ratio (that takes 12 s or more): at 15 fps the problem is
+not pixels.
+
+- **What doesn't count.** Frames longer than 1 s are hitches (a shader compiling), not a frame
+  rate. One second, not less, so a device rendering at 1–2 fps still trips. A hidden tab, an engine
+  or display loading, a clip recording and two stages side by side pause it, and the warm-up
+  starts again after a pause, since each changes what the GPU does. Jolt isn't watched: it is
+  where a slow engine falls back to.
+- **What tripping does depends on who chose NeDO.** If it was the automatic default (no engine in
+  the URL and none picked), `main.ts` switches to Jolt: the state and the URL say `engine=jolt`,
+  as when an engine fails to start. A notice says why ("NeDO ran at 3 fps on this device, so we
+  switched to Jolt", with "Try NeDO anyway"). If the visitor asked for NeDO (`?engine=nedo` or a
+  pick), it keeps running and the notice offers "Switch to Jolt" instead.
+- **Remembered per browser.** `localStorage['cloth.nedo-slow'] = { ua, fps, at }`, keyed on the
+  user agent. A later visit from the same browser version that asks for no engine starts on Jolt
+  directly, with no message; a new version measures again, since an update may fix it. "Try NeDO
+  anyway" forgets it.
+- **Testing it.** `?debug&frameDelay=120` holds every frame of any engine but Jolt 120 ms (about
+  7 fps), so `e2e/slow.e2e.ts` exercises both paths on a fast machine.
+
 ### Diagnostics (`?debug`)
 
 `?debug` turns on debug logs, a small overlay (engine, renderer backend, fps, CPU step time, mesh
@@ -108,7 +136,8 @@ collider, and reports edge stretch.
 
 ### Engine selection
 
-- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise).
+- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise),
+  unless this browser found NeDO too slow before (see "Too slow to keep").
   Unsupported engines stay visible in the panel with how to get them (e.g. which browsers have
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
@@ -116,6 +145,17 @@ collider, and reports edge stretch.
   render-only. Changing display reloads the engine, because engines cannot remove colliders. The
   display goes up only once the new engine exists and the old garment has dissolved: if the engine
   can't even be created, the old garment keeps running on the old display and the state goes back.
+
+### Garments
+
+`garments/garments.ts` lists the kinds of garment (`?garment=`; nightgown first, the default) and,
+for each, the displays, fabrics and prints it is offered in, plus whether it has silhouettes to pick
+(only nightgowns do: `STYLES`). The panel offers only those, and `withGarment` in state.ts keeps a
+state consistent with them after every change: switching to a garment brings its own first display,
+fabric and print when the current one isn't offered. The style is kept while another garment is on
+(it is left out of that garment's URL), so switching back restores the nightgown as it was. Links
+leave out a garment's own defaults, so `?garment=<id>` alone opens it in its first display, fabric and print. Each display
+builds every kind (`Display.buildGarment(garment, style)`).
 
 ### Displays
 
@@ -128,6 +168,16 @@ slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate, g
 a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
+
+**Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
+vertical (`formArms` in dressForm.ts; a garment kind asks for them with `armsOnForm`). Each arm
+collides as two capsules (upper arm, forearm) and is drawn as a tapered limb a few millimeters inside
+them, with a wooden cap at the wrist. The pose leaves about 5 cm between the arm and the side of the
+bust, so a sleeve hangs around its arm instead of lying on the torso: Jolt has no self-collision
+(yet), and a sleeve pressed against the body panel would pass through it. Nightgowns keep the
+armless form. The arms follow the shoulders when the form is graded; their length doesn't change.
+The arms are colliders, so a form with arms is a different display (`createDisplays(girth, body,
+arms)`, cached separately), and switching between a top and a nightgown reloads the engine.
 
 **Sizes and the try-on.** A size grades the dress form and the garment together, around the body
 only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in

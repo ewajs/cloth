@@ -54,3 +54,79 @@ test.describe('when NeDO cannot start', () => {
     expect(await panelProp(page, 'engineId')).toBe('jolt');
   });
 });
+
+/**
+ * NeDO's first compute pipeline fails, once per tab: after its world and GPU buffers exist, so the
+ * failure lands halfway through NeDO's start. `lose-device` destroys the GPU device first, as a
+ * software adapter giving up does, and the reload then starts normally. `lose-device-twice` also
+ * destroys the device the reload gets, as when WebGPU itself doesn't work.
+ */
+async function failNedoMidStart(
+  page: Page,
+  how: 'reject' | 'lose-device' | 'lose-device-twice',
+): Promise<void> {
+  await page.addInitScript((how) => {
+    const losses = Number(sessionStorage.getItem('test.nedo-failed') ?? '0');
+    if (losses === 0) {
+      const proto = GPUDevice.prototype;
+      const original = Object.getOwnPropertyDescriptor(proto, 'createComputePipelineAsync')!;
+      proto.createComputePipelineAsync = function (descriptor) {
+        Object.defineProperty(proto, 'createComputePipelineAsync', original);
+        sessionStorage.setItem('test.nedo-failed', '1');
+        if (how === 'reject') return Promise.reject(new Error('injected pipeline failure'));
+        this.destroy();
+        return this.createComputePipelineAsync(descriptor);
+      };
+    } else if (losses === 1 && how === 'lose-device-twice') {
+      sessionStorage.setItem('test.nedo-failed', '2');
+      const proto = GPUAdapter.prototype;
+      const original = Object.getOwnPropertyDescriptor(proto, 'requestDevice')!;
+      proto.requestDevice = async function (descriptor) {
+        const request = original.value as GPUAdapter['requestDevice'];
+        const device = await request.call(this, descriptor);
+        setTimeout(() => device.destroy(), 500);
+        return device;
+      };
+    }
+  }, how);
+}
+
+test.describe('when NeDO fails halfway through its start', () => {
+  test.use({ allowConsole: [/\[engine\]|\[render\]/] });
+
+  test('a failure after its GPU buffers exist still falls back to Jolt', async ({ page }) => {
+    await failNedoMidStart(page, 'reject');
+    await page.goto('./');
+    await expect.poll(() => panelProp(page, 'engineId')).toBe('jolt');
+    await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+    await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
+    await expect(page.locator('#status')).toContainText('Showing Jolt instead');
+  });
+
+  test('losing the GPU device reloads the same look on Jolt, and says why', async ({ page }) => {
+    await failNedoMidStart(page, 'lose-device');
+    await page.goto('./?style=maxi&color=sage');
+    await expect(page).toHaveURL(/engine=jolt/);
+    await expect(page).toHaveURL(/style=maxi/);
+    await expect.poll(() => panelProp(page, 'engineId')).toBe('jolt');
+    await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+    await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
+    await expect(page.locator('#status')).toContainText(
+      'The GPU stopped while NeDO was starting. Showing Jolt instead.',
+    );
+  });
+
+  test('losing it again right after the reload turns WebGPU off for the tab', async ({ page }) => {
+    await failNedoMidStart(page, 'lose-device-twice');
+    await page.goto('./?style=maxi');
+    await expect(page.locator('#status')).toContainText(
+      'The GPU stopped again, so WebGPU is off. Showing Jolt.',
+    );
+    await expect(page).toHaveURL(/engine=jolt/);
+    await expect(page).toHaveURL(/style=maxi/);
+    await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
+    await openSettings(page);
+    // NeDO needs WebGPU, which is off for this tab now: Jolt draws with WebGL 2.
+    await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeDisabled();
+  });
+});

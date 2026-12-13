@@ -2,12 +2,14 @@ import { msg, str } from '@lit/localize';
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installDebugApi, startDebugOverlay } from './debug';
+import { WEBGL_ONLY_KEY, leaveLossNote, reloadMode, takeLossNote } from './deviceLoss';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
-import { COLORS, FABRICS, colorHex } from './fabrics';
+import { COLORS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
+import { GARMENTS, garmentById } from './garments/garments';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
@@ -15,10 +17,9 @@ import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import { createDisplays, type Display, type DisplayId } from './scene/displays';
-import { PRINTS } from './scene/print';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
-import { Showcase, type Twin } from './showcase';
+import { Showcase, type GarmentLook, type Twin } from './showcase';
 import {
   PHOTO_ASPECT,
   PHOTO_PIXEL_RATIO,
@@ -28,12 +29,14 @@ import {
   photoFileName,
 } from './share';
 import { shuffleLook } from './shuffle';
+import { SlowEngineGuard, forgetSlow, localStore, rememberSlow, wasSlow } from './slowEngine';
 import { ThemeController } from './theme';
 import {
   isDebug,
   readState,
   stateToSearch,
   withBody,
+  withGarment,
   type AppState,
   type StateOptions,
 } from './state';
@@ -70,6 +73,13 @@ const DRAG_HINT_DELAY_MS = 1200;
 
 /** How often the fps readout (and the debug overlay) refresh, seconds. */
 const READOUT_INTERVAL = 0.5;
+/** The engine shown instead when the default one is too slow on this device (see `slowEngine.ts`). */
+const SLOW_FALLBACK = 'jolt';
+/**
+ * `?debug&frameDelay=100` holds every frame of any engine but the fallback this many milliseconds,
+ * so browser tests can see the switch to it without a slow device.
+ */
+const FRAME_DELAY_PARAM = 'frameDelay';
 
 /** Puts the page title, canvas label and panel in the current locale. */
 function localizeDocument(): void {
@@ -80,15 +90,23 @@ function localizeDocument(): void {
 
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
+  // Read before the first `show`, which rewrites the URL with the state's parameters only.
+  const frameDelayMs = debug
+    ? Number(new URLSearchParams(location.search).get(FRAME_DELAY_PARAM)) || 0
+    : 0;
   const diagnostics = debug ? startDebugOverlay() : null;
   setDebugLogging(debug);
+  /** Set when this page is a reload after the GPU device was lost (see `deviceLoss.ts`). */
+  const lastLoss = takeLossNote(sessionStorage);
+  /** WebGPU is off for this tab: the device was lost again right after a reload for a loss. */
+  const webglOnly = sessionStorage.getItem(WEBGL_ONLY_KEY) === '1';
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
   panel.themePreference = theme.preference;
   await initLocale();
   localizeDocument();
 
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: webglOnly });
   const resolution = new AdaptiveResolution(renderer, window.devicePixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -106,17 +124,21 @@ async function main(): Promise<void> {
 
   const ctx: EngineContext = { renderer };
   /**
-   * Displays graded to each size (and shaped to each try-on body), built the first time they are
-   * picked. Each stage needs its own (a 3D object stands in one place), so comparing engines keeps
-   * a second cache.
+   * Displays graded to each size (and shaped to each try-on body), with or without the form's arms
+   * (for tops), built the first time they are picked. Each stage needs its own (a 3D object stands
+   * in one place), so comparing engines keeps a second cache.
    */
-  const displayCache = (): ((size: SizeId, body: Body | null) => readonly Display[]) => {
+  const displayCache = (): ((
+    size: SizeId,
+    body: Body | null,
+    arms: boolean,
+  ) => readonly Display[]) => {
     const built = new Map<string, readonly Display[]>();
-    return (size, body) => {
-      const key = body ? `${size} ${bodyToParam(body)}` : size;
+    return (size, body, arms) => {
+      const key = `${size} ${body ? bodyToParam(body) : ''} ${arms ? 'arms' : ''}`;
       let displays = built.get(key);
       if (!displays) {
-        displays = createDisplays(sizeById(size).girth, body ?? undefined);
+        displays = createDisplays(sizeById(size).girth, body ?? undefined, arms);
         built.set(key, displays);
       }
       return displays;
@@ -124,25 +146,39 @@ async function main(): Promise<void> {
   };
   const displaysFor = displayCache();
   const partnerDisplaysFor = displayCache();
-  const displays = displaysFor(DEFAULT_SIZE, null);
   const options: StateOptions = {
     engines: ENGINES.map((f) => f.info.id),
-    displays: displays.map((d) => d.id),
+    garments: GARMENTS,
     styles: STYLES.map((s) => s.id),
     // The first one is the default: S, the size everything was designed at.
     sizes: [DEFAULT_SIZE, ...SIZES.map((s) => s.id).filter((id) => id !== DEFAULT_SIZE)],
-    fabrics: FABRICS.map((f) => f.id),
-    prints: PRINTS,
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
+  /** What the showcases dress the garment in, from a state. */
+  const lookOf = (s: AppState): GarmentLook => ({
+    garment: s.garment,
+    style: s.style,
+    fabric: s.fabric,
+    print: s.print,
+    color: colorHex(s.color),
+  });
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body).find((d) => d.id === s.display)!;
+    cache(s.size, s.body, garmentById(s.garment).armsOnForm).find((d) => d.id === s.display)!;
+  /** The engine shown when the default is too slow here, if it runs here. */
+  const slowFallback =
+    ENGINES.find((f) => f.info.id === SLOW_FALLBACK && f.isSupported(ctx)) ?? null;
+  const store = localStore();
+  /** Whether the best engine was found too slow in this browser (now, or on an earlier visit). */
+  let defaultTooSlow = slowFallback !== null && wasSlow(store, navigator.userAgent);
+  /** The engine to start when the visitor asked for none: the best supported, unless too slow. */
+  const automaticEngine = (): EngineFactory | null =>
+    defaultTooSlow ? slowFallback : defaultEngine(ctx);
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
     if (asked) log.warn('engine', `${asked.info.name} is not supported here; using the default`);
-    return defaultEngine(ctx);
+    return automaticEngine();
   };
 
   const showcase = new Showcase(
@@ -150,10 +186,7 @@ async function main(): Promise<void> {
     studio.scene,
     studio.camera,
     displayOf(state),
-    state.style,
-    state.fabric,
-    colorHex(state.color),
-    state.print,
+    lookOf(state),
     tween,
   );
   showcase.setFit(state.fit);
@@ -203,11 +236,12 @@ async function main(): Promise<void> {
   controls.update();
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
-  panel.displays = displays.map((d) => d.id);
   panel.canCompare = ENGINES.filter((f) => f.isSupported(ctx)).length > 1;
 
   /** Mirrors the state in the panel and the URL (without adding history entries). */
   function show(s: AppState): void {
+    panel.garment = s.garment;
+    panel.displays = garmentById(s.garment).displays;
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
     panel.size = s.size;
@@ -260,6 +294,7 @@ async function main(): Promise<void> {
     const sizesCompared = (s: AppState) => (s.compare === 'sizes' ? comparedState(s).size : null);
     if (
       next.display !== prev.display ||
+      displayOf(next) !== displayOf(prev) ||
       next.size !== prev.size ||
       !sameBody(next.body, prev.body) ||
       sizesCompared(next) !== sizesCompared(prev)
@@ -268,13 +303,8 @@ async function main(): Promise<void> {
       // twin coming or going (comparing sizes).
       await setDisplay(displayOf(next), prev);
     } else {
-      // Any of style, fabric, print and color, together (Shuffle) or one at a time.
-      const look = {
-        style: next.style,
-        fabric: next.fabric,
-        print: next.print,
-        color: colorHex(next.color),
-      };
+      // Any of garment, style, fabric, print and color, together (Shuffle) or one at a time.
+      const look = lookOf(next);
       for (const s of showcases()) s.setLook(look);
     }
     if (next.compare === 'engines' && prev.compare !== 'engines') await startPartner();
@@ -293,17 +323,7 @@ async function main(): Promise<void> {
     }
     const display = displayOf(state, partnerDisplaysFor);
     if (!partner) {
-      partner = new Showcase(
-        ctx,
-        studio.scene,
-        studio.camera,
-        display,
-        state.style,
-        state.fabric,
-        colorHex(state.color),
-        state.print,
-        tween,
-      );
+      partner = new Showcase(ctx, studio.scene, studio.camera, display, lookOf(state), tween);
       partner.setFit(state.fit);
       partner.setOffset(COMPARE_OFFSET);
       slideTo(-COMPARE_OFFSET);
@@ -373,13 +393,18 @@ async function main(): Promise<void> {
     if (!(await load(factory))) await recover(factory);
   }
 
+  /** The engine `load` is starting, if any: the likely cause if the GPU device is lost meanwhile. */
+  let engineStarting: EngineFactory | null = null;
+
   /** Loads an engine into the showcase. Resolves to whether it started. */
   async function load(factory: EngineFactory): Promise<boolean> {
+    engineStarting = factory;
     grabber.cancel();
     panel.engineId = factory.info.id;
     panel.loading = true;
     overlay.loading = factory.info.name;
     resolution.reset();
+    slowGuard.reset();
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
@@ -394,6 +419,7 @@ async function main(): Promise<void> {
       diagnostics?.engineFailed(factory.info.name, err);
       return false;
     } finally {
+      engineStarting = null;
       panel.loading = false;
       overlay.loading = null;
     }
@@ -503,8 +529,8 @@ async function main(): Promise<void> {
     arrange(); // eases to `display` (the state's), and slides when a twin comes or goes
     panel.loading = true;
     const [mine, theirs] = await Promise.allSettled([
-      showcase.setDisplay(display, twinOf(state)),
-      partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
+      showcase.setDisplay(display, twinOf(state), lookOf(state)),
+      partner?.setDisplay(displayOf(state, partnerDisplaysFor), undefined, lookOf(state)),
     ]);
     panel.loading = false;
     if (theirs.status === 'rejected') {
@@ -519,12 +545,17 @@ async function main(): Promise<void> {
       if (showcase.engine) {
         state = {
           ...state,
+          garment: prev.garment,
           display: prev.display,
+          style: prev.style,
           size: prev.size,
           body: prev.body,
+          fabric: prev.fabric,
+          print: prev.print,
           compare: prev.compare,
         };
         show(state);
+        showcase.setLook(lookOf(state)); // back to the garment still on stage
         // The partner may have moved already; comparing turns off rather than reload it back.
         if (partner) stopPartner();
         else arrange();
@@ -538,25 +569,109 @@ async function main(): Promise<void> {
     showTags();
   }
 
+  /** Watches the running engine's frame rate (all but the fallback, which has nothing to fall to). */
+  const slowGuard = new SlowEngineGuard();
+  /**
+   * What the stage's notice says, kept as data so it can be put in a new language: `switched` when
+   * the default engine was too slow and the fallback took over, `offer` when the visitor asked for
+   * the slow engine and is only offered the fallback.
+   */
+  let slowNotice: {
+    readonly kind: 'switched' | 'offer';
+    readonly slow: EngineFactory;
+    readonly fallback: EngineFactory;
+    readonly fps: number;
+  } | null = null;
+
+  /** Puts `slowNotice` on the stage, in the current language. */
+  function showSlowNotice(): void {
+    if (!slowNotice) {
+      overlay.notice = null;
+      return;
+    }
+    const { kind, slow, fallback, fps } = slowNotice;
+    const slowName = slow.info.name;
+    const fallbackName = fallback.info.name;
+    overlay.notice =
+      kind === 'switched'
+        ? {
+            text: msg(
+              str`${slowName} ran at ${fps} fps on this device, so we switched to ${fallbackName}.`,
+            ),
+            action: msg(str`Try ${slowName} anyway`),
+          }
+        : {
+            text: msg(str`${slowName} is running at ${fps} fps on this device.`),
+            action: msg(str`Switch to ${fallbackName}`),
+          };
+  }
+
+  function setSlowNotice(notice: typeof slowNotice): void {
+    slowNotice = notice;
+    showSlowNotice();
+  }
+
+  /**
+   * The running engine stayed below 15 fps. If it was the automatic choice, the fallback takes over
+   * (the state and the URL say so, as when an engine fails to start) and this browser remembers it,
+   * so later visits start on the fallback. If the visitor asked for it (`?engine=nedo`, or picked
+   * it), it keeps running and the switch is only offered.
+   */
+  function onSlow(measured: number): void {
+    const slow = showcase.engine;
+    if (!slow || !slowFallback || slow === slowFallback) return;
+    const fps = Math.max(1, Math.round(measured));
+    log.warn('engine', `${slow.info.name} runs at ${fps} fps here`);
+    status.textContent = '';
+    if (state.engine !== null) {
+      setSlowNotice({ kind: 'offer', slow, fallback: slowFallback, fps });
+      return;
+    }
+    defaultTooSlow = true;
+    rememberSlow(store, navigator.userAgent, measured, Date.now());
+    setSlowNotice({ kind: 'switched', slow, fallback: slowFallback, fps });
+    change({ engine: slowFallback.info.id });
+  }
+
+  overlay.addEventListener('notice-action', () => {
+    if (!slowNotice) return;
+    const { kind, slow, fallback } = slowNotice;
+    setSlowNotice(null);
+    if (kind === 'switched') {
+      // Asked for by name now, so it is never switched away from on its own again.
+      defaultTooSlow = false;
+      forgetSlow(store);
+      change({ engine: slow.info.id });
+    } else {
+      change({ engine: fallback.info.id });
+    }
+  });
+  overlay.addEventListener('notice-dismiss', () => setSlowNotice(null));
+
   const change = (patch: Partial<AppState>): void => {
+    const next = withGarment(withBody({ ...state, ...patch }), options);
     const reloads =
       patch.engine !== undefined ||
-      patch.display !== undefined ||
+      next.display !== state.display ||
       patch.size !== undefined ||
       patch.body !== undefined ||
       patch.compare !== undefined;
     // While a clip records these would move the camera or swap the stage mid-turn.
     if ((panel.loading || clip !== null) && reloads) return;
     grabber.cancel();
-    void apply(withBody({ ...state, ...patch }));
+    void apply(next);
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
-  panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));
+  panel.addEventListener('engine-change', (e) => {
+    setSlowNotice(null);
+    change({ engine: detail(e) });
+  });
   panel.addEventListener('display-change', (e) => {
     const display = detail<DisplayId>(e);
     // The fit map measures against the dress form, so it goes off with it.
     change(display === 'form' ? { display } : { display, fit: false });
   });
+  panel.addEventListener('garment-change', (e) => change({ garment: detail(e) }));
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {
@@ -623,12 +738,53 @@ async function main(): Promise<void> {
     panel.themePreference = theme.preference;
   });
   panel.addEventListener('locale-change', (e) => {
-    void setLocale(detail(e), true).then(localizeDocument);
+    void setLocale(detail(e), true).then(() => {
+      localizeDocument();
+      showSlowNotice();
+    });
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();
     for (const s of showcases()) s.reset();
   });
+
+  /**
+   * A lost device takes every engine with it (they all render through it), so the page reloads
+   * with a fresh one and the same state: on an engine that simulates on the CPU if one was starting,
+   * and with WebGPU off if this page was already a reload for a loss (see `deviceLoss.ts`). three's own handler skips losses whose reason is "destroyed", which is
+   * what a software adapter giving up reports, so this listens to the device directly.
+   */
+  /** Set once the device is lost: a reload is under way, and nothing else should speak. */
+  let deviceLost = false;
+  function watchDeviceLoss(): void {
+    const device = (renderer.backend as { device?: GPUDevice }).device;
+    if (!device) return; // the WebGL 2 backend
+    let leaving = false;
+    addEventListener('pagehide', () => (leaving = true));
+    void device.lost.then((info) => {
+      if (leaving) return;
+      const reason = `${info.reason ?? 'unknown'}: ${info.message}`;
+      log.warn('render', `GPU device lost (${reason})`);
+      void renderer.setAnimationLoop(null);
+      deviceLost = true;
+      const now = Date.now();
+      const mode = reloadMode(lastLoss, now);
+      const cpu = ENGINES.find((f) => f.info.backend !== 'webgpu' && f.isSupported(ctx));
+      // The engine that was starting, if the reload swaps it for the CPU one.
+      const failed = engineStarting && engineStarting !== cpu ? engineStarting : null;
+      if (cpu && (failed || mode === 'webgl')) state = { ...state, engine: cpu.info.id };
+      if (mode === 'webgl') sessionStorage.setItem(WEBGL_ONLY_KEY, '1');
+      leaveLossNote(sessionStorage, {
+        at: now,
+        failed: failed?.info.name ?? null,
+        webgl: mode === 'webgl',
+        reason,
+      });
+      history.replaceState(null, '', `${location.pathname}${stateToSearch(state, options, debug)}`);
+      location.reload();
+    });
+  }
+  watchDeviceLoss();
 
   show(state);
   // A shared link comparing sizes: the twin stands beside the garment from the first load.
@@ -642,6 +798,22 @@ async function main(): Promise<void> {
     void switchEngine(initial).then(async () => {
       if (state.compare === 'engines') await startPartner();
       showTags();
+      if (lastLoss && showcase.engine && !deviceLost) {
+        const running = showcase.engine.info.name;
+        if (lastLoss.webgl) {
+          status.textContent = msg(
+            str`The GPU stopped again, so WebGPU is off. Showing ${running}.`,
+          );
+        } else if (lastLoss.failed) {
+          status.textContent = msg(
+            str`The GPU stopped while ${lastLoss.failed} was starting. Showing ${running} instead.`,
+          );
+        }
+        diagnostics?.engineFailed(
+          lastLoss.failed ?? 'WebGPU',
+          new Error(`GPU device lost (${lastLoss.reason})`),
+        );
+      }
       if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
     });
   }
@@ -782,6 +954,19 @@ async function main(): Promise<void> {
     timer.update(timestamp);
     const dt = timer.getDelta();
     resolution.frame(dt);
+    const running = showcase.engine;
+    if (running && slowFallback && running !== slowFallback) {
+      // Anything that changes what the GPU does, or stops rendering, pauses the measurement.
+      const paused = document.hidden || panel.loading || clip !== null || sideBySide();
+      const slowFps = slowGuard.frame(dt, paused);
+      if (slowFps !== null) onSlow(slowFps);
+      if (frameDelayMs > 0) {
+        const until = performance.now() + frameDelayMs;
+        while (performance.now() < until) {
+          // ?debug&frameDelay: a slow device, for browser tests.
+        }
+      }
+    }
     const wind = breeze.advance(dt);
     for (const s of showcases()) s.step(dt, wind);
     turnForClip(dt);

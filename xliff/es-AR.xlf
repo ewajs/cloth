@@ -593,6 +593,39 @@
   <source>Needs WebGPU, which Chrome on Linux keeps behind flags: open chrome://flags, turn on "Unsafe WebGPU Support" and "Vulkan", restart Chrome and reload. Or open this link on a Mac, Windows, Android or iPhone.</source>
   <target>Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.</target>
 </trans-unit>
+<trans-unit id="s5aa35ce08c7ece5a">
+  <source>Nightgown</source>
+  <target>Camisón</target>
+</trans-unit>
+<trans-unit id="s01a65667e53cb33d">
+  <source>Garment</source>
+  <target>Prenda</target>
+  <note from="lit-localize">Label of the row of kinds of garment (nightgown, t-shirt)</note>
+</trans-unit>
+<trans-unit id="s501a517f2943ead7">
+  <source><x id="0" equiv-text="${slowName}"/> ran at <x id="1" equiv-text="${fps}"/> fps on this device, so we switched to <x id="2" equiv-text="${fallbackName}"/>.</source>
+  <target><x id="0" equiv-text="${slowName}"/> corría a <x id="1" equiv-text="${fps}"/> cuadros por segundo en este dispositivo, así que cambiamos a <x id="2" equiv-text="${fallbackName}"/>.</target>
+</trans-unit>
+<trans-unit id="s4b09bfb5804f1745">
+  <source>Try <x id="0" equiv-text="${slowName}"/> anyway</source>
+  <target>Probar <x id="0" equiv-text="${slowName}"/> igual</target>
+</trans-unit>
+<trans-unit id="sfca5ce98d082a4e3">
+  <source><x id="0" equiv-text="${slowName}"/> is running at <x id="1" equiv-text="${fps}"/> fps on this device.</source>
+  <target><x id="0" equiv-text="${slowName}"/> está corriendo a <x id="1" equiv-text="${fps}"/> cuadros por segundo en este dispositivo.</target>
+</trans-unit>
+<trans-unit id="sb752d83c4e4619bc">
+  <source>Switch to <x id="0" equiv-text="${fallbackName}"/></source>
+  <target>Cambiar a <x id="0" equiv-text="${fallbackName}"/></target>
+</trans-unit>
+<trans-unit id="se25b9425b8807e77">
+  <source>The GPU stopped again, so WebGPU is off. Showing <x id="0" equiv-text="${running}"/>.</source>
+  <target>La GPU se volvió a detener, así que apagamos WebGPU. Te mostramos <x id="0" equiv-text="${running}"/>.</target>
+</trans-unit>
+<trans-unit id="sc58545c51c5c1fda">
+  <source>The GPU stopped while <x id="0" equiv-text="${lastLoss.failed}"/> was starting. Showing <x id="1" equiv-text="${running}"/> instead.</source>
+  <target>La GPU se detuvo mientras arrancaba <x id="0" equiv-text="${lastLoss.failed}"/>. Te mostramos <x id="1" equiv-text="${running}"/>.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
