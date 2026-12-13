@@ -101,7 +101,7 @@ export const DEFAULT_TEE: TopParams = {
  */
 export const DEFAULT_HOODIE: TopParams = {
   ...DEFAULT_TEE,
-  length: 0.66,
+  length: 0.64,
   chestHalfWidth: 0.2,
   chestHalfDepth: 0.125,
   hemHalfWidth: 0.2,
@@ -112,7 +112,7 @@ export const DEFAULT_HOODIE: TopParams = {
   neckDropFront: 0.06,
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
-  hood: { halfWidth: 0.12, halfDepth: 0.035, length: 0.34, rise: 0.01, bendRadius: 0.1 },
+  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095 },
 };
 
 /**
@@ -426,7 +426,10 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
   for (let v = 1; v <= rows; v++) {
     const t = v / rows;
     const { point, front } = axis(t * hood.length);
-    const width = lerp(neckWidth, hood.halfWidth, smooth(Math.min(1, t / HOOD_OPEN)));
+    // Full width once open, narrowing again towards the crown so its corners are round.
+    const width =
+      lerp(neckWidth, hood.halfWidth, smooth(Math.min(1, t / HOOD_OPEN))) *
+      lerp(1, HOOD_CROWN_WIDTH, smooth(Math.max(0, (t - HOOD_CLOSE) / (1 - HOOD_CLOSE))));
     const depth =
       t < HOOD_OPEN
         ? lerp(neckDepth, hood.halfDepth, smooth(t / HOOD_OPEN))
@@ -477,6 +480,8 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
 const HOOD_OPEN = 0.3;
 /** Share of the hood's length after which it flattens towards the crown seam. */
 const HOOD_CLOSE = 0.6;
+/** The crown seam's width over the hood's: under 1 rounds the hood's far corners. */
+const HOOD_CROWN_WIDTH = 0.45;
 /** Rows over which the hood leaves the neckline's own shape for its ellipse. */
 const HOOD_BLEND_ROWS = 3;
 
