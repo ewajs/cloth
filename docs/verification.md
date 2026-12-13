@@ -223,6 +223,11 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   its seam at the shoulder, as a real shirt's does. Physics e2e: penetration 0.0 mm on both
   engines, worst edge 1.05–1.09 (NeDO) and 1.13–1.20 (Jolt). Frame rate on the M1 Pro at pixel
   ratio 2: NeDO 81–89 fps (the tee 92), Jolt 120 with a 3.7 ms step.
+- **The legs form** (for jeans; checked before any garment used it, with the nightgown hung out of
+  sight): front, side and back, XS and XL, desktop and phone (es-AR). The first version's thighs
+  started below the hips as flat-topped tubes wider than the pelvis there; they now start inside
+  the pelvis and the hip flows into the thigh. From the side the pelvis still rounds under onto a
+  slimmer thigh, a small ledge that trousers cover.
 - **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.

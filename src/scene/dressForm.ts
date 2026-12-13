@@ -200,6 +200,21 @@ export const TORSO: FormRingOptions = {
   reach: 0.3,
 };
 
+/** The forms' materials: the jersey cover, the turned wood of the neck cap, the stand's metal. */
+function formMaterials() {
+  return {
+    jersey: new THREE.MeshPhysicalMaterial({
+      color: 0xd9d0c4,
+      roughness: 0.85,
+      sheen: 0.6,
+      sheenRoughness: 0.8,
+      sheenColor: new THREE.Color(0xffffff),
+    }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.55 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x2f2f34, metalness: 0.85, roughness: 0.3 }),
+  };
+}
+
 /**
  * The visual dress form: a smooth jersey-covered torso fitted inside the collider capsules
  * (`colliders`, the torso's: arms are drawn on their own), a turned wooden cap on the neck, a metal
@@ -210,19 +225,7 @@ export function createDressForm(
   arms: readonly FormArm[] = [],
 ): THREE.Group {
   const group = new THREE.Group();
-  const jersey = new THREE.MeshPhysicalMaterial({
-    color: 0xd9d0c4,
-    roughness: 0.85,
-    sheen: 0.6,
-    sheenRoughness: 0.8,
-    sheenColor: new THREE.Color(0xffffff),
-  });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.55 });
-  const metal = new THREE.MeshStandardMaterial({
-    color: 0x2f2f34,
-    metalness: 0.85,
-    roughness: 0.3,
-  });
+  const { jersey, wood, metal } = formMaterials();
 
   const rings = formRings(colliders, TORSO);
   group.add(new THREE.Mesh(torsoGeometry(rings), jersey));
@@ -248,6 +251,154 @@ export function createDressForm(
 
   for (const arm of arms) group.add(createArm(arm, jersey));
 
+  group.traverse((o) => {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  return group;
+}
+
+/** Profile levels (meters down from the shoulder line) the legs form's pelvis keeps: waist to seat. */
+const PELVIS_FROM_DOWN = 0.3;
+const PELVIS_TO_DOWN = 0.62;
+
+/**
+ * One leg of the legs form at size S, from the hip joint (inside the pelvis) to the ankle: at each
+ * height (m above the floor), how far the leg's axis is from the middle (m) and its radius (m).
+ * The thigh starts inside the pelvis, its outer side within the hip line, so the hip flows into it
+ * with no step. Thigh 47 cm around at the crotch, knee 33, calf 34, ankle 21. The legs stand a
+ * little apart (the axes lean out 4 cm from hip to ankle), so the crotch leaves about 3.5 cm between
+ * the thighs: a pant leg's inner seam and its neighbour's fit between them.
+ */
+const LEG_PROFILE: readonly (readonly [y: number, out: number, radius: number])[] = [
+  [0.94, 0.084, 0.07], // inside the pelvis, so the thigh grows out of the hip
+  [0.86, 0.084, 0.079],
+  [0.78, 0.092, 0.075], // crotch
+  [0.7, 0.096, 0.07],
+  [0.62, 0.1, 0.064],
+  [0.54, 0.103, 0.058],
+  [0.47, 0.106, 0.052], // knee
+  [0.4, 0.109, 0.053],
+  [0.32, 0.112, 0.054], // calf
+  [0.24, 0.116, 0.048],
+  [0.16, 0.12, 0.04],
+  [0.09, 0.124, 0.033], // ankle
+];
+
+/** Height of the ankles (where the legs end) and of the hip joints, meters. */
+const ANKLE_Y = LEG_PROFILE[LEG_PROFILE.length - 1][0];
+const HIP_JOINT_Y = LEG_PROFILE[0][0];
+
+/**
+ * How a leg grows with the hips, from the top (fully, like the hips) to the ankle (half as much):
+ * thighs follow the hips, ankles barely change between sizes.
+ */
+function legGrowth(hips: number, y: number): number {
+  const t = (HIP_JOINT_Y - y) / (HIP_JOINT_Y - ANKLE_Y);
+  return 1 + (hips - 1) * (1 - t / 2);
+}
+
+/** The ratio a body's (or a size's) hips are to size S's. */
+function hipsGrowth(girth: number, body?: Body): number {
+  return body ? body.hips / SIZE_S_BODY.hips : girth;
+}
+
+/**
+ * The legs form, for jeans: a pelvis (the dress form's levels from the waist down to the seat, so
+ * waist and hips match the dress form's) on two legs, each a stack of capsules tapering from the
+ * thigh to the ankle (`LEG_PROFILE`). Graded by `girth` or shaped to a try-on `body` (only its waist
+ * and hips matter here); its height stays the same.
+ */
+export function legsForm(girth = 1, body?: Body): readonly Capsule[] {
+  const growth = body ? levelGrowth(body) : () => girth;
+  const pelvis = torsoLevels(growth).filter((_, i) => {
+    const down = PROFILE[i][0];
+    return down >= PELVIS_FROM_DOWN && down <= PELVIS_TO_DOWN;
+  });
+  return [...pelvis, ...[1, -1].flatMap((side) => legCapsules(side, hipsGrowth(girth, body)))];
+}
+
+/** The capsules of the leg on `side` (+1 is +x), its points scaled by `legGrowth`. */
+function legCapsules(side: number, hips: number): Capsule[] {
+  const points = LEG_PROFILE.map(([y, out, radius]) => {
+    const g = legGrowth(hips, y);
+    return { at: [side * out * g, y, 0] as Vec3, radius: radius * g };
+  });
+  // Each segment takes the mean of its ends' radii: the steps where segments meet stay under 4 mm.
+  return points
+    .slice(1)
+    .map((p, i) => capsule(points[i].at, p.at, (points[i].radius + p.radius) / 2));
+}
+
+/** Where the leg on `side` has its axis at height `y`, `[x, z]` (between `LEG_PROFILE` points). */
+function legAxis(side: number, hips: number): (y: number) => readonly [number, number] {
+  return (y) => {
+    const below = LEG_PROFILE.findIndex(([py]) => py <= y);
+    const i = below === -1 ? LEG_PROFILE.length - 1 : below;
+    const [y1, out1] = LEG_PROFILE[Math.max(0, i - 1)];
+    const [y2, out2] = LEG_PROFILE[i];
+    const t = y1 === y2 ? 0 : (y1 - y) / (y1 - y2);
+    const out = out1 + (out2 - out1) * Math.min(1, Math.max(0, t));
+    return [side * out * legGrowth(hips, y), 0];
+  };
+}
+
+/** The drawn pelvis's flat top, a little above the waist, meters. */
+const PELVIS_TOP = SHOULDER_Y - PELVIS_FROM_DOWN - 0.02;
+/** How far above the pelvis colliders' bottom (the crotch) the drawn pelvis starts, meters. */
+const PELVIS_BOTTOM_INSET = 0.002;
+
+/**
+ * How the drawn pelvis is fitted inside its capsules (see `formRings`): from just above the crotch,
+ * which moves with the size (the lowest level's round underside), to the flat top.
+ */
+function pelvisRings(pelvis: readonly Capsule[]): FormRingOptions {
+  const crotch = Math.min(...pelvis.map((c) => c.a[1] - c.radius));
+  return { ...TORSO, bottom: crotch + PELVIS_BOTTOM_INSET, top: PELVIS_TOP, rings: 70 };
+}
+
+/** How each drawn leg is fitted inside its capsules: from the ankle up into the pelvis. */
+const LEG: FormRingOptions = {
+  ...TORSO,
+  bottom: ANKLE_Y,
+  top: HIP_JOINT_Y,
+  rings: 100,
+  segments: 40,
+  smoothRings: 3,
+  smoothAroundPasses: 2,
+  reach: 0.15,
+};
+
+/**
+ * The visual legs form: a smooth pelvis and two smooth legs in the dress form's jersey, fitted just
+ * inside `colliders` (from `legsForm`, with the same `girth` or `body`), standing on a round base on
+ * two metal rods under the ankles.
+ */
+export function createLegsForm(colliders: readonly Capsule[], girth = 1, body?: Body): THREE.Group {
+  const group = new THREE.Group();
+  const { jersey, metal } = formMaterials();
+  const legStart = colliders.length - 2 * (LEG_PROFILE.length - 1);
+  const pelvis = colliders.slice(0, legStart);
+  const pelvisMesh = new THREE.Mesh(torsoGeometry(formRings(pelvis, pelvisRings(pelvis))), jersey);
+  pelvisMesh.name = 'pelvis';
+  group.add(pelvisMesh);
+  const hips = hipsGrowth(girth, body);
+  [1, -1].forEach((side, k) => {
+    const start = legStart + k * (LEG_PROFILE.length - 1);
+    const leg = colliders.slice(start, start + LEG_PROFILE.length - 1);
+    const axis = legAxis(side, hips);
+    const legMesh = new THREE.Mesh(torsoGeometry(formRings(leg, { ...LEG, axis })), jersey);
+    legMesh.name = 'leg';
+    group.add(legMesh);
+    // A rod from under the ankle down to the base.
+    const [x] = axis(ANKLE_Y);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, ANKLE_Y, 16), metal);
+    rod.position.set(x, ANKLE_Y / 2, 0);
+    group.add(rod);
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.022, 64), metal);
+  base.position.y = 0.011;
+  group.add(base);
   group.traverse((o) => {
     o.castShadow = true;
     o.receiveShadow = true;
@@ -311,13 +462,18 @@ function createArm(arm: FormArm, jersey: THREE.Material): THREE.Group {
 }
 
 /** A closed mesh through the rings, with flat caps at the bottom and the top. */
-function torsoGeometry({ heights, radii, segments }: FormRings): THREE.BufferGeometry {
+function torsoGeometry({ heights, radii, segments, centers }: FormRings): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let r = 0; r < heights.length; r++) {
+    const [cx, cz] = centers[r];
     for (let s = 0; s < segments; s++) {
       const angle = (2 * Math.PI * s) / segments;
-      positions.push(radii[r][s] * Math.cos(angle), heights[r], radii[r][s] * Math.sin(angle));
+      positions.push(
+        cx + radii[r][s] * Math.cos(angle),
+        heights[r],
+        cz + radii[r][s] * Math.sin(angle),
+      );
     }
   }
   const at = (r: number, s: number) => r * segments + (s % segments);
@@ -338,7 +494,7 @@ function torsoGeometry({ heights, radii, segments }: FormRings): THREE.BufferGeo
     [heights.length - 1, true],
   ] as const) {
     const center = positions.length / 3;
-    positions.push(0, heights[ring], 0);
+    positions.push(centers[ring][0], heights[ring], centers[ring][1]);
     for (let s = 0; s < segments; s++) {
       if (up) indices.push(center, at(ring, s + 1), at(ring, s));
       else indices.push(center, at(ring, s), at(ring, s + 1));

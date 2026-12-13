@@ -59,7 +59,7 @@ describe('displays', () => {
 
 describe('the form with arms (for tops)', () => {
   const plain = createDisplays().find((d) => d.id === 'form')!;
-  const armed = createDisplays(1, undefined, true).find((d) => d.id === 'form')!;
+  const armed = createDisplays(1, undefined, 'arms').find((d) => d.id === 'form')!;
   const arms = formArms();
 
   it('adds the two arms to the colliders and leaves the armless form as it was', () => {

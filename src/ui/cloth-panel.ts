@@ -263,7 +263,10 @@ export class ClothPanel extends LitElement {
         </div>
       </div>
       <about-dialog></about-dialog>
-      <try-on-dialog .measurements=${this.body}></try-on-dialog>
+      <try-on-dialog
+        .measurements=${this.body}
+        .sizing=${garmentById(this.garment).sizing ?? 'top'}
+      ></try-on-dialog>
       <credits-dialog .engines=${this.engines.map((e) => e.info)}></credits-dialog>
     `;
   }
@@ -276,7 +279,8 @@ export class ClothPanel extends LitElement {
     const fabrics = kind.fabrics.map((id) => ({ id, label: fabricLabel(id) }));
     const prints = kind.prints.map((id) => ({ id, label: printLabel(id) }));
     // On a try-on body, sizes smaller than the recommended one would start inside the form.
-    const fits = this.body ? SIZES.findIndex((s) => s.id === recommendSize(this.body!)) : 0;
+    const sizing = garmentById(this.garment).sizing;
+    const fits = this.body ? SIZES.findIndex((s) => s.id === recommendSize(this.body!, sizing)) : 0;
     const sizes = SIZES.map((s, i) => ({
       id: s.id,
       label: s.label,
@@ -576,7 +580,7 @@ export class ClothPanel extends LitElement {
         ${this.#compareSizesButton()}
       </div>
       ${
-        comparedSize(this.size, this.body) === null
+        comparedSize(this.size, this.body, garmentById(this.garment).sizing) === null
           ? html`<p class="note compare-sizes-note" id="compare-sizes-note">
               ${msg('No other size fits these measurements')}
             </p>`
@@ -587,7 +591,7 @@ export class ClothPanel extends LitElement {
 
   /** Puts the picked size next to the following one (see `comparedSize`), on the same engine. */
   #compareSizesButton() {
-    const other = comparedSize(this.size, this.body);
+    const other = comparedSize(this.size, this.body, garmentById(this.garment).sizing);
     const label = SIZES.find((s) => s.id === other)?.label ?? '';
     const unavailable = other === null;
     return html`<button

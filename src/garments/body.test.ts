@@ -90,6 +90,16 @@ describe('recommendSize', () => {
   });
 });
 
+describe('recommendSize for a bottom', () => {
+  it('picks the smallest size whose waist and hips cover the body, whatever the bust', () => {
+    expect(recommendSize(SIZE_S_BODY, 'bottom')).toBe('s');
+    expect(recommendSize({ bust: 107, waist: 66, hips: 92 }, 'bottom')).toBe('s');
+    // The waist decides when it is the larger measure, the hips otherwise.
+    expect(recommendSize({ bust: 86, waist: 80, hips: 92 }, 'bottom')).toBe('xl');
+    expect(recommendSize({ bust: 86, waist: 70, hips: 100 }, 'bottom')).toBe('l');
+  });
+});
+
 describe('wornSize', () => {
   it('never shows a size smaller than the recommended one', () => {
     const body: Body = { bust: 95, waist: 76, hips: 100 }; // L

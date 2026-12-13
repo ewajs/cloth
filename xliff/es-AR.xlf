@@ -659,6 +659,11 @@
   <target>Camisa</target>
   <note from="lit-localize">Kind of garment: a button-up shirt; in Argentina, camisa</note>
 </trans-unit>
+<trans-unit id="s079cefa1b2a34162">
+  <source>Legs form</source>
+  <target>Maniquí de piernas</target>
+  <note from="lit-localize">Display: a mannequin of the lower body, for trousers</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

@@ -12,6 +12,8 @@ import type { GarmentId } from './garments/garments';
 
 /** A second kind of garment for these tests: only on the form, in cotton or modal, plain or striped. */
 const TOP = 'top' as GarmentId;
+/** A third, sized by the waist and the hips and shown on the legs form. */
+const BOTTOM = 'bottom' as GarmentId;
 
 const OPTIONS: StateOptions = {
   engines: ['nedo', 'jolt'],
@@ -29,6 +31,14 @@ const OPTIONS: StateOptions = {
       fabrics: ['cotton', 'modal'],
       prints: ['none', 'stripes'],
       hasStyles: false,
+    },
+    {
+      id: BOTTOM,
+      displays: ['legs'],
+      fabrics: ['cotton'],
+      prints: ['none'],
+      hasStyles: false,
+      sizing: 'bottom',
     },
   ],
   styles: ['slip', 'long-v', 'babydoll'],
@@ -166,6 +176,14 @@ describe('the try-on body', () => {
     expect(
       withBody({ ...defaultState(OPTIONS), body: { bust: 95, waist: 76, hips: 100 } }).size,
     ).toBe('l');
+  });
+
+  it("sizes a bottom by its own rule: a large bust doesn't size up a pair of jeans", () => {
+    const body = { bust: 107, waist: 66, hips: 92 };
+    expect(withBody({ ...defaultState(OPTIONS), body }, OPTIONS).size).toBe('xl');
+    expect(
+      withBody({ ...defaultState(OPTIONS), garment: BOTTOM, display: 'legs', body }, OPTIONS).size,
+    ).toBe('s');
   });
 
   it('is ignored when malformed', () => {

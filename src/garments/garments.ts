@@ -2,6 +2,12 @@ import { FABRICS } from '../fabrics';
 import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
+/**
+ * Which form a garment goes on, besides the hanger: the armless dress form (nightgowns), the dress
+ * form with its A-pose arms (tops: sleeves hang around them), or the legs form (jeans).
+ */
+export type FormKind = 'torso' | 'arms' | 'legs';
+
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
 export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt';
 
@@ -13,11 +19,8 @@ export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt';
  */
 export interface GarmentKind extends GarmentRules {
   readonly id: GarmentId;
-  /**
-   * Whether the dress form has its A-pose arms for this garment (tops: sleeves hang around them).
-   * Nightgowns go on the armless form.
-   */
-  readonly armsOnForm: boolean;
+  /** The form it goes on (see `FormKind`). */
+  readonly form: FormKind;
 }
 
 /** The kinds of garment, in panel order (names: src/ui/labels.ts). The first is the default. */
@@ -29,7 +32,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: FABRICS.map((f) => f.id).filter((id) => id !== 'fleece'),
     prints: PRINTS,
     hasStyles: true,
-    armsOnForm: false,
+    form: 'torso',
   },
   // A crew-neck tee with short sleeves, on the form with arms.
   {
@@ -38,7 +41,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['jersey', 'cotton'],
     prints: PRINTS,
     hasStyles: false,
-    armsOnForm: true,
+    form: 'arms',
   },
   // A hoodie with long sleeves, its hood lying on the back, on the form with arms. Fleece or
   // cotton jersey; plain or striped, as hoodies are.
@@ -48,7 +51,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['fleece', 'jersey'],
     prints: ['none', 'stripes'],
     hasStyles: false,
-    armsOnForm: true,
+    form: 'arms',
   },
   // A button-up shirt: collar, placket, long sleeves with cuffs and a curved shirttail hem, on the
   // form with arms. Woven: cotton poplin, satin or chiffon; plain, striped or gingham, as shirts
@@ -59,7 +62,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['cotton', 'satin', 'chiffon'],
     prints: ['none', 'stripes', 'gingham'],
     hasStyles: false,
-    armsOnForm: true,
+    form: 'arms',
   },
 ];
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
-import type { GarmentId } from '../garments/garments';
+import type { FormKind, GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import {
@@ -14,13 +14,21 @@ import {
 import {
   armColliders,
   createDressForm,
+  createLegsForm,
   dressForm,
   formArms,
   FORM_ANCHOR,
+  legsForm,
   topFrame,
 } from './dressForm';
 
-export type DisplayId = 'hanger' | 'form';
+/** What a garment is shown on: the hanger, the dress form (with or without arms), the legs form. */
+export type DisplayId = 'hanger' | 'form' | 'legs';
+
+/** Whether a display is a body (a form) the garment is fitted to: the fit map measures against it. */
+export function isForm(id: DisplayId): boolean {
+  return id !== 'hanger';
+}
 
 /** What the garment is shown on: the visual, its colliders, and how to build a garment to fit it. */
 export interface Display {
@@ -39,7 +47,7 @@ export interface Display {
   readonly distance: number;
   /**
    * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are only
-   * built on the form with arms (see `GarmentKind.displays` and `armsOnForm`).
+   * built on the form with arms (see `GarmentKind.displays` and `form`).
    */
   buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
 }
@@ -58,6 +66,9 @@ const FORM_TOP_HALF_DEPTH = 0.12;
 /** Framing of the form with arms: the middle of a top, and the distance that keeps both wrists in. */
 const ARMS_FOCUS: Vec3 = [0, 1.1, 0];
 const ARMS_DISTANCE = 3.4;
+/** Framing of the legs form: its middle, and the distance that keeps it whole, waist to base. */
+const LEGS_FOCUS: Vec3 = [0, 0.62, 0];
+const LEGS_DISTANCE = 3.1;
 
 /**
  * Grades a style to a size: around the body it grows with `girth`, the straps move apart with the
@@ -99,55 +110,84 @@ const TOPS: Record<Exclude<GarmentId, 'nightgown'>, TopParams> = {
 };
 
 /**
- * The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`).
- * With a `body` (the try-on), the form takes its shape instead, and the garments keep `girth`.
- * `arms` gives the form its A-pose arms, for tops (see `formArms`); nightgowns go on the armless
- * form, as on a real one.
+ * The hanger and a form, with the form and every garment graded by `girth` (see `SIZES`). With a
+ * `body` (the try-on), the form takes its shape instead, and the garments keep `girth`. `form` is
+ * which form (see `FormKind`): the dress form, with its A-pose arms for tops (see `formArms`), as
+ * nightgowns go on the armless one, or the legs form for jeans (`legsForm`).
  */
-export function createDisplays(girth = 1, body?: Body, arms = false): readonly Display[] {
+export function createDisplays(
+  girth = 1,
+  body?: Body,
+  form: FormKind = 'torso',
+): readonly Display[] {
+  return [
+    hangerDisplay(girth),
+    form === 'legs' ? legsDisplay(girth, body) : formDisplay(girth, body, form === 'arms'),
+  ];
+}
+
+/** The legs form, for jeans. */
+function legsDisplay(girth: number, body?: Body): Display {
+  const colliders = legsForm(girth, body);
+  return {
+    id: 'legs',
+    object: createLegsForm(colliders, girth, body),
+    colliders,
+    focus: LEGS_FOCUS,
+    distance: LEGS_DISTANCE,
+    buildGarment: (garment) => {
+      throw new Error(`${garment} is not shown on the legs form`);
+    },
+  };
+}
+
+/** The hanger, for nightgowns. */
+function hangerDisplay(girth: number): Display {
+  const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
+  return {
+    id: 'hanger',
+    object: hanger.group,
+    turning: hanger.arm,
+    colliders: [],
+    focus: [0, 1.2, 0],
+    distance: 3.1,
+    buildGarment: (garment, style) => {
+      if (garment !== 'nightgown') throw new Error(`${garment} is not shown on the hanger`);
+      return buildSlip(hangerAnchor, gradeStyle(style, girth));
+    },
+  };
+}
+
+/** The dress form, with its A-pose arms for tops (`arms`). */
+function formDisplay(girth: number, body: Body | undefined, arms: boolean): Display {
   const form = dressForm(girth, body);
   const formArmList = arms ? formArms(girth, body) : [];
-  const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
-  return [
-    {
-      id: 'hanger',
-      object: hanger.group,
-      turning: hanger.arm,
-      colliders: [],
-      focus: [0, 1.2, 0],
-      distance: 3.1,
-      buildGarment: (garment, style) => {
-        if (garment !== 'nightgown') throw new Error(`${garment} is not shown on the hanger`);
-        return buildSlip(hangerAnchor, gradeStyle(style, girth));
-      },
-    },
-    {
-      id: 'form',
-      object: createDressForm(form, formArmList),
-      colliders: [...form, ...formArmList.flatMap(armColliders)],
-      // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
-      // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
-      focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
-      distance: arms ? ARMS_DISTANCE : 3.5,
-      // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-      buildGarment: (garment, style) =>
-        garment !== 'nightgown'
-          ? buildTop(topFrame(girth, body), gradeTop(TOPS[garment], girth))
-          : buildSlip(
-              FORM_ANCHOR,
-              gradeStyle(
-                {
-                  ...style,
-                  topHalfWidth: FORM_TOP_HALF_WIDTH,
-                  topHalfDepth: FORM_TOP_HALF_DEPTH,
-                  hemHalfDepth: style.hemHalfDepth + 0.1,
-                },
-                girth,
-              ),
+  return {
+    id: 'form',
+    object: createDressForm(form, formArmList),
+    colliders: [...form, ...formArmList.flatMap(armColliders)],
+    // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
+    // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
+    focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
+    distance: arms ? ARMS_DISTANCE : 3.5,
+    // Rounder around the body than on the hanger, so the tube clears the bust and hips.
+    buildGarment: (garment, style) =>
+      garment !== 'nightgown'
+        ? buildTop(topFrame(girth, body), gradeTop(TOPS[garment], girth))
+        : buildSlip(
+            FORM_ANCHOR,
+            gradeStyle(
+              {
+                ...style,
+                topHalfWidth: FORM_TOP_HALF_WIDTH,
+                topHalfDepth: FORM_TOP_HALF_DEPTH,
+                hemHalfDepth: style.hemHalfDepth + 0.1,
+              },
+              girth,
             ),
-    },
-  ];
+          ),
+  };
 }
 
 /**

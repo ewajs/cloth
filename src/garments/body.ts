@@ -72,13 +72,22 @@ export function sizeChart(id: SizeId): Body {
 const WAIST_UNDER_HIPS_CM = 1;
 
 /**
- * The size to wear: the smallest whose bust and hips are at least the body's, as a nightgown is
- * sized, and whose hip line the waist stays inside (see `WAIST_UNDER_HIPS_CM`). XL for anything
- * larger, which `BODY_LIMITS` keeps within XL.
+ * How a garment is sized on a body. `top`: nightgowns and tops, by the bust and the hips, with the
+ * waist inside the hip line (see `WAIST_UNDER_HIPS_CM`). `bottom`: jeans, by the waist and the hips
+ * (the bust doesn't reach them).
  */
-export function recommendSize(body: Body): SizeId {
+export type SizingRule = 'top' | 'bottom';
+
+/**
+ * The size to wear: the smallest that fits the body by `rule` (see `SizingRule`): for a top, whose
+ * bust and hips are at least the body's, as a nightgown is sized, and whose hip line the waist
+ * stays inside; for a bottom, whose waist and hips are at least the body's. XL for anything larger,
+ * which `BODY_LIMITS` keeps within XL.
+ */
+export function recommendSize(body: Body, rule: SizingRule = 'top'): SizeId {
   const fits = SIZES.find((s) => {
     const chart = sizeChart(s.id);
+    if (rule === 'bottom') return chart.waist >= body.waist && chart.hips >= body.hips;
     return (
       chart.bust >= body.bust &&
       chart.hips >= body.hips &&
@@ -89,27 +98,31 @@ export function recommendSize(body: Body): SizeId {
 }
 
 /**
- * The size the nightgown is shown in on `body`: the one picked, but never smaller than the
- * recommended size. A smaller slip would start out inside the form, which no engine recovers
- * from gracefully.
+ * The size the garment is shown in on `body`: the one picked, but never smaller than the size
+ * recommended by `rule`. A smaller garment would start out inside the form, which no engine
+ * recovers from gracefully.
  */
-export function wornSize(picked: SizeId, body: Body | null): SizeId {
+export function wornSize(picked: SizeId, body: Body | null, rule: SizingRule = 'top'): SizeId {
   if (!body) return picked;
   const order = SIZES.map((s) => s.id);
-  const smallest = recommendSize(body);
+  const smallest = recommendSize(body, rule);
   return order.indexOf(picked) < order.indexOf(smallest) ? smallest : picked;
 }
 
 /**
  * The size to compare `size` with, side by side: the next size up, or, from the largest, the next
- * one down if it still fits `body` (see `wornSize`). `null` when there is none.
+ * one down if it still fits `body` by `rule` (see `wornSize`). `null` when there is none.
  */
-export function comparedSize(size: SizeId, body: Body | null): SizeId | null {
+export function comparedSize(
+  size: SizeId,
+  body: Body | null,
+  rule: SizingRule = 'top',
+): SizeId | null {
   const order = SIZES.map((s) => s.id);
   const i = order.indexOf(size);
   if (i < order.length - 1) return order[i + 1];
   const smaller = order[i - 1];
-  return smaller !== undefined && wornSize(smaller, body) === smaller ? smaller : null;
+  return smaller !== undefined && wornSize(smaller, body, rule) === smaller ? smaller : null;
 }
 
 /** Whether two bodies (or no body) are the same measurements. */
