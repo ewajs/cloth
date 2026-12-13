@@ -58,9 +58,9 @@ export interface SelfCollisionOptions {
  *
  * Each contact closes at most a tenth of the thickness per pass. Layers pressed against the dress
  * form (a hood lying on the back) can't move apart; pushed fully apart every frame, they shoved the
- * garment into the form (up to 6 mm deep) and the solver pulled it out again, so edges near the neck
- * flickered to 3.4 times their length. A tenth: worst edge 1.53, no penetration, at the cost of some
- * brief crossings in slips falling flat on the hanger (docs/engines.md).
+ * garment into the form (up to 7 mm deep) and the solver pulled it out again, so edges near the neck
+ * flickered to nearly 3 times their length. A tenth: worst edge under 1.9, no penetration, at the
+ * cost of some brief crossings in slips falling flat on the hanger (docs/engines.md).
  */
 export const SELF_COLLISION_DEFAULTS: SelfCollisionOptions = {
   thickness: 1,

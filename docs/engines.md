@@ -201,7 +201,7 @@ self-collision pass** runs between its steps (below).
 | lace | 1.2 | 0.2 | 0.4 |
 | velvet | 1.8 | 0.3 | 0.7 |
 | jersey | 8 | 0.2 | 0.5 |
-| fleece | 2.5 | 0.3 | 0.7 |
+| fleece | 0.8 | 0.3 | 0.7 |
 
 Cotton used to bend at 0.01 to hold its folds, but any compliance below 1 kept a flared style in
 its cut shape: on the dress form the babydoll stood out as a stiff bell (still at 0.3 and 0.5) and
@@ -212,8 +212,9 @@ little crisper and keep a slight flare. Cotton also differs by gripping (frictio
 sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
 (it is heavy and settles quickly) and grips the most. Jersey (8) bends the most easily of all: at 2
 the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
-Fleece (2.5) is much stiffer than jersey here, unlike in NeDO: softer (4 and 6), the hoodie's hood
-crumpled into two lobes on the back instead of lying as one hood.
+Fleece (0.8) bends the least of all here, unlike in NeDO, because the hood has to keep its shape:
+at 2.5 it lay on the back as a wide collar bunched in the middle, at 4 and 6 it crumpled into two
+lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO.
 
 Shared by every fabric:
 
@@ -233,9 +234,9 @@ Shared by every fabric:
 - **Long-range attachments** to the pinned vertices stop the slip from slowly stretching under its
   own weight. Dragging past their reach makes the slip swing towards the pointer instead. They
   measure straight-line distance. Geodesic ones (along the cloth) were tried for the hoodie, whose
-  hood starts arched over the neck, but they are looser: the worst edge on the dress form stretched
-  to 1.45–1.66 instead of 1.11–1.16, and the hood fell just as far with straight-line ones (its
-  mean height differs by 2 cm).
+  hood starts arched over the neck, but they are looser (Jolt measures them through the mesh's
+  edges, a zigzag): the worst edge on the dress form stretched to 1.45–1.66 instead of 1.11–1.16,
+  and the hood fell about as far with straight-line ones (its mean height differs by 2 cm).
 
 ### Self-collision (`selfCollision.ts`)
 
@@ -281,22 +282,23 @@ untangle cloth that is already through itself.
 **Why the push is capped** (Dec 13, with the hoodie). Layers pressed between the cloth and the
 form, like the hood lying on the back or the front of the armhole, are less than a thickness apart
 and can't move apart: the form is behind them. Pushed fully apart every frame, they shoved the
-garment into the form and the solver pulled it back, so edges near the neck flickered to 3.4 times
-their length. Measured in node on the dress form after 4 s (worst edge over the last second / deepest
-point inside the form):
+garment into the form and the solver pulled it back, so edges near the neck and the armholes
+flickered to nearly 3 times their length. Measured in node on the dress form after 4 s (worst edge
+over the last second / deepest point inside the form):
 
 | Push per pass | Hoodie, fleece | Hoodie, jersey | Crossings, six slips on the hanger |
 | --- | --- | --- | --- |
-| whole gap | 3.39 / 5.6 mm | 3.25 / 4.3 mm | 1124 |
-| 0.3 | 2.22 / 5.0 mm | 2.73 / 4.7 mm | |
-| 0.2 | 1.87 / 4.1 mm | 1.99 / 4.2 mm | 1239 |
-| 0.1 | **1.53 / 0 mm** | **1.46 / 0.7 mm** | 1791 |
+| whole gap | 2.76 / 6.8 mm | 3.25 / 4.3 mm | 1124 |
+| 0.3 | 2.13 / 1.0 mm | 2.73 / 4.7 mm | |
+| 0.2 | 1.78 / 0 mm | 1.99 / 4.2 mm | 1239 |
+| 0.1 | **1.85 / 0 mm** | **1.46 / 0.7 mm** | 1791 |
 | 0.05 | | | 4734 |
 
 Crossings are summed over 36 samples in 6 s for each of the six styles at rest on the hanger
 (without a body inside, the slips fall flat); the slip itself stays at 0 at every setting. A tenth
-costs the hanger some brief crossings in the flat-falling styles and buys the tops their fit. Running
-the pass before the substeps instead removed the penetration but left the edges flickering (2.6).
+costs the hanger some brief crossings in the flat-falling styles and buys the tops their fit. Visually
+the hood is the same either way. Running the pass before the substeps instead removed the
+penetration but left the edges flickering (2.6).
 The nightgown on the form and the tee don't change (worst edges 1.11–1.16 and 1.24).
 
 **Gaps.** Self-collision is vertex against vertex, so a very fast drag can still push one layer
