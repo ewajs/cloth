@@ -190,9 +190,12 @@ the form with arms). The hanger has no colliders, so the bar holds everything: `
 only where the shoulder capsule is (as the nightgown's straps are pinned to the bar). `hangOnBar` then
 lifts the top so each pinned vertex rests 4 mm over the bar's arc, interpolating the lift between pins,
 and centers the seams on the hook. The top is built from the form's frame with the chest and hem
-depth cut to 45% (`HANGER_TOP_DEPTH`): Jolt's bend constraints keep the curvature of the shape they
+depth cut to 25% (`HANGER_TOP_DEPTH`): Jolt's bend constraints keep the curvature of the shape they
 start from, so a top cut round for a bust kept a bust on an empty hanger; the flatter cut hangs flat,
-and with no colliders nothing pushes it back out. Jolt's self-collision keeps long sleeves off the
+and with no colliders nothing pushes it back out. The sleeves are cut as flat
+(`TopParams.sleeveDepth`), and so is a bare neckline. Round sleeves on the flat body stood off it
+like wings from the side, and the tee's 14 cm deep neckline made a cone. A collar or a hood keeps
+the neckline it was shaped around. Jolt's self-collision keeps long sleeves off the
 body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
 Jeans stay on the legs form.
 
@@ -241,10 +244,14 @@ The waistband's top ring is pinned, like a belt; the band's rows are 6× stiffer
 edge on one or two triangles, open only at the waist and the hems), wound consistently and facing
 out, free of slivers, clear of the form and of a try-on body, and continuous around (see below).
 
-Prints count the seat's turns all the way down the legs (`turnScale` 1). A leg's outer columns keep
-the seat's `around`, so stripes run on from the seat without a seam, narrowing with the leg as on a
-gore; the seam's columns span the other half turn. So stripes run about three times denser down the
-inner leg, and the -x leg's first row has a jump at the middle of the crotch seam, between the legs.
+Prints count the seat's turns all the way down the legs (`turnScale` 1). A leg's first ring keeps
+the seat's `around`, so stripes run on from the seat without a seam. Over the loft (`LOFT_LENGTH`)
+they ease into turns spaced evenly by direction around the leg's axis (`evenAroundLeg`): the outer
+side keeps the seat's half turn, and the inner side takes the same turns per radian. The ring then
+adds up to less than a whole turn, so the print jumps at the middle of each inseam, where trousers
+are sewn. Before, the seam's few columns spanned a whole half turn, and stripes ran about five
+times denser down the inner leg. Prints narrow with the leg, as on a gore. The -x leg's first row
+has a jump at the middle of the crotch seam, between the legs.
 
 **The tee (`garments/top.ts`). `buildTop(frame, params)` builds one welded mesh: a body tube from
 the hem up to the armpits; front and back panels from there up to the shoulder seam, where the back's
@@ -292,7 +299,11 @@ a curved shirttail hem and a turned-down collar.
   the points frame the top button. Without the turn the two ends met below the throat and hung like
   a cravat. Each column's edge is cut in the air, then slid back level towards the neck until it
   rests on the shirt beneath it (`lieOnShirt`: `COLLAR_LIE` over the nearest shirt vertex, taking
-  the shirt to settle within `COLLAR_SETTLED` of the form), and the fall runs straight from the
+  the shirt to settle within `COLLAR_SETTLED`, 3 cm, of the form: below the front of the neck it
+  hangs about that far out, and at 1.5 cm the points started inside it and were pushed off the
+  chest). On the hanger, which has no colliders, the dress form's capsules are passed as
+  `TopFrame.collarForm`, only for this, so the collar keeps its shape from the form instead of
+  dropping straight down over its stand. The fall runs straight from the
   roll to it, kept outside the stand. Cut in the air, the back stood out like a shelf and the
   points stood off the chest; laid on the shirt they lie flat, and they are longer (`point` 1.3)
   so they still reach down the chest. The collar is 8× stiffer than the fabric
