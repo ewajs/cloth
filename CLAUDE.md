@@ -146,7 +146,9 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - velvet (pile shading: a deep face, glowing folds);
   - Shuffle: a random look in one tap;
   - NeDO's endless bounce fixed (inertial first guess): the cloth comes to rest and sways in the
-    breeze, and runs faster.
+    breeze, and runs faster;
+  - NeDO takes the breeze at 1.8× (`WIND_GAIN`), so both engines sway about as far (the owner
+    saw NeDO's breeze as much subtler on the iPhone).
 - Known gaps:
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone
