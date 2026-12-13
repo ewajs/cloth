@@ -110,6 +110,24 @@ NeDO for comparison: 0.0 mm, 1.001–1.003, worst 1.04–1.20. Before the cap, J
 3.0–7.8 mm inside the form and a worst edge of 2.2 (in node, flickering up to 3.4); the cause and
 the measurements are in docs/engines.md. The pass costs Jolt 0.4–0.7 ms of a 2.7–3.9 ms step.
 
+### Tee drape (Dec 13)
+
+The tee's body falls in soft side folds from the bust instead of a smooth tube (`TopParams.drape`,
+see architecture.md). Compared from the front, the side (60°) and the back on both engines:
+
+| Drape (waves, slack, start, ease) | Result |
+| --- | --- |
+| none (before) | smooth tube, straight hem |
+| 8, 12%, 0.2, to the hem | a slightly wavier hem, nothing else |
+| 6, 25%, 0.15, to the hem | a flared trapeze with fluted hem corners: reads as a swing top |
+| **6, 25%, 0.1, over 0.25 (shipped)** | soft folds falling from the bust down the sides, the hem a little wider |
+
+Same vertex count (1,654), so no cost: NeDO 93–95 fps at pixel ratio 2 (jersey, cotton). Jolt with
+its self-collision pass turned off drapes the same, so the pass doesn't stiffen the folds (they are
+about 18 cm apart, its thickness one edge, 2.5 cm). Physics e2e for the tee (jersey, cotton, XS, XL,
+a try-on body), both engines: 10/10 pass. The folds stay soft rather than deep; the hem swings out a
+little more than a fitted tee would.
+
 ### Finer tops (Dec 13, not adopted)
 
 Would a denser mesh give the tee and the hoodie side folds? Both were built at about 1.55× and
