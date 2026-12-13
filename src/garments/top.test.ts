@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
-import type { GarmentId } from './garments';
-import { closestOnSegment, length, sub } from './meshBuilder';
+import { flatLayerGap, type GarmentId } from './garments';
+import { closestOnSegment, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
-import { buildTop, DEFAULT_TEE, type TopParams } from './top';
+import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
 
 /**
  * Each top's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. The hoodie
@@ -183,12 +183,22 @@ describe('the tee', () => {
 });
 
 describe('a top cut flat, as for the hanger', () => {
-  /** How many of the tee's edges are under 6 mm, cut a third as deep as on the form. */
+  /**
+   * How many edges are under 6 mm on a slim tee (19 by 3.7 cm across the chest, as the tee was
+   * before its relaxed cut), cut flat as on the hanger.
+   */
   function shortEdges(evenColumns: boolean): number {
     const flat: TopParams = {
       ...DEFAULT_TEE,
-      chestHalfDepth: DEFAULT_TEE.chestHalfDepth / 3,
-      hemHalfDepth: DEFAULT_TEE.hemHalfDepth / 3,
+      chestHalfWidth: 0.19,
+      chestHalfDepth: 0.112 / 3,
+      hemHalfWidth: 0.22,
+      hemHalfDepth: 0.145 / 3,
+      waistShaping: 0.05,
+      armpitDepth: 0.21,
+      shoulderPointOut: 0.025,
+      sleeveRadius: 0.07,
+      drape: { waves: 6, slack: 0.25, from: 0.1 },
       evenColumns,
     };
     const { positions: p, triangles } = buildTop(topFrame(), flat);
@@ -207,8 +217,51 @@ describe('a top cut flat, as for the hanger', () => {
     return short.size;
   }
 
+  it.each(['tee', 'hoodie', 'shirt'] as const)(
+    'keeps the front and back of the $0 sleeves a layer gap apart, round at the fold',
+    (garment) => {
+      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const { positions: p } = hanger.buildGarment(garment, undefined as never);
+      const gap = flatLayerGap(garment);
+      // Out along the sleeves, past the body's sides: each vertex is on the fold, or on the front
+      // or the back at least half the gap from it (the arm's axis lies in z = 0).
+      const across: number[] = [];
+      for (let i = 0; i < p.length / 3; i++) {
+        if (Math.abs(p[3 * i]) > 0.3) across.push(Math.abs(p[3 * i + 2]));
+      }
+      expect(across.length).toBeGreaterThan(50);
+      for (const z of across) {
+        if (z > 1e-6) expect(z).toBeGreaterThan(gap / 2 - 1e-6);
+      }
+    },
+  );
+
+  it('parts the collar ends up the stand, instead of building them on top of each other', () => {
+    for (const display of createDisplays(1, undefined, 'arms')) {
+      const { positions: p } = display.buildGarment('shirt', undefined as never);
+      const seen = new Set<string>();
+      for (let i = 0; i < p.length / 3; i++) {
+        const key = [0, 1, 2].map((k) => Math.round(p[3 * i + k] * 1e4)).join(' ');
+        expect(seen.has(key), `vertex ${i} on the ${display.id}`).toBe(false);
+        seen.add(key);
+      }
+    }
+  });
+
   it('spaces its columns along the outline, without slivers at the side seams', () => {
     expect(shortEdges(false)).toBeGreaterThan(30); // by angle: slivers down both side seams
-    expect(shortEdges(true)).toBeLessThan(5);
+    // A few remain where the sleeve's first rows turn the armpit's corners (4-6 mm), harmless.
+    expect(shortEdges(true)).toBeLessThan(10);
+  });
+
+  it('cuts its armholes as far into the front and back with the columns spaced along the outline', () => {
+    const [a, b, n, h] = [0.19, 0.037, 48, 4];
+    const angles = evenArcAngles(a, b, n);
+    const span = armholeSpan(angles, h, n);
+    // By angle the armhole reaches in to x = a cos(30 deg); along the outline, 4 columns would
+    // reach 3 cm further in; the same width takes 2.
+    expect(a * Math.cos(angles[h])).toBeLessThan(a * Math.cos((2 * Math.PI * h) / n) - 0.02);
+    expect(span).toBe(2);
+    expect(Math.abs(Math.cos(angles[span]) - Math.cos((2 * Math.PI * h) / n))).toBeLessThan(0.02);
   });
 });

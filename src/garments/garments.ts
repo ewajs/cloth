@@ -1,4 +1,4 @@
-import { FABRICS } from '../fabrics';
+import { FABRICS, fabricById } from '../fabrics';
 import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
@@ -81,4 +81,21 @@ export const GARMENTS: readonly GarmentKind[] = [
 /** The kind with this id (the first one if the id is unknown). */
 export function garmentById(id: GarmentId): GarmentKind {
   return GARMENTS.find((g) => g.id === id) ?? GARMENTS[0];
+}
+
+/**
+ * How much more than a fabric's thickness a flat-cut double layer (a top's sleeves on the hanger)
+ * keeps between its front and back: room to spare for a solver's contact margin.
+ */
+const LAYER_GAP_PER_THICKNESS = 1.5;
+
+/**
+ * How far apart the front and back of a flat-cut layer are built for a kind of garment, meters:
+ * the thickest fabric it is offered in, with room to spare. The mesh is the same for every fabric,
+ * so the thickest one sets it.
+ */
+export function flatLayerGap(garment: GarmentId): number {
+  const kind = GARMENTS.find((g) => g.id === garment);
+  if (!kind) throw new Error(`Unknown garment: ${garment}`);
+  return LAYER_GAP_PER_THICKNESS * Math.max(...kind.fabrics.map((f) => fabricById(f).thickness));
 }

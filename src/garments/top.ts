@@ -101,6 +101,13 @@ export interface TopParams {
    * its flat body like cones. None is 1.
    */
   readonly sleeveDepth?: number;
+  /**
+   * The least distance between two layers of cloth built against each other, meters (see
+   * `flatLayerGap`): where a flat cut (`sleeveDepth` under 1) folds round at its sides, the
+   * vertices next to the fold keep half of it on either side, so the fold ends round instead of in a
+   * knife edge; and the collar's two front ends part by it up the stand. None (0) if unset.
+   */
+  readonly layerGap?: number;
 }
 
 /**
@@ -184,27 +191,32 @@ export interface HoodParams {
   readonly tilt: number;
 }
 
-/** A tee at size S, for the dress form with arms. */
+/**
+ * A tee at size S, for the dress form with arms: a relaxed, boxy cut with dropped shoulders. The
+ * shoulder seams end on the upper arm and the armholes sit low, so the roomy body falls from under
+ * the arms in deep folds at the sides; its waves add soft ones in front, and the straight sides
+ * keep it from swinging out at the hem.
+ */
 export const DEFAULT_TEE: TopParams = {
   length: 0.68,
-  chestHalfWidth: 0.19,
-  chestHalfDepth: 0.112,
-  hemHalfWidth: 0.22,
+  chestHalfWidth: 0.215,
+  chestHalfDepth: 0.135,
+  hemHalfWidth: 0.215,
   hemHalfDepth: 0.145,
-  waistShaping: 0.05,
-  armpitDepth: 0.21,
-  shoulderPointOut: 0.025,
+  waistShaping: 0,
+  armpitDepth: 0.26,
+  shoulderPointOut: 0.045,
   neckHalfWidth: 0.075,
   neckDropFront: 0.07,
   neckDropBack: 0.02,
   neckReachFront: 0.085,
   neckReachBack: 0.065,
   sleeveLength: 0.07,
-  sleeveRadius: 0.07,
+  sleeveRadius: 0.08,
   columns: 48,
   armholeColumns: 4,
   rowSpacing: 0.025,
-  drape: { waves: 6, slack: 0.25, from: 0.1 },
+  drape: { waves: 6, slack: 0.2, from: 0.1 },
 };
 
 /**
@@ -220,6 +232,7 @@ export const DEFAULT_HOODIE: TopParams = {
   hemHalfDepth: 0.13,
   waistShaping: 0.03,
   armpitDepth: 0.22,
+  shoulderPointOut: 0.025, // set in, not dropped like the tee's
   neckHalfWidth: 0.056,
   neckDropFront: 0.07,
   sleeveLength: 0.33,
@@ -241,6 +254,8 @@ export const DEFAULT_SHIRT: TopParams = {
   hemHalfWidth: 0.2,
   hemHalfDepth: 0.13,
   waistShaping: 0.06,
+  armpitDepth: 0.21,
+  shoulderPointOut: 0.025, // set in, not dropped like the tee's
   neckHalfWidth: 0.06,
   neckDropFront: 0.04,
   neckDropBack: 0.015,
@@ -313,7 +328,6 @@ export function buildTop(
   pinReach = frame.shoulderHalfSpan + frame.shoulderRadius / 2,
 ): GarmentMesh {
   const n = params.columns;
-  const h = params.armholeColumns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
   const out = new MeshBuilder();
   // Gate-only (veil-gate): where each part's vertices start, for naming crossings in probes.
@@ -337,12 +351,16 @@ export function buildTop(
     return Math.max(onShoulder, onArm, frame.shoulderY) + CLEARANCE;
   };
 
+  // Only a flat cut folds at its sides; a round one has no layers to keep apart.
+  const foldGap = (params.sleeveDepth ?? 1) < 1 ? (params.layerGap ?? 0) : 0;
+
   // 1. Body rings, from the armpits (row 0) down to the hem.
   const bodyRows = Math.max(2, Math.round((armpitY - hemY) / params.rowSpacing));
   const angles = params.evenColumns
     ? evenArcAngles(params.chestHalfWidth, params.chestHalfDepth, n)
     : null;
   const theta = (j: number) => (angles ? angles[j] : (2 * Math.PI * j) / n);
+  const h = angles ? armholeSpan(angles, params.armholeColumns, n) : params.armholeColumns;
   const arcFractions = (a: number, b: number) =>
     angles ? arcFractionsAt(a, b, angles) : ringArcFractions(a, b, n);
   const ringAt = (v: number) => {
@@ -372,7 +390,7 @@ export function buildTop(
           [
             a * swell * Math.cos(theta(j)),
             lerp(armpitY, hemAt(j), v),
-            b * swell * Math.sin(theta(j)),
+            apart(b * swell * Math.sin(theta(j)), foldGap),
           ],
           aroundAt(arc[j]),
           [j / n, 1 - v],
@@ -471,7 +489,7 @@ export function buildTop(
   const pinned: number[] = [];
   for (const { sign, loop } of sides) {
     parts.push([sign > 0 ? 'sleeve +x' : 'sleeve -x', out.vertexCount]);
-    buildSleeve(out, loop, sign, frame, params, reference);
+    buildSleeve(out, loop, sign, frame, { ...params, layerGap: foldGap }, reference);
   }
   // The shoulder seams, where they rest on the shoulder capsule.
   for (const j of front) {
@@ -500,7 +518,13 @@ export function buildTop(
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
     parts.push(['collar', out.vertexCount]);
-    buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar, frame);
+    buildCollar(
+      out,
+      [...neck.slice(start), ...neck.slice(0, start)],
+      params.collar,
+      frame,
+      params.layerGap ?? 0,
+    );
   }
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
@@ -520,6 +544,33 @@ export function buildTop(
     },
   };
 }
+
+/**
+ * Columns an armhole spans on either side of its side seam when the columns are spaced evenly
+ * along the outline (`angles`): as many as reach as far in from the side as `columns` spaced by
+ * angle do. Counting `columns` along the outline instead would cut a flat top's armhole twice as
+ * far into its front and back, and the sleeve hanging from that long underarm pinches the body's
+ * sides in below it.
+ */
+export function armholeSpan(angles: number[], columns: number, n: number): number {
+  const reach = Math.cos((2 * Math.PI * columns) / n);
+  let best = 1;
+  for (let j = 1; j <= columns; j++)
+    if (Math.abs(Math.cos(angles[j]) - reach) < Math.abs(Math.cos(angles[best]) - reach)) best = j;
+  return best;
+}
+
+/**
+ * An offset across a flattened layer (front positive, back negative), at least half of `gap` either
+ * side of the fold; a vertex on the fold itself (offset about 0) stays on it.
+ */
+function apart(across: number, gap = 0): number {
+  if (Math.abs(across) < ON_FOLD) return across;
+  return Math.sign(across) * Math.max(Math.abs(across), gap / 2);
+}
+
+/** An offset this small (meters) is a vertex on the fold, not beside it. */
+const ON_FOLD = 1e-9;
 
 /**
  * The sleeve on the side of `sign` (+1 for +x), lofted around the arm: every vertex of the armhole
@@ -579,7 +630,10 @@ function buildSleeve(
       const depth = lerp(1, params.sleeveDepth ?? 1, blend);
       const p = add(
         add(joint, scale(direction, along)),
-        add(scale(e1, r * Math.cos(angle)), scale(e2, r * depth * Math.sin(angle))),
+        add(
+          scale(e1, r * Math.cos(angle)),
+          scale(e2, apart(r * depth * Math.sin(angle), params.layerGap)),
+        ),
       );
       return out.add(p, [-Math.cos(angle), -Math.sin(angle)], [i0(angle), t]);
     });
@@ -714,13 +768,15 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
  * which lies over the shirt on the shoulders, the back and the chest: its edge is cut in the air,
  * then slid back to rest on the shirt (`lieOnShirt`), so the back lies flat and the points rest on
  * the chest instead of standing off it. Columns 0 and L are the collar's two front ends: they share
- * the neckline vertex and part above it, so the collar opens at the front center.
+ * the neckline vertex and part above it, so the collar opens at the front center; up the stand
+ * they stand `gap` apart (sideways), not on top of each other.
  */
 function buildCollar(
   out: MeshBuilder,
   loop: number[],
   collar: CollarParams,
   frame: TopFrame,
+  gap: number,
 ): void {
   const L = loop.length;
   const neck = loop.map((i) => out.position(i));
@@ -759,7 +815,8 @@ function buildCollar(
       const { base, outward, radial, top, edge } = columns[u];
       let p: Vec3;
       if (v <= COLLAR_STAND_ROWS) {
-        p = add(base, [0, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
+        const end = u === 0 ? -1 : u === L ? 1 : 0;
+        p = add(base, [(end * gap) / 2, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
       } else if (v === COLLAR_STAND_ROWS + 1) {
         p = add(top, add(scale(outward, COLLAR_ROLL), [0, COLLAR_ROLL, 0]));
       } else {
