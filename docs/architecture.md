@@ -98,6 +98,33 @@ don't fit. It never steps back up on its own, so it can't oscillate. Every engin
 again from the best ratio, because each engine loads the GPU differently. `?debug` shows the
 current ratio.
 
+### Too slow to keep (`src/slowEngine.ts`)
+
+Below about 15 fps a lower resolution can't rescue an engine: NeDO on Linux Chrome sits at 3 fps
+at pixel ratio 1, because Chrome validates every indirect dispatch on the CPU (see
+verification.md). `SlowEngineGuard` takes over where `AdaptiveResolution` gives up. It is fed every
+frame's duration, like `AdaptiveResolution`, and trips once when the running engine stays under
+15 fps for three consecutive one-second windows, after a 3 s warm-up. It doesn't wait for the
+resolution to step down through every ratio (that takes 12 s or more): at 15 fps the problem is
+not pixels.
+
+- **What doesn't count.** Frames longer than 1 s are hitches (a shader compiling), not a frame
+  rate. One second, not less, so a device rendering at 1–2 fps still trips. A hidden tab, an engine
+  or display loading, a clip recording and two stages side by side pause it, and the warm-up
+  starts again after a pause, since each changes what the GPU does. Jolt isn't watched: it is
+  where a slow engine falls back to.
+- **What tripping does depends on who chose NeDO.** If it was the automatic default (no engine in
+  the URL and none picked), `main.ts` switches to Jolt: the state and the URL say `engine=jolt`,
+  as when an engine fails to start. A notice says why ("NeDO ran at 3 fps on this device, so we
+  switched to Jolt", with "Try NeDO anyway"). If the visitor asked for NeDO (`?engine=nedo` or a
+  pick), it keeps running and the notice offers "Switch to Jolt" instead.
+- **Remembered per browser.** `localStorage['cloth.nedo-slow'] = { ua, fps, at }`, keyed on the
+  user agent. A later visit from the same browser version that asks for no engine starts on Jolt
+  directly, with no message; a new version measures again, since an update may fix it. "Try NeDO
+  anyway" forgets it.
+- **Testing it.** `?debug&frameDelay=120` holds every frame of any engine but Jolt 120 ms (about
+  7 fps), so `e2e/slow.e2e.ts` exercises both paths on a fast machine.
+
 ### Diagnostics (`?debug`)
 
 `?debug` turns on debug logs, a small overlay (engine, renderer backend, fps, CPU step time, mesh
@@ -108,7 +135,8 @@ collider, and reports edge stretch.
 
 ### Engine selection
 
-- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise).
+- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise),
+  unless this browser found NeDO too slow before (see "Too slow to keep").
   Unsupported engines stay visible in the panel with how to get them (e.g. which browsers have
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the

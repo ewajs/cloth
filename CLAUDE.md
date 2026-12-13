@@ -69,6 +69,9 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   the garment on show ("Slip · Satin") under it.
 - **Spanish is a must** (owner, Dec 12, 2026): start in Spanish if any of the browser's languages
   is Spanish, not only the first; English otherwise; a saved choice still wins.
+- **A too-slow NeDO falls back to Jolt** (owner, Dec 12, 2026): below 15 fps for three seconds
+  after a 3 s warm-up, the automatic NeDO switches to Jolt, says why ("Try NeDO anyway") and the
+  browser remembers it; a NeDO asked for by link or pick only gets the switch offered.
 - **Docs that matter are the ones the owner reads**: PR descriptions, `docs/architecture.md`,
   `docs/engines.md` (how each engine works, its fabric tuning table and its gaps),
   `docs/design.md` (tokens, themes, motion, phone layout), `docs/verification.md` (fps per engine per
@@ -89,8 +92,10 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 - Work in small PRs with a Before/After description. For this demo he has authorized merging your
   own PRs to `main` once CI is green; he reviews the result on Pages. Never leave `main` broken,
   never force-push it, never change repo settings.
-- Before merging your own PR: CI green, local e2e passing in both projects, screenshots looked at;
-  then retest on `main`. If `main` breaks, revert with a PR right away.
+- Before merging your own PR: CI green, the e2e specs that cover the change pass locally,
+  screenshots of visual changes looked at. The full e2e suite runs on `main` every few merges, not
+  per PR (decided Dec 13, 2026: full runs per PR bottlenecked the shared Mac GPU). If `main` breaks,
+  fix it (or revert) in the next PR right away.
 - Autonomous sessions run until the owner stops them. When the agreed plan runs out, keep making
   the product better on your own judgment (more garments and textures, sizes, a "try on", whatever
   takes the demo further), deciding and documenting instead of asking.
