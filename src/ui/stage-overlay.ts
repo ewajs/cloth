@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
-import { Hand } from 'lucide';
+import { Hand, X } from 'lucide';
 import { icon } from './icons';
 import { duration, easeOut } from './motion';
 import { sharedStyles } from './shared';
@@ -22,10 +22,15 @@ const ENTER_OFFSET_PX = 8;
  *   seconds, and not shown again on this device.
  *
  * - when comparing, each engine's name (or size) over its garment (`tags`), kept in place by
- *   `placeTags` every frame without re-rendering.
+ *   `placeTags` every frame without re-rendering;
+ * - a notice with one action (`notice`), such as "NeDO ran at 4 fps on this device, so we switched
+ *   to Jolt. [Try NeDO anyway]": at the bottom of the stage (the top on phones, where the sheet
+ *   is), outside the panel so it is seen without opening the settings. Unlike the rest, it takes
+ *   the pointer, and stays until acted on or closed.
  *
  * Properties: `loading` (the name of the engine loading, or null), `tags` (engine names over the
- * stage, left to right). Methods: `offerDragHint()`, `placeTags(points)`.
+ * stage, left to right), `notice` (or null). Methods: `offerDragHint()`, `placeTags(points)`.
+ * Events: `notice-action` (its button), `notice-dismiss` (its close button).
  */
 export class StageOverlay extends LitElement {
   static override properties = {
@@ -33,9 +38,11 @@ export class StageOverlay extends LitElement {
     showLoading: { state: true },
     showHint: { state: true },
     tags: { attribute: false },
+    notice: { attribute: false },
   };
 
   declare loading: string | null;
+  declare notice: StageNotice | null;
   declare tags: readonly string[];
   declare showLoading: boolean;
   declare showHint: boolean;
@@ -49,6 +56,7 @@ export class StageOverlay extends LitElement {
     this.showLoading = false;
     this.showHint = false;
     this.tags = [];
+    this.notice = null;
     updateWhenLocaleChanges(this);
   }
 
@@ -91,6 +99,7 @@ export class StageOverlay extends LitElement {
     for (const [key, selector] of [
       ['showLoading', '.loading'],
       ['showHint', '.hint'],
+      ['notice', '.notice'],
     ] as const) {
       const shown = this.renderRoot.querySelector(selector);
       if (changed.has(key) && this[key] && shown) {
@@ -120,7 +129,29 @@ export class StageOverlay extends LitElement {
           : nothing
       }
       ${this.tags.map((name) => html`<div class="pill tag">${name}</div>`)}
+      ${
+        this.notice
+          ? html`<div class="pill notice" role="status">
+              <span>${this.notice.text}</span>
+              <button class="btn act" @click=${() => this.#emit('notice-action')}>
+                ${this.notice.action}
+              </button>
+              <button
+                class="icon-btn"
+                aria-label=${msg('Close')}
+                title=${msg('Close')}
+                @click=${() => this.#emit('notice-dismiss')}
+              >
+                ${icon(X)}
+              </button>
+            </div>`
+          : nothing
+      }
     `;
+  }
+
+  #emit(type: 'notice-action' | 'notice-dismiss'): void {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
   }
 
   static override styles = [
@@ -177,6 +208,46 @@ export class StageOverlay extends LitElement {
         color: var(--accent);
         animation: tug 1.6s var(--ease-out) infinite;
       }
+      /* Bottom center, where the status line goes; on phones the sheet has the bottom edge. */
+      .notice {
+        position: fixed;
+        left: 50%;
+        bottom: var(--sp-5);
+        translate: -50% 0;
+        width: max-content;
+        max-width: min(36rem, calc(100vw - 2 * var(--sp-4)));
+        padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+        border-radius: var(--r-lg);
+        white-space: normal;
+        pointer-events: auto;
+        font-size: var(--fs-md);
+      }
+      /* Phones: across the top, the text above its buttons. */
+      @media (max-width: 640px) {
+        .notice {
+          top: calc(var(--sp-4) + env(safe-area-inset-top));
+          bottom: auto;
+          left: var(--sp-4);
+          right: var(--sp-4);
+          translate: none;
+          width: auto;
+          max-width: none;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+        }
+        .notice > span {
+          flex-basis: 100%;
+        }
+      }
+      .notice .act {
+        flex: none;
+        font-weight: 600;
+      }
+      .notice .icon-btn {
+        flex: none;
+        margin-right: calc(-1 * var(--sp-2));
+      }
       @keyframes spin {
         to {
           transform: rotate(1turn);
@@ -199,6 +270,13 @@ export class StageOverlay extends LitElement {
       }
     `,
   ];
+}
+
+/** A message over the stage with one action (see `StageOverlay`). */
+export interface StageNotice {
+  readonly text: string;
+  /** The button's label. */
+  readonly action: string;
 }
 
 function readStorage(key: string): string | null {
