@@ -87,6 +87,12 @@ export interface TopParams {
   readonly placket?: PlacketParams;
   /** Soft folds built into the body below the bust (a tee); none keeps the body's rings smooth. */
   readonly drape?: DrapeParams;
+  /**
+   * How deep (front to back) the sleeves are cut at the hem, as a fraction of their width: 1 is
+   * round around the arm. A top cut flat for the hanger needs flat sleeves too, or they stand off
+   * its flat body like cones. None is 1.
+   */
+  readonly sleeveDepth?: number;
 }
 
 /**
@@ -543,9 +549,11 @@ function buildSleeve(
       const open = lerp(v.distance, params.sleeveRadius, blend);
       const r = lerp(open, params.rib?.cuffRadius ?? open, ribBand(hemAlong - along, params));
       const angle = lerp(v.angle, even(i), blend);
+      // e2 is front to back: the depth eases from the armhole's to the cut's.
+      const depth = lerp(1, params.sleeveDepth ?? 1, blend);
       const p = add(
         add(joint, scale(direction, along)),
-        add(scale(e1, r * Math.cos(angle)), scale(e2, r * Math.sin(angle))),
+        add(scale(e1, r * Math.cos(angle)), scale(e2, r * depth * Math.sin(angle))),
       );
       return out.add(p, [-Math.cos(angle), -Math.sin(angle)], [i0(angle), t]);
     });
