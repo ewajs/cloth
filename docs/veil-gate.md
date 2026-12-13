@@ -107,6 +107,27 @@ the flat body already is) would remove those short edges; that is the next step 
 the hoodie stretches at 4 mm with a 6 mm gap also suggests Veil keeps pairs about twice the
 thickness apart (a thickness per vertex); worth confirming with the Veil session.
 
+### After even sleeve rings (#120)
+
+Main now spaces flat sleeves' rings along their outline and keeps flat layers twice the thickest
+fabric apart (hoodie 8 mm, tee and shirt 4 mm): no edge on a hanger top is under 5 mm. Veil also
+asks for even edges now (`evenEdges: true`), so the flat body's columns are spaced along the
+outline too; with columns by angle, 2.3 mm edges stayed at the armholes. The same dump
+(`test-report/veil-gate/after-rings-even/`):
+
+| Top on the hanger | Thickness | Worst edge, breeze off | Worst edge, breeze on | Crossings after 12 s, breeze off / on |
+| --- | --- | --- | --- | --- |
+| Hoodie, fleece, S | 4 mm | 1.37 (was 8.6) | 1.37 | 15 / 14 (was 379) |
+| Hoodie, fleece, S | 2 mm | 1.36 | 1.29 | 28 / 49 |
+| Chiffon shirt, XS | 4 mm | 1.38 | 1.45 | 138 / 181 |
+| Chiffon shirt, XS | 2 mm, two runs | 1.76–1.82 | 1.34–1.75 | 235–852 / 474–895 |
+| Chiffon shirt, XS | its own 1 mm | 1.70 | 1.41 | 618 / 1409 |
+
+The stretched edge is gone: nothing reaches 2 at rest or in the breeze. The hoodie hangs with
+almost no crossings. The chiffon shirt still crosses itself, most at its own 1 mm (sleeves with
+themselves, the collar through the panels) and least at 4 mm; a thicker contact for light, thin
+fabrics would help there.
+
 In the tests, the cotton shirt and the cotton tee sit on the limit after the pull (they pass in some
 runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
 the hoodie fail every time and are marked as expected failures; a pass flags them.
