@@ -99,28 +99,35 @@ for (const engine of ENGINES) {
   });
   // The tee, over the form with arms: in each of its fabrics, the smallest and largest sizes and a
   // try-on body. Its sleeves must stay outside the arms, and it must stay up on the shoulders.
-  for (const [query, label] of [
-    ['fabric=jersey', 'jersey'],
-    ['fabric=cotton', 'cotton'],
-    ['size=xs', 'size xs'],
-    ['size=xl', 'size xl'],
-    ['size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
+  // The hoodie, with its long sleeves and its hood falling onto the back, likewise.
+  for (const [garment, query, label] of [
+    ['tee', 'fabric=jersey', 'jersey'],
+    ['tee', 'fabric=cotton', 'cotton'],
+    ['tee', 'size=xs', 'size xs'],
+    ['tee', 'size=xl', 'size xl'],
+    ['tee', 'size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
+    ['hoodie', 'fabric=fleece', 'fleece'],
+    ['hoodie', 'fabric=jersey', 'jersey'],
+    ['hoodie', 'size=xs', 'size xs'],
+    ['hoodie', 'size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
   ] as const) {
-    test(`${engine}, the tee in ${label}: settles sanely`, async ({ page }) => {
+    test(`${engine}, the ${garment} in ${label}: settles sanely`, async ({ page }) => {
       const cloth = await expectSettlesSanely(
         page,
         engine,
-        `garment=tee&${query}`,
-        `${engine} tee ${label}`,
+        `garment=${garment}&${query}`,
+        `${engine} ${garment} ${label}`,
       );
       const top = Math.max(...cloth.filter((_, i) => i % 3 === 1));
-      expect(top, 'highest point of the tee (m), on the shoulders').toBeGreaterThan(TEE_STAYS_UP);
+      expect(top, `highest point of the ${garment} (m), on the shoulders`).toBeGreaterThan(
+        TOP_STAYS_UP,
+      );
     });
   }
 }
 
-/** The tee's highest point must stay above this after settling: it rests on the shoulders, 1.5 m. */
-const TEE_STAYS_UP = 1.45;
+/** A top's highest point must stay above this after settling: it rests on the shoulders, 1.5 m. */
+const TOP_STAYS_UP = 1.45;
 
 // The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.
 for (const engine of ENGINES) {

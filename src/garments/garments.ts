@@ -25,7 +25,8 @@ export const GARMENTS: readonly GarmentKind[] = [
   {
     id: 'nightgown',
     displays: ['hanger', 'form'],
-    fabrics: FABRICS.map((f) => f.id),
+    // Every fabric but fleece (a hoodie's): jersey nightgowns are common, fleece ones less so.
+    fabrics: FABRICS.map((f) => f.id).filter((id) => id !== 'fleece'),
     prints: PRINTS,
     hasStyles: true,
     armsOnForm: false,

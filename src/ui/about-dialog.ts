@@ -36,7 +36,7 @@ export class AboutDialog extends ModalDialog {
         <dt>Jolt</dt>
         <dd>
           ${msg(
-            'A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.',
+            'A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere; a pass of our own keeps the cloth from passing through itself.',
           )}
         </dd>
       </dl>
@@ -53,7 +53,10 @@ export class AboutDialog extends ModalDialog {
           ${msg('Try it on: enter your measurements, see your size on a dress form with your shape, turn on the fit map and compare it with the next size.')}
         </li>
         <li>
-          ${msg('Try the prints, polka dots and gingham, in any color from the color wheel.')}
+          ${msg('Switch garments and fabrics: satin, chiffon, lace, velvet and jersey each fall and move differently.')}
+        </li>
+        <li>
+          ${msg('Try a print (dots, stripes, gingham, floral or leopard) in any color from the color wheel.')}
         </li>
         <li>
           ${msg(

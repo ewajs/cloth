@@ -366,10 +366,6 @@
   <target>Copiado</target>
   <note from="lit-localize">Short button label: the link was copied</note>
 </trans-unit>
-<trans-unit id="s415e3259991a92c5">
-  <source>Try the prints, polka dots and gingham, in any color from the color wheel.</source>
-  <target>Probá los estampados, lunares y vichy, en cualquier color de la rueda de colores.</target>
-</trans-unit>
 <trans-unit id="s9254aada603b5c98">
   <source>Record a looping clip as the camera turns around the garment, save a photo, or copy a link to exactly what you are looking at.</source>
   <target>Grabá un clip en loop mientras la cámara gira alrededor de la prenda, guardá una foto o copiá un enlace a exactamente lo que estás viendo.</target>
@@ -606,10 +602,6 @@
   <source>A learned solver: a neural network trained on cloth simulations predicts how the fabric moves. It runs on your graphics card (WebGPU) and keeps the front and back of the garment from passing through each other.</source>
   <target>Un solver aprendido: una red neuronal entrenada con simulaciones de tela predice cómo se mueve el género. Corre en tu placa de video (WebGPU) y evita que el frente y la espalda de la prenda se atraviesen.</target>
 </trans-unit>
-<trans-unit id="sff9f9556c749088c">
-  <source>A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere, but the cloth can pass through itself.</source>
-  <target>Un motor de física para juegos: trata a la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.</target>
-</trans-unit>
 <trans-unit id="s72626b22a6545725">
   <source>Drag the garment to pull it, and let go to watch it settle.</source>
   <target>Arrastrá la prenda para tirar de ella, y soltala para ver cómo se acomoda.</target>
@@ -635,6 +627,22 @@
   <source>T-shirt</source>
   <target>Remera</target>
   <note from="lit-localize">Kind of garment; in Argentina, remera</note>
+</trans-unit>
+<trans-unit id="sff4ddac500d8bd49">
+  <source>A game physics engine: it treats the garment as a soft body of particles and constraints, solved on your processor (WebAssembly). It is quick and runs everywhere; a pass of our own keeps the cloth from passing through itself.</source>
+  <target>Un motor de física de videojuegos: trata la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y anda en todos lados; una pasada propia evita que la tela se atraviese a sí misma.</target>
+</trans-unit>
+<trans-unit id="s8ea2cf918d0c8605">
+  <source>Switch garments and fabrics: satin, chiffon, lace, velvet and jersey each fall and move differently.</source>
+  <target>Cambiá de prenda y de tela: el satén, la gasa, el encaje, el terciopelo y el jersey caen y se mueven distinto.</target>
+</trans-unit>
+<trans-unit id="s317ae0a7464f2c0f">
+  <source>Try a print (dots, stripes, gingham, floral or leopard) in any color from the color wheel.</source>
+  <target>Probá un estampado (lunares, rayas, cuadrillé, floreado o leopardo) en cualquier color de la rueda de colores.</target>
+</trans-unit>
+<trans-unit id="s0f2d7f9984fc0381">
+  <source>Change your measurements</source>
+  <target>Cambiar tus medidas</target>
 </trans-unit>
 <trans-unit id="s2ebe6ca994dd4019">
   <source>Fleece</source>
