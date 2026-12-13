@@ -165,6 +165,15 @@ function hash(id: Node<'vec2'>, seed: readonly [number, number, number]) {
 }
 
 /**
+ * A cell id wrapped around the body, for hashing. The cell that straddles the back seam is cell
+ * `perTurn` (or -1) on one side and 0 (or `perTurn - 1`) on the other; hashing the raw id would give
+ * its two halves a different size, offset and turn, cutting the motif at the seam.
+ */
+function aroundId(id: Node<'vec2'>, perTurn: number) {
+  return vec2(mod(id.x, perTurn), id.y);
+}
+
+/**
  * A ditsy floral: small five-petal flowers tossed over the fabric. They sit on a staggered grid,
  * each nudged off its spot, turned and sized by a hash of its cell, so the print reads as scattered
  * rather than in rows. Each flower's eye shows the fabric color, and buds fill some of the gaps.
@@ -178,7 +187,7 @@ function floralMask() {
 
   // Flowers.
   const shifted = vec2(grid.x.add(mod(floor(grid.y), 2).mul(0.5)), grid.y);
-  const id = floor(shifted);
+  const id = aroundId(floor(shifted), FLOWERS_PER_TURN);
   const a = hash(id, [12.9898, 78.233, 43758.5453]);
   const b = hash(id, [39.3468, 11.135, 24634.6345]);
   const c = hash(id, [73.156, 52.235, 15731.743]);
@@ -205,7 +214,7 @@ function floralMask() {
   // with the flowers' stagger would cut buds in half where it switches).
   const gapY = grid.y.add(0.5);
   const gap = vec2(grid.x.add(0.25).add(mod(floor(gapY), 2).mul(0.5)), gapY);
-  const gapId = floor(gap);
+  const gapId = aroundId(floor(gap), FLOWERS_PER_TURN);
   const ga = hash(gapId, [27.619, 57.583, 31415.9265]);
   const gb = hash(gapId, [91.317, 23.719, 27182.8182]);
   const q = fract(gap)
@@ -266,10 +275,12 @@ function leopardMask() {
     [1, 1],
   ] as const) {
     const id = corner.add(vec2(i, j));
-    const a = hash(id, [12.9898, 78.233, 43758.5453]);
-    const b = hash(id, [39.3468, 11.135, 24634.6345]);
-    const c = hash(id, [73.156, 52.235, 15731.743]);
-    const d = hash(id, [45.164, 94.673, 35412.237]);
+    // The center uses the raw id (so it sits next to this pixel); the hash uses the wrapped one.
+    const key = aroundId(id, ROSETTES_PER_TURN);
+    const a = hash(key, [12.9898, 78.233, 43758.5453]);
+    const b = hash(key, [39.3468, 11.135, 24634.6345]);
+    const c = hash(key, [73.156, 52.235, 15731.743]);
+    const d = hash(key, [45.164, 94.673, 35412.237]);
     const center = id.add(0.5).add(
       vec2(c, d)
         .sub(0.5)
