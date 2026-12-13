@@ -185,7 +185,7 @@ const TORSO_TOP = SHOULDER_Y + 0.155;
 /** Torso mesh resolution and how far inside the colliders it sits. */
 const TORSO_RINGS = 140;
 const TORSO_SEGMENTS = 72;
-const TORSO_INSET = 0.003;
+const TORSO_INSET = 0.005;
 
 /** How the drawn torso is fitted inside the capsules (see `formRings`). */
 export const TORSO: FormRingOptions = {

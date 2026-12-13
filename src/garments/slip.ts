@@ -106,6 +106,11 @@ export interface GarmentMesh {
    */
   readonly turnScale: Float32Array;
   readonly pinned: Uint32Array;
+  /**
+   * Height of the rib bands at the hem and the cuffs, meters (`fromHem` below it is rib), shaded
+   * with fine ridges; none on most garments.
+   */
+  readonly ribHeight?: number;
 }
 
 /**

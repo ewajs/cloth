@@ -49,8 +49,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - What is drawn is a smooth torso fitted **inside** the capsules (`src/scene/formSurface.ts`):
   - for each height and angle, march inwards until inside a capsule;
   - smooth over neighbouring heights and angles;
-  - pull in by 3 mm, then clamp to the capsules. Clamping after the inset irons out the ~2 mm
-    valleys between stacked capsules, which otherwise shade as horizontal ridges.
+  - pull in by 5 mm, then clamp to the capsules. Clamping after the inset irons out the ~2 mm
+    valleys between stacked capsules, which otherwise shade as horizontal ridges. 5 mm, not 3: cloth only
+    collides at its vertices, so between them it sags a few millimeters over the shoulders, and at
+    3 mm the form showed through the hoodie's neckline there.
 
   A unit test checks the drawn surface never pokes out of the colliders, so cloth resting on them
   never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
@@ -63,6 +65,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped.
+- **Rib** (the hoodie's waistband and cuffs, `src/scene/rib.ts`): fine ridges along the band, about
+  1.2 cm apart around the body (fewer around a cuff), darkening the color by up to 22% between them.
+  They fade out where they would be finer than a pixel or two, so they never shimmer, and stay off
+  on the fit map.
 - **Lace** is an opacity mask computed in the shader, no image textures: fine tulle (three thread
   directions, fading to its average coverage when its holes get smaller than a pixel, so it never
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
