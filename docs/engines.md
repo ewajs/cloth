@@ -69,8 +69,24 @@ easily, into rounder folds, and by gripping more (cloth friction 0.7 too).
 
   With the inertial guess, at rest within 8 s and 0.0–0.2 cm/s by 15 s: form satin (96 fps),
   form chiffon (92), hanger maxi lace (82), hanger cotton (116), form maxi velvet (92). The breeze
-  sways the slip 11 cm on the hanger and 5 cm on the form (Jolt: 18 and 8). The e2e
-  `stops bouncing, then sways in the breeze` watches this over time for both engines.
+  swayed the slip 11 cm on the hanger and 5 cm on the form (Jolt: 18 and 8), which `WIND_GAIN`
+  then evened out (next item). The e2e `stops bouncing, then sways in the breeze` watches this over
+  time for both engines.
+- **The breeze at 1.8× (`WIND_GAIN`, Dec 13).** Both engines get the stage's one breeze, added to
+  gravity, but NeDO's air drag damps velocity, so the cloth only follows part of each gust: on the
+  iPhone the owner saw it sway much less than Jolt. Scaling the push NeDO gets evens them out.
+  Slip, centroid's largest move / hem's largest move in 8 s of breeze (M1 Pro):
+
+  | | Hanger, satin | Hanger, chiffon | Form, satin | Form, chiffon |
+  | --- | --- | --- | --- | --- |
+  | Jolt | 17.2 / 31.5 cm | 17.6 / 31.9 | 7.9 / 16.7 | 7.7 / 16.3 |
+  | NeDO, gain 1 (before) | 11.0 / 19.4 | 9.1 / 16.2 | 4.8 / 9.6 | 4.4 / 9.0 |
+  | NeDO, gain 1.7 | 18.2 / 32.3 | 14.1 / 25.1 | 7.7 / 15.2 | 6.8 / 13.4 |
+  | **NeDO, gain 1.8** | **19.2 / 34.1** | **16.9 / 30.1** | **7.9 / 15.5** | **7.0 / 13.8** |
+  | NeDO, gain 2.0 | 21.1 / 37.4 | 18.9 / 33.9 | 8.2 / 16.3 | 7.6 / 15.0 |
+
+  With the breeze off again, NeDO is back within 1.2 cm of where it hung and still (under 0.4 cm
+  of motion) 6 s later at every gain.
 - **Air drag 1.0 for every fabric** (`dampingRate`, 1/s; the presets' 0.2 is overridden). It was
   chosen before the first guess was found to be the cause; with the inertial guess, 0.4 settles
   too (0.6 cm/s at 8–11 s) and sways only a little more (13 cm), so it stays at 1.0. At 0.2

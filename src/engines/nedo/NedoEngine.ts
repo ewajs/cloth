@@ -90,6 +90,15 @@ const FABRIC_MATERIALS: Record<FabricId, ClothMaterial> = {
  */
 const AIR_DRAG = 1;
 
+/**
+ * How much harder NeDO takes the stage's breeze than Jolt does. Both engines get the same push,
+ * added to gravity, but NeDO's air drag (`AIR_DRAG`, which it needs to come to rest) damps
+ * velocity, so the cloth only follows part of each gust. At gain 1 it swayed 55–65% as far as
+ * Jolt's (slip, centroid in 8 s: hanger 11 vs 17 cm, form 4.8 vs 7.9). At 1.8 both read alike,
+ * and the cloth still settles once the breeze stops. 2.0 overshoots satin on the hanger by 23%.
+ */
+const WIND_GAIN = 1.8;
+
 const MATERIALS: Record<FabricId, ClothMaterial> = Object.fromEntries(
   Object.entries(FABRIC_MATERIALS).map(([id, material]) => [
     id,
@@ -241,7 +250,8 @@ class NedoEngine implements ClothEngine {
 
   setWind([x, y, z]: Vec3): void {
     // NeDO only stores the vector (and wakes sleeping bodies), so this is cheap per frame.
-    this.world.setGravity([x, y - GRAVITY, z]);
+    const k = WIND_GAIN;
+    this.world.setGravity([k * x, k * y - GRAVITY, k * z]);
   }
 
   dispose(): void {

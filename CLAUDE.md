@@ -160,6 +160,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Shuffle: a random look in one tap;
   - NeDO's endless bounce fixed (inertial first guess): the cloth comes to rest and sways in the
     breeze, and runs faster;
+  - NeDO takes the breeze at 1.8× (`WIND_GAIN`), so both engines sway about as far (the owner
+    saw NeDO's breeze as much subtler on the iPhone);
   - Jolt self-collision: our own vertex-against-vertex pass between its steps (`selfCollision.ts`,
     about +0.5 ms per frame), so a slip on the hanger no longer passes through itself.
 - Known gaps:

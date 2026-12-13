@@ -80,7 +80,9 @@ What it says:
   fps. The hanger is slower than the dress form, and readings vary between runs (90 vs 120 at
   ratio 1 on the same setup). The adaptive resolution (see architecture.md) steps down only below
   50 fps, so it leaves this Mac at full resolution.
-- **The breeze is free**: it only changes the gravity vector each frame.
+- **The breeze is free**: it only changes the gravity vector each frame. Since NeDO takes it at
+  1.8× (Dec 13, `WIND_GAIN`), both engines sway the slip about as far: hanger 19 cm (NeDO) vs 17
+  (Jolt), form 8 vs 8, with NeDO at 108–120 fps at the default window size (docs/engines.md).
 - **Chiffon costs about 15 fps on NeDO** on the form: blended, double-sided cloth is drawn in two
   passes (back faces, then front). Lace pays the same, but its holes are alpha-tested away.
 - For comparison: before the drape tuning (Dec 12, first run), NeDO ran at ~26 fps at half speed.

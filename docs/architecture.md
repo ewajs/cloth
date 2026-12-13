@@ -219,7 +219,8 @@ incommensurate frequencies and slowly changes heading, mostly across the view an
 One `Breeze` for the whole stage ramps it in and out over 1.5 s and keeps its clock; `main.ts`
 advances it once per frame and every `Showcase` hands that same push to its engine with `setWind`,
 so compared engines feel the same gust at the same moment, whenever each one loaded. Both engines
-add it to gravity. It is uniform over the cloth, so it sways and billows the garment
+add it to gravity; NeDO scales it by `WIND_GAIN` (1.8) first, because its air drag would otherwise
+make it sway about 40% less than Jolt for the same push (docs/engines.md). It is uniform over the cloth, so it sways and billows the garment
 rather than making it flap: real wind pushes harder on faces turned into it (aerodynamic drag),
 which NeDO cannot take as input and which we would have to add per vertex in Jolt.
 
