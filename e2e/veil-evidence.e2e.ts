@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { sampleMotion } from './cloth';
+import { crossingEdges } from '../test/selfIntersection';
+import { readCloth, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, panel, panelProp, test, type Page } from './fixtures';
 
 // Evidence for the Veil decision gate (docs/veil-gate.md), not a check: screenshots, clips, fps
@@ -250,6 +251,57 @@ test.describe('backs', () => {
           await page.waitForTimeout(1500);
           await page.screenshot({ path: `${OUT}/tops/${look}-back-${engine}-${variant}.png` });
         }
+      }
+    });
+  }
+});
+
+test.describe('probe', () => {
+  test.skip(PART !== 'probe', 'VEIL_EVIDENCE=probe');
+  const KNOBS = (process.env.VEIL_KNOBS ?? '').split(',');
+  for (const knobs of KNOBS) {
+    test(`self-collision probe ${knobs || 'default'}`, async ({ page }) => {
+      const q = knobs ? `&${knobs}` : '';
+      // A hung slip must come to rest.
+      await page.goto(`./?engine=veil&display=hanger${q}&debug`);
+      await expectEngineRunning(page, 'veil');
+      await page.waitForTimeout(10_000);
+      const still = await sampleMotion(page, 2000);
+      console.log(
+        `${knobs}: slip hanger bounce ${(still.bounce * 100).toFixed(2)} cm, speed ${(still.speed * 100).toFixed(1)} cm/s`,
+      );
+      for (const [garment, fabric] of [
+        ['hoodie', 'fleece'],
+        ['tee', 'jersey'],
+        ['shirt', 'cotton'],
+      ] as const) {
+        await page.goto(
+          `./?engine=veil&garment=${garment}&display=hanger&fabric=${fabric}${q}&debug`,
+        );
+        await expectEngineRunning(page, 'veil');
+        await page.waitForTimeout(5000);
+        const rest = await readCloth(page);
+        const tri = new Uint32Array(rest.triangles!);
+        const cut = crossingEdges(new Float32Array(rest.rest!), tri);
+        const atRest = crossingEdges(new Float32Array(rest.positions!), tri) - cut;
+        const sRest = stretch(rest.positions!, rest.rest!, rest.triangles!).max;
+        // The physics check's pull: the hem to the side, quickly, then let go.
+        await page.mouse.move(700, 560);
+        await page.mouse.down();
+        for (let i = 1; i <= 15; i++) await page.mouse.move(700 + i * 10, 560 - i * 3);
+        await page.mouse.up();
+        await page.waitForTimeout(2000);
+        const pulled = await readCloth(page);
+        const afterPull = crossingEdges(new Float32Array(pulled.positions!), tri) - cut;
+        console.log(`${knobs}: ${garment} hanger: crossings 2 s after the pull ${afterPull}`);
+        await breeze(page);
+        await page.waitForTimeout(4000);
+        const windy = await readCloth(page);
+        const blown = crossingEdges(new Float32Array(windy.positions!), tri) - cut;
+        const sWind = stretch(windy.positions!, windy.rest!, windy.triangles!).max;
+        console.log(
+          `${knobs}: ${garment} hanger: crossings rest ${atRest}, breeze ${blown}; worst edge rest ${sRest.toFixed(2)}, breeze ${sWind.toFixed(2)}`,
+        );
       }
     });
   }

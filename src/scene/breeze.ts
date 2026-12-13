@@ -36,7 +36,7 @@ export function breezeAt(t: number): Vec3 {
  * they make their own gusts around it, `GUST_DEPTH` deep, travelling downwind. Tuned so a slip on
  * the hanger sways about as far as with the push above (see docs/veil-gate.md).
  */
-export const BREEZE_AIR_SPEED = 0.7;
+export const BREEZE_AIR_SPEED = 0.85;
 
 /**
  * The breeze at time `t` seconds as moving air: the same heading as `breezeAt`, at the mean speed;

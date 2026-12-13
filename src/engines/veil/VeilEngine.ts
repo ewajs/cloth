@@ -172,10 +172,13 @@ const FABRICS: Record<FabricId, VeilFabric> = {
  * `?veilBending=mesh` keeps the whole garment's sewn curvature as its rest shape (by default only
  * the structured parts do, see `addCloth`), `?veilBendScale=10` makes every fabric that much
  * stiffer to bend, `?veilBendIterations=2` runs bending twice per substep, and
- * `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`).
+ * `?veilThickness=4` sets every fabric's thickness in mm (how far layers stay apart), `?veilSelf=off`
+ * turns self-collision off, and `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`).
  */
 function gateKnobs(): {
   allMesh: boolean;
+  thickness: number | null;
+  selfCollision: boolean;
   structure: boolean;
   bendScale: number;
   bendIterations: number;
@@ -186,6 +189,8 @@ function gateKnobs(): {
   return {
     allMesh: params.get('veilBending') === 'mesh',
     structure: params.get('veilStructure') !== 'off',
+    thickness: params.has('veilThickness') ? Number(params.get('veilThickness')) / 1000 : null,
+    selfCollision: params.get('veilSelf') !== 'off',
     bendScale: Number.isFinite(scale) && scale > 0 ? scale : 1,
     bendIterations: Number.isInteger(passes) && passes >= 1 ? passes : BEND_ITERATIONS,
   };
@@ -271,7 +276,13 @@ class VeilEngine implements ClothEngine {
       triangles: spec.triangles,
       pinned: spec.pinned,
       uvs: uv ? cornerUvs(uv.array as Float32Array, spec.triangles) : undefined,
-      material: { ...fabric.material, bendCompliance, innerWind: INNER_WIND },
+      material: {
+        ...fabric.material,
+        bendCompliance,
+        innerWind: INNER_WIND,
+        ...(knobs.thickness ? { thickness: knobs.thickness } : {}),
+      },
+      selfCollision: knobs.selfCollision,
       // Structured parts are stiffer to bend and keep their sewn shape; the rest is plain cloth.
       bendScale: structure,
       restBending: knobs.allMesh ? 'mesh' : structure ? restBendingMask(structure) : 'flat',
