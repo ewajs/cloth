@@ -166,10 +166,38 @@ through the body: looked at from the front, back and side, in the breeze and aft
 engines, the sleeves hang down the sides and swing outside the body. Every top stays on the bar
 (highest point over 1.7 m). The first try kept the form's round cut: on Jolt the tops hung with a
 bust on an empty hanger (bend constraints keep their rest curvature), so the hanger cut is 45% as
-deep. Long sleeves read well on both engines, so all three tops are offered on the hanger. Jolt's
-shirt collar stands up a little at the back on the hanger. Screenshots: desktop front, back (180°)
+deep. Long sleeves read well on both engines, so all three tops are offered on the hanger. (Jolt's
+shirt collar stood up at the back on the hanger: fixed in the polish round below.) Screenshots: desktop front, back (180°)
 and side (90°) on both engines; Pixel 7 in English and es-AR with the panel open (the Display row
 shows Hanger / Dress form) and closed.
+
+### Polish round: hanger sleeves, collars, jeans stripes (Dec 13)
+
+M1 Pro, Chrome, both engines. Every shot here ran at 120 fps but one NeDO side view at 96.
+
+- **Tee sleeves on the hanger.** From the side the short sleeves stood out like wings, and the body
+  hung as a sheet with a cone at the neck. The cut on the hanger is now flatter
+  (`HANGER_TOP_DEPTH` 0.45 → 0.25), and the sleeves (`sleeveDepth`) and a bare neckline are cut as
+  flat. Jolt's sleeve now lies along the body. NeDO's is narrower, though still a little belled.
+  The fronts read as before.
+  - Hanger e2e: 10/10.
+  - Jolt's jersey tee shows more self-crossings at rest: 176 against 123 before, still within the
+    bound.
+- **Shirt collar on the hanger.** It stood up at the back as a band on both engines. With no
+  colliders, `lieOnShirt` never stopped, and the fall dropped straight down over the stand. With
+  the form's capsules passed for the collar alone (`collarForm`), it lies on the yoke at the back,
+  and the points spread at the front.
+- **Shirt collar points on the form.** They stood 1–2 cm off the chest on NeDO, and less on Jolt.
+  They started about 1 cm inside the shirt, which hangs about 3 cm out from the front of the neck,
+  and the solvers pushed them out tilted. With `COLLAR_SETTLED` at 3 cm they start on the shirt and
+  lie flat on both engines. The back is unchanged.
+  - Shirt e2e (form and hanger): 14/14.
+  - The collar unit test now checks the edge lies on the shirt around it, within 1 cm of that
+    shirt's distance from the form. It still fails on the old in-the-air cut.
+- **Striped jeans' inner legs.** They read as a grey strip: at mid-leg the inner side ran 5× the
+  outer side's stripes per radian. Now the legs ease into even spacing around the leg, with the
+  print's jump at the middle of each inseam. A unit test bounds the spread at mid-leg below 1.3×
+  (it was 4.96×). Jeans e2e: 8/8.
 
 ### Finer tops (Dec 13, not adopted)
 
@@ -321,9 +349,9 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   writes made the side seams worse, because overlapping layers then blend in draw order. A real
   fix needs order-independent transparency.
 
-- **Striped jeans' inner legs.** The legs keep the seat's turns so stripes run on from it, which
-  leaves the crotch seam's columns half a turn in a narrow strip: the stripes there run about three
-  times denser and, from a distance, read as a lighter strip down the inner leg.
+- **Jolt's breeze on the hanger.** Its worst edge varies a lot from run to run. Over five runs of
+  the same tests, the hoodie measured 1.31–2.14 and the shirt 1.32–2.01, against the e2e bound of
+  2×. Those two tests can fail now and then, with nothing changed.
 
 ## Not verified yet
 

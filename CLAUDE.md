@@ -186,7 +186,9 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     and the demo tells Linux visitors how to turn WebGPU on;
   - Duet's review issue #75 fixed (seamless floral and leopard, waist in the size recommendation,
     visible disabled reasons, fit map without velvet's shading, notices clear of the panel).
-  - tops on the hanger (tee, hoodie, shirt), hung by their shoulder seams, on both engines.
+  - tops on the hanger (tee, hoodie, shirt), hung by their shoulder seams, on both engines; their
+    sleeves hang along the body from the side; the shirt collar lies flat on the hanger and on
+    the form; striped jeans keep even stripes all around each leg.
 - Known gaps:
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
@@ -200,10 +202,11 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);
   - tops: the tee's built-in drape gives soft side folds but also a slight swing at the hem, Jolt's
     hems can show small scallops, sleeve prints show a seam under the arm
-    (so the hoodie offers only plain and stripes), and on NeDO the shirt's collar points still
-    lift a little at their tips from the side;
-  - jeans: striped ones show denser stripes down the inner leg; the legs form shows a small ledge under the pelvis from the
-    side (the jeans cover it).
+    (so the hoodie offers only plain and stripes);
+  - on Jolt, the breeze's worst edge on the hanger is noisy run to run: the hoodie measured
+    1.31–2.14 and the shirt 1.32–2.01 against the e2e bound of 2×, so those two tests can fail now
+    and then;
+  - jeans: the legs form shows a small ledge under the pelvis from the side (the jeans cover it).
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 

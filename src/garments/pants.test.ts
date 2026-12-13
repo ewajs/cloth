@@ -151,7 +151,7 @@ describe('the jeans', () => {
   });
 
   it('give every vertex its print attributes, continuous around from the seat down the legs', () => {
-    const { mesh } = jeans(1);
+    const { mesh, frame } = jeans(1);
     const count = mesh.positions.length / 3;
     expect(mesh.around.length).toBe(count * 2);
     expect(mesh.upTurns.length).toBe(count);
@@ -159,14 +159,24 @@ describe('the jeans', () => {
     expect(new Set(mesh.turnScale)).toEqual(new Set([1]));
     expect(Math.min(...Array.from(mesh.upTurns))).toBeGreaterThanOrEqual(0);
     // Around changes little across any triangle (a jump would fade a print to grey there), but
-    // between the legs at the middle of the crotch seam, where the two legs meet.
+    // between the legs at the middle of the crotch seam, where the two legs meet, and down each
+    // inseam, the middle of the leg's inner side, where the print meets itself (see below).
     const turn = (i: number) =>
       Math.atan2(mesh.around[i * 2 + 1], mesh.around[i * 2]) / (2 * Math.PI);
+    const inseam = (i: number) => {
+      const [x, y, z] = [0, 1, 2].map((k) => mesh.positions[i * 3 + k]);
+      const [ax, az] = frame.legAxis(Math.min(y, mesh.pants!.seamY));
+      const [dx, dz] = [x - Math.sign(x) * ax, z - az];
+      return (
+        y < mesh.pants!.seamY + 0.01 && dx * Math.sign(x) < 0 && Math.abs(dz) < -dx * Math.sign(x)
+      );
+    };
     let worst = 0;
     for (let f = 0; f < mesh.triangles.length; f += 3) {
       const ids = [0, 1, 2].map((k) => mesh.triangles[f + k]);
       const middle = ids.every((i) => Math.abs(mesh.positions[i * 3]) < 0.03);
       if (middle && mesh.positions[ids[0] * 3 + 1] < mesh.pants!.seamY + 0.01) continue;
+      if (ids.every(inseam)) continue;
       for (const [a, b] of [
         [ids[0], ids[1]],
         [ids[1], ids[2]],
@@ -177,5 +187,36 @@ describe('the jeans', () => {
       }
     }
     expect(worst).toBeLessThan(0.08);
+  });
+
+  it('space prints evenly around each leg', () => {
+    const { mesh, frame } = jeans(1);
+    const at = (i: number, k: number) => mesh.positions[i * 3 + k];
+    const turn = (i: number) =>
+      Math.atan2(mesh.around[i * 2 + 1], mesh.around[i * 2]) / (2 * Math.PI);
+    // A ring of the +x leg halfway down: its turns per radian around the leg's axis, edge by edge,
+    // but for the jump at the inseam (the largest). Spaced as the seat's, the inner side's took
+    // about two and a half times the outer side's.
+    const y0 = (mesh.pants!.seamY + mesh.pants!.hemY) / 2;
+    const nearest = Array.from({ length: mesh.positions.length / 3 }, (_, i) => i)
+      .filter((i) => at(i, 0) > 0)
+      .sort((a, b) => Math.abs(at(a, 1) - y0) - Math.abs(at(b, 1) - y0))[0];
+    const y = at(nearest, 1);
+    const [ax, az] = frame.legAxis(y);
+    const ring = Array.from({ length: mesh.positions.length / 3 }, (_, i) => i)
+      .filter((i) => at(i, 0) > 0 && Math.abs(at(i, 1) - y) < 1e-4)
+      .map((i) => ({ angle: Math.atan2(at(i, 2) - az, at(i, 0) - ax), turn: turn(i) }))
+      .sort((a, b) => a.angle - b.angle);
+    expect(ring.length).toBeGreaterThan(16);
+    const rates = ring
+      .map((p, k) => {
+        const q = ring[(k + 1) % ring.length];
+        const dAngle = (q.angle - p.angle + 2 * Math.PI) % (2 * Math.PI);
+        const dTurn = q.turn - p.turn - Math.round(q.turn - p.turn);
+        return Math.abs(dTurn) / dAngle;
+      })
+      .sort((a, b) => a - b)
+      .slice(0, -1);
+    expect(rates[rates.length - 1] / rates[0]).toBeLessThan(1.3);
   });
 });

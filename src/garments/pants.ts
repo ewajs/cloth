@@ -187,7 +187,8 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
     // on down the leg (narrowing with it, as on a gore), and the seam's columns span the other half
     // turn, from the front center to the back center (+x) or back to front (-x). The seam's own
     // vertices take the +x leg's values: the -x leg's first row jumps from them only near the
-    // middle of the seam, between the legs.
+    // middle of the seam, between the legs. These are the first ring's turns: down the leg they
+    // ease into turns spaced evenly around it (`evenAroundLeg`).
     around: [
       ...ring.map((j) => crotchAround[j]),
       ...range(1, gaps).map((t) => (side > 0 ? 0.25 : 0.75) + (0.5 * t) / gaps),
@@ -199,6 +200,7 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
     const [ax0, az0] = frame.legAxis(seamY);
     const axis0: [number, number] = [side * ax0, az0];
     const offsets = points.map(([x, , z]) => [x - axis0[0], z - axis0[1]]);
+    const even = evenAroundLeg(offsets, around, quarter * 2);
     let previous = first;
     for (let k = 1; k <= legRows; k++) {
       const y = lerp(seamY, hemY, k / legRows);
@@ -212,7 +214,9 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
           lerp(d, radius, loft) +
           ripple * (1 - RIPPLE_EVENNESS * Math.cos(Math.atan2(dz, dx) + RIPPLE_TWIST * k));
         const [ox, oz] = [(r * dx) / d, (r * dz) / d];
-        return out.add([side * ax + ox, y, az + oz], aroundAt(around[i]), [around[i], y - hemY]);
+        // Eased in from the first ring's turns, the short way round.
+        const turn = around[i] + loft * (even[i] - around[i] - Math.round(even[i] - around[i]));
+        return out.add([side * ax + ox, y, az + oz], aroundAt(turn), [turn, y - hemY]);
       });
       const count = ring.length;
       for (let i = 0; i < count; i++) {
@@ -235,6 +239,42 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
   out.finishHeights(hemY, seatPerimeter);
   const details: PantsDetails = { bandTop, bandBottom, seamY, hemY };
   return { ...out.build(pinned), pants: details };
+}
+
+/**
+ * A leg's turns around, evenly spaced by direction around its axis, for prints that keep their
+ * spacing all around the leg. `offsets` are the leg's first ring from its axis and `around` the
+ * turns it starts with: the outer columns (up to `outerEnd`, from one center around the leg's own
+ * side to the other) keep the seat's half turn, so prints run on down from the seat. The seam's
+ * columns, on the inner side, take the same turns per radian. That adds up to less than a whole
+ * turn, so the print jumps at the middle of the inseam, where a pair of trousers is sewn; spaced by
+ * the seat's half turn, as they were, the seam's few columns squeezed a whole half turn of stripes
+ * into the inner leg's narrow side.
+ */
+function evenAroundLeg(
+  offsets: readonly number[][],
+  around: readonly number[],
+  outerEnd: number,
+): number[] {
+  // Directions around the axis, unwrapped along the ring and counted the way the ring runs.
+  const angles = [0];
+  for (let i = 1; i < offsets.length; i++) {
+    const [[x0, z0], [x1, z1]] = [offsets[i - 1], offsets[i]];
+    angles.push(angles[i - 1] + Math.atan2(x0 * z1 - z0 * x1, x0 * x1 + z0 * z1));
+  }
+  const way = Math.sign(angles[outerEnd]);
+  const outer = way * angles[outerEnd];
+  const inner = 2 * Math.PI - outer;
+  // The seat's turns, unwrapped so they climb along the ring (they cross from 1 to 0 on the +x leg).
+  const start = around[0];
+  const climb = (t: number) => start + ((((t - start) % 1) + 1) % 1);
+  const perRadian = (climb(around[outerEnd]) - start) / outer;
+  return offsets.map((_, i) => {
+    const angle = way * angles[i];
+    if (i <= outerEnd) return start + perRadian * angle;
+    const along = angle - outer;
+    return along < inner / 2 ? start + perRadian * angle : start + 1 - perRadian * (inner - along);
+  });
 }
 
 /** How uneven the break's ripple is around the leg (0 a bellows), and how it turns ring to ring. */
