@@ -21,14 +21,18 @@ body {
   touch-action: none;
 }
 
+/* Centered in the stage left of the panel, and wrapping before it would reach the panel. */
 #status {
   position: fixed;
-  left: 50%;
+  left: calc(var(--stage-free) / 2);
   bottom: 1.5rem;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(var(--stage-free) - 2 * var(--sp-4));
   padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-lg);
   background: var(--surface);
+  text-align: center;
   backdrop-filter: blur(var(--blur));
   font-size: var(--fs-md);
   pointer-events: none;
@@ -39,9 +43,8 @@ body {
   #status {
     top: calc(var(--sp-4) + env(safe-area-inset-top));
     bottom: auto;
-    width: max-content;
+    left: 50%;
     max-width: calc(100vw - 2 * var(--sp-4));
-    text-align: center;
   }
 }
 

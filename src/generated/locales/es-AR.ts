@@ -33,6 +33,7 @@
 's2a02dfa7e41d7d17': `Busto`,
 's2f35b5823e4552a0': `Babydoll`,
 's2f64461723d3df5d': `Cambiar`,
+'s317ae0a7464f2c0f': `Probá un estampado (lunares, rayas, cuadrillé, floreado o leopardo) en cualquier color de la rueda de colores.`,
 's32e85ec426aaf494': `Los dos motores a la vez: el elegido a la izquierda, el otro a la derecha`,
 's32f5df73d7807b5c': `Satén`,
 's336c6befd1d5af27': `¿Qué estoy viendo?`,
@@ -46,7 +47,6 @@
 's3cf89cb47fdde7e9': `Enlace`,
 's3d95f40a583ff3c4': `Bibliotecas`,
 's3e092e9d1ee2c5bb': `Clip`,
-'s415e3259991a92c5': `Probá los estampados, lunares y vichy, en cualquier color de la rueda de colores.`,
 's49b45eaecfdd1590': `Maxi`,
 's4b09bfb5804f1745': str`Probar ${0} igual`,
 's4c09cf9c8adde910': `parte más angosta`,
@@ -86,6 +86,7 @@
 's8a841f597580bb6c': `Probátelo con tus medidas`,
 's8ce98863c71f87f9': `Pesos preentrenados solo para investigación no comercial.`,
 's8d70927f94712aeb': str`No se pudo iniciar ${0} ni ${1} en este dispositivo.`,
+'s8ea2cf918d0c8605': `Cambiá de prenda y de tela: el satén, la gasa, el encaje, el terciopelo y el jersey caen y se mueven distinto.`,
 's91980f24f585506b': `Slip`,
 's9254aada603b5c98': `Grabá un clip en loop mientras la cámara gira alrededor de la prenda, guardá una foto o copiá un enlace a exactamente lo que estás viendo.`,
 's940e3f23d00d2edd': `No hay otro talle que entre con estas medidas`,
@@ -155,7 +156,7 @@
 'sfd3f715fc9b4329c': `Guardar foto`,
 'sfe62631d98277bc2': `Descargá un video corto en loop de la prenda, con la cámara girando a su alrededor`,
 'sfebb69bee8b5102d': `Código fuente`,
-'sff9f9556c749088c': `Un motor de física para juegos: trata a la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y funciona en todos lados, pero la tela se puede atravesar a sí misma.`,
+'sff4ddac500d8bd49': `Un motor de física de videojuegos: trata la prenda como un cuerpo blando de partículas y restricciones, resuelto en tu procesador (WebAssembly). Es rápido y anda en todos lados; una pasada propia evita que la tela se atraviese a sí misma.`,
 'sffa21d3c7d252df8': `Cuadrillé`,
     };
   

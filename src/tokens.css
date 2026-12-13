@@ -29,6 +29,8 @@
   --r-pill: 999px;
   --panel-width: 20rem;
   --panel-inset: 1rem;
+  /* The stage left free of the desktop panel: messages center in it so none runs under the panel. */
+  --stage-free: calc(100vw - var(--panel-width) - 2 * var(--panel-inset));
   --sheet-max-height: 72dvh;
   --control-h: 2rem;
   --swatch-size: 1.75rem;

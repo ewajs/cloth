@@ -208,14 +208,17 @@ export class StageOverlay extends LitElement {
         color: var(--accent);
         animation: tug 1.6s var(--ease-out) infinite;
       }
-      /* Bottom center, where the status line goes; on phones the sheet has the bottom edge. */
+      /*
+       * Bottom center of the stage left of the panel, where the status line goes, wrapping before
+       * it would run under the panel. On phones the sheet has the bottom edge.
+       */
       .notice {
         position: fixed;
-        left: 50%;
+        left: calc(var(--stage-free) / 2);
         bottom: var(--sp-5);
         translate: -50% 0;
         width: max-content;
-        max-width: min(36rem, calc(100vw - 2 * var(--sp-4)));
+        max-width: min(36rem, calc(var(--stage-free) - 2 * var(--sp-4)));
         padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
         border-radius: var(--r-lg);
         white-space: normal;
