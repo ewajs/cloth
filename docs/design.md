@@ -54,12 +54,14 @@ the subject, everything else is quiet. Values live in code as named constants (s
 
   A unit test checks the drawn surface never pokes out of the colliders, so cloth resting on them
   never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
-  metal pole and a base.
+  metal pole and a base. For tops the form has arms held out in an A-pose, jersey-covered tapered
+  limbs with a wooden cap at each wrist, like a display mannequin's.
 
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
-  Seven fabrics: satin, lace trim, chiffon, modal, cotton, lace and velvet.
+  Eight fabrics: satin, lace trim, chiffon, modal, cotton, lace and velvet for the nightgown;
+  jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee.
 - **Lace** is an opacity mask computed in the shader, no image textures: fine tulle (three thread
   directions, fading to its average coverage when its holes get smaller than a pixel, so it never
   shimmers), five-petal flowers with leaves, and a scalloped hem. Each size is a named constant at
@@ -73,6 +75,12 @@ the subject, everything else is quiet. Values live in code as named constants (s
   the circumference of the rings it passes, summed up its column. A grid with the same count per
   turn around and up then has square cells everywhere, slightly larger where the garment is wider,
   as a real print is on a flared cut. Sizes quoted below are on the default slip.
+- **Sleeves keep the body's print size.** A sleeve is a much smaller ring than the body, so the
+  body's whole number of stripes per turn would crowd around the arm. Each vertex also carries
+  `turnScale`, its ring's perimeter over the body's (1 on the body, about 0.4 on a sleeve), and the
+  print and lace shaders scale their count around by it: stripes and dots keep their size from the
+  body onto the sleeve. The sleeve's own seam (where its pattern wraps) runs under the arm, out of
+  sight.
 - **Shadows follow what is cut away.** The shadow pass builds its own material and ignores
   `opacityNode` and `alphaTest`, so each garment also sets `maskShadowNode` to the same test: a
   garment mid-dissolve shadows as it looks, and so do lace scallops. Lace's tulle is finer than a
@@ -223,7 +231,8 @@ in the panel's settings (System · Light · Dark).
 
 ## The panel: play first, settings behind the gear
 
-The panel opens on what a visitor plays with: display, style, size and try-on, fabric, print,
+The panel opens on what a visitor plays with: the garment (nightgown or T-shirt), display, style
+(nightgowns only), size and try-on, fabric, print,
 color, then the actions (Reset, Spin, Breeze, Shuffle, Link, Photo, Clip). The gear in the header
 swaps the body for the **settings**: the engine (NeDO's license note stays next to it), comparing
 engines, language (each named in itself: English · Español), theme and the frame rate. "Back to

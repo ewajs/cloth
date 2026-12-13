@@ -37,7 +37,8 @@ src/
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          the kinds of garment and what each is offered in (garments.ts), parametric
-                     garment mesh builder (slip.ts), the styles and sizes the panel offers, and the
+                     garment mesh builders (slip.ts for nightgowns, top.ts for the tee), the
+                     styles and sizes the panel offers, and the
                      try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
                      drawn smooth inside its capsule colliders), garment mesh, lace, print, fit map and dissolve shaders
@@ -149,7 +150,24 @@ bust, so a sleeve hangs around its arm instead of lying on the torso: Jolt has n
 (yet), and a sleeve pressed against the body panel would pass through it. Nightgowns keep the
 armless form. The arms follow the shoulders when the form is graded; their length doesn't change.
 The arms are colliders, so a form with arms is a different display (`createDisplays(girth, body,
-arms)`, cached separately), and switching between a top and a nightgown reloads the engine.
+arms)`, cached separately), and switching between a top and a nightgown reloads the engine. The
+form with arms frames the upper body (focus 1.1 m, 3.4 m away) instead of the whole length.
+
+**The tee (`garments/top.ts`).** `buildTop(frame, params)` builds one welded mesh: a body tube from
+the hem up to the armpits; front and back panels from there up to the shoulder seam, where the back's
+top row is the front's (welded, like a sewn seam), with the neckline dipping lower in front; and two
+sleeves. Each sleeve starts as the armhole loop (the armpit, up the front panel's edge, down the
+back's) and is lofted around the arm: every loop vertex slides along the arm's axis to the hem while
+its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
+and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
+the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
+out, so the cloth never starts inside the form. `TopFrame` (from `topFrame` in dressForm.ts) is what
+the builder needs of the form: shoulder line and span, the arm's joint, direction and radius, and the
+colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
+size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
+its size from the body onto the sleeve instead of stretching the body's count of stripes around the
+arm. The tee is the template for the next tops (a hoodie, a shirt): a new `TopParams` or a few more
+pieces on the same frame.
 
 **Sizes and the try-on.** A size grades the dress form and the garment together, around the body
 only (`gradeStyle`, `dressForm(girth)`). The try-on (`?body=92-74-100`, bust, waist and hips in

@@ -51,7 +51,7 @@ const FORM_TOP_HALF_WIDTH = 0.18;
 const FORM_TOP_HALF_DEPTH = 0.12;
 /** Framing of the form with arms: the middle of a top, and the distance that keeps both wrists in. */
 const ARMS_FOCUS: Vec3 = [0, 1.1, 0];
-const ARMS_DISTANCE = 3.25;
+const ARMS_DISTANCE = 3.4;
 
 /**
  * Grades a style to a size: around the body it grows with `girth`, the straps move apart with the

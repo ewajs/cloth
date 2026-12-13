@@ -1,7 +1,7 @@
 # cloth
 
-A generic nightgown simulated as real cloth, live in the browser, with a switch between cloth
-engines: drag it, change the style, fabric, print and color, put it on a hanger or a dress form in sizes
+A generic nightgown and a T-shirt simulated as real cloth, live in the browser, with a switch
+between cloth engines: drag it, change the style, fabric, print and color, put it on a hanger or a dress form in sizes
 XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
 Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
@@ -27,6 +27,7 @@ demo starts on Jolt, which runs anywhere WebAssembly does.
 | 1         | Jolt engine (WASM); fallback when WebGPU is missing                            | done    |
 | 2         | Nightgown styles, fabrics, lace, dress form                                    | done    |
 | 2.5       | Looks and UX: studio, themes, languages, phone sheet, motion                   | done    |
+| 2.6       | More garments: T-shirt (done), hoodie, button-up shirt, jeans                  | started |
 | 3         | Our own XPBD engine on WebGPU                                                  | planned |
 
 ## Engines and licenses

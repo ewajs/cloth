@@ -5,6 +5,10 @@ import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y } from '../scene/dressForm';
 import { SIZES } from './sizes';
 
+/** The tee's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. */
+const MIN_VERTICES = 1400;
+const MAX_VERTICES = 2200;
+
 /** The tee as the dress form with arms builds it, and that form's colliders. */
 function teeOn(girth: number) {
   const form = createDisplays(girth, undefined, true).find((d) => d.id === 'form')!;
@@ -33,6 +37,14 @@ describe('the tee', () => {
       c.type === 'capsule' ? [{ ...c, radius: c.radius + 0.003 }] : [],
     );
     expect(deepestPenetration(tee.positions, capsules)).toBe(0);
+  });
+
+  it('keeps about as many vertices as the nightgown, in every size', () => {
+    for (const { girth } of SIZES) {
+      const count = teeOn(girth).tee.positions.length / 3;
+      expect(count).toBeGreaterThan(MIN_VERTICES);
+      expect(count).toBeLessThan(MAX_VERTICES);
+    }
   });
 
   it('hangs from both shoulders', () => {
