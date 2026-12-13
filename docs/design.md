@@ -243,7 +243,7 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
-Below the colors sit two rows of actions: Reset · Spin · Breeze, then Copy link · Save photo · Record
+Below the colors sit the actions: Reset · Spin · Breeze, then Shuffle, then Copy link · Save photo · Record
 clip (`src/share.ts`, `src/clip.ts`). The sharing row shows short words (Link · Photo · Clip, in
 Spanish Enlace · Foto · Clip) so it fits one row and the panel fits a 900 px tall window; each
 button's accessible name is the full phrase and contains its word (WCAG's label in name), so a voice
@@ -340,6 +340,11 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   cells of the fabric appear in a hashed order that is fixed on the cloth, so it reads as weaving
   rather than a fade. It is never blended, so no pipeline changes and no transparency sorting:
   fading only moves a uniform, and at 1 every cell passes. Under reduced motion it jumps.
+- **Shuffle** (dice icon; "Al azar") dresses the garment in a random look (`src/shuffle.ts`): a new
+  style, fabric and color every press, so it always visibly changes, and a print on about 60% of
+  looks (most nightwear is plain). Colors come from the swatches, which suit every fabric. It keeps
+  the display, size and engine, and turns the fit map off, as picking a print or color does. The
+  link updates like any other pick, so a look worth keeping can be copied right away.
 - **Breeze.** A toggle next to Spin. The push rises and dies down over 1.5 s with a smoothstep, so
   the cloth never jerks; the gusts themselves are slow (0.13 to 0.71 Hz). It stays available under
   reduced motion, because it is something the visitor asks for, and it is off by default.

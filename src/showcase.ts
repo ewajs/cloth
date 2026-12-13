@@ -88,6 +88,14 @@ const STEP_MS_SMOOTHING = 0.05;
  * simulates. Switching engines is live: the new engine loads in the background, then the old
  * garment dissolves, the new one weaves in (see `createDissolve`) and the cloth starts from rest.
  */
+/** What the garment is: its silhouette, fabric, print and color (`#rrggbb`). */
+export interface GarmentLook {
+  readonly style: StyleId;
+  readonly fabric: FabricId;
+  readonly print: PrintId;
+  readonly color: string;
+}
+
 export class Showcase {
   private loaded: Loaded | null = null;
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
@@ -254,27 +262,20 @@ export class Showcase {
     }
   }
 
-  /** A new silhouette is a new mesh, so the garment is rebuilt in the current engine. */
-  setStyle(style: StyleId): void {
-    this.style = style;
-    this.rebuildGarment();
-  }
-
-  /** Fabric changes how the cloth moves, so the garment is rebuilt in the current engine. */
-  setFabric(fabric: FabricId): void {
-    this.fabric = fabric;
-    this.rebuildGarment();
-  }
-
-  setColor(color: string): void {
-    this.color = color;
-    this.restyle();
-  }
-
-  /** A print changes only how the fabric looks, so the running cloth just gets a new shader. */
-  setPrint(print: PrintId): void {
-    this.print = print;
-    this.restyle();
+  /**
+   * Dresses the garment in `look`, any of its fields changed at once (Shuffle changes them all). A
+   * new silhouette is a new mesh and a fabric changes how the cloth moves, so either rebuilds the
+   * garment in the current engine, once; a color or print only gives the running cloth a new look.
+   */
+  setLook(look: GarmentLook): void {
+    const rebuilds = look.style !== this.style || look.fabric !== this.fabric;
+    const restyles = look.color !== this.color || look.print !== this.print;
+    this.style = look.style;
+    this.fabric = look.fabric;
+    this.color = look.color;
+    this.print = look.print;
+    if (rebuilds) this.rebuildGarment();
+    else if (restyles) this.restyle();
   }
 
   /**

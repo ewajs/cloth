@@ -56,7 +56,8 @@ e2e/                 Playwright browser tests (local only; see README, Developme
 
 0. `state.ts` holds what the visitor picked as one plain `AppState`, read from the URL on load.
    Every panel event becomes a patch of that state; `main.ts` applies it (`apply()`: switch engine,
-   change display, rebuild the garment or recolor it) and mirrors it back to the panel and the URL
+   change display, rebuild the garment or recolor it; style, fabric, print and color go to
+   `Showcase.setLook` together, so Shuffle's four changes rebuild the garment once) and mirrors it back to the panel and the URL
    with `history.replaceState`, leaving defaults out so links stay short. URL writes are held to one
    per 150 ms, the last always landing: dragging the color picker changes the state on every move,
    and Safari throws after about 100 URL updates in 10 s. Copy link builds the link from the state.

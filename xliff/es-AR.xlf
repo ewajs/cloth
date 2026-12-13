@@ -577,6 +577,15 @@
   <target>Terciopelo</target>
   <note from="lit-localize">Fabric: a heavy fabric with a soft, short pile</note>
 </trans-unit>
+<trans-unit id="sadf3d4b33d1777c8">
+  <source>A random style, fabric, print and color</source>
+  <target>Un modelo, tela, estampado y color al azar</target>
+</trans-unit>
+<trans-unit id="sc3862d7652fbd40e">
+  <source>Shuffle</source>
+  <target>Al azar</target>
+  <note from="lit-localize">Button: dresses the garment in a random look</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
