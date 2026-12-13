@@ -114,7 +114,7 @@ describe('Jolt engine', () => {
       const hanger = createDisplays()[0];
       const engine = createJoltEngine(await initJolt(), { selfCollision });
       for (const c of hanger.colliders) engine.addCollider(c);
-      const garment = hanger.buildGarment(STYLES[0].params);
+      const garment = hanger.buildGarment('nightgown', STYLES[0].params);
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
       const cloth = engine.addCloth({ ...garment, fabric: 'satin' }, new THREE.Mesh(geometry));
