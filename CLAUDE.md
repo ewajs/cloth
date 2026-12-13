@@ -116,8 +116,8 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 296 unit tests, build) passes in CI; the full local
-  e2e (127 tests, both projects) passed on `main` (00e2808, Dec 13, 2026) on an M1 Pro in Chrome
+- `npm run check` (format, i18n, lint, types, 346 unit tests, build) passes in CI; the full local
+  e2e (135 tests, both projects) passed on `main` (6dafe23, Dec 13, 2026) on an M1 Pro in Chrome
   159. Per PR only the specs covering the change run; the full suite runs on `main` every few
   merges.
 - Done since the first browser run:
@@ -172,8 +172,12 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - garments beyond nightgowns (`?garment=`), each with its own fabrics and prints: a T-shirt
     (jersey), a hoodie (fleece, ribbed cuffs and waistband, a stiff hood through the per-vertex
     stiffness hint in `ClothSpec`) and a shirt (stiff collar, placket and buttons drawn in the
-    shader, shirttail hem); tops sit on the dress form with A-pose arms; jeans on a legs form are
-    in progress;
+    shader, shirttail hem); tops sit on the dress form with A-pose arms;
+  - a legs form (pelvis shared with the dress form, so try-on waist and hips shape it) and jeans on
+    it: a seat tube split into two legs at a crotch seam, a stiff pinned waistband, denim with a
+    drawn twill, topstitching, pockets and rivets, in indigo, black, light wash or white; bottoms
+    are sized by waist and hips. The garment plan is complete: Nightgown, T-shirt, Hoodie, Shirt,
+    Jeans;
   - a too-slow NeDO (under 15 fps for 3 s) switches to Jolt on its own and says why, unless NeDO
     was asked for by name;
   - a lost GPU device reloads on Jolt with the same look (WebGL 2 if it happens twice);
@@ -196,7 +200,10 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - tops: the tee lacks deep side folds at the current mesh resolution (a finer mesh added none and
     cost NeDO fps), Jolt's hems can show small scallops, sleeve prints show a seam under the arm
     (so the hoodie offers only plain and stripes), and the shirt's collar points stand a few
-    millimeters off the chest from the side.
+    millimeters off the chest from the side;
+  - jeans fall straight, without the stacking a real hem shows at the ankle; striped jeans show
+    denser stripes down the inner leg; the legs form shows a small ledge under the pelvis from the
+    side (the jeans cover it).
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
