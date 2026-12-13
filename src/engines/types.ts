@@ -15,6 +15,13 @@ export interface ClothSpec {
   /** Vertices held in place (e.g. where the straps sit on the hanger). */
   readonly pinned: Uint32Array;
   readonly fabric: FabricId;
+  /**
+   * Optional per-vertex bending stiffness, a multiplier on the fabric's (1 = the fabric's own).
+   * Over 1 marks a stiffer, structured part (a hood's shell, a collar, a cuff) that also holds its
+   * sewn shape instead of relaxing flat. A hint: engines that can't vary bending within one cloth
+   * ignore it (NeDO sets it per body).
+   */
+  readonly stiffness?: Float32Array;
 }
 
 export type ColliderSpec =

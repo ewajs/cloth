@@ -111,6 +111,8 @@ export interface GarmentMesh {
    * with fine ridges; none on most garments.
    */
   readonly ribHeight?: number;
+  /** Per-vertex bending stiffness hint for the engines (see `ClothSpec.stiffness`); none is 1. */
+  readonly stiffness?: Float32Array;
 }
 
 /**

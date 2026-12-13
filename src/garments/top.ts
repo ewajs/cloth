@@ -133,7 +133,7 @@ export const DEFAULT_HOODIE: TopParams = {
   neckDropFront: 0.07,
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
-  hood: { halfWidth: 0.125, halfDepth: 0.035, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 1.1 },
+  hood: { halfWidth: 0.125, halfDepth: 0.05, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 0.9 },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
 };
 
@@ -484,8 +484,14 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
       }
       // The face opening parts right above the chin (a V around the neck), and closes again
       // towards the crown (`HOOD_FACE`).
+      // Wide around the neck, narrower where the hood lies on the back: there its two side panels
+      // fold over the opening and show only a slit of the lining, as a hood pushed back does.
       const gap =
-        HOOD_FACE *
+        lerp(
+          HOOD_FACE,
+          HOOD_FACE_LYING,
+          smooth(Math.min(1, Math.max(0, (t - HOOD_FACE_PART) / HOOD_FACE_NARROW))),
+        ) *
         smooth(Math.min(1, t / HOOD_FACE_PART)) *
         smooth(Math.min(1, (1 - t) / HOOD_FACE_CLOSE));
       const phi = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
@@ -495,7 +501,9 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
       );
       const moved = add(neck[u % L], sub(point, center));
       const p: Vec3 = v === rows ? shaped : add(scale(moved, keep), scale(shaped, 1 - keep));
-      row.push(out.add(p, [-Math.cos(phi), -Math.sin(phi)], [u / L, 2 + t]));
+      const vertex = out.add(p, [-Math.cos(phi), -Math.sin(phi)], [u / L, 2 + t]);
+      out.setStiffness(vertex, lerp(1, HOOD_STIFFNESS, smooth(Math.min(1, t / HOOD_STIFF_RAMP))));
+      row.push(vertex);
     }
     grid.push(row);
   }
@@ -535,9 +543,24 @@ const HOOD_CROWN_WIDTH = 0.45;
  * above the chin, they frame the neck in a V and the hood lies back (with `HoodParams.tilt`).
  */
 const HOOD_FACE = 0.8;
+/**
+ * The face opening's part where the hood lies on the back, and the share of its length over which
+ * it narrows to that from `HOOD_FACE`. Opened as wide all along, the hood showed its whole lining
+ * from behind, as a flat loop.
+ */
+const HOOD_FACE_LYING = 0.3;
+const HOOD_FACE_NARROW = 0.25;
 /** Shares of the hood's length over which the face opening parts, and closes at the crown. */
 const HOOD_FACE_PART = 0.12;
 const HOOD_FACE_CLOSE = 0.4;
+/**
+ * The hood's bending stiffness over the fabric's (`ClothSpec.stiffness`): a hood is a lined,
+ * double-layered shell that holds its round shape. Without it, Jolt laid it flat on the back as an
+ * open loop, like a cape collar. It ramps up over `HOOD_STIFF_RAMP` of the hood's length, so the
+ * hood still folds back where it leaves the neckline.
+ */
+const HOOD_STIFFNESS = 8;
+const HOOD_STIFF_RAMP = 0.25;
 /** Rows over which the hood leaves the neckline's own shape for its ellipse. */
 const HOOD_BLEND_ROWS = 3;
 
@@ -552,6 +575,8 @@ class MeshBuilder {
   #fromHem: number[] = [];
   #upTurns: number[] = [];
   #turnScale: number[] = [];
+  /** Vertices with a bending stiffness hint other than 1 (see `ClothSpec.stiffness`). */
+  readonly #stiffness = new Map<number, number>();
   readonly #edges = new Set<string>();
 
   add(p: Vec3, around: [number, number], uv: [number, number]): number {
@@ -613,6 +638,10 @@ class MeshBuilder {
     }
   }
 
+  setStiffness(i: number, stiffness: number): void {
+    this.#stiffness.set(i, stiffness);
+  }
+
   setSleeveHeight(i: number, up: number, turnScale: number): void {
     this.#sleeve.set(i, { up, turnScale });
   }
@@ -647,7 +676,14 @@ class MeshBuilder {
       upTurns: new Float32Array(this.#upTurns),
       turnScale: new Float32Array(this.#turnScale),
       pinned: new Uint32Array(pinned),
+      stiffness: this.#stiffness.size > 0 ? this.#stiffnessArray() : undefined,
     };
+  }
+
+  #stiffnessArray(): Float32Array {
+    const out = new Float32Array(this.#positions.length / 3).fill(1);
+    for (const [i, s] of this.#stiffness) out[i] = s;
+    return out;
   }
 
   #triangle(a: number, b: number, c: number): void {

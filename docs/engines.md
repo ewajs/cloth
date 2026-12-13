@@ -214,8 +214,16 @@ sooner (damping). Velvet (1.8) sits between satin and cotton, damps the most
 the tee's sleeves stood out as rigid cylinders; at 8 they fold onto the arms and the body falls close.
 Fleece (0.8) bends the least of all here, unlike in NeDO, because the hood has to keep its shape:
 at 2.5 it lay on the back as a wide collar bunched in the middle, at 4 and 6 it crumpled into two
-lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO. In jersey (8) the
-hood still bunches on the back on Jolt: it reads as a soft hood folded down, not a neat one.
+lobes; at 0.8 it lies as one rounded hood with its seam down the middle, as in NeDO.
+
+**The hood is stiffer than the fabric** (`ClothSpec.stiffness`, Dec 13): each bend constraint's
+compliance is divided by the mean stiffness of its four vertices, and where that is over 1 the
+constraint keeps its sewn angle instead of relaxing flat. The hood ramps up to 8× the fabric's
+stiffness, so its shell keeps its shape while it still folds back at the neck. With that and a
+narrower opening where it lies, Jolt's hood reads as a hood from behind (two side panels folded
+over a slit of lining) instead of a flat open loop; in jersey it used to crumple, and now lies as a
+soft hood. At 3 and 4 the jersey hood still crumpled; at 6 with a deeper hood it stood out behind the
+neck.
 
 Shared by every fabric:
 
