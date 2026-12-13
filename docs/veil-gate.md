@@ -87,6 +87,26 @@ The chiffon shirt XS never goes over 2 (worst 1.74 still, 1.92 in the breeze), b
 crossings 12 s after load with no pull: sleeve with itself 196, collar through the panels 115, body
 front through body back 78, body with sleeve 88, panels with sleeves 42.
 
+### After the layer gap (#119)
+
+Main now builds flat double layers 1.5 times the thickest fabric apart (hoodie 6 mm, tee and
+shirt 3 mm) and parts the shirt collar's ends. The same dump, every fabric at one thickness
+(`&veilThickness=4` or `2`), from load with no drag (`test-report/veil-gate/after-gap/`):
+
+| Top on the hanger | Thickness | Worst edge, breeze off | Worst edge, breeze on | Crossings after 12 s, breeze off / on |
+| --- | --- | --- | --- | --- |
+| Hoodie, fleece, S | 4 mm | 4.07 (was 8.6) | 6.77 (was 6.4) | 199 (was 379) / 441 |
+| Hoodie, fleece, S | 2 mm | 2.74 | 2.80 | 48 / 79 |
+| Chiffon shirt, XS | 4 mm | 3.24 | 2.93 | 203 / 263 |
+| Chiffon shirt, XS | 2 mm | 1.45 | 2.95 | 181 / 449 |
+
+Better at rest, not fixed. The edges over 2 are still the sleeves' shortest (2.1–2.5 mm), now on
+one layer beside the fold: the sleeve's rings are spaced evenly by angle around a 4:1 flattened
+ellipse, so the vertices crowd at the fold. Spacing the flat sleeves' rings along the outline (as
+the flat body already is) would remove those short edges; that is the next step on our side. That
+the hoodie stretches at 4 mm with a 6 mm gap also suggests Veil keeps pairs about twice the
+thickness apart (a thickness per vertex); worth confirming with the Veil session.
+
 In the tests, the cotton shirt and the cotton tee sit on the limit after the pull (they pass in some
 runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
 the hoodie fail every time and are marked as expected failures; a pass flags them.

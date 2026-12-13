@@ -434,6 +434,10 @@ test.describe('dump', () => {
           }
         })(),
       ]);
+      const blownReading = await readCloth(page);
+      const blown = crossingPairs(new Float32Array(blownReading.positions!), tri).filter(
+        (c) => !sewn.has(key(c)),
+      ).length;
       const { wind, ...given } = dump;
       const out = {
         url,
@@ -444,6 +448,7 @@ test.describe('dump', () => {
         parts,
         stretchBreezeOff: still,
         stretchBreezeOn: windy,
+        crossingsAfter12sBreezeOn: blown,
         crossingsAfter12sBreezeOff: {
           count: pairs.length,
           sewnIntoRestShape: sewn.size,
@@ -457,7 +462,7 @@ test.describe('dump', () => {
       await mkdir(DIR, { recursive: true });
       await writeFile(`${DIR}/${look.file}`, JSON.stringify(out));
       console.log(
-        `${look.garment} ${look.fabric} ${look.size} ${knobs}: worst off ${JSON.stringify(still.worst)} first>2 ${JSON.stringify(still.firstOver2)}; on ${JSON.stringify(windy.worst)} first>2 ${JSON.stringify(windy.firstOver2)}; crossings ${pairs.length} ${JSON.stringify(regions)}`,
+        `${look.garment} ${look.fabric} ${look.size} ${knobs}: worst off ${JSON.stringify(still.worst)} first>2 ${JSON.stringify(still.firstOver2)}; on ${JSON.stringify(windy.worst)} first>2 ${JSON.stringify(windy.firstOver2)}; crossings ${pairs.length}, in the breeze ${blown}; ${JSON.stringify(regions)}`,
       );
     });
   }
