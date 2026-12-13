@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
-import type { GarmentId } from './garments';
+import { flatLayerGap, type GarmentId } from './garments';
 import { closestOnSegment, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
 import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
@@ -216,6 +216,37 @@ describe('a top cut flat, as for the hanger', () => {
     }
     return short.size;
   }
+
+  it.each(['tee', 'hoodie', 'shirt'] as const)(
+    'keeps the front and back of the $0 sleeves a layer gap apart, round at the fold',
+    (garment) => {
+      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const { positions: p } = hanger.buildGarment(garment, undefined as never);
+      const gap = flatLayerGap(garment);
+      // Out along the sleeves, past the body's sides: each vertex is on the fold, or on the front
+      // or the back at least half the gap from it (the arm's axis lies in z = 0).
+      const across: number[] = [];
+      for (let i = 0; i < p.length / 3; i++) {
+        if (Math.abs(p[3 * i]) > 0.3) across.push(Math.abs(p[3 * i + 2]));
+      }
+      expect(across.length).toBeGreaterThan(50);
+      for (const z of across) {
+        if (z > 1e-6) expect(z).toBeGreaterThan(gap / 2 - 1e-6);
+      }
+    },
+  );
+
+  it('parts the collar ends up the stand, instead of building them on top of each other', () => {
+    for (const display of createDisplays(1, undefined, 'arms')) {
+      const { positions: p } = display.buildGarment('shirt', undefined as never);
+      const seen = new Set<string>();
+      for (let i = 0; i < p.length / 3; i++) {
+        const key = [0, 1, 2].map((k) => Math.round(p[3 * i + k] * 1e4)).join(' ');
+        expect(seen.has(key), `vertex ${i} on the ${display.id}`).toBe(false);
+        seen.add(key);
+      }
+    }
+  });
 
   it('spaces its columns along the outline, without slivers at the side seams', () => {
     expect(shortEdges(false)).toBeGreaterThan(30); // by angle: slivers down both side seams

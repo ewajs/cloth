@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
-import type { FormKind, GarmentId } from '../garments/garments';
+import { flatLayerGap, type FormKind, type GarmentId } from '../garments/garments';
 import { buildPants, DEFAULT_JEANS, gradePants } from '../garments/pants';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
@@ -207,7 +207,7 @@ function hangerDisplay(girth: number, tops: boolean): Display {
       // The collar is still laid over the form's shoulders, though, as it is shaped on the form.
       const formFrame = topFrame(girth);
       const frame = { ...formFrame, colliders: [], collarForm: formFrame.colliders };
-      const graded = gradeTop(TOPS[garment], girth);
+      const graded = { ...gradeTop(TOPS[garment], girth), layerGap: flatLayerGap(garment) };
       const top = {
         ...graded,
         chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
@@ -291,7 +291,10 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
     buildGarment: (garment, style) => {
       if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
       return garment !== 'nightgown'
-        ? buildTop(topFrame(girth, body), gradeTop(TOPS[garment], girth))
+        ? buildTop(topFrame(girth, body), {
+            ...gradeTop(TOPS[garment], girth),
+            layerGap: flatLayerGap(garment),
+          })
         : buildSlip(
             FORM_ANCHOR,
             gradeStyle(
