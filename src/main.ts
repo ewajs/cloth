@@ -82,6 +82,8 @@ const DRAG_HINT_DELAY_MS = 1200;
 const READOUT_INTERVAL = 0.5;
 /** The engine shown instead when the default one is too slow on this device (see `slowEngine.ts`). */
 const SLOW_FALLBACK = 'jolt';
+/** URL parameter naming the engine to compare with (see `otherEngine`). */
+const VERSUS_PARAM = 'vs';
 /**
  * `?debug&frameDelay=100` holds every frame of any engine but the fallback this many milliseconds,
  * so browser tests can see the switch to it without a slow device.
@@ -211,9 +213,16 @@ async function main(): Promise<void> {
   /** How far the image is shifted left of center, as a fraction of the width (see `setViewShift`). */
   let viewShift = 0;
   const showcases = (): readonly Showcase[] => (partner ? [showcase, partner] : [showcase]);
-  /** The supported engine other than `engine`, to compare it with. */
-  const otherEngine = (engine: EngineFactory | null): EngineFactory | null =>
-    ENGINES.find((f) => f !== engine && f.isSupported(ctx)) ?? null;
+  /**
+   * Which engine to compare with (decision gate): `?vs=jolt` puts Jolt on the right whatever runs
+   * on the left. Read once: the URL is rewritten as the state changes.
+   */
+  const versus = new URLSearchParams(location.search).get(VERSUS_PARAM);
+  /** The supported engine other than `engine` to compare it with: `?vs=` if given and supported. */
+  const otherEngine = (engine: EngineFactory | null): EngineFactory | null => {
+    const others = ENGINES.filter((f) => f !== engine && f.isSupported(ctx));
+    return others.find((f) => f.info.id === versus) ?? others[0] ?? null;
+  };
   /** The same setup in the size it is compared with (see `comparedSize`). */
   const comparedState = (s: AppState): AppState => ({
     ...s,
@@ -990,7 +999,8 @@ async function main(): Promise<void> {
       }
     }
     const wind = breeze.advance(dt);
-    for (const s of showcases()) s.step(dt, wind);
+    const air = breeze.air;
+    for (const s of showcases()) s.step(dt, wind, air);
     turnForClip(dt);
     // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
     controls.update(dt);

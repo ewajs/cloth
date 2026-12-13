@@ -1,0 +1,217 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { sampleMotion } from './cloth';
+import { expect, expectEngineRunning, panel, panelProp, test, type Page } from './fixtures';
+
+// Evidence for the Veil decision gate (docs/veil-gate.md), not a check: screenshots, clips, fps
+// and breeze sway into test-report/veil-gate/. Run one part at a time on a Mac with a GPU:
+//   VEIL_EVIDENCE=fps|sway|shots|clips npx playwright test e2e/veil-evidence.e2e.ts --project webgpu
+const PART = process.env.VEIL_EVIDENCE ?? '';
+const OUT = 'test-report/veil-gate';
+
+/** The garments the gate looks at, as URL queries. */
+const LOOKS = {
+  'slip-hanger': 'display=hanger',
+  'chiffon-maxi-hanger': 'display=hanger&style=maxi&fabric=chiffon',
+  'hoodie-hanger': 'garment=hoodie&display=hanger',
+  'shirt-hanger': 'garment=shirt&display=hanger',
+  jeans: 'garment=jeans',
+  'slip-form': 'display=form',
+} as const;
+type Look = keyof typeof LOOKS;
+
+test.use({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+test.describe.configure({ timeout: 240_000 });
+
+/** A stat from the `?debug` overlay, e.g. `pixel ratio`. */
+const stat = (page: Page, label: string) =>
+  page.evaluate(
+    (label) =>
+      (
+        document.querySelector('debug-overlay') as unknown as {
+          stats: readonly { label: string; value: string }[];
+        }
+      ).stats.find((s) => s.label === label)?.value ?? '',
+    label,
+  );
+
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+async function breeze(page: Page): Promise<void> {
+  await panel(page).getByRole('button', { name: 'Breeze', exact: true }).click();
+}
+
+/** Pulls the cloth at screen point (x, y) sideways and back over `ms`, then lets go. */
+async function drag(page: Page, x: number, y: number, ms = 1500): Promise<void> {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const steps = 30;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    await page.mouse.move(x + 140 * Math.sin(Math.PI * t), y - 60 * Math.sin(Math.PI * t));
+    await page.waitForTimeout(ms / steps);
+  }
+  await page.mouse.up();
+}
+
+/**
+ * A point to pull on the garment on the left: the front vertex nearest the camera a little above
+ * the hem (the camera looks from +z), on screen in CSS pixels.
+ */
+async function grabPoint(page: Page): Promise<[number, number]> {
+  const point = await page.evaluate(() => {
+    const api = window.cloth!;
+    const p = api.positions()!;
+    let low = Infinity;
+    for (let i = 1; i < p.length; i += 3) low = Math.min(low, p[i]);
+    let best = 0;
+    for (let i = 0; i < p.length / 3; i++) {
+      if (p[3 * i + 1] < low + 0.2 && p[3 * i + 1] > low + 0.08 && p[3 * i + 2] > p[3 * best + 2])
+        best = i;
+    }
+    return api.screenPoint(best);
+  });
+  return point!;
+}
+
+test.describe('fps', () => {
+  test.skip(PART !== 'fps', 'VEIL_EVIDENCE=fps');
+  test('fps per engine and garment at pixel ratio 2', async ({ page }) => {
+    const rows: string[] = ['| Garment | Engine | fps (median, 5 s) | pixel ratio | vertices |'];
+    rows.push('| --- | --- | --- | --- | --- |');
+    for (const [look, query] of Object.entries(LOOKS)) {
+      for (const engine of ['veil', 'jolt', 'nedo']) {
+        for (const windy of [false, true]) {
+          await page.goto(`./?engine=${engine}&${query}&debug`);
+          await expectEngineRunning(page, engine);
+          if (windy) await breeze(page);
+          await page.waitForTimeout(8000);
+          const fps: number[] = [];
+          for (let i = 0; i < 10; i++) {
+            fps.push((await panelProp<number | null>(page, 'fps')) ?? 0);
+            await page.waitForTimeout(500);
+          }
+          const row = `| ${look}${windy ? ', breeze' : ''} | ${engine} | ${median(fps)} | ${await stat(page, 'pixel ratio')} | ${await stat(page, 'vertices')} |`;
+          console.log(row);
+          rows.push(row);
+        }
+      }
+    }
+    await mkdir(OUT, { recursive: true });
+    await writeFile(`${OUT}/fps.md`, rows.join('\n') + '\n');
+  });
+});
+
+test.describe('sway', () => {
+  test.skip(PART !== 'sway', 'VEIL_EVIDENCE=sway');
+  test('breeze sway per engine', async ({ page }) => {
+    const rows: string[] = [];
+    for (const look of ['slip-hanger', 'slip-form', 'chiffon-maxi-hanger'] as const) {
+      for (const engine of ['veil', 'jolt', 'nedo']) {
+        await page.goto(`./?engine=${engine}&${LOOKS[look]}&debug`);
+        await expectEngineRunning(page, engine);
+        await page.waitForTimeout(8000);
+        const still = await sampleMotion(page, 1000);
+        const [x0, z0] = still.centers.at(-1)!;
+        await breeze(page);
+        const windy = await sampleMotion(page, 8000);
+        const sway = windy.centers.map(([x, z]) => Math.hypot(x - x0, z - z0));
+        const row = `${look} ${engine}: max ${(Math.max(...sway) * 100).toFixed(1)} cm, mean ${((sway.reduce((a, b) => a + b, 0) / sway.length) * 100).toFixed(1)} cm, speed ${(windy.speed * 100).toFixed(1)} cm/s`;
+        console.log(row);
+        rows.push(row);
+      }
+    }
+    await mkdir(OUT, { recursive: true });
+    await writeFile(`${OUT}/sway.txt`, rows.join('\n') + '\n');
+  });
+});
+
+test.describe('shots', () => {
+  test.skip(PART !== 'shots', 'VEIL_EVIDENCE=shots');
+  for (const vs of ['jolt', 'nedo'] as const) {
+    for (const look of Object.keys(LOOKS) as Look[]) {
+      test(`veil vs ${vs}, ${look}`, async ({ page }) => {
+        await mkdir(`${OUT}/shots`, { recursive: true });
+        const name = (state: string) => `${OUT}/shots/${look}-veil-vs-${vs}-${state}.png`;
+        await page.goto(`./?engine=veil&${LOOKS[look]}&compare&vs=${vs}&debug`);
+        await expectEngineRunning(page, 'veil');
+        await expect.poll(() => page.evaluate(() => window.cloth!.partnerEngineId())).toBe(vs);
+        await page.waitForTimeout(9000);
+        await page.screenshot({ path: name('rest') });
+        // Mid-pull, then shortly after letting go.
+        const [x, y] = await grabPoint(page);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        for (let i = 1; i <= 20; i++) await page.mouse.move(x + i * 7, y - i * 3);
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: name('dragged') });
+        await page.mouse.up();
+        await page.waitForTimeout(5000);
+        await breeze(page);
+        for (const at of [4, 7]) {
+          await page.waitForTimeout(at === 4 ? 4000 : 3000);
+          await page.screenshot({ path: name(`breeze-${at}s`) });
+        }
+      });
+    }
+  }
+});
+
+test.describe('variants', () => {
+  test.skip(PART !== 'variants', 'VEIL_EVIDENCE=variants');
+  const VARIANTS = {
+    default: '',
+    mesh: '&veilBending=mesh',
+    'bend-x10': '&veilBendScale=10',
+    'bend-x30': '&veilBendScale=30',
+    'mesh-bend-x10': '&veilBending=mesh&veilBendScale=10',
+  } as const;
+  for (const look of ['slip-hanger', 'slip-form', 'shirt-hanger'] as const) {
+    test(`veil variants, ${look}`, async ({ page }) => {
+      await mkdir(`${OUT}/variants`, { recursive: true });
+      for (const [name, query] of Object.entries(VARIANTS)) {
+        await page.goto(`./?engine=veil&${LOOKS[look]}${query}&debug`);
+        await expectEngineRunning(page, 'veil');
+        await page.waitForTimeout(8000);
+        await page.screenshot({ path: `${OUT}/variants/${look}-${name}.png` });
+      }
+    });
+  }
+});
+
+test.describe('clips', () => {
+  test.skip(PART !== 'clips', 'VEIL_EVIDENCE=clips');
+  const CLIPS: readonly (readonly [Look, 'rest' | 'dragged' | 'breeze'])[] = [
+    ['slip-hanger', 'rest'],
+    ['slip-hanger', 'dragged'],
+    ['slip-hanger', 'breeze'],
+    ['chiffon-maxi-hanger', 'breeze'],
+    ['slip-form', 'breeze'],
+    ['jeans', 'dragged'],
+  ];
+  for (const vs of ['jolt', 'nedo'] as const) {
+    for (const [look, state] of CLIPS) {
+      test(`clip: veil vs ${vs}, ${look}, ${state}`, async ({ page }) => {
+        await mkdir(`${OUT}/clips`, { recursive: true });
+        await page.goto(`./?engine=veil&${LOOKS[look]}&compare&vs=${vs}&debug`);
+        await expectEngineRunning(page, 'veil');
+        await page.waitForTimeout(8000);
+        if (state === 'breeze') {
+          await breeze(page);
+          await page.waitForTimeout(3000);
+        }
+        const downloading = page.waitForEvent('download', { timeout: 60_000 });
+        await panel(page).getByRole('button', { name: 'Record clip' }).click();
+        if (state === 'dragged') {
+          const [x, y] = await grabPoint(page);
+          await page.waitForTimeout(500);
+          await drag(page, x, y);
+          await page.waitForTimeout(1500);
+          await drag(page, x, y);
+        }
+        const clip = await downloading;
+        const ext = clip.suggestedFilename().split('.').at(-1);
+        await clip.saveAs(`${OUT}/clips/${look}-veil-vs-${vs}-${state}.${ext}`);
+      });
+    }
+  }
+});

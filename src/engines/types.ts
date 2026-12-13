@@ -109,7 +109,23 @@ export interface ClothEngine {
    * Cheap enough to call every frame.
    */
   setWind(acceleration: Vec3): void;
+  /**
+   * Optional, for engines that model air: the wind as moving air, pushing harder on faces turned
+   * into it. When an engine has it, the stage calls this instead of `setWind`. Cheap per frame.
+   */
+  setAirVelocity?(air: AirFlow): void;
   dispose(): void;
+}
+
+/** Wind as moving air (see `ClothEngine.setAirVelocity`). */
+export interface AirFlow {
+  /** Mean air velocity, m/s (`[0, 0, 0]` for calm air). */
+  readonly velocity: Vec3;
+  /**
+   * How much it gusts, 0 to 1: 0 is steady, 1 swings between calm and twice the mean. The engine
+   * makes the gusts, so they can travel downwind across the cloth.
+   */
+  readonly gustiness: number;
 }
 
 /** Standard gravity, m/s², pointing down (-Y). Engines add the wind to it. */
