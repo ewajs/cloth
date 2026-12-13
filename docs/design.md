@@ -250,11 +250,15 @@ nobody needs the settings to see it at its best.
   reduced motion).
 - **When NeDO is too slow** on the device (see architecture.md, "Too slow to keep"), the switch to
   Jolt is announced over the stage, not in the panel, so it is seen without opening the gear: a
-  notice at the bottom center (across the top on phones, where the sheet has the bottom edge), with
+  notice at the bottom center of the stage left of the panel (across the top on phones, where the
+  sheet has the bottom edge), with
   one action ("Try NeDO anyway", or "Switch to Jolt" when NeDO was asked for) and a close button.
   It stays until acted on or closed; picking an engine closes it too. It is the only thing over the
   stage that takes the pointer. It rises in like the other messages (no motion under reduced
   motion).
+- **Messages never run under the panel.** The status line and the notice center in the stage left
+  free of the desktop panel (`--stage-free`, from `--panel-width` and `--panel-inset`) and wrap
+  before they would reach it.
 - The frame rate moved into the settings ("Running at 85 frames per second"): it matters to whoever
   compares engines, not to someone choosing a color. `?debug` still shows the full overlay.
 

@@ -53,6 +53,20 @@ test.describe('when NeDO cannot start', () => {
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);
     expect(await panelProp(page, 'engineId')).toBe('jolt');
   });
+
+  test('in a narrow window the message wraps beside the panel instead of running under it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    await breakNedo(page);
+    await page.goto('./');
+    const status = page.locator('#status');
+    await expect(status).toContainText('Showing Jolt instead');
+    const box = (await status.boundingBox())!;
+    const side = (await panel(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(side.x);
+  });
 });
 
 /**

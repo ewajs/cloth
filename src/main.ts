@@ -126,22 +126,31 @@ async function main(): Promise<void> {
   /**
    * Displays graded to each size (and shaped to each try-on body), with or without the form's arms
    * (for tops), built the first time they are picked. Each stage needs its own (a 3D object stands
-   * in one place), so comparing engines keeps a second cache.
+   * in one place), so comparing engines keeps a second cache. Only the latest try-on body is kept:
+   * new measurements drop the displays built for earlier ones (about 10k vertices each), which the
+   * garbage collector frees once they are off the stage.
    */
   const displayCache = (): ((
     size: SizeId,
     body: Body | null,
     arms: boolean,
   ) => readonly Display[]) => {
-    const built = new Map<string, readonly Display[]>();
+    const built = new Map<string, { body: string; displays: readonly Display[] }>();
     return (size, body, arms) => {
-      const key = `${size} ${body ? bodyToParam(body) : ''} ${arms ? 'arms' : ''}`;
-      let displays = built.get(key);
-      if (!displays) {
-        displays = createDisplays(sizeById(size).girth, body ?? undefined, arms);
-        built.set(key, displays);
+      const bodyKey = body ? bodyToParam(body) : '';
+      const key = `${size} ${bodyKey} ${arms ? 'arms' : ''}`;
+      let entry = built.get(key);
+      if (!entry) {
+        if (bodyKey !== '') {
+          for (const [k, e] of built) if (e.body !== '' && e.body !== bodyKey) built.delete(k);
+        }
+        entry = {
+          body: bodyKey,
+          displays: createDisplays(sizeById(size).girth, body ?? undefined, arms),
+        };
+        built.set(key, entry);
       }
-      return displays;
+      return entry.displays;
     };
   };
   const displaysFor = displayCache();
