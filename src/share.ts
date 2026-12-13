@@ -1,3 +1,4 @@
+import { garmentById } from './garments/garments';
 import { log } from './log';
 import type { AppState } from './state';
 
@@ -6,17 +7,21 @@ export const PHOTO_PIXEL_RATIO = 2;
 
 /**
  * A descriptive file name for a photo or clip of the current setup, e.g.
- * `nightgown-maxi-satin-wine.png` or `nightgown-slip-cotton-gingham-sage.mp4`.
+ * `nightgown-maxi-satin-wine.png`, `nightgown-slip-cotton-gingham-sage.mp4` or
+ * `tee-jersey-dots-sage.png` (the style only for garments that have styles).
  */
 export function photoFileName(
-  state: Pick<AppState, 'style' | 'fabric' | 'print' | 'color' | 'compare'>,
+  state: Pick<AppState, 'garment' | 'style' | 'fabric' | 'print' | 'color' | 'compare'>,
   extension = 'png',
 ): string {
+  const garment = garmentById(state.garment).hasStyles
+    ? `${state.garment}-${state.style}`
+    : state.garment;
   const print = state.print === 'none' ? '' : `-${state.print}`;
   const compare =
     state.compare === 'engines' ? '-compare' : state.compare === 'sizes' ? '-sizes' : '';
   const color = state.color.replace('#', '');
-  return `nightgown-${state.style}-${state.fabric}${print}-${color}${compare}.${extension}`;
+  return `${garment}-${state.fabric}${print}-${color}${compare}.${extension}`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */

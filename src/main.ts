@@ -74,7 +74,7 @@ const READOUT_INTERVAL = 0.5;
 
 /** Puts the page title, canvas label and panel in the current locale. */
 function localizeDocument(): void {
-  document.title = msg('Cloth: a nightgown on switchable cloth engines');
+  document.title = msg('Cloth: garments on switchable cloth engines');
   canvas.ariaLabel = msg('3D cloth showcase');
   panel.locale = getLocale();
 }

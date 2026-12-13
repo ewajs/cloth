@@ -4,6 +4,7 @@ import { photoCrop, photoFileName } from './share';
 describe('photoFileName', () => {
   it('names the photo after what is on stage', () => {
     const setup = {
+      garment: 'nightgown',
       style: 'maxi',
       fabric: 'trim',
       color: 'dusty-blue',
@@ -21,6 +22,7 @@ describe('photoFileName', () => {
 
   it('names a custom color by its hex digits', () => {
     const setup = {
+      garment: 'nightgown',
       style: 'slip',
       fabric: 'satin',
       color: '#c45a3b',
@@ -32,6 +34,7 @@ describe('photoFileName', () => {
 
   it('names the print when there is one', () => {
     const setup = {
+      garment: 'nightgown',
       style: 'slip',
       fabric: 'cotton',
       print: 'gingham',
@@ -43,6 +46,7 @@ describe('photoFileName', () => {
 
   it('names a clip with its video extension', () => {
     const setup = {
+      garment: 'nightgown',
       style: 'slip',
       fabric: 'lace',
       color: 'wine',
@@ -50,6 +54,18 @@ describe('photoFileName', () => {
       compare: null,
     } as const;
     expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-lace-wine.mp4');
+  });
+
+  it('leaves the style out for a garment without styles', () => {
+    const setup = {
+      garment: 'tee',
+      style: 'slip',
+      fabric: 'jersey',
+      color: 'sage',
+      print: 'dots',
+      compare: null,
+    } as const;
+    expect(photoFileName(setup)).toBe('tee-jersey-dots-sage.png');
   });
 });
 
