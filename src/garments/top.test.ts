@@ -77,15 +77,18 @@ describe.each(TOPS)('the $garment', ({ garment, minVertices, maxVertices }) => {
 });
 
 describe('the hoodie', () => {
-  it('has its hood arched over the back of the neck, clear of the back', () => {
+  it('has its hood leaning back from the neck, clear of the back', () => {
     const { tee: hoodie } = topOn('hoodie', 1);
     const { tee } = topOn('tee', 1);
     const count = (m: typeof tee) => m.positions.length / 3;
+    // The hood's vertices (its pattern's v runs from 2 at the neckline to 3 at the crown) rise a
+    // little above the shoulders...
     const hood = Array.from({ length: count(hoodie) }, (_, i) => i).filter(
-      (i) => hoodie.positions[i * 3 + 1] > SHOULDER_Y + 0.08,
+      (i) => hoodie.uvs[2 * i + 1] > 2,
     );
-    expect(hood.length).toBeGreaterThan(50);
-    // Behind the neck: the hood's back reaches well behind the body.
+    const ys = hood.map((i) => hoodie.positions[i * 3 + 1]);
+    expect(Math.max(...ys)).toBeGreaterThan(SHOULDER_Y + 0.05);
+    // ...and reaches well behind the body.
     const zs = hood.map((i) => hoodie.positions[i * 3 + 2]);
     expect(Math.min(...zs)).toBeLessThan(-0.15);
     expect(count(hoodie)).toBeGreaterThan(count(tee));

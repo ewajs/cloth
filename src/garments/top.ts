@@ -482,8 +482,12 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
         row.push(row[0]);
         continue;
       }
-      // The face opening parts from the chin to the crown, widest in between (`HOOD_FACE`).
-      const gap = HOOD_FACE * Math.sin(Math.PI * t);
+      // The face opening parts right above the chin (a V around the neck), and closes again
+      // towards the crown (`HOOD_FACE`).
+      const gap =
+        HOOD_FACE *
+        smooth(Math.min(1, t / HOOD_FACE_PART)) *
+        smooth(Math.min(1, (1 - t) / HOOD_FACE_CLOSE));
       const phi = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
       const shaped = add(
         point,
@@ -526,11 +530,14 @@ const HOOD_CLOSE = 0.6;
 /** The crown seam's width over the hood's: under 1 rounds the hood's far corners. */
 const HOOD_CROWN_WIDTH = 0.45;
 /**
- * How far the face opening's two edges part, as an angle around the hood's axis, where it is widest
- * (halfway up). Without it they rose together from the chin, and the hood stood around the neck as a
- * funnel; parted, they frame the neck and the hood lies back.
+ * How far the face opening's two edges part, as an angle around the hood's axis. Without it they
+ * rose together from the chin, and the hood stood around the neck as a funnel; parted from just
+ * above the chin, they frame the neck in a V and the hood lies back (with `HoodParams.tilt`).
  */
 const HOOD_FACE = 0.8;
+/** Shares of the hood's length over which the face opening parts, and closes at the crown. */
+const HOOD_FACE_PART = 0.12;
+const HOOD_FACE_CLOSE = 0.4;
 /** Rows over which the hood leaves the neckline's own shape for its ellipse. */
 const HOOD_BLEND_ROWS = 3;
 
