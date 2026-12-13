@@ -28,6 +28,7 @@ import {
   photoFileName,
 } from './share';
 import { shuffleLook } from './shuffle';
+import { SlowEngineGuard, forgetSlow, localStore, rememberSlow, wasSlow } from './slowEngine';
 import { ThemeController } from './theme';
 import {
   isDebug,
@@ -70,6 +71,13 @@ const DRAG_HINT_DELAY_MS = 1200;
 
 /** How often the fps readout (and the debug overlay) refresh, seconds. */
 const READOUT_INTERVAL = 0.5;
+/** The engine shown instead when the default one is too slow on this device (see `slowEngine.ts`). */
+const SLOW_FALLBACK = 'jolt';
+/**
+ * `?debug&frameDelay=100` holds every frame of any engine but the fallback this many milliseconds,
+ * so browser tests can see the switch to it without a slow device.
+ */
+const FRAME_DELAY_PARAM = 'frameDelay';
 
 /** Puts the page title, canvas label and panel in the current locale. */
 function localizeDocument(): void {
@@ -138,11 +146,20 @@ async function main(): Promise<void> {
   let state: AppState = readState(location.search, options);
   const displayOf = (s: AppState, cache = displaysFor): Display =>
     cache(s.size, s.body).find((d) => d.id === s.display)!;
+  /** The engine shown when the default is too slow here, if it runs here. */
+  const slowFallback =
+    ENGINES.find((f) => f.info.id === SLOW_FALLBACK && f.isSupported(ctx)) ?? null;
+  const store = localStore();
+  /** Whether the best engine was found too slow in this browser (now, or on an earlier visit). */
+  let defaultTooSlow = slowFallback !== null && wasSlow(store, navigator.userAgent);
+  /** The engine to start when the visitor asked for none: the best supported, unless too slow. */
+  const automaticEngine = (): EngineFactory | null =>
+    defaultTooSlow ? slowFallback : defaultEngine(ctx);
   const factoryOf = (s: AppState): EngineFactory | null => {
     const asked = ENGINES.find((f) => f.info.id === s.engine);
     if (asked?.isSupported(ctx)) return asked;
     if (asked) log.warn('engine', `${asked.info.name} is not supported here; using the default`);
-    return defaultEngine(ctx);
+    return automaticEngine();
   };
 
   const showcase = new Showcase(
@@ -380,6 +397,7 @@ async function main(): Promise<void> {
     panel.loading = true;
     overlay.loading = factory.info.name;
     resolution.reset();
+    slowGuard.reset();
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
@@ -538,6 +556,85 @@ async function main(): Promise<void> {
     showTags();
   }
 
+  /** Watches the running engine's frame rate (all but the fallback, which has nothing to fall to). */
+  const slowGuard = new SlowEngineGuard();
+  /**
+   * What the stage's notice says, kept as data so it can be put in a new language: `switched` when
+   * the default engine was too slow and the fallback took over, `offer` when the visitor asked for
+   * the slow engine and is only offered the fallback.
+   */
+  let slowNotice: {
+    readonly kind: 'switched' | 'offer';
+    readonly slow: EngineFactory;
+    readonly fallback: EngineFactory;
+    readonly fps: number;
+  } | null = null;
+
+  /** Puts `slowNotice` on the stage, in the current language. */
+  function showSlowNotice(): void {
+    if (!slowNotice) {
+      overlay.notice = null;
+      return;
+    }
+    const { kind, slow, fallback, fps } = slowNotice;
+    const slowName = slow.info.name;
+    const fallbackName = fallback.info.name;
+    overlay.notice =
+      kind === 'switched'
+        ? {
+            text: msg(
+              str`${slowName} ran at ${fps} fps on this device, so we switched to ${fallbackName}.`,
+            ),
+            action: msg(str`Try ${slowName} anyway`),
+          }
+        : {
+            text: msg(str`${slowName} is running at ${fps} fps on this device.`),
+            action: msg(str`Switch to ${fallbackName}`),
+          };
+  }
+
+  function setSlowNotice(notice: typeof slowNotice): void {
+    slowNotice = notice;
+    showSlowNotice();
+  }
+
+  /**
+   * The running engine stayed below 15 fps. If it was the automatic choice, the fallback takes over
+   * (the state and the URL say so, as when an engine fails to start) and this browser remembers it,
+   * so later visits start on the fallback. If the visitor asked for it (`?engine=nedo`, or picked
+   * it), it keeps running and the switch is only offered.
+   */
+  function onSlow(measured: number): void {
+    const slow = showcase.engine;
+    if (!slow || !slowFallback || slow === slowFallback) return;
+    const fps = Math.max(1, Math.round(measured));
+    log.warn('engine', `${slow.info.name} runs at ${fps} fps here`);
+    status.textContent = '';
+    if (state.engine !== null) {
+      setSlowNotice({ kind: 'offer', slow, fallback: slowFallback, fps });
+      return;
+    }
+    defaultTooSlow = true;
+    rememberSlow(store, navigator.userAgent, measured, Date.now());
+    setSlowNotice({ kind: 'switched', slow, fallback: slowFallback, fps });
+    change({ engine: slowFallback.info.id });
+  }
+
+  overlay.addEventListener('notice-action', () => {
+    if (!slowNotice) return;
+    const { kind, slow, fallback } = slowNotice;
+    setSlowNotice(null);
+    if (kind === 'switched') {
+      // Asked for by name now, so it is never switched away from on its own again.
+      defaultTooSlow = false;
+      forgetSlow(store);
+      change({ engine: slow.info.id });
+    } else {
+      change({ engine: fallback.info.id });
+    }
+  });
+  overlay.addEventListener('notice-dismiss', () => setSlowNotice(null));
+
   const change = (patch: Partial<AppState>): void => {
     const reloads =
       patch.engine !== undefined ||
@@ -551,7 +648,10 @@ async function main(): Promise<void> {
     void apply(withBody({ ...state, ...patch }));
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
-  panel.addEventListener('engine-change', (e) => change({ engine: detail(e) }));
+  panel.addEventListener('engine-change', (e) => {
+    setSlowNotice(null);
+    change({ engine: detail(e) });
+  });
   panel.addEventListener('display-change', (e) => {
     const display = detail<DisplayId>(e);
     // The fit map measures against the dress form, so it goes off with it.
@@ -623,7 +723,10 @@ async function main(): Promise<void> {
     panel.themePreference = theme.preference;
   });
   panel.addEventListener('locale-change', (e) => {
-    void setLocale(detail(e), true).then(localizeDocument);
+    void setLocale(detail(e), true).then(() => {
+      localizeDocument();
+      showSlowNotice();
+    });
   });
   panel.addEventListener('reset-cloth', () => {
     grabber.cancel();
@@ -658,6 +761,9 @@ async function main(): Promise<void> {
 
   // Timer (not the deprecated Clock): with the Page Visibility API connected, coming back to a
   // hidden tab does not report the whole time away as one huge frame.
+  const frameDelayMs = debug
+    ? Number(new URLSearchParams(location.search).get(FRAME_DELAY_PARAM)) || 0
+    : 0;
   const timer = new THREE.Timer();
   timer.connect(document);
   const fps = { frames: 0, elapsed: 0 };
@@ -782,6 +888,19 @@ async function main(): Promise<void> {
     timer.update(timestamp);
     const dt = timer.getDelta();
     resolution.frame(dt);
+    const running = showcase.engine;
+    if (running && slowFallback && running !== slowFallback) {
+      // Anything that changes what the GPU does, or stops rendering, pauses the measurement.
+      const paused = document.hidden || panel.loading || clip !== null || sideBySide();
+      const slowFps = slowGuard.frame(dt, paused);
+      if (slowFps !== null) onSlow(slowFps);
+      if (frameDelayMs > 0) {
+        const until = performance.now() + frameDelayMs;
+        while (performance.now() < until) {
+          // ?debug&frameDelay: a slow device, for browser tests.
+        }
+      }
+    }
     const wind = breeze.advance(dt);
     for (const s of showcases()) s.step(dt, wind);
     turnForClip(dt);
