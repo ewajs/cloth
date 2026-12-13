@@ -112,12 +112,14 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
-## Verification status (Dec 12, 2026, overnight session)
+## Verification status (Dec 13, 2026)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 197 unit tests, build) passes in CI; local e2e (82
-  tests, both projects) passes on an M1 Pro in Chrome 159.
+- `npm run check` (format, i18n, lint, types, 252 unit tests, build) passes in CI; the full local
+  e2e (107 tests, both projects) passed on `main` (0aff203, Dec 13, 2026) on an M1 Pro in Chrome
+  159. Per PR only the specs covering the change run; the full suite runs on `main` every few
+  merges.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
   - NeDO drape fixed: straps no longer over-stretched; real time at 120 fps instead of 26 at half

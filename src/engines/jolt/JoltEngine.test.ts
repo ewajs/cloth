@@ -125,5 +125,6 @@ describe('Jolt engine', () => {
     };
     expect(await crossings(false)).toBeGreaterThan(50); // the problem the pass solves
     expect(await crossings(true)).toBe(0);
-  });
+    // Two 1.5 s simulations: about 2 s on an M1, over the 5 s default on a CI runner.
+  }, 30_000);
 });
