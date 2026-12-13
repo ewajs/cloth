@@ -113,6 +113,8 @@ export interface GarmentMesh {
   readonly ribHeight?: number;
   /** Per-vertex bending stiffness hint for the engines (see `ClothSpec.stiffness`); none is 1. */
   readonly stiffness?: Float32Array;
+  /** The quads' diagonals, for the engines (see `ClothSpec.shearEdges`); none on the slip. */
+  readonly shearEdges?: Uint32Array;
   /** A button placket down the front center, drawn by the shader (a shirt); none on most. */
   readonly placket?: Placket;
   /** Where a pair of trousers has its waistband, crotch and hem, for the shader's seams. */

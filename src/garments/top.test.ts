@@ -181,3 +181,34 @@ describe('the tee', () => {
     expect(ratio).toBeLessThan(1 + slack * 1.2);
   });
 });
+
+describe('a top cut flat, as for the hanger', () => {
+  /** How many of the tee's edges are under 6 mm, cut a third as deep as on the form. */
+  function shortEdges(evenColumns: boolean): number {
+    const flat: TopParams = {
+      ...DEFAULT_TEE,
+      chestHalfDepth: DEFAULT_TEE.chestHalfDepth / 3,
+      hemHalfDepth: DEFAULT_TEE.hemHalfDepth / 3,
+      evenColumns,
+    };
+    const { positions: p, triangles } = buildTop(topFrame(), flat);
+    const short = new Set<string>();
+    for (let t = 0; t < triangles.length; t += 3) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [triangles[t + k], triangles[t + ((k + 1) % 3)]];
+        const d = Math.hypot(
+          p[a * 3] - p[b * 3],
+          p[a * 3 + 1] - p[b * 3 + 1],
+          p[a * 3 + 2] - p[b * 3 + 2],
+        );
+        if (d < 0.006) short.add(a < b ? `${a} ${b}` : `${b} ${a}`);
+      }
+    }
+    return short.size;
+  }
+
+  it('spaces its columns along the outline, without slivers at the side seams', () => {
+    expect(shortEdges(false)).toBeGreaterThan(30); // by angle: slivers down both side seams
+    expect(shortEdges(true)).toBeLessThan(5);
+  });
+});

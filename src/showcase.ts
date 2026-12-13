@@ -444,6 +444,7 @@ export class Showcase {
       pinned: garment.pinned,
       fabric: this.fabric,
       stiffness: garment.stiffness,
+      shearEdges: garment.shearEdges,
     };
     const cloth = engine.addCloth(spec, mesh);
     return { cloth, spec, mesh };

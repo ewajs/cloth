@@ -5,6 +5,8 @@ import {
   range,
   aroundAt,
   ringArcFractions,
+  arcFractionsAt,
+  evenArcAngles,
   ellipsePerimeter,
   ringPerimeter,
   smooth,
@@ -68,6 +70,12 @@ export interface TopParams {
   readonly sleeveRadius: number;
   /** Vertices around the body (a multiple of 4). */
   readonly columns: number;
+  /**
+   * Space the body's columns evenly along the chest's outline instead of by angle around it. A
+   * flat cut (the hanger's) needs it: by angle, its side seams get 5 mm slivers between columns,
+   * whose edges a solver error of a few millimeters doubles in length.
+   */
+  readonly evenColumns?: boolean;
   /** Columns each armhole spans on either side of its side seam. */
   readonly armholeColumns: number;
   /** About how far apart rows are, meters (body, panels and sleeves). */
@@ -329,7 +337,12 @@ export function buildTop(
 
   // 1. Body rings, from the armpits (row 0) down to the hem.
   const bodyRows = Math.max(2, Math.round((armpitY - hemY) / params.rowSpacing));
-  const theta = (j: number) => (2 * Math.PI * j) / n;
+  const angles = params.evenColumns
+    ? evenArcAngles(params.chestHalfWidth, params.chestHalfDepth, n)
+    : null;
+  const theta = (j: number) => (angles ? angles[j] : (2 * Math.PI * j) / n);
+  const arcFractions = (a: number, b: number) =>
+    angles ? arcFractionsAt(a, b, angles) : ringArcFractions(a, b, n);
   const ringAt = (v: number) => {
     const shaping = params.waistShaping * Math.sin(Math.PI * v);
     const a = lerp(params.chestHalfWidth, params.hemHalfWidth, v) * (1 - shaping);
@@ -337,7 +350,7 @@ export function buildTop(
     return { a, b };
   };
   const reference = ellipsePerimeter(params.chestHalfWidth, params.chestHalfDepth);
-  const chestArc = ringArcFractions(params.chestHalfWidth, params.chestHalfDepth, n);
+  const chestArc = arcFractions(params.chestHalfWidth, params.chestHalfDepth);
   // A shirttail hem rises towards the side seams (cos^2 is 1 there, 0 at the front and back).
   const hemAt = (j: number) => hemY + (params.hemCurve ?? 0) * Math.cos(theta(j)) ** 2;
   const hemBand = params.rib?.hem !== false;
@@ -348,7 +361,7 @@ export function buildTop(
     const gather = hemBand ? lerp(1, params.rib?.gather ?? 1, ribBand(y - hemY, params)) : 1;
     const { a: width, b: depth } = ringAt(v);
     const [a, b] = [width * gather, depth * gather];
-    const arc = ringArcFractions(a, b, n);
+    const arc = arcFractions(a, b);
     const wave = drapeWave(params.drape, v);
     body.push(
       Array.from({ length: n }, (_, j) => {

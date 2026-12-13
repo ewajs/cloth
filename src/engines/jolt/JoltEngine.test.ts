@@ -127,4 +127,49 @@ describe('Jolt engine', () => {
     expect(await crossings(true)).toBe(0);
     // Two 1.5 s simulations: about 2 s on an M1, over the 5 s default on a CI runner.
   }, 30_000);
+
+  it("holds a top's threads, letting only its quads' diagonals shear", async () => {
+    // Jolt alone took some of the hoodie's rows and columns for diagonals: worst edge 1.66 in this
+    // wind, its rib rows. With the mesh's own diagonals (`shearEdges`): 1.49.
+    const worstInWind = async (shearEdges: Uint32Array | undefined) => {
+      const hanger = createDisplays(1, undefined, 'arms')[0];
+      const engine = createJoltEngine(await initJolt());
+      const hoodie = hanger.buildGarment('hoodie', STYLES[0].params);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(hoodie.positions.slice(), 3));
+      const spec: ClothSpec = { ...hoodie, fabric: 'fleece', shearEdges };
+      const cloth = engine.addCloth(spec, new THREE.Mesh(geometry));
+      run(engine, 2);
+      engine.setWind([1.4, 0, 0.5]);
+      let worst = 0;
+      for (let t = 0; t < 120; t++) {
+        engine.step(1 / 60);
+        worst = Math.max(worst, worstEdge(engine.latestPositions(cloth)!, hoodie));
+      }
+      engine.dispose();
+      return worst;
+    };
+    const hoodie = createDisplays(1, undefined, 'arms')[0].buildGarment('hoodie', STYLES[0].params);
+    expect(await worstInWind(undefined)).toBeGreaterThan(1.6); // the problem
+    expect(await worstInWind(hoodie.shearEdges)).toBeLessThan(1.55);
+    // Two 4 s simulations: about 3 s on an M1.
+  }, 60_000);
 });
+
+/** The longest edge of the mesh over its rest length. */
+function worstEdge(
+  positions: Float32Array,
+  rest: { positions: Float32Array; triangles: Uint32Array },
+): number {
+  const [p, r, tri] = [positions, rest.positions, rest.triangles];
+  const length = (q: Float32Array, a: number, b: number) =>
+    Math.hypot(q[a * 3] - q[b * 3], q[a * 3 + 1] - q[b * 3 + 1], q[a * 3 + 2] - q[b * 3 + 2]);
+  let worst = 0;
+  for (let t = 0; t < tri.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [tri[t + k], tri[t + ((k + 1) % 3)]];
+      worst = Math.max(worst, length(p, a, b) / length(r, a, b));
+    }
+  }
+  return worst;
+}
