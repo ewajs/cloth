@@ -236,6 +236,33 @@ describe('a top cut flat, as for the hanger', () => {
     },
   );
 
+  it.each(['tee', 'hoodie', 'shirt'] as const)(
+    'spaces the $0 evenly along its outline, with no short edges at the folds',
+    (garment) => {
+      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const { positions: p, triangles: t } = hanger.buildGarment(garment, undefined as never);
+      const lengths: number[] = [];
+      for (let i = 0; i < t.length; i += 3) {
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [t[i + k], t[i + ((k + 1) % 3)]];
+          lengths.push(
+            length(
+              sub([p[a * 3], p[a * 3 + 1], p[a * 3 + 2]], [p[b * 3], p[b * 3 + 1], p[b * 3 + 2]]),
+            ),
+          );
+        }
+      }
+      const mean = lengths.reduce((s, l) => s + l, 0) / lengths.length;
+      const shortest = Math.min(...lengths);
+      // Spaced evenly by angle, a flat sleeve's rings crowded to 2 mm at the fold (a tenth of the
+      // mean). The shortest left are the hood's seam at the back of the neck, 5 mm.
+      expect(shortest).toBeGreaterThan(mean / 5);
+      // No edge shorter than the thickest fabric, so a solver that keeps the cloth a thickness from
+      // itself never starts with a fold tighter than that.
+      expect(shortest).toBeGreaterThan(flatLayerGap(garment) / 2);
+    },
+  );
+
   it('parts the collar ends up the stand, instead of building them on top of each other', () => {
     for (const display of createDisplays(1, undefined, 'arms')) {
       const { positions: p } = display.buildGarment('shirt', undefined as never);
