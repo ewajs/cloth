@@ -87,3 +87,50 @@ export function stretch(
   }
   return { mean: sum / count, max };
 }
+
+/** How the cloth moved over a stretch of time (see `sampleMotion`). */
+export interface Motion {
+  /** Range of the cloth's mean height over the samples, m: a whole-cloth bounce shows here. */
+  readonly bounce: number;
+  /** Mean vertex speed over the samples, m/s. */
+  readonly speed: number;
+  /** Horizontal centroid of each sample, m. */
+  readonly centers: readonly (readonly [number, number])[];
+}
+
+/** Samples the cloth's positions every 100 ms for `ms` in the page and sums up how it moved. */
+export function sampleMotion(page: Page, ms: number): Promise<Motion> {
+  return page.evaluate(async (ms) => {
+    const read = () => window.cloth!.positions()!.slice();
+    const mean = (a: number[], k: number) => {
+      let s = 0;
+      for (let i = k; i < a.length; i += 3) s += a[i];
+      return s / (a.length / 3);
+    };
+    let prev = read();
+    let then = performance.now();
+    const start = then;
+    const heights: number[] = [];
+    const centers: [number, number][] = [];
+    let distance = 0;
+    while (performance.now() - start < ms) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const now = performance.now();
+      const p = read();
+      let d = 0;
+      for (let i = 0; i < p.length; i += 3) {
+        d += Math.hypot(p[i] - prev[i], p[i + 1] - prev[i + 1], p[i + 2] - prev[i + 2]);
+      }
+      distance += d / (p.length / 3);
+      heights.push(mean(p, 1));
+      centers.push([mean(p, 0), mean(p, 2)]);
+      prev = p;
+      then = now;
+    }
+    return {
+      bounce: Math.max(...heights) - Math.min(...heights),
+      speed: distance / ((then - start) / 1000),
+      centers,
+    };
+  }, ms);
+}
