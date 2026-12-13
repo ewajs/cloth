@@ -36,9 +36,10 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   to license.
 - **Languages: Spanish (es-AR, voseo) and English** with `@lit/localize` and its XLIFF flow, as in
   Lux Studio. Language follows the browser, with a toggle; theme and language persist locally.
-- **UX:** desktop keeps a floating side panel; phones get a bottom sheet collapsed to one row (engine,
-  fps, open). One finger on the cloth pulls it, elsewhere orbits; two fingers zoom and pan. A loading
-  state for slow engines, a one-time "drag the dress" hint, and a short "What am I looking at?".
+- **UX:** desktop keeps a floating side panel; phones get a bottom sheet collapsed to one row (the
+  garment, settings gear, open). One finger on the cloth pulls it, elsewhere orbits; two fingers
+  zoom and pan. A loading state for slow engines, a one-time "drag the dress" hint, and a short
+  "What am I looking at?".
 - **The URL mirrors the state** (`?engine=jolt&display=form&style=long-v&fabric=lace&color=...`) so
   comparisons are shareable and e2e tests open any state directly. `?debug` shows a diagnostics
   overlay (fps, step time, vertex count) and debug logs.
@@ -60,6 +61,14 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   `no-webgpu` project that must fall back to Jolt. Every test fails on an unexpected console error.
   Screenshots of manual verification go to `test-report/` (git-ignored locally).
 - **No version bumps or changelog per PR**: PR descriptions and history are enough for a demo.
+- **Play first, settings behind a gear** (the owner's review after the overnight session): the
+  panel opens on the garment's controls; engine, comparing engines, language, theme and fps sit in
+  a settings view behind the header's gear. The default is always the best engine the device
+  supports.
+- **The demo is called "Cloth"** (same in Spanish; owner, Dec 12, 2026): the panel's title, with
+  the garment on show ("Slip · Satin") under it.
+- **Spanish is a must** (owner, Dec 12, 2026): start in Spanish if any of the browser's languages
+  is Spanish, not only the first; English otherwise; a saved choice still wins.
 - **Docs that matter are the ones the owner reads**: PR descriptions, `docs/architecture.md`,
   `docs/engines.md` (how each engine works, its fabric tuning table and its gaps),
   `docs/design.md` (tokens, themes, motion, phone layout), `docs/verification.md` (fps per engine per

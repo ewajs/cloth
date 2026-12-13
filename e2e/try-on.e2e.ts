@@ -1,5 +1,13 @@
 import { maxPenetration } from './cloth';
-import { expect, expectEngineRunning, panel, panelProp, test, type Page } from './fixtures';
+import {
+  expect,
+  expectEngineRunning,
+  openSettings,
+  panel,
+  panelProp,
+  test,
+  type Page,
+} from './fixtures';
 
 test('try it on: measurements shape the form, pick the size that fits, and can be undone', async ({
   page,
@@ -143,6 +151,7 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
   });
 
   // Comparing engines instead takes the twin away; then off altogether.
+  await openSettings(page);
   await panel(page).getByRole('button', { name: 'Compare side by side' }).click();
   await expect(page.locator('stage-overlay .tag')).toHaveText(['NeDO', 'Jolt'], {
     timeout: 20_000,

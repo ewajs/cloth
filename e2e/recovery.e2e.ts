@@ -1,4 +1,13 @@
-import { expect, expectEngineRunning, panel, panelProp, test, type Page } from './fixtures';
+import {
+  closeSettings,
+  expect,
+  expectEngineRunning,
+  openSettings,
+  panel,
+  panelProp,
+  test,
+  type Page,
+} from './fixtures';
 
 /** NeDO's weights request fails, so NeDO's `create` rejects. */
 async function breakNedo(page: Page): Promise<void> {
@@ -15,6 +24,7 @@ test.describe('when NeDO cannot start', () => {
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);
     await expect(page.locator('#status')).toContainText('Showing Jolt instead');
     await expect(page).toHaveURL(/engine=jolt/);
+    await openSettings(page);
     await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeChecked();
   });
 
@@ -31,11 +41,13 @@ test.describe('when NeDO cannot start', () => {
     await breakNedo(page);
     await page.goto('./?engine=jolt');
     await expectEngineRunning(page, 'jolt');
+    await openSettings(page);
     await panel(page).getByRole('radio', { name: /NeDO/ }).check();
     await expect(page.locator('#status')).toContainText('Could not start NeDO');
     expect(await panelProp(page, 'engineId')).toBe('jolt');
     await expect(page).toHaveURL(/engine=jolt/);
     await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeChecked();
+    await closeSettings(page);
     // The next display change reloads Jolt, not the broken engine.
     await panel(page).getByRole('button', { name: 'Dress form', exact: true }).click();
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);

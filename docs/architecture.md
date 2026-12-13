@@ -75,8 +75,9 @@ e2e/                 Playwright browser tests (local only; see README, Developme
 
 The UI is in English (the source strings) and Buenos Aires Spanish (`es-AR`, with voseo), using
 [`@lit/localize`](https://lit.dev/docs/localization/overview/) in runtime mode as in Lux Studio.
-It starts in the stored choice (`localStorage` `cloth.locale`), else the browser's first Spanish
-or English language, else English. The language button in the panel header switches it live.
+It starts in the stored choice (`localStorage` `cloth.locale`), else in Spanish if any of the
+browser's languages is Spanish (not only the first: Spanish is the demo's first audience), else
+English. The language setting (behind the panel's gear) switches it live.
 
 - Every visible string goes through `msg()` (with `str` for interpolations). Each component calls
   `updateWhenLocaleChanges(this)` in its constructor, because without decorators there is no

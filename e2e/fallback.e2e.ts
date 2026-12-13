@@ -1,4 +1,4 @@
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
 
 // three.js says it falls back to WebGL 2; that is the point of this project.
 test.use({ allowConsole: [/WebGPU is not available, running under WebGL2 backend/] });
@@ -16,12 +16,14 @@ test('without WebGPU the demo starts on Jolt', async ({ page }) => {
 });
 
 test('NeDO stays visible, disabled, with how to get it', async ({ page }) => {
+  await openSettings(page);
   await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeDisabled();
   await expect(panel(page)).toContainText('Needs WebGPU');
 });
 
 test('comparing engines is offered only where both run', async ({ page }) => {
   await expectEngineRunning(page, 'jolt');
+  await openSettings(page);
   const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
   await expect(compare).toBeDisabled();
   // Why, in words a keyboard, touch or screen reader visitor gets too (not only a tooltip).

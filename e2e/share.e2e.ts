@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { closeSettings, expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
 
 test('Save photo downloads a picture of the garment, named after the setup', async ({ page }) => {
   await page.goto('./?display=form&style=maxi&color=wine');
@@ -56,8 +56,10 @@ test('Record clip downloads a looping video of the garment', async ({ page }) =>
   // The clip owns the camera: what would move it or swap the stage is off until it ends.
   const hanger = panel(page).getByRole('button', { name: 'Hanger', exact: true });
   await expect(hanger).toBeDisabled();
+  await openSettings(page);
   await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeDisabled();
   await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toBeDisabled();
+  await closeSettings(page);
   const clip = await downloading;
   expect(clip.suggestedFilename()).toMatch(/^nightgown-slip-satin-dots-sage\.(mp4|webm)$/);
   // Eight seconds of a rendered studio, not a few empty frames.
