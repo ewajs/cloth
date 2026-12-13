@@ -39,12 +39,10 @@ describe('the tee', () => {
     expect(deepestPenetration(tee.positions, capsules)).toBe(0);
   });
 
-  it('keeps about as many vertices as the nightgown, in every size', () => {
-    for (const { girth } of SIZES) {
-      const count = teeOn(girth).tee.positions.length / 3;
-      expect(count).toBeGreaterThan(MIN_VERTICES);
-      expect(count).toBeLessThan(MAX_VERTICES);
-    }
+  it.each(SIZES)('keeps about as many vertices as the nightgown in size $label', ({ girth }) => {
+    const count = teeOn(girth).tee.positions.length / 3;
+    expect(count).toBeGreaterThan(MIN_VERTICES);
+    expect(count).toBeLessThan(MAX_VERTICES);
   });
 
   it('hangs from both shoulders', () => {
