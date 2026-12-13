@@ -82,7 +82,7 @@ describe('Showcase', () => {
     const { showcase, vertices, verticesOf, finishCompile } = setup();
     const loading = showcase.useEngine(fakeFactory(fakeEngine('a')));
     await tick(); // create() resolved; the garment is built and compiling
-    showcase.setStyle('babydoll');
+    showcase.setLook({ style: 'babydoll', fabric: 'satin', print: 'none', color: '#efe7dc' });
     finishCompile();
     await loading;
     expect(vertices()).toBe(verticesOf('babydoll'));

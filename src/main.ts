@@ -27,6 +27,7 @@ import {
   download,
   photoFileName,
 } from './share';
+import { shuffleLook } from './shuffle';
 import { ThemeController } from './theme';
 import {
   isDebug,
@@ -266,14 +267,15 @@ async function main(): Promise<void> {
       // A new size or body is a new dress form (new colliders) and a regraded garment; so is a
       // twin coming or going (comparing sizes).
       await setDisplay(displayOf(next), prev);
-    } else if (next.style !== prev.style) {
-      for (const s of showcases()) s.setStyle(next.style);
-    } else if (next.fabric !== prev.fabric) {
-      for (const s of showcases()) s.setFabric(next.fabric);
-    } else if (next.print !== prev.print) {
-      for (const s of showcases()) s.setPrint(next.print);
-    } else if (next.color !== prev.color) {
-      for (const s of showcases()) s.setColor(colorHex(next.color));
+    } else {
+      // Any of style, fabric, print and color, together (Shuffle) or one at a time.
+      const look = {
+        style: next.style,
+        fabric: next.fabric,
+        print: next.print,
+        color: colorHex(next.color),
+      };
+      for (const s of showcases()) s.setLook(look);
     }
     if (next.compare === 'engines' && prev.compare !== 'engines') await startPartner();
   }
@@ -598,6 +600,8 @@ async function main(): Promise<void> {
   panel.canRecord = clipType !== null;
   let clipRequested = false;
   panel.addEventListener('record-clip', () => (clipRequested = clip === null));
+  // A random look; the fit map would hide it, so it goes off.
+  panel.addEventListener('shuffle', () => change({ ...shuffleLook(state), fit: false }));
   panel.addEventListener('breeze-toggle', () => {
     panel.breezing = !panel.breezing;
     breeze.on = panel.breezing;

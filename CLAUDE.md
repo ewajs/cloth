@@ -134,7 +134,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - a stripes print; compare two sizes side by side on one engine (`?compare=sizes`);
   - a Tank style (wide straps);
   - a leopard print (rosettes, drawn in the shader like the others);
-  - velvet (pile shading: a deep face, glowing folds).
+  - velvet (pile shading: a deep face, glowing folds);
+  - Shuffle: a random look in one tap.
 - Known gaps:
   - NeDO runs at 56–85 fps at pixel ratio 2 (chiffon about 15 fps less);
   - no real phone, Safari or Firefox tested yet; whether the WebKit patch lets NeDO run on iPhone

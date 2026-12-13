@@ -7,6 +7,7 @@ import {
   CircleDot,
   ChevronDown,
   Columns2,
+  Dices,
   Link,
   Monitor,
   Moon,
@@ -73,13 +74,13 @@ const TAP_SLOP_PX = 8;
 
 /**
  * The floating control panel: a header (title, fps, theme, collapse) over the engine switch,
- * display, style, fabric, color, reset, spin, breeze, sharing and credits. It only reports what the visitor picked;
+ * display, style, fabric, color, reset, spin, breeze, shuffle, sharing and credits. It only reports what the visitor picked;
  * `main.ts` decides what to do with it. Each part is its own component in this folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -363,6 +364,13 @@ export class ClothPanel extends LitElement {
         >
           ${icon(Wind)}
           ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
+        </button>
+        <button
+          class="btn"
+          title=${msg('A random style, fabric, print and color')}
+          @click=${() => this.#emit('shuffle', null)}
+        >
+          ${icon(Dices)} ${msg('Shuffle', { desc: 'Button: dresses the garment in a random look' })}
         </button>
       </div>
       <!-- Sharing fits one row with short visible words; each accessible name contains its word

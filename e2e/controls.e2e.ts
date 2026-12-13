@@ -1,3 +1,4 @@
+import { readCloth } from './cloth';
 import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
 
 /** Clicks every option the panel offers in one engine; any console error fails the test. */
@@ -44,6 +45,22 @@ test('every control works on Jolt', async ({ page }) => {
   await expectEngineRunning(page, 'nedo');
   await panel(page).getByRole('radio', { name: /Jolt/ }).check();
   await exerciseControls(page, 'jolt');
+});
+
+test('Shuffle puts a new look on the cloth each time', async ({ page }) => {
+  await page.goto('./?debug');
+  await expectEngineRunning(page, 'nedo');
+  const shuffle = panel(page).getByRole('button', { name: 'Shuffle', exact: true });
+  let vertices = (await readCloth(page)).positions!.length;
+  let search = new URL(page.url()).search;
+  for (let i = 0; i < 3; i++) {
+    await shuffle.click();
+    await expect.poll(() => new URL(page.url()).search).not.toBe(search);
+    search = new URL(page.url()).search;
+    // Every style has its own number of rings, so the new style is on the cloth, not just the URL.
+    await expect.poll(async () => (await readCloth(page)).positions?.length).not.toBe(vertices);
+    vertices = (await readCloth(page)).positions!.length;
+  }
 });
 
 test('dragging the cloth and orbiting around it raise no errors', async ({ page }) => {
