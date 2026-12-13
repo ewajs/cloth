@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee and the hoodie in their fabrics, sizes and a try-on body, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; failing after its GPU buffers exist still falls back; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
@@ -214,6 +214,15 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   under the hood's lifted edge through a wide neckline (no gap in the mesh; 4 triangles also cut
   13 mm into the neck at rest), now mostly gone. Physics e2e: penetration 0.0 mm on both engines,
   worst edge 1.05–1.06 (NeDO) and 1.28–1.76 (Jolt).
+- **The shirt** (2,354 vertices in S; collar, placket and buttons, long sleeves with cuffs, a
+  shirttail hem; cotton, satin or chiffon; plain, stripes or gingham): ivory, dusty blue, wine,
+  terracotta, green and cobalt; front, side and back; desktop and phone in en and es-AR, on both
+  engines. It reads as a shirt on both. The collar's points first met below the throat and hung
+  like a cravat; turned to their own sides they frame the top button. From the side the points
+  stand a few millimeters off the chest. Stripes run down the sleeves and the set-in sleeve shows
+  its seam at the shoulder, as a real shirt's does. Physics e2e: penetration 0.0 mm on both
+  engines, worst edge 1.05–1.09 (NeDO) and 1.13–1.20 (Jolt). Frame rate on the M1 Pro at pixel
+  ratio 2: NeDO 81–89 fps (the tee 92), Jolt 120 with a 3.7 ms step.
 - **NeDO with the WebKit shader patch** runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.

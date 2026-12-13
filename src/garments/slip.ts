@@ -113,6 +113,20 @@ export interface GarmentMesh {
   readonly ribHeight?: number;
   /** Per-vertex bending stiffness hint for the engines (see `ClothSpec.stiffness`); none is 1. */
   readonly stiffness?: Float32Array;
+  /** A button placket down the front center, drawn by the shader (a shirt); none on most. */
+  readonly placket?: Placket;
+}
+
+/** A button placket for the shader: where its stitch lines and buttons go, meters. */
+export interface Placket {
+  /** Half its width along the body (a stitch line down each edge). */
+  readonly halfWidth: number;
+  /** Distance between buttons, and the lowest and highest button's height above the hem. */
+  readonly spacing: number;
+  readonly lowest: number;
+  readonly highest: number;
+  /** Meters one full turn of `around` spans on the body (to measure across the front). */
+  readonly perimeter: number;
 }
 
 /**

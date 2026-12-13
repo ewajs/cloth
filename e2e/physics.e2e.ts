@@ -106,7 +106,8 @@ for (const engine of ENGINES) {
   });
   // The tee, over the form with arms: in each of its fabrics, the smallest and largest sizes and a
   // try-on body. Its sleeves must stay outside the arms, and it must stay up on the shoulders.
-  // The hoodie, with its long sleeves and its hood falling onto the back, likewise.
+  // The hoodie, with its long sleeves and its hood falling onto the back, likewise; and the shirt,
+  // with its collar and cuffs.
   for (const [garment, query, label] of [
     ['tee', 'fabric=jersey', 'jersey'],
     ['tee', 'fabric=cotton', 'cotton'],
@@ -117,6 +118,11 @@ for (const engine of ENGINES) {
     ['hoodie', 'fabric=jersey', 'jersey'],
     ['hoodie', 'size=xs', 'size xs'],
     ['hoodie', 'size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
+    ['shirt', 'fabric=cotton', 'cotton'],
+    ['shirt', 'fabric=satin', 'satin'],
+    ['shirt', 'fabric=chiffon', 'chiffon'],
+    ['shirt', 'size=xs', 'size xs'],
+    ['shirt', 'size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
   ] as const) {
     test(`${engine}, the ${garment} in ${label}: settles sanely`, async ({ page }) => {
       const cloth = await expectSettlesSanely(

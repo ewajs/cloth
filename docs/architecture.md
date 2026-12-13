@@ -211,13 +211,32 @@ only a slit of the lining from behind, as a hood pushed back does; opened as wid
 lay on the back as a flat loop showing its whole lining, like a cape collar. The hood starts
 clear of the body and the back panel, and gravity lays it on the back.
 
+**The shirt** is the same builder with `DEFAULT_SHIRT`: woven, so it has no rib (its cuffs are
+narrowed bands, `rib.ribbed: false`, and its hem is not gathered, `rib.hem: false`), long sleeves,
+a curved shirttail hem and a turned-down collar.
+- **Shirttail** (`TopParams.hemCurve`): each column of the body ends `hemCurve · cos²θ` lower at
+  the front and back center than at the sides (8 cm), so the hem curves up over the hips.
+- **Collar** (`TopParams.collar`, `buildCollar`): sewn to the same neckline loop the hood uses. A
+  stand rises straight up the neck (`stand`), rolls over (`COLLAR_ROLL`) and falls outward and down
+  (`fallOut`, `fallDown`). Near the front center the fall lengthens into the two points (`point`,
+  over `COLLAR_POINT_SPAN` of the neckline) and turns towards its own side (`COLLAR_SPREAD`), so
+  the points frame the top button. Without the turn the two ends met below the throat and hung like
+  a cravat. The collar is 8× stiffer than the fabric (`COLLAR_STIFFNESS`, see below), as an
+  interfaced collar is.
+- **Placket and buttons** (`TopParams.placket`, `GarmentMesh.placket`, `src/scene/placket.ts`):
+  drawn in the shader, not modeled. The front band is measured on the pattern, in meters across
+  from the front center (from `around`, times the body's perimeter) and up from the hem
+  (`fromHem`): a stitch line down each edge of the band and pearly round buttons `spacing` apart,
+  from `lowest` up to just under the collar. They stay off the sleeves, the collar and the fit map.
+
 **Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
 per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
 (`HOOD_STIFFNESS`) a quarter of the way from the neckline, so it folds back at the neck but its shell
 keeps its round shape, as a lined, double-layered hood does. Jolt divides each bend constraint's
 compliance by the mean of its four vertices and, where it is over 1, keeps the constraint's sewn
 angle instead of bending towards flat. NeDO sets bending per body, so it ignores the hint; its hood
-reads as a hood without it. A collar, cuffs or a waistband can use the same hint. The neckline needs a
+reads as a hood without it. The shirt's collar uses the same hint (8): on NeDO it holds its
+points anyway. The neckline needs a
 multiple of 4 vertices (two folds at the crown), which a unit test checks in every size.
 
 **Rib bands** (`TopParams.rib`): the hoodie's last 6 cm at the hem and at the cuffs are cut 15%
