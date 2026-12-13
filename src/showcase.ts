@@ -9,6 +9,7 @@ import type {
   FabricId,
   Vec3,
 } from './engines/types';
+import type { GarmentId } from './garments/garments';
 import { styleById, type StyleId } from './garments/styles';
 import type { Display } from './scene/displays';
 import { hasBody } from './scene/fitMap';
@@ -88,8 +89,11 @@ const STEP_MS_SMOOTHING = 0.05;
  * simulates. Switching engines is live: the new engine loads in the background, then the old
  * garment dissolves, the new one weaves in (see `createDissolve`) and the cloth starts from rest.
  */
-/** What the garment is: its silhouette, fabric, print and color (`#rrggbb`). */
+/**
+ * What the garment is: its kind, silhouette (nightgowns only), fabric, print and color (`#rrggbb`).
+ */
 export interface GarmentLook {
+  readonly garment: GarmentId;
   readonly style: StyleId;
   readonly fabric: FabricId;
   readonly print: PrintId;
@@ -97,6 +101,11 @@ export interface GarmentLook {
 }
 
 export class Showcase {
+  private garment: GarmentId;
+  private style: StyleId;
+  private fabric: FabricId;
+  private color: string;
+  private print: PrintId;
   private loaded: Loaded | null = null;
   /** Bumped on every switch so a slow load that was superseded gets thrown away. */
   private generation = 0;
@@ -124,12 +133,14 @@ export class Showcase {
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.Camera,
     private display: Display,
-    private style: StyleId,
-    private fabric: FabricId,
-    private color: string,
-    private print: PrintId,
+    look: GarmentLook,
     private readonly transition: Transition = INSTANT,
   ) {
+    this.garment = look.garment;
+    this.style = look.style;
+    this.fabric = look.fabric;
+    this.color = look.color;
+    this.print = look.print;
     scene.add(this.stage);
     this.stage.add(display.object);
   }
@@ -191,6 +202,7 @@ export class Showcase {
     let added: ReturnType<Showcase['addGarments']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
     const built = {
+      garment: this.garment,
       style: this.style,
       fabric: this.fabric,
       color: this.color,
@@ -215,7 +227,12 @@ export class Showcase {
     }
     this.loaded = { factory, engine, ...added };
     this.stepMs = 0;
-    if (built.style !== this.style || built.fabric !== this.fabric) this.rebuildGarment();
+    if (
+      built.garment !== this.garment ||
+      built.style !== this.style ||
+      built.fabric !== this.fabric
+    )
+      this.rebuildGarment();
     else {
       if (built.color !== this.color || built.print !== this.print || built.fit !== this.fit)
         this.restyle();
@@ -227,8 +244,18 @@ export class Showcase {
    * Engines cannot remove colliders, so a new display reloads the current engine with the new
    * display's colliders (the same path as an engine switch).
    */
-  async setDisplay(display: Display, twin: Twin | null = this.twin): Promise<void> {
-    if (display === this.display && sameTwin(twin, this.twin)) return;
+  async setDisplay(
+    display: Display,
+    twin: Twin | null = this.twin,
+    look?: GarmentLook,
+  ): Promise<void> {
+    if (display === this.display && sameTwin(twin, this.twin)) {
+      if (look) this.setLook(look);
+      return;
+    }
+    // The reload builds the garment anew, so a new look only has to be noted (a new garment may
+    // need another display: a tee goes on the form).
+    if (look) this.note(look);
     if (this.loaded) {
       await this.useEngine(this.loaded.factory, display, twin);
       return;
@@ -264,18 +291,26 @@ export class Showcase {
 
   /**
    * Dresses the garment in `look`, any of its fields changed at once (Shuffle changes them all). A
-   * new silhouette is a new mesh and a fabric changes how the cloth moves, so either rebuilds the
-   * garment in the current engine, once; a color or print only gives the running cloth a new look.
+   * new garment or silhouette is a new mesh and a fabric changes how the cloth moves, so any of
+   * them rebuilds the garment in the current engine, once; a color or print only gives the running
+   * cloth a new look.
    */
   setLook(look: GarmentLook): void {
-    const rebuilds = look.style !== this.style || look.fabric !== this.fabric;
+    const rebuilds =
+      look.garment !== this.garment || look.style !== this.style || look.fabric !== this.fabric;
     const restyles = look.color !== this.color || look.print !== this.print;
+    this.note(look);
+    if (rebuilds) this.rebuildGarment();
+    else if (restyles) this.restyle();
+  }
+
+  /** Remembers `look` for the next garment built, leaving the one on stage as it is. */
+  private note(look: GarmentLook): void {
+    this.garment = look.garment;
     this.style = look.style;
     this.fabric = look.fabric;
     this.color = look.color;
     this.print = look.print;
-    if (rebuilds) this.rebuildGarment();
-    else if (restyles) this.restyle();
   }
 
   /**
@@ -390,7 +425,7 @@ export class Showcase {
 
   /** Builds the garment for `display` and adds it to `engine`, `shift` meters along +x. */
   private addGarment(engine: ClothEngine, display: Display, shift: number): Garment {
-    const garment = display.buildGarment(styleById(this.style).params);
+    const garment = display.buildGarment(this.garment, styleById(this.style).params);
     if (shift !== 0) {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
     }

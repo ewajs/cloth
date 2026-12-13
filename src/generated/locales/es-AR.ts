@@ -10,6 +10,7 @@
 
     export const templates = {
       's0102b6381aae6e27': `Un camisón simulado como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.`,
+'s01a65667e53cb33d': `Prenda`,
 's01aa32da9596483c': `Reiniciar tela`,
 's0321f67360403969': `Lunares`,
 's03c254fb08f4b409': `Musculosa`,
@@ -56,6 +57,7 @@
 's4ff3746d9b055f1d': `Rayas`,
 's51f77a432036d418': `Gasa`,
 's564f08379d2a5db6': `Marfil`,
+'s5aa35ce08c7ece5a': `Camisón`,
 's5d970af9b0774ede': `Modal`,
 's5e8250fb85d64c23': `Cerrar`,
 's60ffc59f3283ac08': `Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.`,

@@ -16,7 +16,13 @@ function seeded(seed: number): () => number {
 }
 
 describe('shuffleLook', () => {
-  const start: Look = { style: 'slip', fabric: 'satin', print: 'none', color: 'ivory' };
+  const start: Look = {
+    garment: 'nightgown',
+    style: 'slip',
+    fabric: 'satin',
+    print: 'none',
+    color: 'ivory',
+  };
 
   it('always changes the style, fabric and color, to ones the panel offers', () => {
     const random = seeded(1);

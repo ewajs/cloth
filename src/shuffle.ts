@@ -1,33 +1,38 @@
-import { COLORS, FABRICS } from './fabrics';
+import { COLORS } from './fabrics';
+import { garmentById } from './garments/garments';
 import { STYLES } from './garments/styles';
-import { PRINTS } from './scene/print';
 import type { AppState } from './state';
 
 /** The fields Shuffle picks: what the garment is, not where or how it is shown. */
-export type Look = Pick<AppState, 'style' | 'fabric' | 'print' | 'color'>;
+export type Look = Pick<AppState, 'garment' | 'style' | 'fabric' | 'print' | 'color'>;
 
 /** How often a shuffled look is plain rather than printed: most nightwear is. */
 const PLAIN_ODDS = 0.4;
 
 /**
- * A random look for the Shuffle button. Style, fabric and color always change, so every press
- * visibly does something; the color is one of the swatches, which are chosen to look good on every
- * fabric. Some looks are plain, the rest get any print.
+ * A random look for the Shuffle button, for the same kind of garment, in the fabrics and prints it
+ * is offered in. Style (for nightgowns), fabric and color change whenever there is another one, so
+ * every press visibly does something; the color is one of the swatches, which are chosen to look
+ * good on every fabric. Some looks are plain, the rest get any print the garment has.
  */
 export function shuffleLook(current: Look, random: () => number = Math.random): Look {
   const pick = <T>(options: readonly T[]): T => options[Math.floor(random() * options.length)];
-  const other = <T>(options: readonly T[], now: T): T => pick(options.filter((o) => o !== now));
-  const printed = PRINTS.filter((p) => p !== 'none');
+  const other = <T>(options: readonly T[], now: T): T => {
+    const others = options.filter((o) => o !== now);
+    return others.length > 0 ? pick(others) : now;
+  };
+  const kind = garmentById(current.garment);
+  const printed = kind.prints.filter((p) => p !== 'none');
   return {
-    style: other(
-      STYLES.map((s) => s.id),
-      current.style,
-    ),
-    fabric: other(
-      FABRICS.map((f) => f.id),
-      current.fabric,
-    ),
-    print: random() < PLAIN_ODDS ? 'none' : pick(printed),
+    garment: current.garment,
+    style: kind.hasStyles
+      ? other(
+          STYLES.map((s) => s.id),
+          current.style,
+        )
+      : current.style,
+    fabric: other(kind.fabrics, current.fabric),
+    print: printed.length === 0 || random() < PLAIN_ODDS ? 'none' : pick(printed),
     color: other(
       COLORS.map((c) => c.id),
       current.color,
