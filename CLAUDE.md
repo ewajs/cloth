@@ -186,6 +186,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     and the demo tells Linux visitors how to turn WebGPU on;
   - Duet's review issue #75 fixed (seamless floral and leopard, waist in the size recommendation,
     visible disabled reasons, fit map without velvet's shading, notices clear of the panel).
+  - tops on the hanger (tee, hoodie, shirt), hung by their shoulder seams, on both engines.
 - Known gaps:
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);

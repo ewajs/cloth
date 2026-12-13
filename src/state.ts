@@ -204,6 +204,23 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
 }
 
 /**
+ * The state after switching to `garment`. Where the garment was shown follows the visitor's choice:
+ * on its kind's default display, the new kind's default (a nightgown on the hanger becomes a tee on
+ * the form); on another one, that same one if the new kind offers it (`withGarment` settles the
+ * rest).
+ */
+export function switchGarment(
+  state: AppState,
+  garment: GarmentId,
+  options: StateOptions,
+): AppState {
+  const before = rulesOf(state.garment, options);
+  const after = rulesOf(garment, options);
+  const display = state.display === before.displays[0] ? after.displays[0] : state.display;
+  return { ...state, garment, display };
+}
+
+/**
  * Keeps a state consistent with its body: the garment never in a size smaller than the one
  * recommended for the body (it would start out inside the form), and sizes compared only while
  * there is a size to compare with. `options` tells how the garment is sized (its `sizing`; without

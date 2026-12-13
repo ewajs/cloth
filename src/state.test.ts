@@ -4,6 +4,7 @@ import {
   isDebug,
   readState,
   stateToSearch,
+  switchGarment,
   withBody,
   withGarment,
   type StateOptions,
@@ -243,6 +244,37 @@ describe('the garment', () => {
     expect(withGarment({ ...ivory, garment: BOTTOM }, OPTIONS).color).toBe('ivory');
     const custom = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
     expect(withGarment({ ...custom, garment: BOTTOM }, OPTIONS).color).toBe('#c45a3b');
+  });
+});
+
+describe('switchGarment', () => {
+  /** As OPTIONS, but the top hangs on the hanger too (its default stays the form). */
+  const options: StateOptions = {
+    ...OPTIONS,
+    garments: OPTIONS.garments.map((g) =>
+      g.id === TOP ? { ...g, displays: ['form', 'hanger'] } : g,
+    ),
+  };
+
+  it("takes the new kind's default display from its kind's default", () => {
+    const state = defaultState(options);
+    expect(state.display).toBe('hanger');
+    expect(switchGarment(state, TOP, options)).toMatchObject({ garment: TOP, display: 'form' });
+    const top = { ...state, garment: TOP, display: 'form' } as const;
+    expect(switchGarment(top, 'nightgown', options).display).toBe('hanger');
+  });
+
+  it('keeps a display the visitor chose where the new kind is offered on it', () => {
+    const onForm = { ...defaultState(options), display: 'form' } as const;
+    expect(switchGarment(onForm, TOP, options).display).toBe('form');
+    const topOnHanger = { ...onForm, garment: TOP, display: 'hanger' } as const;
+    expect(switchGarment(topOnHanger, 'nightgown', options).display).toBe('hanger');
+  });
+
+  it("leaves one the new kind isn't offered on for withGarment to settle", () => {
+    const topOnHanger = { ...defaultState(options), garment: TOP, display: 'hanger' } as const;
+    const next = switchGarment(topOnHanger, BOTTOM, options);
+    expect(withGarment(next, options).display).toBe('legs');
   });
 });
 

@@ -34,10 +34,10 @@ export const GARMENTS: readonly GarmentKind[] = [
     hasStyles: true,
     form: 'torso',
   },
-  // A crew-neck tee with short sleeves, on the form with arms.
+  // A crew-neck tee with short sleeves, on the form with arms, or on the hanger.
   {
     id: 'tee',
-    displays: ['form'],
+    displays: ['form', 'hanger'],
     fabrics: ['jersey', 'cotton'],
     prints: PRINTS,
     hasStyles: false,
@@ -47,18 +47,18 @@ export const GARMENTS: readonly GarmentKind[] = [
   // cotton jersey; plain or striped, as hoodies are.
   {
     id: 'hoodie',
-    displays: ['form'],
+    displays: ['form', 'hanger'],
     fabrics: ['fleece', 'jersey'],
     prints: ['none', 'stripes'],
     hasStyles: false,
     form: 'arms',
   },
   // A button-up shirt: collar, placket, long sleeves with cuffs and a curved shirttail hem, on the
-  // form with arms. Woven: cotton poplin, satin or chiffon; plain, striped or gingham, as shirts
-  // are.
+  // form with arms, or on the hanger. Woven: cotton poplin, satin or chiffon; plain, striped or
+  // gingham, as shirts are.
   {
     id: 'shirt',
-    displays: ['form'],
+    displays: ['form', 'hanger'],
     fabrics: ['cotton', 'satin', 'chiffon'],
     prints: ['none', 'stripes', 'gingham'],
     hasStyles: false,

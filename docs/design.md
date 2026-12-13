@@ -39,6 +39,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
 
 - **Hanger** on a display arm coming out of the backdrop wall, so it does not float. The arm turns
   with the studio about the hook, so it always runs back into the wall.
+  Tops (tee, hoodie, shirt) hang on it by their shoulder seams, cut flatter than on the form so they
+  read as a garment on a hanger, not a body; sleeves fall straight down the sides.
 - **Dress form.** The colliders are capsules, because every engine supports them. The body is a
   stack of **horizontal** capsules 4 cm apart, one per level of a size S profile (`PROFILE` in
   `src/scene/dressForm.ts`: half-width, half-depth and forward lean at each height). Each capsule's
@@ -233,6 +235,11 @@ two optional cuts:
   the bust and waist easing from snug to fitted.
 - **Camera**: each display has a focus and a starting distance (`displays.ts`). The dress form
   frames from farther away and lower, so the longest styles show whole, hem included.
+  A top on the hanger is framed closer and higher (focus 1.42 m, 2.5 m away), as a 4:5 product
+  shot of the hanger and the hem.
+- **Display row**: only the displays the garment is offered on, always Hanger before Dress form.
+  Tops start on the form with arms; picking a garment keeps a display the visitor chose when the
+  new garment is offered on it.
 
 ## UI tokens (`src/tokens.css`)
 

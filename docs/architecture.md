@@ -184,6 +184,24 @@ The arms are colliders, so a form with arms is a different display (`createDispl
 arms)`, cached separately), and switching between a top and a nightgown reloads the engine. The
 form with arms frames the upper body (focus 1.1 m, 3.4 m away) instead of the whole length.
 
+**Tops on the hanger.** The tee, the hoodie and the shirt hang on the hanger too (their default stays
+the form with arms). The hanger has no colliders, so the bar holds everything: `buildTop` takes a
+`pinReach`, and on the hanger it pins the whole shoulder seam out to the shoulder point instead of
+only where the shoulder capsule is (as the nightgown's straps are pinned to the bar). `hangOnBar` then
+lifts the top so each pinned vertex rests 4 mm over the bar's arc, interpolating the lift between pins,
+and centers the seams on the hook. The top is built from the form's frame with the chest and hem
+depth cut to 45% (`HANGER_TOP_DEPTH`): Jolt's bend constraints keep the curvature of the shape they
+start from, so a top cut round for a bust kept a bust on an empty hanger; the flatter cut hangs flat,
+and with no colliders nothing pushes it back out. Jolt's self-collision keeps long sleeves off the
+body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
+Jeans stay on the legs form.
+
+Switching garments picks the display with `switchGarment` in state.ts: from a kind's default display
+the new kind starts on its own default (a nightgown on the hanger becomes a tee on the form); from
+another display it stays there if the new kind is offered on it (a tee on the hanger becomes a
+shirt on the hanger, or a nightgown on the hanger), and `withGarment` settles the rest. The Display
+row lists what the garment is offered on in one order, Hanger before Dress form (`DISPLAY_ORDER`).
+
 **The legs form, for trousers.** A garment kind with `form: 'legs'` is shown on a lower-body form
 (`legsForm` and `createLegsForm` in dressForm.ts, `display=legs`). Its pelvis is the dress form's own
 capsule levels from just above the waist to the crotch, so its waist and hips are the dress form's

@@ -37,10 +37,20 @@ test('switching garments offers only what each is made in, and comes back as it 
   await expectEngineRunning(page, 'nedo');
   await button('Cotton').click();
   await expect(page).toHaveURL(/\?garment=tee&fabric=cotton$/);
-  // Back to the nightgown: its style comes back, it stays on the form the tee was on, and cotton
-  // is a nightgown fabric too.
+  // Back to the nightgown: its style comes back, and its own default display (the tee was on its
+  // default, the form), and cotton is a nightgown fabric too.
   await button('Nightgown').click();
-  await expect(page).toHaveURL(/\?display=form&style=maxi&fabric=cotton$/);
+  await expect(page).toHaveURL(/\?style=maxi&fabric=cotton$/);
+  await expectEngineRunning(page, 'nedo');
+  // A display the visitor picked carries over where the next garment hangs too.
+  await button('T-shirt').click();
+  await expect(page).toHaveURL(/\?garment=tee&fabric=cotton$/);
+  await button('Hanger').click();
+  await expect(page).toHaveURL(/\?garment=tee&display=hanger&fabric=cotton$/);
+  await expectEngineRunning(page, 'nedo');
+  await button('Shirt').click();
+  // (Cotton is the shirt's first fabric, so the link leaves it out.)
+  await expect(page).toHaveURL(/\?garment=shirt&display=hanger$/);
   await expectEngineRunning(page, 'nedo');
 });
 

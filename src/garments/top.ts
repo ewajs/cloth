@@ -282,7 +282,16 @@ const CLEARANCE = 0.006;
  */
 const PANEL_CURVE = 2.5;
 
-export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): GarmentMesh {
+/**
+ * Builds a top around `frame`. `pinReach` is how far out (|x|, meters) the shoulder seams are
+ * pinned: by default only where they rest on the shoulder capsule (the form and its arms hold the
+ * rest); on the hanger, which holds nothing else, the whole seam out to the shoulder point.
+ */
+export function buildTop(
+  frame: TopFrame,
+  params: TopParams = DEFAULT_TEE,
+  pinReach = frame.shoulderHalfSpan + frame.shoulderRadius / 2,
+): GarmentMesh {
   const n = params.columns;
   const h = params.armholeColumns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
@@ -439,8 +448,7 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
   for (const j of front) {
     const top = panel.get(j)![panelRows];
     const [x] = out.position(top);
-    if (topOf(j).seam && Math.abs(x) <= frame.shoulderHalfSpan + frame.shoulderRadius / 2)
-      pinned.push(top);
+    if (topOf(j).seam && Math.abs(x) <= pinReach) pinned.push(top);
   }
 
   // 4. The hood, sewn to the neckline: the front panel's top from the seam on one side of the neck

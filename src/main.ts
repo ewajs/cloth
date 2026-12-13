@@ -16,7 +16,13 @@ import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
-import { createDisplays, isForm, type Display, type DisplayId } from './scene/displays';
+import {
+  createDisplays,
+  DISPLAY_ORDER,
+  isForm,
+  type Display,
+  type DisplayId,
+} from './scene/displays';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
 import { Showcase, type GarmentLook, type Twin } from './showcase';
@@ -35,6 +41,7 @@ import {
   isDebug,
   readState,
   stateToSearch,
+  switchGarment,
   withBody,
   withGarment,
   type AppState,
@@ -250,7 +257,8 @@ async function main(): Promise<void> {
   /** Mirrors the state in the panel and the URL (without adding history entries). */
   function show(s: AppState): void {
     panel.garment = s.garment;
-    panel.displays = garmentById(s.garment).displays;
+    const offered = garmentById(s.garment).displays;
+    panel.displays = DISPLAY_ORDER.filter((d) => offered.includes(d));
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
     panel.size = s.size;
@@ -680,7 +688,10 @@ async function main(): Promise<void> {
     // The fit map measures against the form, so it goes off on the hanger.
     change(isForm(display) ? { display } : { display, fit: false });
   });
-  panel.addEventListener('garment-change', (e) => change({ garment: detail(e) }));
+  panel.addEventListener('garment-change', (e) => {
+    const next = switchGarment(state, detail(e), options);
+    change({ garment: next.garment, display: next.display });
+  });
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {
