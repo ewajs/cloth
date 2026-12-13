@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 const weightsStub = fileURLToPath(
   new URL('./src/engines/nedo/weightsModuleStub.ts', import.meta.url),
@@ -34,6 +35,11 @@ export default defineConfig({
   optimizeDeps: {
     // Keep nedo-web-sim out of dev pre-bundling so the weights redirect above applies in `vite dev` too.
     exclude: ['nedo-web-sim'],
+  },
+  test: {
+    // Agent worktrees live under .claude/worktrees/ inside the checkout; their copies of the tests
+    // are not this checkout's.
+    exclude: [...configDefaults.exclude, '.claude/**'],
   },
   build: {
     target: 'es2022',
