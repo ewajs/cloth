@@ -161,6 +161,12 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   read as a relaxed crew-neck tee: the body hangs from the shoulders, the sleeves follow the arms,
   stripes keep their width from the body onto the sleeves. Physics e2e for the tee, both engines:
   penetration 0.0 mm, mean edge stretch 0.98–1.01, still on the shoulders after settling.
+- **Tee polish** (softer jersey, a little waist shaping and hem flare, arms rounded at the wrists):
+  compared side by side with the first tee on the Mac, NeDO stripes and wine, Jolt gingham, plus
+  dots on the phone in es-AR and XL on a 107-60-84 try-on form. The tee settles onto the shoulders
+  and bust, its sleeves fold onto the arms and its hem waves a little; it still forms few deep
+  folds. Physics e2e: penetration 0.0 mm, mean stretch 0.995–1.002, NeDO's worst edge 1.04–1.10
+  (it was up to 1.17).
  runs in Chrome (the patch applies in every browser), and
   the physics e2e passes with it. Playwright's WebKit has no WebGPU, so it is not tested in WebKit.
 - **The live site** (https://ezequielwajs.com/cloth/) gets redeployed from `main` after each merge.
