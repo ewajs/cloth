@@ -154,7 +154,8 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   a density of 0.17 the worst was 1.95, so velvet stays at cotton's 0.14. NeDO on the form at pixel ratio 2: 100–112 fps in velvet, 86–87 in satin.
 - **The tee** (1,654 vertices in XS): ivory, wine, midnight, sage and dusty blue, plain, stripes,
   dots and gingham, XS, S, XL and XL on a 107-60-84 try-on form, desktop and phone, English and
-  es-AR, on Jolt (60 fps on the Linux desktop) and NeDO (settled, at the desktop's 2–6 fps). Both
+  es-AR, on Jolt and NeDO: on the M1 Pro both at 120 fps (pixel ratio 1; NeDO 97 in phone
+  emulation), on the Linux desktop Jolt at 60 and NeDO at 2–6 fps. Both
   read as a relaxed crew-neck tee: the body hangs from the shoulders, the sleeves follow the arms,
   stripes keep their width from the body onto the sleeves. Physics e2e for the tee, both engines:
   penetration 0.0 mm, mean edge stretch 0.98–1.01, still on the shoulders after settling.
