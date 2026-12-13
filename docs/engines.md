@@ -53,6 +53,9 @@ softest after modal), bends far more easily (8e-5, between chiffon and satin) an
 less. At cotton's 3e-4 the tee stood around the form as a stiff tube and its sleeves as cylinders;
 softer, it settles onto the shoulders and the bust and its sleeves fold onto the arms.
 
+The shirt uses the woven fabrics as they are: cotton (as poplin), satin and chiffon. Its collar
+needs no help on NeDO: bending towards its cut shape keeps the points lying on the chest.
+
 Fleece (the hoodie's) is the heaviest fabric (0.2 kg/m²), a little stiffer to bend than jersey
 because it is thicker, and it grips like velvet. At 2e-4 the hood stayed half upright behind the
 neck; at 1.2e-4 it lies on the back.
@@ -223,7 +226,7 @@ stiffness, so its shell keeps its shape while it still folds back at the neck. W
 narrower opening where it lies, Jolt's hood reads as a hood from behind (two side panels folded
 over a slit of lining) instead of a flat open loop; in jersey it used to crumple, and now lies as a
 soft hood. At 3 and 4 the jersey hood still crumpled; at 6 with a deeper hood it stood out behind the
-neck.
+neck. The shirt's collar is 8× too, and keeps its roll and points in cotton, satin and chiffon.
 
 Shared by every fabric:
 

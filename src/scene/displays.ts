@@ -4,7 +4,13 @@ import type { Body } from '../garments/body';
 import type { GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
-import { buildTop, DEFAULT_HOODIE, DEFAULT_TEE, type TopParams } from '../garments/top';
+import {
+  buildTop,
+  DEFAULT_HOODIE,
+  DEFAULT_SHIRT,
+  DEFAULT_TEE,
+  type TopParams,
+} from '../garments/top';
 import {
   armColliders,
   createDressForm,
@@ -85,6 +91,13 @@ export function gradeTop(top: TopParams, girth: number): TopParams {
   };
 }
 
+/** Each top's pattern, before grading. */
+const TOPS: Record<Exclude<GarmentId, 'nightgown'>, TopParams> = {
+  tee: DEFAULT_TEE,
+  hoodie: DEFAULT_HOODIE,
+  shirt: DEFAULT_SHIRT,
+};
+
 /**
  * The hanger and the dress form, with the form and every garment graded by `girth` (see `SIZES`).
  * With a `body` (the try-on), the form takes its shape instead, and the garments keep `girth`.
@@ -120,10 +133,7 @@ export function createDisplays(girth = 1, body?: Body, arms = false): readonly D
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
       buildGarment: (garment, style) =>
         garment !== 'nightgown'
-          ? buildTop(
-              topFrame(girth, body),
-              gradeTop(garment === 'hoodie' ? DEFAULT_HOODIE : DEFAULT_TEE, girth),
-            )
+          ? buildTop(topFrame(girth, body), gradeTop(TOPS[garment], girth))
           : buildSlip(
               FORM_ANCHOR,
               gradeStyle(

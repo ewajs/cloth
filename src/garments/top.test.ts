@@ -13,6 +13,7 @@ import { SIZES } from './sizes';
 const TOPS = [
   { garment: 'tee', minVertices: 1400, maxVertices: 2200 },
   { garment: 'hoodie', minVertices: 2200, maxVertices: 3600 },
+  { garment: 'shirt', minVertices: 1800, maxVertices: 3200 },
 ] as const;
 
 /** A top as the dress form with arms builds it, and that form's colliders. */

@@ -654,6 +654,11 @@
   <target>Buzo con capucha</target>
   <note from="lit-localize">Kind of garment: a sweatshirt with a hood; in Argentina, buzo con capucha</note>
 </trans-unit>
+<trans-unit id="se9112eaf85fcfaa3">
+  <source>Shirt</source>
+  <target>Camisa</target>
+  <note from="lit-localize">Kind of garment: a button-up shirt; in Argentina, camisa</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

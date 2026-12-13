@@ -64,7 +64,12 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
-  fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped.
+  fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;
+  cotton, satin and chiffon for the shirt, plain, striped or gingham.
+- **Placket** (the shirt's, `src/scene/placket.ts`): two stitch lines 3.2 cm apart down the front,
+  30% darker than the cloth and under 2 mm wide, antialiased with `fwidth`; and pearly off-white
+  buttons (`#f2efe6`, 5.5 mm radius, a darker rim at three quarters of it) every 8.5 cm. The
+  buttons stay the same on every color and print, as real ones do.
 - **Rib** (the hoodie's waistband and cuffs, `src/scene/rib.ts`): fine ridges along the band, about
   1.2 cm apart around the body (fewer around a cuff), darkening the color by up to 22% between them.
   They fade out where they would be finer than a pixel or two, so they never shimmer, and stay off

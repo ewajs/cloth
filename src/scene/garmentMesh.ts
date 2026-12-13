@@ -11,11 +11,12 @@ import type { Node } from 'three/webgpu';
 import { fabricById } from '../fabrics';
 import { log } from '../log';
 import type { ColliderSpec, FabricId } from '../engines/types';
-import type { GarmentMesh } from '../garments/slip';
+import type { GarmentMesh, Placket } from '../garments/slip';
 import { createDissolve, type Dissolve } from './dissolve';
 import { fitColor } from './fitMap';
 import { laceOpacity } from './lace';
 import { printColor, printMask, type PrintId } from './print';
+import { placketShade } from './placket';
 import { ribShade } from './rib';
 
 /**
@@ -50,6 +51,7 @@ export function createGarmentMesh(
   const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
   mesh.userData.print = colors;
   mesh.userData.ribHeight = garment.ribHeight;
+  mesh.userData.placket = garment.placket;
   applyLook(mesh, fabric, color, print, fitTo);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -131,10 +133,16 @@ export function applyLook(
     const shaded = pile ? pileShade(base ?? colors.base) : base;
     // Rib bands (a hoodie's waistband and cuffs), not on the fit map.
     const ribHeight = mesh.userData.ribHeight as number | undefined;
-    material.colorNode =
+    const ribbed =
       ribHeight !== undefined && fitTo === null
         ? (shaded ?? colors.base).mul(ribShade(ribHeight))
         : shaded;
+    // A shirt's placket and buttons, not on the fit map either.
+    const placket = mesh.userData.placket as Placket | undefined;
+    material.colorNode =
+      placket !== undefined && fitTo === null
+        ? placketShade(placket, ribbed ?? colors.base)
+        : ribbed;
     material.needsUpdate = true;
   }
 }

@@ -140,6 +140,7 @@
 'se1c804c964694f81': `Muy chico para tus medidas`,
 'se25b9425b8807e77': str`La GPU se volvió a detener, así que apagamos WebGPU. Te mostramos ${0}.`,
 'se50b7866f0d4f1d8': `Compará los dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.`,
+'se9112eaf85fcfaa3': `Camisa`,
 'sec2741806e44a967': `Necesita WebGPU. Probá con un Chrome o Edge recientes en una computadora, Chrome en Android, o Safari 26+ en iPhone, iPad o Mac. Si abriste este enlace dentro de Instagram u otra app, abrilo en tu navegador.`,
 'see8c7648d2da0899': `No funciona en este navegador.`,
 'seec6798afe90ffc8': `Estampado`,

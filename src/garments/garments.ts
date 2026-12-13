@@ -3,7 +3,7 @@ import { PRINTS } from '../scene/print';
 import type { GarmentRules } from '../state';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
-export type GarmentId = 'nightgown' | 'tee' | 'hoodie';
+export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt';
 
 /**
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
@@ -47,6 +47,17 @@ export const GARMENTS: readonly GarmentKind[] = [
     displays: ['form'],
     fabrics: ['fleece', 'jersey'],
     prints: ['none', 'stripes'],
+    hasStyles: false,
+    armsOnForm: true,
+  },
+  // A button-up shirt: collar, placket, long sleeves with cuffs and a curved shirttail hem, on the
+  // form with arms. Woven: cotton poplin, satin or chiffon; plain, striped or gingham, as shirts
+  // are.
+  {
+    id: 'shirt',
+    displays: ['form'],
+    fabrics: ['cotton', 'satin', 'chiffon'],
+    prints: ['none', 'stripes', 'gingham'],
     hasStyles: false,
     armsOnForm: true,
   },

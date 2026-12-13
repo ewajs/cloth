@@ -57,6 +57,38 @@ export interface TopParams {
   readonly hood?: HoodParams;
   /** Rib bands at the hem and the cuffs, gathering the cloth (a hoodie); none for a tee. */
   readonly rib?: RibParams;
+  /**
+   * A shirttail hem: how much higher the hem is at the side seams than at the front and back
+   * centers, meters (it curves between them). None is a straight hem.
+   */
+  readonly hemCurve?: number;
+  /** A turned-down shirt collar on the neckline (a shirt); none for a tee. */
+  readonly collar?: CollarParams;
+  /** A button placket down the front, drawn by the shader (`GarmentMesh.placket`). */
+  readonly placket?: PlacketParams;
+}
+
+/**
+ * A turned-down collar: a stand rising from the neckline, then the fall, folded down and out over
+ * it, longer at the front where it ends in points. The two front ends part a little at the center.
+ */
+export interface CollarParams {
+  /** The stand's height, meters. */
+  readonly stand: number;
+  /** How far the fall reaches out from the stand, and down from its top, meters. */
+  readonly fallOut: number;
+  readonly fallDown: number;
+  /** How much longer the fall is at the front ends (the points), over its length at the back. */
+  readonly point: number;
+}
+
+/** A button placket down the front center, from the hem to the neckline. */
+export interface PlacketParams {
+  /** Half its width, meters (a stitch line runs down each edge). */
+  readonly halfWidth: number;
+  /** Distance between buttons, and the lowest button's height above the hem, meters. */
+  readonly spacing: number;
+  readonly lowest: number;
 }
 
 /**
@@ -71,6 +103,10 @@ export interface RibParams {
   readonly gather: number;
   /** The cuff's radius around the arm, meters (pushed out to clear the arm if smaller). */
   readonly cuffRadius: number;
+  /** Whether there is a band at the hem too (true), or only at the cuffs (a shirt's). */
+  readonly hem?: boolean;
+  /** Whether the bands are knitted rib, shaded with ridges (true), or plain woven cuffs. */
+  readonly ribbed?: boolean;
 }
 
 /**
@@ -138,6 +174,31 @@ export const DEFAULT_HOODIE: TopParams = {
 };
 
 /**
+ * A button-up shirt at size S: a little longer than the tee with a shirttail hem, long sleeves
+ * ending in plain cuffs, a turned-down collar and a button placket.
+ */
+export const DEFAULT_SHIRT: TopParams = {
+  ...DEFAULT_TEE,
+  length: 0.74,
+  chestHalfWidth: 0.195,
+  chestHalfDepth: 0.118,
+  hemHalfWidth: 0.2,
+  hemHalfDepth: 0.13,
+  waistShaping: 0.06,
+  neckHalfWidth: 0.06,
+  neckDropFront: 0.04,
+  neckDropBack: 0.015,
+  neckReachFront: 0.075,
+  neckReachBack: 0.06,
+  sleeveLength: 0.34,
+  sleeveRadius: 0.055,
+  rib: { height: 0.055, gather: 0.85, cuffRadius: 0.042, hem: false, ribbed: false },
+  hemCurve: 0.08,
+  collar: { stand: 0.028, fallOut: 0.03, fallDown: 0.035, point: 0.7 },
+  placket: { halfWidth: 0.016, spacing: 0.085, lowest: 0.12 },
+};
+
+/**
  * What the top is built around, meters: the shoulders (a capsule along x at `shoulderY`) and the
  * arm on the +x side (the -x one mirrors it), from its joint along `armDirection`.
  */
@@ -199,20 +260,24 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
   };
   const reference = ellipsePerimeter(params.chestHalfWidth, params.chestHalfDepth);
   const chestArc = ringArcFractions(params.chestHalfWidth, params.chestHalfDepth, n);
+  // A shirttail hem rises towards the side seams (cos^2 is 1 there, 0 at the front and back).
+  const hemAt = (j: number) => hemY + (params.hemCurve ?? 0) * Math.cos(theta(j)) ** 2;
+  const hemBand = params.rib?.hem !== false;
   const body: number[][] = [];
   for (let r = 0; r <= bodyRows; r++) {
     const v = r / bodyRows;
     const y = lerp(armpitY, hemY, v);
-    const gather = lerp(1, params.rib?.gather ?? 1, ribBand(y - hemY, params));
+    const gather = hemBand ? lerp(1, params.rib?.gather ?? 1, ribBand(y - hemY, params)) : 1;
     const { a: width, b: depth } = ringAt(v);
     const [a, b] = [width * gather, depth * gather];
     const arc = ringArcFractions(a, b, n);
     body.push(
       Array.from({ length: n }, (_, j) =>
-        out.add([a * Math.cos(theta(j)), y, b * Math.sin(theta(j))], aroundAt(arc[j]), [
-          j / n,
-          1 - v,
-        ]),
+        out.add(
+          [a * Math.cos(theta(j)), lerp(armpitY, hemAt(j), v), b * Math.sin(theta(j))],
+          aroundAt(arc[j]),
+          [j / n, 1 - v],
+        ),
       ),
     );
   }
@@ -326,13 +391,31 @@ export function buildTop(frame: TopFrame, params: TopParams = DEFAULT_TEE): Garm
     const start = n / 4 - a;
     buildHood(out, [...neck.slice(start), ...neck.slice(0, start)], params.hood, params.rowSpacing);
   }
+  // 5. The collar, sewn to the same neckline.
+  if (params.collar) {
+    const neckFront = front.filter((j) => !topOf(j).seam);
+    const [a, b] = [neckFront[0] - 1, neckFront[neckFront.length - 1] + 1];
+    const tops = (columns: number[]) => columns.map((j) => panel.get(j)![panelRows]);
+    const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
+    const start = n / 4 - a;
+    buildCollar(out, [...neck.slice(start), ...neck.slice(0, start)], params.collar);
+  }
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
   // under the arms), push it out; the pinned seam rests where it is.
   out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
-  return { ...out.build(pinned), ribHeight: params.rib?.height };
+  const ribbed = params.rib && params.rib.ribbed !== false;
+  return {
+    ...out.build(pinned),
+    ribHeight: ribbed ? params.rib?.height : undefined,
+    placket: params.placket && {
+      ...params.placket,
+      perimeter: reference,
+      highest: shoulderLine - params.neckDropFront - hemY - params.placket.spacing / 2,
+    },
+  };
 }
 
 /**
@@ -519,6 +602,82 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
     }
   }
 }
+
+/**
+ * The collar on the neckline `loop` (closed, starting at the front center and heading towards -x).
+ * Each neckline vertex rises into a column: up the stand, over a roll, then out and down the fall,
+ * which lies on the shoulders. Columns 0 and L are the collar's two front ends: they share the
+ * neckline vertex and part above it, so the collar opens at the front center.
+ */
+function buildCollar(out: MeshBuilder, loop: number[], collar: CollarParams): void {
+  const L = loop.length;
+  const neck = loop.map((i) => out.position(i));
+  const center = scale(
+    neck.reduce((sum, p) => add(sum, p), [0, 0, 0] as Vec3),
+    1 / L,
+  );
+  const rows = COLLAR_STAND_ROWS + 1 + COLLAR_FALL_ROWS;
+  const grid: number[][] = [[...loop, loop[0]]];
+  for (let v = 1; v <= rows; v++) {
+    const row: number[] = [];
+    for (let u = 0; u <= L; u++) {
+      const base = neck[u % L];
+      // The front ends reach farther, ending in points that turn apart (outward from the neck and
+      // to their own side), so the two points frame the top button instead of meeting below it.
+      const front = Math.max(0, 1 - Math.min(u, L - u) / (L * COLLAR_POINT_SPAN));
+      const side = (u < L / 2 ? -1 : 1) * front;
+      const flat = sub(base, center);
+      const outward = normalize([flat[0] + side * COLLAR_SPREAD * length(flat), 0, flat[2]]);
+      const reach = 1 + collar.point * front * front;
+      const top = add(base, [0, collar.stand, 0]);
+      let p: Vec3;
+      if (v <= COLLAR_STAND_ROWS) {
+        p = add(base, [0, (collar.stand * v) / COLLAR_STAND_ROWS, 0]);
+      } else if (v === COLLAR_STAND_ROWS + 1) {
+        p = add(top, add(scale(outward, COLLAR_ROLL), [0, COLLAR_ROLL, 0]));
+      } else {
+        const f = (v - COLLAR_STAND_ROWS - 1) / COLLAR_FALL_ROWS;
+        p = add(
+          top,
+          add(scale(outward, 2 * COLLAR_ROLL + collar.fallOut * f * reach), [
+            0,
+            -collar.fallDown * f * reach,
+            0,
+          ]),
+        );
+      }
+      const angle = Math.atan2(outward[2], outward[0]);
+      const vertex = out.add(p, [Math.cos(angle), Math.sin(angle)], [u / L, 2 + v / rows]);
+      out.setStiffness(vertex, COLLAR_STIFFNESS);
+      row.push(vertex);
+    }
+    grid.push(row);
+  }
+  const flip = out.hasEdge(loop[0], loop[1]);
+  for (let v = 0; v < rows; v++) {
+    for (let u = 0; u < L; u++) {
+      const [a, b] = [grid[v][u], grid[v][u + 1]];
+      const [c, d] = [grid[v + 1][u + 1], grid[v + 1][u]];
+      if (flip) out.quad(b, a, d, c, v + u);
+      else out.quad(a, b, c, d, v + u);
+    }
+  }
+}
+
+/** Rows up the collar's stand, and down its fall (after the roll's row). */
+const COLLAR_STAND_ROWS = 2;
+const COLLAR_FALL_ROWS = 3;
+/** Radius of the roll where the fall folds over the stand, meters (the fall starts outside it). */
+const COLLAR_ROLL = 0.006;
+/** How far the two front ends turn apart (a share of their outward direction, sideways). */
+const COLLAR_SPREAD = 1.2;
+/** Share of the neckline, from each front end, over which the fall lengthens into the point. */
+const COLLAR_POINT_SPAN = 0.22;
+/**
+ * The collar's bending stiffness over the fabric's (`ClothSpec.stiffness`): interfaced, so it
+ * keeps its roll and lies flat on the shoulders instead of standing up or crumpling.
+ */
+const COLLAR_STIFFNESS = 8;
 
 /**
  * How far into a rib band a point `fromHem` meters above the hem (or the cuff) is: 1 inside the

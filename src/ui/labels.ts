@@ -31,6 +31,8 @@ export function garmentLabel(id: GarmentId): string {
       return msg('Hoodie', {
         desc: 'Kind of garment: a sweatshirt with a hood; in Argentina, buzo con capucha',
       });
+    case 'shirt':
+      return msg('Shirt', { desc: 'Kind of garment: a button-up shirt; in Argentina, camisa' });
   }
 }
 
