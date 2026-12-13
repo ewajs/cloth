@@ -184,27 +184,32 @@ export interface HoodParams {
   readonly tilt: number;
 }
 
-/** A tee at size S, for the dress form with arms. */
+/**
+ * A tee at size S, for the dress form with arms: a relaxed, boxy cut with dropped shoulders. The
+ * shoulder seams end on the upper arm and the armholes sit low, so the roomy body falls from under
+ * the arms in deep folds at the sides; its waves add soft ones in front, and the straight sides
+ * keep it from swinging out at the hem.
+ */
 export const DEFAULT_TEE: TopParams = {
   length: 0.68,
-  chestHalfWidth: 0.19,
-  chestHalfDepth: 0.112,
-  hemHalfWidth: 0.22,
+  chestHalfWidth: 0.215,
+  chestHalfDepth: 0.135,
+  hemHalfWidth: 0.215,
   hemHalfDepth: 0.145,
-  waistShaping: 0.05,
-  armpitDepth: 0.21,
-  shoulderPointOut: 0.025,
+  waistShaping: 0,
+  armpitDepth: 0.26,
+  shoulderPointOut: 0.045,
   neckHalfWidth: 0.075,
   neckDropFront: 0.07,
   neckDropBack: 0.02,
   neckReachFront: 0.085,
   neckReachBack: 0.065,
   sleeveLength: 0.07,
-  sleeveRadius: 0.07,
+  sleeveRadius: 0.08,
   columns: 48,
   armholeColumns: 4,
   rowSpacing: 0.025,
-  drape: { waves: 6, slack: 0.25, from: 0.1 },
+  drape: { waves: 6, slack: 0.2, from: 0.1 },
 };
 
 /**
@@ -220,6 +225,7 @@ export const DEFAULT_HOODIE: TopParams = {
   hemHalfDepth: 0.13,
   waistShaping: 0.03,
   armpitDepth: 0.22,
+  shoulderPointOut: 0.025, // set in, not dropped like the tee's
   neckHalfWidth: 0.056,
   neckDropFront: 0.07,
   sleeveLength: 0.33,
@@ -241,6 +247,8 @@ export const DEFAULT_SHIRT: TopParams = {
   hemHalfWidth: 0.2,
   hemHalfDepth: 0.13,
   waistShaping: 0.06,
+  armpitDepth: 0.21,
+  shoulderPointOut: 0.025, // set in, not dropped like the tee's
   neckHalfWidth: 0.06,
   neckDropFront: 0.04,
   neckDropBack: 0.015,

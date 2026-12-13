@@ -128,6 +128,33 @@ about 18 cm apart, its thickness one edge, 2.5 cm). Physics e2e for the tee (jer
 a try-on body), both engines: 10/10 pass. The folds stay soft rather than deep; the hem swings out a
 little more than a fitted tee would.
 
+### Drop-shoulder tee (Dec 13)
+
+More slack in the waves only gave softer folds and more of a swing top, so the tee got a
+different cut: a relaxed, boxy drop shoulder. Compared with screenshots from the front and the side,
+on the form with arms and on the hanger, on both engines:
+
+| Cut | Result |
+| --- | --- |
+| the drape tee (before) | soft folds, the hem flaring out a little; an A-line trapeze on the hanger |
+| A: shoulder 4.5 cm out, armhole 4 cm lower, chest 3 cm wider, waves kept | a deeper fold under one arm; still flares |
+| C: shoulder 6 cm out, armhole 6 cm lower, boxy (hem as wide as the chest), no waves | reads as a boxy tee, but smooth: no folds at all |
+| D: C with waves (6, 20%) | straight sides, a deep fold under each arm on NeDO |
+| E: C, a wider hem, 8 shallower waves | soft front, moderate side folds |
+| F: D, 3 cm deeper front to back | the deepest side folds, but square shoulders that stand out like a box |
+| **G: F with the shoulder 4.5 cm out and the armhole 5 cm lower (shipped)** | deep folds hanging from under both arms, straight sides, no swing, shoulders following the arms |
+
+The shipped tee at size S: chest 43 by 27 cm and the same at the hem, no waist shaping, armhole 26
+cm below the shoulder line, sleeve radius 8 cm, waves 6 at 20% slack. The hoodie and the shirt keep
+their set-in shoulders. 1,808 vertices instead of 1,654. NeDO at pixel ratio 2 on the M1 Pro: 94
+fps on the form and 102 on the hanger (it was 99 and 94, a run-to-run spread). In node, 10 runs of
+the two hanger tees through a drag and the breeze: Jolt's worst edge peaked at 1.53 (jersey) and
+1.85 (cotton, XL; it was 1.47), under the 2× bound, with no frame over 1.9. In Chrome, the tee's
+physics specs 3 times each (form, sizes XS and XL, cotton, a try-on body, the hanger) passed 42/42:
+no penetration, worst edge in the breeze 1.32 (NeDO, jersey, on the hanger); Jolt's crossings on the
+hanger 118–119 at rest and 115–144 in the breeze in jersey (bound 250). It is a looser tee than
+before: it reads as an oversized drop-shoulder tee rather than a fitted one.
+
 ### Shirt collar laid on the shirt (Dec 13)
 
 The collar's edge used to be cut in the air (out 3 cm and down 3.5 cm from the stand, longer at

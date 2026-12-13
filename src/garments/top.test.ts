@@ -183,12 +183,22 @@ describe('the tee', () => {
 });
 
 describe('a top cut flat, as for the hanger', () => {
-  /** How many of the tee's edges are under 6 mm, cut a third as deep as on the form. */
+  /**
+   * How many edges are under 6 mm on a slim tee (19 by 3.7 cm across the chest, as the tee was
+   * before its relaxed cut), cut flat as on the hanger.
+   */
   function shortEdges(evenColumns: boolean): number {
     const flat: TopParams = {
       ...DEFAULT_TEE,
-      chestHalfDepth: DEFAULT_TEE.chestHalfDepth / 3,
-      hemHalfDepth: DEFAULT_TEE.hemHalfDepth / 3,
+      chestHalfWidth: 0.19,
+      chestHalfDepth: 0.112 / 3,
+      hemHalfWidth: 0.22,
+      hemHalfDepth: 0.145 / 3,
+      waistShaping: 0.05,
+      armpitDepth: 0.21,
+      shoulderPointOut: 0.025,
+      sleeveRadius: 0.07,
+      drape: { waves: 6, slack: 0.25, from: 0.1 },
       evenColumns,
     };
     const { positions: p, triangles } = buildTop(topFrame(), flat);
