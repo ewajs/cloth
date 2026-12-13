@@ -358,8 +358,20 @@ class JoltEngine implements ClothEngine {
     J.destroy(attributes);
     // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a
     // flared tube and held it like a lampshade. Bend towards flat instead, as NeDO does by default.
+    // Stiffer, structured parts (a hood's shell) keep their sewn shape and bend less: see
+    // `ClothSpec.stiffness`.
     const bends = shared.mDihedralBendConstraints;
-    for (let i = 0; i < bends.size(); i++) bends.at(i).mInitialAngle = 0;
+    const stiffness = spec.stiffness;
+    for (let i = 0; i < bends.size(); i++) {
+      const bend = bends.at(i);
+      let s = 1;
+      if (stiffness) {
+        s = 0;
+        for (let k = 0; k < 4; k++) s += stiffness[bend.get_mVertex(k)] / 4;
+      }
+      if (s > 1) bend.mCompliance = fabric.bendCompliance / s;
+      else bend.mInitialAngle = 0;
+    }
     shared.Optimize(); // reorders constraints for speed, keeps vertex order
 
     const origin = new J.RVec3(0, 0, 0);

@@ -205,8 +205,19 @@ little around the neck. The cross-section opens from the neckline to an ellipse 
 towards the crown, where each column is welded to its mirror (the crown seam). The two columns at
 the front center are the edges of the face opening: they part right above the chin, framing the
 neck in a V, and close again towards the crown (`HOOD_FACE`). Without the parting they rose
-together from the chin and the hood stood around the neck like a funnel collar. The hood starts
-clear of the body and the back panel, and gravity lays it on the back. The neckline needs a
+together from the chin and the hood stood around the neck like a funnel collar. Where the hood lies
+on the back the opening narrows again (`HOOD_FACE_LYING`): its two side panels fold over it and show
+only a slit of the lining from behind, as a hood pushed back does; opened as wide all along, the hood
+lay on the back as a flat loop showing its whole lining, like a cape collar. The hood starts
+clear of the body and the back panel, and gravity lays it on the back.
+
+**Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
+per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
+(`HOOD_STIFFNESS`) a quarter of the way from the neckline, so it folds back at the neck but its shell
+keeps its round shape, as a lined, double-layered hood does. Jolt divides each bend constraint's
+compliance by the mean of its four vertices and, where it is over 1, keeps the constraint's sewn
+angle instead of bending towards flat. NeDO sets bending per body, so it ignores the hint; its hood
+reads as a hood without it. A collar, cuffs or a waistband can use the same hint. The neckline needs a
 multiple of 4 vertices (two folds at the crown), which a unit test checks in every size.
 
 **Rib bands** (`TopParams.rib`): the hoodie's last 6 cm at the hem and at the cuffs are cut 15%

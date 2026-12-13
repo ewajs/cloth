@@ -93,4 +93,19 @@ describe('the hoodie', () => {
     expect(Math.min(...zs)).toBeLessThan(-0.15);
     expect(count(hoodie)).toBeGreaterThan(count(tee));
   });
+
+  it('marks its hood stiffer than the rest, so engines can keep its shell', () => {
+    const { tee: hoodie } = topOn('hoodie', 1);
+    const { tee } = topOn('tee', 1);
+    expect(tee.stiffness).toBeUndefined();
+    const stiffness = hoodie.stiffness!;
+    expect(stiffness).toHaveLength(hoodie.positions.length / 3);
+    const inHood = (i: number) => hoodie.uvs[2 * i + 1] > 2;
+    const hood = Array.from(stiffness).filter((_, i) => inHood(i));
+    const rest = Array.from(stiffness).filter((_, i) => !inHood(i));
+    // Up to its full stiffness towards the crown; 1 (the fabric's own) everywhere else.
+    expect(Math.max(...hood)).toBeGreaterThan(4);
+    expect(Math.min(...hood)).toBeGreaterThanOrEqual(1);
+    expect(new Set(rest)).toEqual(new Set([1]));
+  });
 });
