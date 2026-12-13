@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
+import type { GarmentId } from '../garments/garments';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import { createDressForm, dressForm, FORM_ANCHOR } from './dressForm';
@@ -22,7 +23,8 @@ export interface Display {
   readonly focus: Vec3;
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
   readonly distance: number;
-  buildGarment(style: SlipParams): GarmentMesh;
+  /** Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. */
+  buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
 }
 
 /** Hanger bar center, and how high strap apexes rest above it (bar radius 5 mm, slightly arched). */
@@ -68,7 +70,7 @@ export function createDisplays(girth = 1, body?: Body): readonly Display[] {
       colliders: [],
       focus: [0, 1.2, 0],
       distance: 3.1,
-      buildGarment: (style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
+      buildGarment: (_garment, style) => buildSlip(hangerAnchor, gradeStyle(style, girth)),
     },
     {
       id: 'form',
@@ -78,7 +80,7 @@ export function createDisplays(girth = 1, body?: Body): readonly Display[] {
       focus: [0, 0.98, 0],
       distance: 3.5,
       // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-      buildGarment: (style) =>
+      buildGarment: (_garment, style) =>
         buildSlip(
           FORM_ANCHOR,
           gradeStyle(

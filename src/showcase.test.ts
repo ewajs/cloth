@@ -48,19 +48,16 @@ function setup() {
     renderer: { compileAsync: () => compile.promise },
   } as unknown as EngineContext;
   const display = createDisplays()[0];
-  const showcase = new Showcase(
-    ctx,
-    new THREE.Scene(),
-    new THREE.PerspectiveCamera(),
-    display,
-    'slip',
-    'satin',
-    '#ffffff',
-    'none',
-  );
+  const showcase = new Showcase(ctx, new THREE.Scene(), new THREE.PerspectiveCamera(), display, {
+    garment: 'nightgown',
+    style: 'slip',
+    fabric: 'satin',
+    color: '#ffffff',
+    print: 'none',
+  });
   const vertices = () => (showcase.snapshot()?.spec.positions.length ?? 0) / 3;
   const verticesOf = (style: 'slip' | 'babydoll') =>
-    display.buildGarment(styleById(style).params).positions.length / 3;
+    display.buildGarment('nightgown', styleById(style).params).positions.length / 3;
   return {
     showcase,
     vertices,
@@ -82,7 +79,13 @@ describe('Showcase', () => {
     const { showcase, vertices, verticesOf, finishCompile } = setup();
     const loading = showcase.useEngine(fakeFactory(fakeEngine('a')));
     await tick(); // create() resolved; the garment is built and compiling
-    showcase.setLook({ style: 'babydoll', fabric: 'satin', print: 'none', color: '#efe7dc' });
+    showcase.setLook({
+      garment: 'nightgown',
+      style: 'babydoll',
+      fabric: 'satin',
+      print: 'none',
+      color: '#efe7dc',
+    });
     finishCompile();
     await loading;
     expect(vertices()).toBe(verticesOf('babydoll'));

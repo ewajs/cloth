@@ -1,6 +1,7 @@
 import type { FabricId } from './engines/types';
 import { parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
 import { bodyToParam, comparedSize, parseBody, wornSize, type Body } from './garments/body';
+import type { GarmentId } from './garments/garments';
 import type { SizeId } from './garments/sizes';
 import type { StyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
@@ -14,13 +15,16 @@ export type CompareMode = 'engines' | 'sizes';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
- * shared (`?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=dots&color=blush&compare`) and
+ * shared (`?engine=jolt&garment=nightgown&display=form&style=long-v&size=m&fabric=lace&print=dots&color=blush&compare`) and
  * browser tests can open it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
  */
 export interface AppState {
   /** Engine id, or `null` for the best one this browser supports. */
   readonly engine: string | null;
+  /** The kind of garment; it decides which displays, fabrics and prints the others may be. */
+  readonly garment: GarmentId;
   readonly display: DisplayId;
+  /** The nightgown's silhouette; other garments have one and ignore it. */
   readonly style: StyleId;
   /** Size the garment is graded to, and the dress form too unless `body` shapes it. */
   readonly size: SizeId;
@@ -43,14 +47,26 @@ export interface AppState {
   readonly fit: boolean;
 }
 
+/**
+ * What one kind of garment accepts (see `GarmentKind`): its displays, fabrics and prints, the first
+ * of each being its default.
+ */
+export interface GarmentRules {
+  readonly id: GarmentId;
+  readonly displays: readonly DisplayId[];
+  readonly fabrics: readonly FabricId[];
+  readonly prints: readonly PrintId[];
+  /** Whether it has silhouettes to pick (`style`); the others ignore it. */
+  readonly hasStyles: boolean;
+}
+
 /** The ids each field accepts; the first one is the default. */
 export interface StateOptions {
   readonly engines: readonly string[];
-  readonly displays: readonly DisplayId[];
+  /** Kinds of garment, each with the displays, fabrics and prints it accepts. */
+  readonly garments: readonly GarmentRules[];
   readonly styles: readonly StyleId[];
   readonly sizes: readonly SizeId[];
-  readonly fabrics: readonly FabricId[];
-  readonly prints: readonly PrintId[];
   readonly colors: readonly ColorId[];
 }
 
@@ -67,16 +83,23 @@ const LEGACY_PRINT_FABRICS: Partial<Record<string, { fabric: FabricId; print: Pr
   gingham: { fabric: 'cotton', print: 'gingham' },
 };
 
+/** What `garment` accepts (the first kind's rules for an unknown id). */
+function rulesOf(garment: GarmentId, options: StateOptions): GarmentRules {
+  return options.garments.find((g) => g.id === garment) ?? options.garments[0];
+}
+
 /** The state before the visitor picks anything: the best engine and the first of everything else. */
 export function defaultState(options: StateOptions): AppState {
+  const garment = options.garments[0];
   return {
     engine: null,
-    display: options.displays[0],
+    garment: garment.id,
+    display: garment.displays[0],
     style: options.styles[0],
     size: options.sizes[0],
     body: null,
-    fabric: options.fabrics[0],
-    print: options.prints[0],
+    fabric: garment.fabrics[0],
+    print: garment.prints[0],
     color: options.colors[0],
     compare: null,
     fit: false,
@@ -96,25 +119,60 @@ export function readState(search: string, options: StateOptions): AppState {
   };
   const engine = params.get('engine');
   const color = params.get('color') ?? '';
+  const garment = rulesOf(
+    pick(
+      'garment',
+      options.garments.map((g) => g.id),
+      defaults.garment,
+    ),
+    options,
+  );
   // Before prints had their own row they were fabrics: keep those links opening the same look.
   const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
-  return withBody({
-    engine: options.engines.find((id) => id === engine) ?? null,
-    display: pick('display', options.displays, defaults.display),
-    style: pick('style', options.styles, defaults.style),
-    size: pick('size', options.sizes, defaults.size),
-    fabric: legacy?.fabric ?? pick('fabric', options.fabrics, defaults.fabric),
-    print:
-      params.has('print') || !legacy ? pick('print', options.prints, defaults.print) : legacy.print,
-    color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
-    compare: !params.has(COMPARE_PARAM)
-      ? null
-      : params.get(COMPARE_PARAM) === 'sizes'
-        ? 'sizes'
-        : 'engines',
-    fit: params.has(FIT_PARAM),
-    body: parseBody(params.get('body')),
-  });
+  return withGarment(
+    withBody({
+      engine: options.engines.find((id) => id === engine) ?? null,
+      garment: garment.id,
+      display: pick('display', garment.displays, garment.displays[0]),
+      style: pick('style', options.styles, defaults.style),
+      size: pick('size', options.sizes, defaults.size),
+      fabric: legacy?.fabric ?? pick('fabric', garment.fabrics, garment.fabrics[0]),
+      print:
+        params.has('print') || !legacy
+          ? pick('print', garment.prints, garment.prints[0])
+          : legacy.print,
+      color: options.colors.find((id) => id === color) ?? parseCustomColor(color) ?? defaults.color,
+      compare: !params.has(COMPARE_PARAM)
+        ? null
+        : params.get(COMPARE_PARAM) === 'sizes'
+          ? 'sizes'
+          : 'engines',
+      fit: params.has(FIT_PARAM),
+      body: parseBody(params.get('body')),
+    }),
+    options,
+  );
+}
+
+/**
+ * Keeps a state consistent with its garment: a display, fabric or print the garment isn't offered
+ * in becomes the garment's first (switching to jeans brings denim). The fit map needs the dress
+ * form, so it goes off if the garment has none. Apply after every change.
+ */
+export function withGarment(state: AppState, options: StateOptions): AppState {
+  const rules = rulesOf(state.garment, options);
+  const allowed = <T>(value: T, list: readonly T[]): T => (list.includes(value) ? value : list[0]);
+  const display = allowed(state.display, rules.displays);
+  const fabric = allowed(state.fabric, rules.fabrics);
+  const print = allowed(state.print, rules.prints);
+  const fit = state.fit && rules.displays.includes('form');
+  return rules.id === state.garment &&
+    display === state.display &&
+    fabric === state.fabric &&
+    print === state.print &&
+    fit === state.fit
+    ? state
+    : { ...state, garment: rules.id, display, fabric, print, fit };
 }
 
 /**
@@ -134,10 +192,19 @@ export function withBody(state: AppState): AppState {
  * everything is default. `debug` keeps the `?debug` switch in the URL.
  */
 export function stateToSearch(state: AppState, options: StateOptions, debug = false): string {
-  const defaults = defaultState(options);
+  // A garment's own first display, fabric and print are its defaults (`?garment=tee` is jersey).
+  const rules = rulesOf(state.garment, options);
+  const defaults: AppState = {
+    ...defaultState(options),
+    display: rules.displays[0],
+    fabric: rules.fabrics[0],
+    print: rules.prints[0],
+  };
   const parts: string[] = [];
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
+  if (rules !== options.garments[0]) parts.push(`garment=${rules.id}`);
   for (const key of ['display', 'style', 'size', 'fabric', 'print', 'color'] as const) {
+    if (key === 'style' && !rules.hasStyles) continue;
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }

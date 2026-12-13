@@ -19,7 +19,7 @@ describe('displays', () => {
     'fits the $style.id style in size $size.label around that size of form without touching it',
     ({ size, style }) => {
       const sized = createDisplays(size.girth).find((d) => d.id === 'form')!;
-      const garment = sized.buildGarment(style.params);
+      const garment = sized.buildGarment('nightgown', style.params);
       expect(validateClothMesh(garment.positions, garment.triangles).issues).toEqual([]);
       // Every vertex starts at least a few millimeters clear of the form.
       expect(
@@ -34,10 +34,10 @@ describe('displays', () => {
   it('grades the garment around the body, not in length', () => {
     const style = STYLES[0].params;
     const extent = (girth: number) => {
-      const p = form.buildGarment(style).positions;
+      const p = form.buildGarment('nightgown', style).positions;
       const g = createDisplays(girth)
         .find((d) => d.id === 'form')!
-        .buildGarment(style).positions;
+        .buildGarment('nightgown', style).positions;
       const span = (a: Float32Array, axis: number) => {
         let lo = Infinity;
         let hi = -Infinity;

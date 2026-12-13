@@ -5,16 +5,34 @@ import {
   readState,
   stateToSearch,
   withBody,
+  withGarment,
   type StateOptions,
 } from './state';
+import type { GarmentId } from './garments/garments';
+
+/** A second kind of garment for these tests: only on the form, in cotton or modal, plain or striped. */
+const TOP = 'top' as GarmentId;
 
 const OPTIONS: StateOptions = {
   engines: ['nedo', 'jolt'],
-  displays: ['hanger', 'form'],
+  garments: [
+    {
+      id: 'nightgown',
+      displays: ['hanger', 'form'],
+      fabrics: ['satin', 'modal', 'cotton', 'lace'],
+      prints: ['none', 'dots', 'stripes', 'gingham', 'floral', 'leopard'],
+      hasStyles: true,
+    },
+    {
+      id: TOP,
+      displays: ['form'],
+      fabrics: ['cotton', 'modal'],
+      prints: ['none', 'stripes'],
+      hasStyles: false,
+    },
+  ],
   styles: ['slip', 'long-v', 'babydoll'],
   sizes: ['s', 'xs', 'm', 'l', 'xl'],
-  fabrics: ['satin', 'modal', 'cotton', 'lace'],
-  prints: ['none', 'dots', 'stripes', 'gingham', 'floral', 'leopard'],
   colors: ['ivory', 'blush', 'midnight'],
 };
 
@@ -22,6 +40,7 @@ describe('readState', () => {
   it('uses the defaults for an empty query', () => {
     expect(readState('', OPTIONS)).toEqual({
       engine: null,
+      garment: 'nightgown',
       display: 'hanger',
       style: 'slip',
       size: 's',
@@ -41,6 +60,7 @@ describe('readState', () => {
     );
     expect(state).toEqual({
       engine: 'jolt',
+      garment: 'nightgown',
       display: 'form',
       style: 'long-v',
       size: 'xl',
@@ -54,7 +74,7 @@ describe('readState', () => {
   });
 
   it('ignores unknown values instead of failing', () => {
-    const state = readState('?engine=physx&style=tutu&size=xxxl&color=ff00', OPTIONS);
+    const state = readState('?engine=physx&garment=cape&style=tutu&size=xxxl&color=ff00', OPTIONS);
     expect(state).toEqual(defaultState(OPTIONS));
   });
 
@@ -144,6 +164,42 @@ describe('the try-on body', () => {
 
   it('is ignored when malformed', () => {
     expect(readState('?body=tall', OPTIONS).body).toBeNull();
+  });
+});
+
+describe('the garment', () => {
+  it('starts on its own first display, fabric and print, and writes only the garment', () => {
+    const state = readState(`?garment=${TOP}`, OPTIONS);
+    expect(state).toMatchObject({ garment: TOP, display: 'form', fabric: 'cotton', print: 'none' });
+    expect(stateToSearch(state, OPTIONS)).toBe(`?garment=${TOP}`);
+  });
+
+  it('reads only what the garment is offered in', () => {
+    const state = readState(`?garment=${TOP}&display=hanger&fabric=lace&print=stripes`, OPTIONS);
+    expect(state).toMatchObject({ display: 'form', fabric: 'cotton', print: 'stripes' });
+  });
+
+  it('leaves the style out of the URL of garments without styles, and keeps it for later', () => {
+    const state = { ...defaultState(OPTIONS), garment: TOP, style: 'babydoll' } as const;
+    const fitted = withGarment(state, OPTIONS);
+    expect(fitted.style).toBe('babydoll');
+    expect(stateToSearch(fitted, OPTIONS)).not.toContain('style');
+  });
+
+  it('brings what the new garment is offered in when the visitor switches', () => {
+    const state = { ...defaultState(OPTIONS), fabric: 'lace', print: 'dots', fit: false } as const;
+    expect(withGarment({ ...state, garment: TOP }, OPTIONS)).toMatchObject({
+      display: 'form',
+      fabric: 'cotton',
+      print: 'none',
+    });
+    // What the new garment has too stays.
+    expect(withGarment({ ...state, fabric: 'modal', garment: TOP }, OPTIONS).fabric).toBe('modal');
+  });
+
+  it('returns the same state when nothing has to change', () => {
+    const state = defaultState(OPTIONS);
+    expect(withGarment(state, OPTIONS)).toBe(state);
   });
 });
 

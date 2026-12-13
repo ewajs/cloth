@@ -593,6 +593,15 @@
   <source>Needs WebGPU, which Chrome on Linux keeps behind flags: open chrome://flags, turn on "Unsafe WebGPU Support" and "Vulkan", restart Chrome and reload. Or open this link on a Mac, Windows, Android or iPhone.</source>
   <target>Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.</target>
 </trans-unit>
+<trans-unit id="s5aa35ce08c7ece5a">
+  <source>Nightgown</source>
+  <target>Camisón</target>
+</trans-unit>
+<trans-unit id="s01a65667e53cb33d">
+  <source>Garment</source>
+  <target>Prenda</target>
+  <note from="lit-localize">Label of the row of kinds of garment (nightgown, t-shirt)</note>
+</trans-unit>
 <trans-unit id="s501a517f2943ead7">
   <source><x id="0" equiv-text="${slowName}"/> ran at <x id="1" equiv-text="${fps}"/> fps on this device, so we switched to <x id="2" equiv-text="${fallbackName}"/>.</source>
   <target><x id="0" equiv-text="${slowName}"/> corría a <x id="1" equiv-text="${fps}"/> cuadros por segundo en este dispositivo, así que cambiamos a <x id="2" equiv-text="${fallbackName}"/>.</target>

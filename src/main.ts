@@ -5,10 +5,11 @@ import { installDebugApi, startDebugOverlay } from './debug';
 import { WEBGL_ONLY_KEY, leaveLossNote, reloadMode, takeLossNote } from './deviceLoss';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
-import { COLORS, FABRICS, colorHex } from './fabrics';
+import { COLORS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
+import { GARMENTS, garmentById } from './garments/garments';
 import { STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
@@ -16,10 +17,9 @@ import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import { createDisplays, type Display, type DisplayId } from './scene/displays';
-import { PRINTS } from './scene/print';
 import { AdaptiveResolution } from './scene/resolution';
 import { createStudio } from './scene/studio';
-import { Showcase, type Twin } from './showcase';
+import { Showcase, type GarmentLook, type Twin } from './showcase';
 import {
   PHOTO_ASPECT,
   PHOTO_PIXEL_RATIO,
@@ -36,6 +36,7 @@ import {
   readState,
   stateToSearch,
   withBody,
+  withGarment,
   type AppState,
   type StateOptions,
 } from './state';
@@ -141,18 +142,23 @@ async function main(): Promise<void> {
   };
   const displaysFor = displayCache();
   const partnerDisplaysFor = displayCache();
-  const displays = displaysFor(DEFAULT_SIZE, null);
   const options: StateOptions = {
     engines: ENGINES.map((f) => f.info.id),
-    displays: displays.map((d) => d.id),
+    garments: GARMENTS,
     styles: STYLES.map((s) => s.id),
     // The first one is the default: S, the size everything was designed at.
     sizes: [DEFAULT_SIZE, ...SIZES.map((s) => s.id).filter((id) => id !== DEFAULT_SIZE)],
-    fabrics: FABRICS.map((f) => f.id),
-    prints: PRINTS,
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
+  /** What the showcases dress the garment in, from a state. */
+  const lookOf = (s: AppState): GarmentLook => ({
+    garment: s.garment,
+    style: s.style,
+    fabric: s.fabric,
+    print: s.print,
+    color: colorHex(s.color),
+  });
   const displayOf = (s: AppState, cache = displaysFor): Display =>
     cache(s.size, s.body).find((d) => d.id === s.display)!;
   /** The engine shown when the default is too slow here, if it runs here. */
@@ -176,10 +182,7 @@ async function main(): Promise<void> {
     studio.scene,
     studio.camera,
     displayOf(state),
-    state.style,
-    state.fabric,
-    colorHex(state.color),
-    state.print,
+    lookOf(state),
     tween,
   );
   showcase.setFit(state.fit);
@@ -229,11 +232,12 @@ async function main(): Promise<void> {
   controls.update();
 
   panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
-  panel.displays = displays.map((d) => d.id);
   panel.canCompare = ENGINES.filter((f) => f.isSupported(ctx)).length > 1;
 
   /** Mirrors the state in the panel and the URL (without adding history entries). */
   function show(s: AppState): void {
+    panel.garment = s.garment;
+    panel.displays = garmentById(s.garment).displays;
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
     panel.size = s.size;
@@ -286,6 +290,7 @@ async function main(): Promise<void> {
     const sizesCompared = (s: AppState) => (s.compare === 'sizes' ? comparedState(s).size : null);
     if (
       next.display !== prev.display ||
+      displayOf(next) !== displayOf(prev) ||
       next.size !== prev.size ||
       !sameBody(next.body, prev.body) ||
       sizesCompared(next) !== sizesCompared(prev)
@@ -294,13 +299,8 @@ async function main(): Promise<void> {
       // twin coming or going (comparing sizes).
       await setDisplay(displayOf(next), prev);
     } else {
-      // Any of style, fabric, print and color, together (Shuffle) or one at a time.
-      const look = {
-        style: next.style,
-        fabric: next.fabric,
-        print: next.print,
-        color: colorHex(next.color),
-      };
+      // Any of garment, style, fabric, print and color, together (Shuffle) or one at a time.
+      const look = lookOf(next);
       for (const s of showcases()) s.setLook(look);
     }
     if (next.compare === 'engines' && prev.compare !== 'engines') await startPartner();
@@ -319,17 +319,7 @@ async function main(): Promise<void> {
     }
     const display = displayOf(state, partnerDisplaysFor);
     if (!partner) {
-      partner = new Showcase(
-        ctx,
-        studio.scene,
-        studio.camera,
-        display,
-        state.style,
-        state.fabric,
-        colorHex(state.color),
-        state.print,
-        tween,
-      );
+      partner = new Showcase(ctx, studio.scene, studio.camera, display, lookOf(state), tween);
       partner.setFit(state.fit);
       partner.setOffset(COMPARE_OFFSET);
       slideTo(-COMPARE_OFFSET);
@@ -535,8 +525,8 @@ async function main(): Promise<void> {
     arrange(); // eases to `display` (the state's), and slides when a twin comes or goes
     panel.loading = true;
     const [mine, theirs] = await Promise.allSettled([
-      showcase.setDisplay(display, twinOf(state)),
-      partner?.setDisplay(displayOf(state, partnerDisplaysFor)),
+      showcase.setDisplay(display, twinOf(state), lookOf(state)),
+      partner?.setDisplay(displayOf(state, partnerDisplaysFor), undefined, lookOf(state)),
     ]);
     panel.loading = false;
     if (theirs.status === 'rejected') {
@@ -551,12 +541,17 @@ async function main(): Promise<void> {
       if (showcase.engine) {
         state = {
           ...state,
+          garment: prev.garment,
           display: prev.display,
+          style: prev.style,
           size: prev.size,
           body: prev.body,
+          fabric: prev.fabric,
+          print: prev.print,
           compare: prev.compare,
         };
         show(state);
+        showcase.setLook(lookOf(state)); // back to the garment still on stage
         // The partner may have moved already; comparing turns off rather than reload it back.
         if (partner) stopPartner();
         else arrange();
@@ -650,16 +645,17 @@ async function main(): Promise<void> {
   overlay.addEventListener('notice-dismiss', () => setSlowNotice(null));
 
   const change = (patch: Partial<AppState>): void => {
+    const next = withGarment(withBody({ ...state, ...patch }), options);
     const reloads =
       patch.engine !== undefined ||
-      patch.display !== undefined ||
+      next.display !== state.display ||
       patch.size !== undefined ||
       patch.body !== undefined ||
       patch.compare !== undefined;
     // While a clip records these would move the camera or swap the stage mid-turn.
     if ((panel.loading || clip !== null) && reloads) return;
     grabber.cancel();
-    void apply(withBody({ ...state, ...patch }));
+    void apply(next);
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
   panel.addEventListener('engine-change', (e) => {
@@ -671,6 +667,7 @@ async function main(): Promise<void> {
     // The fit map measures against the dress form, so it goes off with it.
     change(display === 'form' ? { display } : { display, fit: false });
   });
+  panel.addEventListener('garment-change', (e) => change({ garment: detail(e) }));
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {

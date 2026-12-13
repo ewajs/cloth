@@ -1,0 +1,32 @@
+import { FABRICS } from '../fabrics';
+import { PRINTS } from '../scene/print';
+import type { GarmentRules } from '../state';
+
+/** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
+export type GarmentId = 'nightgown';
+
+/**
+ * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
+ * only the fabrics and prints it is really made in (jeans come in denim, not lace), so every
+ * combination the panel offers reads as a real garment. The first of each list is the default when
+ * the visitor switches to this kind; only nightgowns have silhouettes to pick (`STYLES`).
+ */
+export interface GarmentKind extends GarmentRules {
+  readonly id: GarmentId;
+}
+
+/** The kinds of garment, in panel order (names: src/ui/labels.ts). The first is the default. */
+export const GARMENTS: readonly GarmentKind[] = [
+  {
+    id: 'nightgown',
+    displays: ['hanger', 'form'],
+    fabrics: FABRICS.map((f) => f.id),
+    prints: PRINTS,
+    hasStyles: true,
+  },
+];
+
+/** The kind with this id (the first one if the id is unknown). */
+export function garmentById(id: GarmentId): GarmentKind {
+  return GARMENTS.find((g) => g.id === id) ?? GARMENTS[0];
+}

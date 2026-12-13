@@ -21,7 +21,7 @@ non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, display, style, size, body, fabric, print, color, fit) and its URL form; pure
+  state.ts           AppState (engine, garment, display, style, size, body, fabric, print, color, fit) and its URL form; pure
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
@@ -36,8 +36,9 @@ src/
     registry.ts      list of engines in order of preference; first supported one is the default
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
-  garments/          parametric garment mesh builder (slip.ts), the styles and sizes the panel offers,
-                     and the try-on body (body.ts: measurements, recommended size)
+  garments/          the kinds of garment and what each is offered in (garments.ts), parametric
+                     garment mesh builder (slip.ts), the styles and sizes the panel offers, and the
+                     try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
                      drawn smooth inside its capsule colliders), garment mesh, lace, print, fit map and dissolve shaders
                      (how they look and why: docs/design.md)
@@ -56,8 +57,8 @@ e2e/                 Playwright browser tests (local only; see README, Developme
 
 0. `state.ts` holds what the visitor picked as one plain `AppState`, read from the URL on load.
    Every panel event becomes a patch of that state; `main.ts` applies it (`apply()`: switch engine,
-   change display, rebuild the garment or recolor it; style, fabric, print and color go to
-   `Showcase.setLook` together, so Shuffle's four changes rebuild the garment once) and mirrors it back to the panel and the URL
+   change display, rebuild the garment or recolor it; garment, style, fabric, print and color go to
+   `Showcase.setLook` together, so Shuffle's changes rebuild the garment once) and mirrors it back to the panel and the URL
    with `history.replaceState`, leaving defaults out so links stay short. URL writes are held to one
    per 150 ms, the last always landing: dragging the color picker changes the state on every move,
    and Safari throws after about 100 URL updates in 10 s. Copy link builds the link from the state.
@@ -144,6 +145,17 @@ collider, and reports edge stretch.
   render-only. Changing display reloads the engine, because engines cannot remove colliders. The
   display goes up only once the new engine exists and the old garment has dissolved: if the engine
   can't even be created, the old garment keeps running on the old display and the state goes back.
+
+### Garments
+
+`garments/garments.ts` lists the kinds of garment (`?garment=`; nightgown first, the default) and,
+for each, the displays, fabrics and prints it is offered in, plus whether it has silhouettes to pick
+(only nightgowns do: `STYLES`). The panel offers only those, and `withGarment` in state.ts keeps a
+state consistent with them after every change: switching to a garment brings its own first display,
+fabric and print when the current one isn't offered. The style is kept while another garment is on
+(it is left out of that garment's URL), so switching back restores the nightgown as it was. Links
+leave out a garment's own defaults, so `?garment=<id>` alone opens it in its first display, fabric and print. Each display
+builds every kind (`Display.buildGarment(garment, style)`).
 
 ### Displays
 
