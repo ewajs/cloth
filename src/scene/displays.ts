@@ -28,6 +28,9 @@ import {
 /** What a garment is shown on: the hanger, the dress form (with or without arms), the legs form. */
 export type DisplayId = 'hanger' | 'form' | 'legs';
 
+/** Every display, in the order the panel lists them (whatever a garment's default is). */
+export const DISPLAY_ORDER: readonly DisplayId[] = ['hanger', 'form', 'legs'];
+
 /** Whether a display is a body (a form) the garment is fitted to: the fit map measures against it. */
 export function isForm(id: DisplayId): boolean {
   return id !== 'hanger';
@@ -49,8 +52,8 @@ export interface Display {
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
   readonly distance: number;
   /**
-   * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are only
-   * built on the form with arms (see `GarmentKind.displays` and `form`).
+   * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are built
+   * on the form with arms, or on the hanger (see `GarmentKind.displays` and `form`).
    */
   buildGarment(garment: GarmentId, style: SlipParams): GarmentMesh;
 }
@@ -58,6 +61,30 @@ export interface Display {
 /** Hanger bar center, and how high strap apexes rest above it (bar radius 5 mm, slightly arched). */
 const HANG_POINT: Vec3 = [0, 1.75, 0];
 const STRAP_REST_HEIGHT = 0.006;
+/**
+ * The hanger's shoulder bar, relative to the hang point: a shallow arc through these points, as a
+ * tube of this radius.
+ */
+const BAR_POINTS: readonly Vec3[] = [
+  [-0.22, -0.05, 0],
+  [0, 0.02, 0],
+  [0.22, -0.05, 0],
+];
+const BAR_RADIUS = 0.005;
+/** How far a top's shoulder seams rest above the bar's surface, meters. */
+const SEAM_REST_HEIGHT = 0.004;
+/**
+ * Framing of a top on the hanger: shorter than a nightgown, so closer, centered between the bar
+ * and the hem.
+ */
+const HANGER_TOP_FOCUS: Vec3 = [0, 1.42, 0];
+const HANGER_TOP_DISTANCE = 2.5;
+/**
+ * How deep (front to back) a top is cut for the hanger, as a fraction of its depth on the form: with
+ * no body inside it lies nearly flat, and Jolt's bending keeps the shape it starts in, so a top cut
+ * round for the form would hang with the form's chest still in it.
+ */
+const HANGER_TOP_DEPTH = 0.45;
 
 /**
  * Top of the slip on the dress form, meters: just clear of the bust and chest (the torso is about
@@ -124,7 +151,7 @@ export function createDisplays(
   form: FormKind = 'torso',
 ): readonly Display[] {
   return [
-    hangerDisplay(girth),
+    hangerDisplay(girth, form === 'arms'),
     form === 'legs' ? legsDisplay(girth, body) : formDisplay(girth, body, form === 'arms'),
   ];
 }
@@ -146,8 +173,12 @@ function legsDisplay(girth: number, body?: Body): Display {
   };
 }
 
-/** The hanger, for nightgowns. */
-function hangerDisplay(girth: number): Display {
+/**
+ * The hanger, for nightgowns, and for tops (`tops`: framed closer). A top is built as on the form
+ * with arms, then its shoulder seams are laid on the bar (see `hangOnBar`): with nothing inside it,
+ * it falls flat and its sleeves drop, as a top on a hanger does.
+ */
+function hangerDisplay(girth: number, tops: boolean): Display {
   const hanger = createHanger(new THREE.Vector3(...HANG_POINT));
   const hangerAnchor: Vec3 = [HANG_POINT[0], HANG_POINT[1] + STRAP_REST_HEIGHT, HANG_POINT[2]];
   return {
@@ -155,13 +186,66 @@ function hangerDisplay(girth: number): Display {
     object: hanger.group,
     turning: hanger.arm,
     colliders: [],
-    focus: [0, 1.2, 0],
-    distance: 3.1,
+    focus: tops ? HANGER_TOP_FOCUS : [0, 1.2, 0],
+    distance: tops ? HANGER_TOP_DISTANCE : 3.1,
     buildGarment: (garment, style) => {
-      if (garment !== 'nightgown') throw new Error(`${garment} is not shown on the hanger`);
-      return buildSlip(hangerAnchor, gradeStyle(style, girth));
+      if (garment === 'nightgown') return buildSlip(hangerAnchor, gradeStyle(style, girth));
+      if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
+      // Nothing to clear inside it: no colliders to push the flatter cut back out to the form.
+      const frame = { ...topFrame(girth), colliders: [] };
+      const graded = gradeTop(TOPS[garment], girth);
+      const top = {
+        ...graded,
+        chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
+        hemHalfDepth: graded.hemHalfDepth * HANGER_TOP_DEPTH,
+      };
+      // The whole seam, out to the shoulder point: the bar holds nothing else.
+      const reach = frame.armJoint[0] + top.shoulderPointOut + 1e-3;
+      return hangOnBar(buildTop(frame, top, reach), barTop);
     },
   };
+}
+
+/** Height of the top of the hanger's bar at `x` (|x| up to the bar's ends), meters. */
+const barTop: (x: number) => number = (() => {
+  const curve = new THREE.CatmullRomCurve3(BAR_POINTS.map((p) => new THREE.Vector3(...p)));
+  const samples = curve.getSpacedPoints(64);
+  return (x: number) => {
+    const ax = Math.abs(x);
+    let best = samples[0];
+    for (const p of samples)
+      if (Math.abs(Math.abs(p.x) - ax) < Math.abs(Math.abs(best.x) - ax)) best = p;
+    return HANG_POINT[1] + best.y + BAR_RADIUS;
+  };
+})();
+
+/**
+ * Lays a top's pinned shoulder seams on the bar: every vertex moves up or down by what the pinned
+ * seam at its |x| needs to rest `SEAM_REST_HEIGHT` above `top(x)` (past the seam's ends, by what its
+ * end needs), and back or forth so the seams sit over the bar. The shape bends smoothly, so the
+ * rest lengths stay the cut's.
+ */
+export function hangOnBar(mesh: GarmentMesh, top: (x: number) => number): GarmentMesh {
+  const p = mesh.positions.slice();
+  const pins = [...mesh.pinned]
+    .map((i) => ({ x: Math.abs(p[3 * i]), lift: top(p[3 * i]) + SEAM_REST_HEIGHT - p[3 * i + 1] }))
+    .sort((a, b) => a.x - b.x);
+  if (pins.length === 0) throw new Error('a top on the hanger needs pinned seams');
+  const z = [...mesh.pinned].reduce((sum, i) => sum + p[3 * i + 2], 0) / mesh.pinned.length;
+  const liftAt = (x: number): number => {
+    if (x <= pins[0].x) return pins[0].lift;
+    for (let k = 1; k < pins.length; k++) {
+      const [a, b] = [pins[k - 1], pins[k]];
+      if (x <= b.x)
+        return b.x - a.x < 1e-6 ? b.lift : a.lift + ((x - a.x) / (b.x - a.x)) * (b.lift - a.lift);
+    }
+    return pins[pins.length - 1].lift;
+  };
+  for (let i = 0; i < p.length; i += 3) {
+    p[i + 1] += liftAt(Math.abs(p[i]));
+    p[i + 2] += HANG_POINT[2] - z;
+  }
+  return { ...mesh, positions: p };
 }
 
 /** The dress form, with its A-pose arms for tops (`arms`). */
@@ -212,13 +296,8 @@ function createHanger(center: THREE.Vector3): { group: THREE.Group; arm: THREE.G
   const wire = new THREE.MeshStandardMaterial({ color: 0x9a9aa2, metalness: 0.9, roughness: 0.3 });
 
   // Shoulder bar as a shallow arc, plus the hook.
-  const halfWidth = 0.22;
-  const bar = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-halfWidth, -0.05, 0),
-    new THREE.Vector3(0, 0.02, 0),
-    new THREE.Vector3(halfWidth, -0.05, 0),
-  ]);
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(bar, 32, 0.005, 8, false), wire));
+  const bar = new THREE.CatmullRomCurve3(BAR_POINTS.map((p) => new THREE.Vector3(...p)));
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(bar, 32, BAR_RADIUS, 8, false), wire));
 
   const hook = new THREE.TorusGeometry(0.035, 0.004, 8, 24, Math.PI * 1.4);
   const hookMesh = new THREE.Mesh(hook, wire);

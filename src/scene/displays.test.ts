@@ -106,3 +106,41 @@ describe('the form with arms (for tops)', () => {
     expect(worst).toBeLessThan(-0.001);
   });
 });
+
+describe('tops on the hanger', () => {
+  const tops = ['tee', 'hoodie', 'shirt'] as const;
+  const cases = SIZES.flatMap((size) => tops.map((garment) => ({ size, garment })));
+  it.each(cases)(
+    'hangs the $garment in size $size.label by its whole shoulder seams, laid on the bar',
+    ({ size, garment }) => {
+      const hanger = createDisplays(size.girth, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      expect(hanger.colliders).toEqual([]);
+      const top = hanger.buildGarment(garment, STYLES[0].params);
+      expect(validateClothMesh(top.positions, top.triangles).issues).toEqual([]);
+      const pins = [...top.pinned].map((i) => [0, 1, 2].map((k) => top.positions[3 * i + k]));
+      // Both seams, from the neckline out past where the shoulder capsule ends (on the form only
+      // that far is pinned), within the bar's 0.22 m.
+      const xs = pins.map(([x]) => Math.abs(x));
+      expect(Math.min(...pins.map(([x]) => x))).toBeLessThan(0);
+      expect(Math.max(...xs)).toBeGreaterThan(0.16);
+      expect(Math.max(...xs)).toBeLessThan(0.22);
+      for (const [, y, z] of pins) {
+        // On the bar: its top runs from 1.775 m in the middle to about 1.71 m at the ends.
+        expect(y).toBeGreaterThan(1.7);
+        expect(y).toBeLessThan(1.785);
+        expect(Math.abs(z)).toBeLessThan(0.02);
+      }
+      // Nothing starts far above the seams (the hood and the collar rise a little over the bar).
+      const highest = Math.max(...pins.map(([, y]) => y));
+      const heights = Array.from(top.positions).filter((_, i) => i % 3 === 1);
+      expect(Math.max(...heights)).toBeLessThan(highest + 0.12);
+    },
+  );
+
+  it('frames a top closer than a nightgown, and keeps the nightgown framing without tops', () => {
+    const forTops = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+    const plain = createDisplays().find((d) => d.id === 'hanger')!;
+    expect(forTops.distance).toBeLessThan(plain.distance);
+    expect(forTops.focus[1]).toBeGreaterThan(plain.focus[1]);
+  });
+});

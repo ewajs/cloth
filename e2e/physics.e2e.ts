@@ -143,6 +143,76 @@ for (const engine of ENGINES) {
 /** A top's highest point must stay above this after settling: it rests on the shoulders, 1.5 m. */
 const TOP_STAYS_UP = 1.45;
 
+// Tops on the hanger: held by their shoulder seams on the bar (its top about 1.73-1.78 m), with
+// nothing inside them they fall flat and their sleeves drop. They must stay on the bar, stay sane,
+// and keep the sleeves and the back from going through the front, also after a drag and in the
+// breeze (Jolt pushes its own cloth apart; NeDO learned to).
+for (const engine of ENGINES) {
+  for (const [garment, query, label] of [
+    ['tee', 'fabric=jersey', 'jersey'],
+    ['tee', 'fabric=cotton&size=xl', 'cotton, size xl'],
+    ['hoodie', 'fabric=fleece', 'fleece'],
+    ['shirt', 'fabric=cotton', 'cotton'],
+    ['shirt', 'fabric=chiffon&size=xs', 'chiffon, size xs'],
+  ] as const) {
+    test(`${engine}, the ${garment} on the hanger in ${label}: settles sanely, through a drag and the breeze`, async ({
+      page,
+    }) => {
+      const cloth = await expectSettlesSanely(
+        page,
+        engine,
+        `garment=${garment}&display=hanger&${query}`,
+        `${engine} ${garment} on the hanger, ${label}`,
+      );
+      const top = Math.max(...cloth.filter((_, i) => i % 3 === 1));
+      expect(top, `highest point of the ${garment} (m), on the bar`).toBeGreaterThan(
+        TOP_STAYS_ON_BAR,
+      );
+      const reading = await readCloth(page);
+      const triangles = new Uint32Array(reading.triangles!);
+      // The cut itself has a few crossings (where the sleeves join, in the drape's waves): count
+      // only the ones the hanging and the breeze add.
+      const cut = crossingEdges(new Float32Array(reading.rest!), triangles);
+      const atRest = crossingEdges(new Float32Array(cloth), triangles) - cut;
+
+      // Pull the hem to the side and let go, then turn the breeze on for a while.
+      await page.mouse.move(700, 560);
+      await page.mouse.down();
+      for (let i = 1; i <= 15; i++) await page.mouse.move(700 + i * 10, 560 - i * 3);
+      await page.mouse.up();
+      await page
+        .locator('cloth-panel')
+        .getByRole('button', { name: 'Breeze', exact: true })
+        .click();
+      await page.waitForTimeout(4000);
+      const windy = await readCloth(page);
+      const positions = windy.positions!;
+      const s = stretch(positions, windy.rest!, windy.triangles!);
+      const blown = crossingEdges(new Float32Array(positions), triangles) - cut;
+      console.log(
+        `${engine} ${garment} on the hanger, ${label}: ${cut} crossing edges in the cut, ${atRest} more at rest, ${blown} more in the breeze; breeze stretch max ${s.max.toFixed(2)}`,
+      );
+      expect(atRest, 'edges through the cloth itself at rest').toBeLessThan(MAX_HANGER_CROSSINGS);
+      expect(blown, 'edges through the cloth itself in the breeze').toBeLessThan(
+        MAX_HANGER_CROSSINGS,
+      );
+      expect(s.max, 'worst edge stretch in the breeze').toBeLessThan(MAX_EDGE_STRETCH);
+      expect(Math.max(...positions.filter((_, i) => i % 3 === 1))).toBeGreaterThan(
+        TOP_STAYS_ON_BAR,
+      );
+    });
+  }
+}
+
+/** A top on the hanger must keep its highest point above this: its seams rest on the bar. */
+const TOP_STAYS_ON_BAR = 1.7;
+/**
+ * Edges allowed through the cloth itself on a top on the hanger, beyond those already in its cut.
+ * On Dec 13 NeDO added at most 2 and Jolt up to 123 (the jersey tee, its folds pressed together in
+ * the breeze).
+ */
+const MAX_HANGER_CROSSINGS = 250;
+
 // The jeans, on the legs form: held up by their pinned waistband (1.09 m), the legs must hang to
 // the base and break there without stretching, stay outside the form, and keep the inner thighs from going
 // through each other (Jolt pushes its own cloth apart; NeDO learned to).

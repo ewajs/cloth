@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
 | `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; failing after its GPU buffers exist still falls back; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
@@ -148,6 +148,28 @@ rest shape. Same vertex count (2,354). NeDO 79–89 fps at pixel ratio 2, Jolt 1
 for the shirt (cotton, satin, chiffon, XS, a try-on body), both engines: 10/10 pass. A new unit
 test checks every collar edge vertex starts within 2.2 cm of the form in every size; before,
 the points started 3.5 cm or more off it.
+
+### Tops on the hanger (Dec 13)
+
+Physics e2e for the tee (jersey; cotton in XL), the hoodie (fleece) and the shirt (cotton; chiffon in
+XS) on the hanger, both engines, M1 Pro, Chrome: 10/10 pass. Each settles, takes a drag across the
+body, then 4 s of breeze. Crossings are edges through the cloth's own triangles, counted over those
+the cut already has at rest (the rest shapes of tops contain some, where sleeve and body meet):
+
+| Engine | Penetration | Worst edge at rest | Worst edge in the breeze | Crossings added |
+| --- | --- | --- | --- | --- |
+| NeDO | 0.0 mm | 1.05–1.09 | 1.04–1.11 | 0 (shirt cotton: 2) |
+| Jolt | 0.0 mm | 1.22–1.47 | 1.23–1.56 | ≤ 11; the jersey tee 58 at rest, 123 in the breeze |
+
+The jersey tee's crossings on Jolt are its front and back pressed together in folds, not sleeves
+through the body: looked at from the front, back and side, in the breeze and after a drag, on both
+engines, the sleeves hang down the sides and swing outside the body. Every top stays on the bar
+(highest point over 1.7 m). The first try kept the form's round cut: on Jolt the tops hung with a
+bust on an empty hanger (bend constraints keep their rest curvature), so the hanger cut is 45% as
+deep. Long sleeves read well on both engines, so all three tops are offered on the hanger. Jolt's
+shirt collar stands up a little at the back on the hanger. Screenshots: desktop front, back (180°)
+and side (90°) on both engines; Pixel 7 in English and es-AR with the panel open (the Display row
+shows Hanger / Dress form) and closed.
 
 ### Finer tops (Dec 13, not adopted)
 
