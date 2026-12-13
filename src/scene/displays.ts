@@ -193,7 +193,9 @@ function hangerDisplay(girth: number, tops: boolean): Display {
       if (garment === 'nightgown') return buildSlip(hangerAnchor, gradeStyle(style, girth));
       if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
       // Nothing to clear inside it: no colliders to push the flatter cut back out to the form.
-      const frame = { ...topFrame(girth), colliders: [] };
+      // The collar is still laid over the form's shoulders, though, as it is shaped on the form.
+      const formFrame = topFrame(girth);
+      const frame = { ...formFrame, colliders: [], collarForm: formFrame.colliders };
       const graded = gradeTop(TOPS[garment], girth);
       const top = {
         ...graded,
