@@ -102,6 +102,29 @@ interface Grab {
   target: Vec3;
 }
 
+/**
+ * Tightens the long-range attachments of vertices that start below their pin to the straight-line
+ * distance. Jolt measures them along the cloth (geodesic, through the mesh's edges), which a vertex
+ * hanging below its pin never needs: hanging pulls it straight down, and the slack the zigzag path
+ * through the edges allows let the worst edges stretch to 1.45-1.66 instead of 1.11-1.16. A vertex
+ * that starts above its pin, like a hoodie's hood arched over the neck, keeps the geodesic limit: it
+ * falls past the pin, further from it in a straight line than it started.
+ */
+function limitAttachments(shared: Jolt.SoftBodySharedSettings, positions: Float32Array): void {
+  const attachments = shared.mLRAConstraints;
+  for (let i = 0; i < attachments.size(); i++) {
+    const attachment = attachments.at(i);
+    const [pin, free] = [attachment.get_mVertex(0), attachment.get_mVertex(1)];
+    if (positions[3 * free + 1] > positions[3 * pin + 1]) continue;
+    const d = Math.hypot(
+      positions[3 * free] - positions[3 * pin],
+      positions[3 * free + 1] - positions[3 * pin + 1],
+      positions[3 * free + 2] - positions[3 * pin + 2],
+    );
+    attachment.mMaxDistance = Math.min(attachment.mMaxDistance, d);
+  }
+}
+
 /** Byte layout of Jolt's soft body vertex array, read once so positions move as raw floats. */
 interface VertexLayout {
   readonly stride: number;
@@ -353,11 +376,10 @@ class JoltEngine implements ClothEngine {
     attributes.mShearCompliance = SHEAR_COMPLIANCE;
     attributes.mBendCompliance = fabric.bendCompliance;
     // Long-range attachments to the pins stop the slip from slowly stretching under its own weight.
-    // Straight-line limits, not geodesic: geodesic ones are looser (the path along the cloth is
-    // longer) and let the worst edges stretch to 1.45-1.66 instead of 1.11-1.16 on the dress form.
-    // The hoodie's hood falls onto the back either way (its mean height differs by 2 cm).
-    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_EuclideanDistance;
+    // See `limitAttachments` for how far each vertex may go.
+    attributes.mLRAType = J.SoftBodySharedSettings_ELRAType_GeodesicDistance;
     shared.CreateConstraints(attributes, 1, J.SoftBodySharedSettings_EBendType_Dihedral);
+    limitAttachments(shared, positions);
     J.destroy(attributes);
     // Jolt takes each bend's rest angle from the initial shape, so the slip "remembered" being a
     // flared tube and held it like a lampshade. Bend towards flat instead, as NeDO does by default.
