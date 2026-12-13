@@ -22,18 +22,6 @@
   <source>Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.</source>
   <target>No se pudo iniciar la vista 3D en este dispositivo. Probá con un Chrome, Edge o Safari recientes.</target>
 </trans-unit>
-<trans-unit id="sbfb559c71c56b4fc">
-  <source>system</source>
-  <target>sistema</target>
-</trans-unit>
-<trans-unit id="s1f71d5a9cecc1b0f">
-  <source>light</source>
-  <target>claro</target>
-</trans-unit>
-<trans-unit id="s85615b6730a7bfe5">
-  <source>dark</source>
-  <target>oscuro</target>
-</trans-unit>
 <trans-unit id="s5aa35ce08c7ece5a">
   <source>Nightgown</source>
   <target>Camisón</target>
@@ -42,21 +30,9 @@
   <source>live cloth simulation</source>
   <target>simulación en vivo</target>
 </trans-unit>
-<trans-unit id="s2da1611c90956070">
-  <source>frames per second</source>
-  <target>cuadros por segundo</target>
-</trans-unit>
 <trans-unit id="sefcf950b3cc4fc3b">
   <source>Language</source>
   <target>Idioma</target>
-</trans-unit>
-<trans-unit id="sa8270107a32ae8b7">
-  <source>Theme: <x id="0" equiv-text="${theme}"/>. Switch to <x id="1" equiv-text="${themeName(nextTheme)}"/></source>
-  <target>Tema: <x id="0" equiv-text="${theme}"/>. Cambiar a <x id="1" equiv-text="${themeName(nextTheme)}"/></target>
-</trans-unit>
-<trans-unit id="s851220394bf4ca62">
-  <source>Theme: <x id="0" equiv-text="${theme}"/></source>
-  <target>Tema: <x id="0" equiv-text="${theme}"/></target>
 </trans-unit>
 <trans-unit id="sf85f2718583992ee">
   <source>Show controls</source>
@@ -585,6 +561,41 @@
   <source>Shuffle</source>
   <target>Al azar</target>
   <note from="lit-localize">Button: dresses the garment in a random look</note>
+</trans-unit>
+<trans-unit id="s9d8b8aa2b404c2c8">
+  <source>Settings</source>
+  <target>Ajustes</target>
+</trans-unit>
+<trans-unit id="sb1b09df79d69f153">
+  <source>Settings: engine, language, theme</source>
+  <target>Ajustes: motor, idioma, tema</target>
+</trans-unit>
+<trans-unit id="s9d80549b13824a6a">
+  <source>Back to the garment</source>
+  <target>Volver a la prenda</target>
+</trans-unit>
+<trans-unit id="saab875d8cfcfe712">
+  <source>Theme</source>
+  <target>Tema</target>
+</trans-unit>
+<trans-unit id="sabbd88d3c79fe730">
+  <source>Running at <x id="0" equiv-text="${this.fps ?? 0}"/> frames per second</source>
+  <target>Corriendo a <x id="0" equiv-text="${this.fps ?? 0}"/> cuadros por segundo</target>
+</trans-unit>
+<trans-unit id="s3b0ab4b52326316f">
+  <source>Light</source>
+  <target>Claro</target>
+  <note from="lit-localize">Theme option</note>
+</trans-unit>
+<trans-unit id="sac895c732f350ac5">
+  <source>Dark</source>
+  <target>Oscuro</target>
+  <note from="lit-localize">Theme option</note>
+</trans-unit>
+<trans-unit id="sa81e2cdaf6921adc">
+  <source>System</source>
+  <target>Sistema</target>
+  <note from="lit-localize">Theme option: follow the device</note>
 </trans-unit>
 </body>
 </file>

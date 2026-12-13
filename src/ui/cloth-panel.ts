@@ -5,23 +5,21 @@ import {
   Camera,
   Check,
   CircleDot,
+  ArrowLeft,
   ChevronDown,
   Columns2,
   Dices,
   Link,
-  Monitor,
-  Moon,
   Pause,
+  Settings,
   RotateCcw,
   Ruler,
   RotateCw,
-  Sun,
   Thermometer,
   Video,
   Wind,
   X,
 } from 'lucide';
-import type { IconNode } from 'lucide';
 import type { FabricId } from '../engines/types';
 import { COLORS, FABRICS, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
@@ -47,25 +45,28 @@ import './try-on-dialog';
 
 export type { EngineOption } from './engine-picker';
 
-/** The theme button cycles through these, in order. */
+/** The theme choices, in the order the settings list them. */
 const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
-const THEME_ICONS: Record<ThemePreference, IconNode> = { system: Monitor, light: Sun, dark: Moon };
-const themeName = (preference: ThemePreference): string =>
-  ({ system: msg('system'), light: msg('light'), dark: msg('dark') })[preference];
+const themeLabel = (preference: ThemePreference): string =>
+  ({
+    system: msg('System', { desc: 'Theme option: follow the device' }),
+    light: msg('Light', { desc: 'Theme option' }),
+    dark: msg('Dark', { desc: 'Theme option' }),
+  })[preference];
 
 /** How the last Copy link went: `idle` until pressed, then `copied` or `failed` for a moment. */
 export type LinkStatus = 'idle' | 'copied' | 'failed';
 
 /**
- * Each language's name and "switch to" phrase in that language itself, untranslated on purpose:
- * a visitor who cannot read the current language still recognizes their own.
+ * Each language's name in that language itself, untranslated on purpose: a visitor who cannot read
+ * the current language still recognizes their own.
  */
 const LOCALE_NAMES: Record<Locale, string> = { en: 'English', 'es-AR': 'Español' };
-const SWITCH_TO: Record<Locale, string> = { en: 'Switch to English', 'es-AR': 'Cambiar a español' };
-const LOCALE_CODES: Record<Locale, string> = { en: 'EN', 'es-AR': 'ES' };
 
 /** How far the panel slides in when the page opens (from the right, or up from the bottom). */
 const ENTER_OFFSET_PX = 24;
+/** How far the body rises as it fades in when swapping between the garment and the settings. */
+const VIEW_SHIFT_PX = 6;
 
 /** A vertical swipe on the sheet's header longer than this (px) opens or closes it. */
 const SWIPE_PX = 24;
@@ -73,9 +74,12 @@ const SWIPE_PX = 24;
 const TAP_SLOP_PX = 8;
 
 /**
- * The floating control panel: a header (title, fps, theme, collapse) over the engine switch,
- * display, style, fabric, color, reset, spin, breeze, shuffle, sharing and credits. It only reports what the visitor picked;
- * `main.ts` decides what to do with it. Each part is its own component in this folder.
+ * The floating control panel. Play comes first: a header (title, settings gear, collapse) over the
+ * garment's controls (display, style, size and try-on, fabric, print, color, reset, spin, breeze,
+ * shuffle, sharing and credits). The gear swaps them for the technical settings (engine with
+ * NeDO's license note, comparing engines, language, theme, frame rate). It only reports what the
+ * visitor picked; `main.ts` decides what to do with it. Each part is its own component in this
+ * folder.
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
@@ -110,6 +114,7 @@ export class ClothPanel extends LitElement {
     themePreference: { attribute: false },
     locale: { attribute: false },
     collapsed: { type: Boolean, reflect: true },
+    settingsOpen: { attribute: false },
   };
 
   declare engines: readonly EngineOption[];
@@ -146,6 +151,12 @@ export class ClothPanel extends LitElement {
   declare locale: Locale;
   /** Only the header shows; reflected so the CSS can fold the body away. */
   declare collapsed: boolean;
+  /**
+   * The body shows the technical settings (engine, comparing engines, language, theme) instead of
+   * the garment's controls: what you play with comes first, what configures the demo sits behind
+   * the gear.
+   */
+  declare settingsOpen: boolean;
 
   constructor() {
     super();
@@ -173,6 +184,7 @@ export class ClothPanel extends LitElement {
     this.locale = 'en';
     // Phones start with the sheet folded, so the garment fills the screen.
     this.collapsed = isPhone();
+    this.settingsOpen = false;
     updateWhenLocaleChanges(this);
   }
 
@@ -206,36 +218,22 @@ export class ClothPanel extends LitElement {
   };
 
   override render() {
-    const nextTheme =
-      THEME_CYCLE[(THEME_CYCLE.indexOf(this.themePreference) + 1) % THEME_CYCLE.length];
-    const nextLocale = LOCALES[(LOCALES.indexOf(this.locale) + 1) % LOCALES.length];
-    const theme = themeName(this.themePreference);
     return html`
       <header @pointerdown=${this.#onHeaderDown} @pointerup=${this.#onHeaderUp}>
         <div class="handle" aria-hidden="true"></div>
         <div class="title">
           <h1>${msg('Nightgown')}</h1>
-          <span class="subtitle wide">${msg('live cloth simulation')}</span>
-          <span class="subtitle narrow">${this.#engineStatus()}</span>
+          <span class="subtitle wide">${msg('live cloth simulation')}${this.#engineSuffix()}</span>
+          <span class="subtitle narrow">${this.#summary()}</span>
         </div>
-        <span class="fps" aria-label=${msg('frames per second')} ?hidden=${this.fps === null}
-          >${this.fps ?? ''} fps</span
-        >
         <button
-          class="icon-btn lang"
-          aria-label="${msg('Language')}: ${LOCALE_NAMES[this.locale]}. ${SWITCH_TO[nextLocale]}"
-          title=${SWITCH_TO[nextLocale]}
-          @click=${() => this.#emit('locale-change', nextLocale)}
+          class="icon-btn settings"
+          aria-label=${msg('Settings')}
+          title=${msg('Settings: engine, language, theme')}
+          aria-pressed=${this.settingsOpen}
+          @click=${this.#toggleSettings}
         >
-          ${LOCALE_CODES[this.locale]}
-        </button>
-        <button
-          class="icon-btn"
-          aria-label=${msg(str`Theme: ${theme}. Switch to ${themeName(nextTheme)}`)}
-          title=${msg(str`Theme: ${theme}`)}
-          @click=${() => this.#emit('theme-change', nextTheme)}
-        >
-          ${icon(THEME_ICONS[this.themePreference])}
+          ${icon(Settings)}
         </button>
         <button
           class="icon-btn collapse"
@@ -249,7 +247,9 @@ export class ClothPanel extends LitElement {
       </header>
       <div class="body" id="body">
         <div class="inner" ?inert=${this.collapsed}>
-          <div class="controls">${this.#renderControls()}</div>
+          <div class="controls">
+            ${this.settingsOpen ? this.#renderSettings() : this.#renderControls()}
+          </div>
         </div>
       </div>
       <about-dialog></about-dialog>
@@ -271,36 +271,6 @@ export class ClothPanel extends LitElement {
       unavailable: i < fits ? msg('Too small for your measurements') : undefined,
     }));
     return html`
-      <engine-picker
-        .engines=${this.engines}
-        .value=${this.engineId}
-        ?loading=${this.loading}
-        ?disabled=${this.recording !== null}
-        @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
-      ></engine-picker>
-      <button
-        class="btn compare"
-        aria-pressed=${this.compare === 'engines'}
-        aria-disabled=${!this.canCompare || this.#busy ? 'true' : nothing}
-        aria-describedby=${this.canCompare ? nothing : 'compare-note'}
-        title=${
-          this.canCompare
-            ? msg('Both engines at once: the picked one on the left, the other on the right')
-            : nothing
-        }
-        @click=${() => {
-          if (this.canCompare && !this.#busy) this.#emit('compare-toggle', null);
-        }}
-      >
-        ${icon(Columns2)} ${msg('Compare side by side')}
-      </button>
-      ${
-        this.canCompare
-          ? nothing
-          : html`<p class="note compare-note" id="compare-note">
-              ${msg('Comparing needs both engines, and NeDO needs WebGPU')}
-            </p>`
-      }
       <chip-group
         label=${msg('Display')}
         .options=${displays}
@@ -418,10 +388,111 @@ export class ClothPanel extends LitElement {
     `;
   }
 
-  /** The active engine's name (and whether it is loading), for the phone sheet's one row. */
-  #engineStatus(): string {
-    const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
-    return this.loading ? `${name} · ${msg('loading…')}` : name;
+  /**
+   * The settings behind the gear: the engine (with NeDO's license note), comparing engines,
+   * language, theme and the frame rate. The demo starts on the best engine this device runs, so
+   * nobody has to come here to see it at its best.
+   */
+  #renderSettings() {
+    const locales = LOCALES.map((id) => ({ id, label: LOCALE_NAMES[id] }));
+    const themes = THEME_CYCLE.map((id) => ({ id, label: themeLabel(id) }));
+    return html`
+      <button class="btn back" @click=${this.#toggleSettings}>
+        ${icon(ArrowLeft)} ${msg('Back to the garment')}
+      </button>
+      <engine-picker
+        .engines=${this.engines}
+        .value=${this.engineId}
+        ?loading=${this.loading}
+        ?disabled=${this.recording !== null}
+        @pick=${(e: CustomEvent<string>) => this.#emit('engine-change', e.detail)}
+      ></engine-picker>
+      <button
+        class="btn compare"
+        aria-pressed=${this.compare === 'engines'}
+        aria-disabled=${!this.canCompare || this.#busy ? 'true' : nothing}
+        aria-describedby=${this.canCompare ? nothing : 'compare-note'}
+        title=${
+          this.canCompare
+            ? msg('Both engines at once: the picked one on the left, the other on the right')
+            : nothing
+        }
+        @click=${() => {
+          if (this.canCompare && !this.#busy) this.#emit('compare-toggle', null);
+        }}
+      >
+        ${icon(Columns2)} ${msg('Compare side by side')}
+      </button>
+      ${
+        this.canCompare
+          ? nothing
+          : html`<p class="note compare-note" id="compare-note">
+              ${msg('Comparing needs both engines, and NeDO needs WebGPU')}
+            </p>`
+      }
+      <chip-group
+        label=${msg('Language')}
+        .options=${locales}
+        .value=${this.locale}
+        @pick=${(e: CustomEvent<string>) => this.#emit('locale-change', e.detail)}
+      ></chip-group>
+      <chip-group
+        label=${msg('Theme')}
+        .options=${themes}
+        .value=${this.themePreference}
+        @pick=${(e: CustomEvent<string>) => this.#emit('theme-change', e.detail)}
+      ></chip-group>
+      <p class="note fps-line" ?hidden=${this.fps === null}>
+        ${msg(str`Running at ${this.fps ?? 0} frames per second`)}
+      </p>
+    `;
+  }
+
+  #toggleSettings = (): void => {
+    this.settingsOpen = !this.settingsOpen;
+    // On the phone the gear also opens the sheet: settings are no use folded away.
+    if (this.settingsOpen) this.collapsed = false;
+    // Keyboard focus follows the swap: to Back when the settings open, to the gear when they close.
+    void this.updateComplete.then(() =>
+      this.renderRoot
+        .querySelector<HTMLElement>(this.settingsOpen ? '.back' : '.settings')
+        ?.focus({ preventScroll: true }),
+    );
+  };
+
+  protected override updated(changed: Map<string, unknown>): void {
+    // A short crossfade when the body swaps between the garment and the settings.
+    if (changed.has('settingsOpen') && changed.get('settingsOpen') !== undefined) {
+      const controls = this.renderRoot.querySelector('.controls');
+      if (controls) {
+        void animate(
+          controls,
+          { opacity: [0, 1], y: [VIEW_SHIFT_PX, 0] },
+          {
+            duration: duration('base'),
+            ease: easeOut(),
+          },
+        );
+      }
+    }
+  }
+
+  /** The running engine after the desktop subtitle, so it stays in view behind the gear. */
+  #engineSuffix(): string {
+    const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name;
+    return name ? ` · ${name}` : '';
+  }
+
+  /**
+   * One line about what is on stage, for the phone sheet's folded row: the garment, or the engine
+   * while it loads (the wait is worth explaining).
+   */
+  #summary(): string {
+    if (this.loading) {
+      const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
+      return `${name} · ${msg('loading…')}`;
+    }
+    return `${styleLabel(this.garmentStyle)} · ${fabricLabel(this.fabric)}`;
   }
 
   /** Whether controls that reload the cloth are off: while an engine loads or a clip records. */
@@ -593,7 +664,7 @@ export class ClothPanel extends LitElement {
       .subtitle.narrow {
         display: none;
       }
-      /* Phones: a bottom sheet. Folded, only the header row shows (engine, fps, open). */
+      /* Phones: a bottom sheet. Folded, only the header row shows (the garment, settings, open). */
       ${PHONE_MEDIA} {
         :host {
           top: auto;
@@ -650,22 +721,17 @@ export class ClothPanel extends LitElement {
         color: var(--text-faint);
         font-size: var(--fs-xs);
       }
-      .fps {
-        margin-right: var(--sp-1);
-        padding: 0.1rem var(--sp-2);
-        border-radius: var(--r-pill);
+      .settings[aria-pressed='true'] {
         background: var(--surface-sunken);
-        color: var(--text-muted);
-        font: var(--fs-xs) var(--font-mono);
+        color: var(--text);
+      }
+      .back {
+        justify-self: start;
+      }
+      .fps-line {
         font-variant-numeric: tabular-nums;
-        white-space: nowrap;
       }
-      .lang {
-        font-size: var(--fs-xs);
-        font-weight: 600;
-        letter-spacing: 0.04em;
-      }
-      .fps[hidden] {
+      .fps-line[hidden] {
         display: none;
       }
       /* The chevron points where the panel will go: up to fold the desktop panel into its header,

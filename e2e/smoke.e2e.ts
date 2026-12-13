@@ -1,4 +1,4 @@
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -11,6 +11,7 @@ test('Chrome gets a WebGPU adapter (strict: no adapter fails this project)', asy
 
 test('starts on NeDO and switches live to Jolt and back', async ({ page }) => {
   await expectEngineRunning(page, 'nedo');
+  await openSettings(page);
   await panel(page).getByRole('radio', { name: /Jolt/ }).check();
   await expectEngineRunning(page, 'jolt');
   await panel(page).getByRole('radio', { name: /NeDO/ }).check();

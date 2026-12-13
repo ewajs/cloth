@@ -1,4 +1,4 @@
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
 
 test.describe('in a Spanish browser', () => {
   test.use({ locale: 'es-AR' });
@@ -13,14 +13,14 @@ test.describe('in a Spanish browser', () => {
     await expect(page).toHaveTitle(/camisón/);
   });
 
-  test('the language button switches to English and the choice persists', async ({ page }) => {
+  test('the language setting switches to English and the choice persists', async ({ page }) => {
     await page.goto('./');
     await expectEngineRunning(page, 'nedo');
-    await panel(page)
-      .getByRole('button', { name: /^Idioma/ })
-      .click();
-    await expect(panel(page).getByRole('button', { name: 'Lace', exact: true })).toBeVisible();
+    await openSettings(page);
+    await panel(page).getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await panel(page).getByRole('button', { name: 'Back to the garment' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Lace', exact: true })).toBeVisible();
     await page.reload();
     await expectEngineRunning(page, 'nedo');
     await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();

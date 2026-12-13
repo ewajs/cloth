@@ -218,8 +218,27 @@ them and never hard-codes a value. A new theme is one more `:root[data-theme='�
 `localStorage` as `cloth.theme`) and sets `<html data-theme>`. The CSS tokens key off that
 attribute, and the 3D stage is told through `onChange`. A few lines inline in `index.html`'s
 `<head>` set the same attribute by the same rules before the first paint, long before the app's
-script arrives, so a dark-mode visitor never sees the light page fade to dark. The theme button in the panel header cycles
-system → light → dark, and its icon (monitor, sun, moon) shows the current preference.
+script arrives, so a dark-mode visitor never sees the light page fade to dark. The theme is picked
+in the panel's settings (System · Light · Dark).
+
+## The panel: play first, settings behind the gear
+
+The panel opens on what a visitor plays with: display, style, size and try-on, fabric, print,
+color, then the actions (Reset, Spin, Breeze, Shuffle, Link, Photo, Clip). The gear in the header
+swaps the body for the **settings**: the engine (NeDO's license note stays next to it), comparing
+engines, language (each named in itself: English · Español), theme and the frame rate. "Back to
+the garment" or the gear again swaps back. It is a view inside the panel, not a dialog, so the
+cloth stays in sight while the engine changes. The demo starts on the best engine the device runs
+(NeDO with WebGPU, else Jolt; if NeDO fails to start it falls back to Jolt and says so), so
+nobody needs the settings to see it at its best.
+
+- The running engine stays named without opening the gear: after the desktop subtitle ("live cloth
+  simulation · NeDO") and, while it loads, in the phone's folded row.
+- Keyboard focus follows the swap: to "Back to the garment" when the settings open, back to the
+  gear when they close. The body crossfades with a 6 px rise (`--duration-base`; none under
+  reduced motion).
+- The frame rate moved into the settings ("Running at 85 frames per second"): it matters to whoever
+  compares engines, not to someone choosing a color. `?debug` still shows the full overlay.
 
 ## Components (`src/ui/`)
 
@@ -229,7 +248,7 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 
 | Component          | What it is                                                                    |
 | ------------------ | ----------------------------------------------------------------------------- |
-| `<cloth-panel>`    | Floating shell: header (title, fps, theme, fold) and the controls below       |
+| `<cloth-panel>`    | Floating shell: header (title, gear, fold), then the garment or the settings  |
 | `<engine-picker>`  | Radio cards: where each engine runs, self-collision, license note, how to get |
 | `<chip-group>`     | A labelled row of toggle chips with a sliding pill (display, style, fabric)   |
 | `<swatch-picker>`  | Color swatches; the picked color's name sits next to the label                |
@@ -296,8 +315,8 @@ Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and
 becomes a **bottom sheet**:
 
 - **Folded** (the default on phones, so the garment fills the screen), it is one row: the title
-  with the active engine under it (and "loading…" while it loads), fps, language, theme and an
-  open chevron. A drag handle on top says it moves.
+  with the garment under it ("Slip · Satin"; the engine and "loading…" while one loads), the gear
+  and an open chevron. A drag handle on top says it moves. The gear also opens the sheet.
 - **Open**, it slides up to `--sheet-max-height` (72% of the dynamic viewport height) and scrolls
   inside. Overscroll is contained, so scrolling the controls never pulls the page.
 - The whole header row is the handle: tap it to toggle, swipe up to open, swipe down to close.
