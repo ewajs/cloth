@@ -24,6 +24,8 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
   await expect(dialog).toContainText('Your size: L');
   await dialog.getByRole('button', { name: 'Try it on' }).click();
   await expect(dialog).toBeHidden();
+  // Keyboard focus comes back to the button that opened the dialog, now "Change".
+  await expect(panel(page).getByRole('button', { name: 'Change your measurements' })).toBeFocused();
 
   // The dress form, shaped to the body, in the size that fits.
   await expect(page).toHaveURL(/display=form&size=l&body=95-76-100/);
@@ -31,6 +33,9 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
   await expect(panel(page)).toContainText('On your measurements: 95 · 76 · 100 cm.');
   const size = (label: string) => panel(page).getByRole('button', { name: label, exact: true });
   for (const small of ['XS', 'S', 'M']) await expect(size(small)).toBeDisabled();
+  // Why, in view and as the chips' description (not only a tooltip).
+  await expect(panel(page).getByText('Too small for your measurements')).toBeVisible();
+  await expect(size('S')).toHaveAccessibleDescription('Too small for your measurements');
   // A larger size is fine: it hangs looser.
   await size('XL').click();
   await expect(page).toHaveURL(/size=xl&body=95-76-100/);
@@ -40,9 +45,11 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
   await expect(page).not.toHaveURL(/body=/);
   await expect.poll(() => panelProp(page, 'loading')).toBe(false);
   await expect(size('S')).toBeEnabled();
+  // The link went away with the measurements; focus moved to "Try it on", not to the page.
   await expect(
     panel(page).getByRole('button', { name: 'Try it on your measurements' }),
-  ).toBeVisible();
+  ).toBeFocused();
+  await expect(panel(page).getByText('Too small for your measurements')).toBeHidden();
 });
 
 test('a shared try-on link opens on that body, and the dialog starts from it', async ({ page }) => {
@@ -169,4 +176,13 @@ test('a compare-sizes link on Jolt opens both sizes', async ({ page }) => {
     timeout: 20_000,
   });
   await expect.poll(() => twinPositions(page), { timeout: 10_000 }).not.toBeNull();
+});
+
+test('when no other size fits, Compare sizes says why in view', async ({ page }) => {
+  await page.goto('./?engine=jolt&display=form&size=xl&body=104-80-112');
+  await expectEngineRunning(page, 'jolt');
+  const compare = panel(page).getByRole('button', { name: 'Compare sizes' });
+  await expect(compare).toBeDisabled();
+  await expect(compare).toHaveAccessibleDescription('No other size fits these measurements');
+  await expect(panel(page).getByText('No other size fits these measurements')).toBeVisible();
 });
