@@ -8,8 +8,12 @@ const ENGINES = ['nedo', 'jolt'] as const;
 
 /** How long a hung cloth gets to come to rest before it is watched, ms. */
 const REST_MS = 10_000;
-/** Least the breeze must move the cloth's centroid within 5 s, m (the form holds it closer). */
-const MIN_SWAY = { hanger: 0.04, form: 0.02 } as const;
+/**
+ * Least the breeze must move the cloth's centroid within 5 s, m (the form holds it closer). Both
+ * engines should look about as lively: satin sways 17-19 cm on the hanger and 8 cm on the form in
+ * either (NeDO's `WIND_GAIN`); before that gain NeDO managed 11 and 5, which these floors reject.
+ */
+const MIN_SWAY = { hanger: 0.13, form: 0.06 } as const;
 const DISPLAYS = ['hanger', 'form'] as const;
 const STYLES = ['slip', 'long-v', 'babydoll', 'maxi', 'chemise', 'tank'] as const;
 
