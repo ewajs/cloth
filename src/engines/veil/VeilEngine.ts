@@ -180,7 +180,8 @@ function gateSearch(): string {
  * stiffer to bend, `?veilBendIterations=2` runs bending twice per substep, and
  * `?veilThickness=4` sets every fabric's thickness in mm (how far layers stay apart), `?veilSelf=off`
  * turns self-collision off, `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`),
- * and `?veilUntangle=0` turns off Veil's untangling pass (edges that pierce a triangle pushed back out).
+ * `?veilUntangle=0` turns off Veil's untangling pass (edges that pierce a triangle pushed back out),
+ * and `?veilGrabRadius=0.03` sets the grab's radius in m (`GRAB_RADIUS` otherwise).
  */
 function gateKnobs(): {
   allMesh: boolean;
@@ -190,6 +191,7 @@ function gateKnobs(): {
   bendScale: number;
   bendIterations: number;
   untangle: boolean;
+  grabRadius: number;
 } {
   const params = new URLSearchParams(gateSearch());
   const scale = Number(params.get('veilBendScale') ?? '1');
@@ -202,6 +204,7 @@ function gateKnobs(): {
     bendScale: Number.isFinite(scale) && scale > 0 ? scale : 1,
     bendIterations: Number.isInteger(passes) && passes >= 1 ? passes : BEND_ITERATIONS,
     untangle: params.get('veilUntangle') !== '0',
+    grabRadius: Number(params.get('veilGrabRadius') ?? String(GRAB_RADIUS)),
   };
 }
 
@@ -382,14 +385,30 @@ class VeilEngine implements ClothEngine {
   grab(handle: ClothHandle, vertex: number, target: Vec3): void {
     const c = this.#cloths.get(handle.id);
     if (!c) return;
-    this.#world.grab(c.cloth, vertex, target, { radius: GRAB_RADIUS });
+    const options = { radius: gateKnobs().grabRadius };
+    if (DUMP)
+      DUMP.grabs = [
+        ...((DUMP.grabs as unknown[] | undefined) ?? []),
+        { at: performance.now(), call: 'grab', vertex, target: [...target], options },
+      ];
+    this.#world.grab(c.cloth, vertex, target, options);
   }
 
   moveGrab(target: Vec3): void {
+    if (DUMP)
+      DUMP.grabs = [
+        ...((DUMP.grabs as unknown[] | undefined) ?? []),
+        { at: performance.now(), call: 'moveGrab', target: [...target] },
+      ];
     this.#world.moveGrab(target);
   }
 
   release(): void {
+    if (DUMP)
+      DUMP.grabs = [
+        ...((DUMP.grabs as unknown[] | undefined) ?? []),
+        { at: performance.now(), call: 'release' },
+      ];
     this.#world.release();
   }
 

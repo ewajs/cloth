@@ -5,7 +5,7 @@ cloth solver on WebGPU, behind `ClothEngine` as a third engine, so it can be jud
 with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAUDE.md: do its drape
 and wind look clearly better?
 
-The branch pins Veil `2f51860` (self-collision, untangling, sheltered insides, a soft grab, GPU
+The branch pins Veil `c21f22c` (self-collision, untangling with seam junctions, sheltered insides, a soft grab, GPU
 timing). The [gate with untangling](#gate-with-untangling-veil-2f51860) below is the current
 answer. The sections after it are the rerun with self-collision (`f8378c3`), the first run (Veil
 `72c0a2d`, no self-collision) and the structured-parts step (`146102d`), kept for the history.
@@ -47,6 +47,32 @@ the hoodie got slow and stretched.** For the owner:
 - **When to look again:** once the hoodie's cost and stretch with untangling are fixed in Veil, and
   our tee cut no longer crosses itself (a small main PR: no crossings in any hanger top's rest
   shape, as a unit test).
+
+### After the rest-shape fix (#124), Veil c21f22c
+
+Main's hanger tops no longer start crossed (#124: the tees' sleeves clear the body's side; only the
+shirt's collar keeps a few crossings over the shoulder seams), and Veil `c21f22c` treats seam
+junctions as neighbors. The same probe as below, untangling on, with the fitted tee added
+(`test-report/veil-gate/c21f22c/probe/`):
+
+| Top on the hanger | Worst edge: rest / breeze / pull | Crossings: rest / breeze / pull | Before (2f51860, untangling on) |
+| --- | --- | --- | --- |
+| Tee, jersey | 1.94 / 1.45 / 1.79 | 0 / 0 / 2 | 1.34 / 1.52 / 2.30, 0 / 0 / 0 |
+| Tee, cotton, XL | 2.26 / 2.06 / 2.86 | **0 / 0 / 26** | 2.32 / 2.08 / 2.73, 121 / 85 / 160 |
+| Tee, fitted, jersey | 1.16 / 1.28 / 2.44 | 0 / 0 / 0 | (new) |
+| Hoodie, fleece | **1.23 / 1.22 / 1.89** | 33 / 32 / 33 | 1.76 / 3.26 / 2.45, 19 / 29 / 25 |
+| Shirt, cotton | 1.31 / 1.30 / 1.43 | 4 / 4 / 4 | 1.29 / 1.32 / 1.48, 0 / 4 / 0 |
+| Shirt, chiffon, XS | 1.84 / 1.47 / 1.35 | 38 / 12 / 4 | 1.83 / 1.74 / 2.04, 7 / 105 / 14 |
+
+One run each. The cotton tee XL no longer crosses at rest or in the breeze. The hoodie no longer
+over-stretches with untangling (worst 1.89 after the pull, from 2.45, and 1.22 in the breeze, from
+3.26), though about 33 crossings stay. All 30 Veil tests on the hanger pass.
+
+**The grab lump** (`test-report/veil-gate/grab/`, with a README for the Veil session): pulling one
+vertex the same way each run, the slip's hem bunches into a fold under the hand at the default
+0.05 m grab radius (38 crossings at most while held, none after release). At 0.03 m the pinch is
+smaller (28, none after). With untangling off it becomes a twisted knot that stays crossed (353
+while held, 331 after release).
 
 ### Crossings and the worst edge, untangling on vs off
 

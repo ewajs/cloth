@@ -386,6 +386,12 @@ test.describe('dump', () => {
     { garment: 'tee', fabric: 'jersey', size: 's', file: 'jersey-tee-veil-spec.json' },
     { garment: 'tee', fabric: 'cotton', size: 'xl', file: 'cotton-tee-xl-veil-spec.json' },
     { garment: 'shirt', fabric: 'cotton', size: 's', file: 'cotton-shirt-veil-spec.json' },
+    {
+      garment: 'tee&style=fitted',
+      fabric: 'jersey',
+      size: 's',
+      file: 'fitted-tee-veil-spec.json',
+    },
   ].filter((d) => !process.env.VEIL_DUMP_ONLY || d.file.startsWith(process.env.VEIL_DUMP_ONLY));
   const SAMPLE_MS = 12_000;
   const DIR = process.env.VEIL_DUMP_DIR ?? 'test-report';
@@ -593,6 +599,101 @@ test.describe('first-cross', () => {
         await page.waitForTimeout(50);
       }
       console.log(`${tee.file}: never above 10 in 12 s; ${JSON.stringify(history.slice(-5))}`);
+    });
+  }
+});
+
+test.describe('grab', () => {
+  test.skip(PART !== 'grab', 'VEIL_EVIDENCE=grab');
+  test.describe.configure({ timeout: 120_000 });
+  const VARIANTS = {
+    'radius-0.05': '',
+    'radius-0.03': '&veilGrabRadius=0.03',
+    'radius-0.05-untangle-off': '&veilUntangle=0',
+    'radius-0.03-untangle-off': '&veilGrabRadius=0.03&veilUntangle=0',
+  } as const;
+  const DIR = `${OUT}/grab`;
+  for (const [name, knobs] of Object.entries(VARIANTS)) {
+    test(`grab lump, slip on the hanger, ${name}`, async ({ page }) => {
+      await mkdir(DIR, { recursive: true });
+      const url = `./?engine=veil&display=hanger&debug&dumpVeil${knobs}`;
+      await page.goto(url);
+      await expectEngineRunning(page, 'veil');
+      await page.waitForTimeout(9000);
+      const rest = await readCloth(page);
+      const tri = new Uint32Array(rest.triangles!);
+      const restPositions = new Float32Array(rest.rest!);
+      const sewn = new Set(crossingPairs(restPositions, tri).map((c) => `${c.a},${c.b},${c.t}`));
+      // The same pull as the gate's shots: the front vertex nearest the camera a little above the
+      // hem, 20 pointer moves of (+7, -3) CSS px with no wait between them, then held 600 ms.
+      // VEIL_GRAB_VERTEX=1745 pulls the same vertex in every run, wherever it is on screen.
+      const fixed = Number(process.env.VEIL_GRAB_VERTEX ?? 'NaN');
+      const [x, y] = Number.isInteger(fixed)
+        ? (await page.evaluate((v) => window.cloth!.screenPoint(v), fixed))!
+        : await grabPoint(page);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      const t0 = Date.now();
+      for (let i = 1; i <= 20; i++) await page.mouse.move(x + i * 7, y - i * 3);
+      const moved = Date.now() - t0;
+      const samples: {
+        msSincePress: number;
+        crossings: number;
+        worstStretch: number;
+        positions: number[];
+        gpu: string;
+      }[] = [];
+      while (Date.now() - t0 < moved + 600) {
+        const reading = await readCloth(page);
+        const p = new Float32Array(reading.positions!);
+        const crossings = crossingPairs(p, tri).filter(
+          (c) => !sewn.has(`${c.a},${c.b},${c.t}`),
+        ).length;
+        samples.push({
+          msSincePress: Date.now() - t0,
+          crossings,
+          worstStretch: stretch(reading.positions!, reading.rest!, reading.triangles!).max,
+          positions: reading.positions!,
+          gpu: await stat(page, 'step (GPU)'),
+        });
+      }
+      await page.screenshot({ path: `${DIR}/slip-hanger-${name}-held.png` });
+      await page.mouse.up();
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${DIR}/slip-hanger-${name}-released.png` });
+      const after = await readCloth(page);
+      const crossingsAfter = crossingPairs(new Float32Array(after.positions!), tri).filter(
+        (c) => !sewn.has(`${c.a},${c.b},${c.t}`),
+      ).length;
+      const dump = await page.evaluate(
+        () => (window as unknown as { veilDump: Record<string, unknown> }).veilDump,
+      );
+      const worst = samples.reduce((a, b) => (b.crossings > a.crossings ? b : a), samples[0]);
+      const early = samples.find((s) => s.msSincePress > moved + 50) ?? samples[0];
+      const { grabs, ...given } = dump as { grabs?: unknown[] } & Record<string, unknown>;
+      await writeFile(
+        `${DIR}/slip-hanger-${name}.json`,
+        JSON.stringify({
+          url,
+          note: 'Positions are CPU snapshots (every 4 frames). msSincePress: since the pointer went down; the 20 moves took movedMs. early: the first snapshot 50 ms into the hold; worst: the snapshot with the most crossings beyond the rest shape own, while held.',
+          ...given,
+          grabCalls: grabs,
+          movedMs: moved,
+          restPositions: rest.positions,
+          early,
+          worst,
+          series: samples.map(({ msSincePress, crossings, worstStretch, gpu }) => ({
+            msSincePress,
+            crossings,
+            worstStretch,
+            gpu,
+          })),
+          crossingsAfterRelease1500ms: crossingsAfter,
+        }),
+      );
+      console.log(
+        `${name}: moves ${moved} ms; held crossings max ${worst.crossings} at ${worst.msSincePress} ms (stretch ${worst.worstStretch.toFixed(2)}); early ${early.crossings} at ${early.msSincePress} ms; after release ${crossingsAfter}; gpu ${samples.map((s) => s.gpu).join(' ')}`,
+      );
     });
   }
 });
