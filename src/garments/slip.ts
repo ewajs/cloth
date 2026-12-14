@@ -119,6 +119,18 @@ export interface GarmentMesh {
   readonly placket?: Placket;
   /** Where a pair of trousers has its waistband, crotch and hem, for the shader's seams. */
   readonly pants?: PantsDetails;
+  /**
+   * The garment's parts in the order they were built, each with its first vertex: a part runs to
+   * the next one's start (a top: body, panels, sleeves, then a hood or a collar). None on the slip.
+   */
+  readonly parts?: readonly GarmentPart[];
+}
+
+/** A part of a garment's mesh (see `GarmentMesh.parts`). */
+export interface GarmentPart {
+  readonly name: 'body' | 'panels' | 'sleeve' | 'hood' | 'collar';
+  /** Its first vertex; seam vertices it shares with an earlier part belong to that one. */
+  readonly start: number;
 }
 
 /**
