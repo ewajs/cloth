@@ -20,7 +20,7 @@ import {
   normalize,
   closestOnSegment,
 } from './meshBuilder';
-import type { GarmentMesh } from './slip';
+import type { GarmentMesh, GarmentPart } from './slip';
 
 /**
  * Parametric top with set-in sleeves: the template for the tee (and later the hoodie and the shirt).
@@ -330,6 +330,7 @@ export function buildTop(
   const n = params.columns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
   const out = new MeshBuilder();
+  const parts: GarmentPart[] = [{ name: 'body', start: 0 }];
 
   const shoulderLine = frame.shoulderY + frame.shoulderRadius;
   const armpitY = shoulderLine - params.armpitDepth;
@@ -410,6 +411,7 @@ export function buildTop(
   }
 
   // 2. Panels, from the armpit ring (row 0) up to the shoulder seams (row `rows`).
+  parts.push({ name: 'panels', start: out.vertexCount });
   const panelRows = Math.max(2, Math.round((shoulderLine - armpitY) / params.rowSpacing));
   const front = range(h, n / 2 - h);
   const back = range(n / 2 + h, n - h);
@@ -485,6 +487,7 @@ export function buildTop(
   ];
   const pinned: number[] = [];
   for (const { sign, loop } of sides) {
+    parts.push({ name: 'sleeve', start: out.vertexCount });
     buildSleeve(out, loop, sign, frame, { ...params, layerGap: foldGap }, reference);
   }
   // The shoulder seams, where they rest on the shoulder capsule.
@@ -503,6 +506,7 @@ export function buildTop(
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     // Start at the front center, heading towards -x along the front.
     const start = n / 4 - a;
+    parts.push({ name: 'hood', start: out.vertexCount });
     buildHood(out, [...neck.slice(start), ...neck.slice(0, start)], params.hood, params.rowSpacing);
   }
   // 5. The collar, sewn to the same neckline.
@@ -512,6 +516,7 @@ export function buildTop(
     const tops = (columns: number[]) => columns.map((j) => panel.get(j)![panelRows]);
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
+    parts.push({ name: 'collar', start: out.vertexCount });
     buildCollar(
       out,
       [...neck.slice(start), ...neck.slice(0, start)],
@@ -524,11 +529,18 @@ export function buildTop(
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
   // under the arms), push it out; the pinned seam rests where it is.
   out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
+  // A flat cut's sleeves, hood and collar start a layer gap clear of the body and the panels (the
+  // underarm, the hood on the back, the collar on the shoulders): a solver exempts the cloth's own
+  // pairs that start within its contact thickness, and those could pass through each other.
+  // A little more than the gap: the hanger lifts the top onto its bar afterwards, by an amount
+  // that varies with x, which closes a few of these gaps by a fraction of a millimetre.
+  if (foldGap > 0) out.clearOf(parts[2].start, foldGap * HANGER_LIFT_MARGIN);
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
   const ribbed = params.rib && params.rib.ribbed !== false;
   return {
     ...out.build(pinned),
+    parts,
     ribHeight: ribbed ? params.rib?.height : undefined,
     placket: params.placket && {
       ...params.placket,
@@ -561,6 +573,9 @@ function apart(across: number, gap = 0): number {
   if (Math.abs(across) < ON_FOLD) return across;
   return Math.sign(across) * Math.max(Math.abs(across), gap / 2);
 }
+
+/** How much more than the layer gap the parts after the panels are cleared by (see `clearOf`). */
+const HANGER_LIFT_MARGIN = 1.2;
 
 /** An offset this small (meters) is a vertex on the fold, not beside it. */
 const ON_FOLD = 1e-9;

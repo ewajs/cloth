@@ -5,7 +5,7 @@ import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import { flatLayerGap, garmentContactThickness, type GarmentId } from './garments';
-import { closestOnSegment, evenArcAngles, length, sub } from './meshBuilder';
+import { closestOnSegment, closestOnTriangle, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
 import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
 
@@ -255,11 +255,46 @@ describe('a top cut flat, as for the hanger', () => {
       const mean = lengths.reduce((s, l) => s + l, 0) / lengths.length;
       const shortest = Math.min(...lengths);
       // Spaced evenly by angle, a flat sleeve's rings crowded to 2 mm at the fold (a tenth of the
-      // mean). The shortest left are the hood's seam at the back of the neck, 5 mm.
-      expect(shortest).toBeGreaterThan(mean / 5);
+      // mean). The shortest left: the hood's seam at the back of the neck (5 mm), and the tee's
+      // underarm (4 mm), where its sleeve is moved clear of the body.
+      expect(shortest).toBeGreaterThan(mean / 6);
       // No edge shorter than the contact thickness, so a solver that keeps the cloth that far from
       // itself never starts with a fold tighter than that.
       expect(shortest).toBeGreaterThan(garmentContactThickness(garment));
+    },
+  );
+
+  it.each(['tee', 'hoodie', 'shirt'] as const)(
+    'starts the $0 sleeves, hood and collar a layer gap clear of the body and the panels',
+    (garment) => {
+      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const {
+        positions: p,
+        triangles: t,
+        parts,
+      } = hanger.buildGarment(garment, undefined as never);
+      const at = (i: number): Vec3 => [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
+      const first = parts!.find((part) => part.name === 'sleeve')!.start;
+      const neighbors = Array.from({ length: p.length / 3 }, () => new Set<number>());
+      for (let i = 0; i < t.length; i += 3) {
+        for (let k = 0; k < 3; k++) {
+          neighbors[t[i + k]].add(t[i + ((k + 1) % 3)]);
+          neighbors[t[i + ((k + 1) % 3)]].add(t[i + k]);
+        }
+      }
+      // Every vertex of a later part against every body or panel triangle, apart from those on its
+      // own seam (touching one of its neighbors): a solver exempts the cloth's own pairs that start
+      // within its contact thickness, so they must start twice that apart.
+      let closest = Infinity;
+      for (let v = first; v < p.length / 3; v++) {
+        for (let i = 0; i < t.length; i += 3) {
+          const corners = [t[i], t[i + 1], t[i + 2]];
+          if (corners.some((c) => c >= first || c === v || neighbors[v].has(c))) continue;
+          const q = closestOnTriangle(at(v), at(corners[0]), at(corners[1]), at(corners[2]));
+          closest = Math.min(closest, length(sub(at(v), q)));
+        }
+      }
+      expect(closest).toBeGreaterThanOrEqual(2 * garmentContactThickness(garment));
     },
   );
 
