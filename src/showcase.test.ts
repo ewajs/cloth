@@ -51,6 +51,7 @@ function setup() {
   const showcase = new Showcase(ctx, new THREE.Scene(), new THREE.PerspectiveCamera(), display, {
     garment: 'nightgown',
     style: 'slip',
+    teeStyle: 'oversized',
     fabric: 'satin',
     color: '#ffffff',
     print: 'none',
@@ -82,6 +83,7 @@ describe('Showcase', () => {
     showcase.setLook({
       garment: 'nightgown',
       style: 'babydoll',
+      teeStyle: 'oversized',
       fabric: 'satin',
       print: 'none',
       color: '#efe7dc',
