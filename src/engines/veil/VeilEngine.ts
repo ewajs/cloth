@@ -10,6 +10,7 @@ import {
   type Material,
 } from '@ewajs/veil';
 import type * as THREE from 'three/webgpu';
+import { contactThickness, fabricById } from '../../fabrics';
 import { log } from '../../log';
 import type {
   AirFlow,
@@ -48,7 +49,6 @@ const SATIN: VeilFabric = {
     bendCompliance: 1 / 1e-6,
     damping: 0.3,
     friction: 0.25,
-    thickness: 0.002,
   },
   attachments: true,
 };
@@ -66,7 +66,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 1e-7,
       damping: 0.2,
       friction: 0.35,
-      thickness: 0.001,
       drag: 1.2,
     },
     attachments: true,
@@ -81,7 +80,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 2e-6,
       damping: 0.4,
       friction: 0.45,
-      thickness: 0.002,
     },
     attachments: 0.1,
   },
@@ -95,7 +93,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 1e-5,
       damping: 0.4,
       friction: 0.5,
-      thickness: 0.002,
     },
     attachments: true,
   },
@@ -109,7 +106,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 5e-6,
       damping: 0.3,
       friction: 0.45,
-      thickness: 0.002,
       drag: 0.6,
     },
     attachments: true,
@@ -124,7 +120,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 8e-6,
       damping: 0.6,
       friction: 0.7,
-      thickness: 0.003,
     },
     attachments: true,
   },
@@ -137,7 +132,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 3e-6,
       damping: 0.5,
       friction: 0.5,
-      thickness: 0.002,
     },
     attachments: 0.1,
   },
@@ -150,7 +144,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 2e-5,
       damping: 0.8,
       friction: 0.7,
-      thickness: 0.004,
     },
     attachments: 0.1,
   },
@@ -165,7 +158,6 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 5e-5,
       damping: 1,
       friction: 0.6,
-      thickness: 0.003,
     },
     attachments: true,
   },
@@ -323,7 +315,9 @@ class VeilEngine implements ClothEngine {
         ...fabric.material,
         bendCompliance,
         innerWind: INNER_WIND,
-        ...(knobs.thickness ? { thickness: knobs.thickness } : {}),
+        // Veil's thickness is a contact distance: the fabric's, never under 3 mm (see
+        // `contactThickness`), which the flat layers' gaps are sized by too.
+        thickness: knobs.thickness ?? contactThickness(fabricById(spec.fabric)),
       },
       selfCollision: knobs.selfCollision,
       // Structured parts are stiffer to bend and keep their sewn shape; the rest is plain cloth.

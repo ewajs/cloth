@@ -128,6 +128,27 @@ almost no crossings. The chiffon shirt still crosses itself, most at its own 1 m
 themselves, the collar through the panels) and least at 4 mm; a thicker contact for light, thin
 fabrics would help there.
 
+### Contact thickness (#121)
+
+Veil's `material.thickness` is a contact distance, not a visual one. Main now has
+`contactThickness` (the fabric's thickness, never under 3 mm) and builds flat layers twice the
+garment's largest one apart (tee and shirt 6 mm, hoodie 8 mm), and the adapter passes it to Veil
+instead of its own per-fabric thickness. No thickness forced, from load with no drag
+(`test-report/veil-gate/contact/`):
+
+| Top on the hanger | Contact thickness | Worst edge, breeze off | Worst edge, breeze on | Crossings after 12 s, breeze off / on |
+| --- | --- | --- | --- | --- |
+| Tee, jersey | 3 mm | 1.69 | 1.62 | 86 / 95 |
+| Tee, cotton, XL | 3 mm | 2.58 (one sample at 1.5 s, then under 2) | 1.91 | 245 / 95 |
+| Hoodie, fleece | 4 mm | 1.40 | 1.36 | 15 / 14 |
+| Shirt, cotton | 3 mm | 1.31 | 1.27 | 7 / 8 |
+| Shirt, chiffon, XS (two runs) | 3 mm | 1.31–1.43 | 1.42–1.45 | 150–154 / 418–734 |
+
+The chiffon shirt at rest drops from 618 crossings (at its own 1 mm) to about 150, mostly the collar
+through the panels; the breeze still tangles it. The hoodie and the cotton shirt barely cross. The
+tees cross where the sleeves lie against the body (body with sleeve: 71 of the jersey's 86, 186 of
+the cotton XL's 245), and the cotton XL's sleeve root stretches past 2 for a moment while it settles.
+
 In the tests, the cotton shirt and the cotton tee sit on the limit after the pull (they pass in some
 runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
 the hoodie fail every time and are marked as expected failures; a pass flags them.
@@ -231,8 +252,10 @@ In `test-report/veil-gate/shots/`, `clips/` and `tops/` (same names as before), 
 - **Pins and attachments:** the garments' own pins (strap tops, the tops' shoulder seams, the jeans'
   waistband) with Veil's long-range attachments: tight for wovens, 10% slack for knits (modal,
   jersey, fleece). Grabbing goes to `world.grab` with a 5 cm patch (`f8378c3`).
-- **Self-collision** (`f8378c3`): on for every cloth, keeping layers each fabric's thickness apart;
-  `EngineInfo.capabilities.selfCollision` is true.
+- **Self-collision** (`f8378c3`): on for every cloth, keeping layers the fabric's *contact
+  thickness* apart: Veil's `material.thickness` is a contact distance, not a visual one, so it gets
+  `contactThickness` from `src/fabrics.ts` (the fabric's thickness, never under 3 mm; fleece 4 mm),
+  the same distance main sizes flat layers' gaps by. `EngineInfo.capabilities.selfCollision` is true.
 - **Colliders:** `{ type }` becomes `{ kind }`; a plane's `offset` becomes `point = normal ·
   offset`; collider friction 0.5. The dress form has 19 colliders, 23 with arms, the legs form 32:
   over Veil's first limit of 16, which the Veil session raised to 64 the same day. The adapter
@@ -240,15 +263,15 @@ In `test-report/veil-gate/shots/`, `clips/` and `tops/` (same names as before), 
 - **Fabrics:** the Veil session's starting points (SI units; bending in N·m), filled in for the
   fabrics it didn't cover, with NeDO's densities so all three engines hang the same mass:
 
-  | Fabric | Density kg/m² | Warp/weft compliance m/N | Shear | Bending N·m | Damping | Friction | Thickness mm | Attachments |
+  | Fabric | Density kg/m² | Warp/weft compliance m/N | Shear | Bending N·m | Damping | Friction | Contact thickness mm | Attachments |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | satin, trim | 0.09 | 1/3000 | 1/30 | 1e-6 | 0.3 | 0.25 | 2 | tight |
-  | chiffon (drag 1.2) | 0.05 | 1/1000 | 1/5 | 1e-7 | 0.2 | 0.35 | 1 | tight |
-  | modal | 0.13 | 1/400 | 1/10 | 2e-6 | 0.4 | 0.45 | 2 | 10% |
-  | cotton | 0.14 | 1/2000 | 1/20 | 1e-5 | 0.4 | 0.5 | 2 | tight |
-  | lace (drag 0.6) | 0.07 | 1/1500 | 1/15 | 5e-6 | 0.3 | 0.45 | 2 | tight |
+  | satin, trim | 0.09 | 1/3000 | 1/30 | 1e-6 | 0.3 | 0.25 | 3 | tight |
+  | chiffon (drag 1.2) | 0.05 | 1/1000 | 1/5 | 1e-7 | 0.2 | 0.35 | 3 | tight |
+  | modal | 0.13 | 1/400 | 1/10 | 2e-6 | 0.4 | 0.45 | 3 | 10% |
+  | cotton | 0.14 | 1/2000 | 1/20 | 1e-5 | 0.4 | 0.5 | 3 | tight |
+  | lace (drag 0.6) | 0.07 | 1/1500 | 1/15 | 5e-6 | 0.3 | 0.45 | 3 | tight |
   | velvet | 0.14 | 1/2000 | 1/20 | 8e-6 | 0.6 | 0.7 | 3 | tight |
-  | jersey | 0.14 | 1/300 | 1/10 | 3e-6 | 0.5 | 0.5 | 2 | 10% |
+  | jersey | 0.14 | 1/300 | 1/10 | 3e-6 | 0.5 | 0.5 | 3 | 10% |
   | fleece | 0.2 | 1/500 | 1/10 | 2e-5 | 0.8 | 0.7 | 4 | 10% |
   | denim | 0.2 | 1/5000 | 1/50 | 5e-5 | 1.0 | 0.6 | 3 | tight |
 

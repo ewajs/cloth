@@ -378,7 +378,10 @@ test.describe('dump', () => {
   const DUMPS = [
     { garment: 'hoodie', fabric: 'fleece', size: 's', file: 'hoodie-veil-spec.json' },
     { garment: 'shirt', fabric: 'chiffon', size: 'xs', file: 'chiffon-shirt-xs-veil-spec.json' },
-  ].filter((d) => !process.env.VEIL_DUMP_ONLY || d.garment === process.env.VEIL_DUMP_ONLY);
+    { garment: 'tee', fabric: 'jersey', size: 's', file: 'jersey-tee-veil-spec.json' },
+    { garment: 'tee', fabric: 'cotton', size: 'xl', file: 'cotton-tee-xl-veil-spec.json' },
+    { garment: 'shirt', fabric: 'cotton', size: 's', file: 'cotton-shirt-veil-spec.json' },
+  ].filter((d) => !process.env.VEIL_DUMP_ONLY || d.file.startsWith(process.env.VEIL_DUMP_ONLY));
   const SAMPLE_MS = 12_000;
   const DIR = process.env.VEIL_DUMP_DIR ?? 'test-report';
   for (const look of DUMPS) {
