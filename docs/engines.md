@@ -19,6 +19,13 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   moves exactly like satin in both engines; only its look differs. Prints never reach the engines:
   they only change the shader. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
+- **Flat layers built apart.** Each fabric has a thickness (`src/fabrics.ts`, chiffon 1 mm to fleece
+  4 mm), and solvers that keep cloth off itself get a *contact thickness*: the fabric's, but never
+  under 3 mm (`contactThickness`; a contact distance, not what the eye sees). A top cut flat for the
+  hanger keeps its front and back layers twice the garment's largest contact thickness apart
+  (`flatLayerGap`: hoodie 8 mm, tee and shirt 6 mm): its folds end round, and its sleeves' rings are
+  spaced along the flattened outline, so no edge at a fold is shorter than the contact thickness.
+  Jolt's own self-collision thickness (one edge, below) is a separate, much larger setting.
 
 ## NeDO (WebGPU)
 

@@ -34,11 +34,7 @@ export interface Fabric {
    * indigo warp, and faint slubby streaks down the cloth (see `twillShade`).
    */
   readonly twill?: boolean;
-  /**
-   * How thick the cloth is, meters. Flat-cut double layers are built at least this far apart, with
-   * room to spare (see `flatLayerGap`), so a solver that keeps layers a thickness apart doesn't
-   * start by pushing them apart.
-   */
+  /** How thick the cloth is, meters (what the eye sees; see `contactThickness` for solvers). */
   readonly thickness: number;
 }
 
@@ -66,6 +62,21 @@ export const FABRICS: readonly Fabric[] = [
   // Denim (jeans): a sturdy matte twill with a dry, low sheen.
   { id: 'denim', roughness: 0.9, sheen: 0.35, sheenRoughness: 0.8, twill: true, thickness: 0.003 },
 ];
+
+/**
+ * The least contact thickness, meters. A collision solver keeps the cloth this far from itself: a
+ * contact distance, not a visual one. Under about 3 mm, a light fabric's layers pass through each
+ * other between substeps (Veil's chiffon at 1 mm crossed itself in hundreds of places at rest).
+ */
+export const MIN_CONTACT_THICKNESS = 0.003;
+
+/**
+ * How far a collision solver should keep a fabric from itself, meters: its thickness, but never
+ * under `MIN_CONTACT_THICKNESS`. Flat-cut layers are built apart by it (see `flatLayerGap`).
+ */
+export function contactThickness(fabric: Fabric): number {
+  return Math.max(fabric.thickness, MIN_CONTACT_THICKNESS);
+}
 
 export function fabricById(id: FabricId): Fabric {
   const fabric = FABRICS.find((f) => f.id === id);
