@@ -153,6 +153,31 @@ In the tests, the cotton shirt and the cotton tee sit on the limit after the pul
 runs and fail in others), so they are marked `fixme` for Veil. The jersey tee, the chiffon shirt and
 the hoodie fail every time and are marked as expected failures; a pass flags them.
 
+### Clearance between parts (#122)
+
+Veil exempts any two parts of one cloth that start within its contact thickness, sleeve against body
+included. Main now starts a flat top's sleeves, hood and collar 1.2 layer gaps clear of the body and
+the panels (`clearOf`). Before #122 they started as close as 0.2 mm (the tee's underarm), 3.8 mm (the
+hood on the back) and 0.9 mm (the shirt's collar). No thickness forced, from load with no drag
+(`test-report/veil-gate/clearance/`):
+
+| Top on the hanger | Worst edge, breeze off | Worst edge, breeze on | Crossings after 12 s, breeze off / on | Before (#121) |
+| --- | --- | --- | --- | --- |
+| Tee, jersey | 1.40 | 1.53 | 40 / 88 | 1.69 / 1.62, 86 / 95 |
+| Tee, cotton, XL | 1.81 | 2.16 | 133 / 200 | 2.58 / 1.91, 245 / 95 |
+| Hoodie, fleece | 1.37 | 1.29 | 24 / 17 | 1.40 / 1.36, 15 / 14 |
+| Shirt, cotton | 1.27 | 1.27 | 9 / 13 | 1.31 / 1.27, 7 / 8 |
+| Shirt, chiffon, XS (two runs) | 1.42–1.61 | 2.03–2.56 | 100–225 / 415–446 | 1.31–1.43 / 1.42–1.45, 150–154 / 418–734 |
+
+At rest, the tees cross about half as much and the cotton XL's sleeve root no longer spikes when it
+settles. Body against sleeve is still the main pair (65 + 40 of the cotton XL's 133, 38 of the
+jersey's 40), so the sleeves start clear but sink onto the body and through it under gravity. The
+hoodie and the cotton shirt are unchanged. In the breeze, the chiffon shirt's collar now catches
+in the panels: a 7 mm collar edge passes 2× at 4.3 s and reaches 2.56 at 10.5 s, with collar against
+panels the largest pair (47–70). The cotton XL's breeze-on crossings rise from 95 to 200. One run
+each (two for chiffon), and these numbers are noisy from run to run, so the breeze rows show where to
+look, not a settled regression.
+
 ### Frame rate and solver time
 
 Median over 5 s after 8 s, single stage, pixel ratio 2. "Solver GPU" is Veil's own compute time per
