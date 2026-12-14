@@ -21,9 +21,6 @@ const TOPS = [
   { name: 'shirt', garment: 'shirt', top: undefined, minVertices: 1800, maxVertices: 3200 },
 ] as const;
 
-/** Most far crossings the shirt's collar has at rest on the hanger today (see the test). */
-const COLLAR_CROSSINGS = 12;
-
 /** A top as the dress form with arms builds it (in `top`'s style, if given), and that form's colliders. */
 function topOn(garment: GarmentId, girth: number, top?: TopParams) {
   const form = createDisplays(girth, undefined, 'arms').find((d) => d.id === 'form')!;
@@ -364,11 +361,7 @@ describe('a top cut flat, as for the hanger', () => {
       const far = crossingPairs(mesh.positions, t)
         .filter(({ a, b, t: i }) => !withinTwoEdges(a, b, [t[i], t[i + 1], t[i + 2]]))
         .map(({ a, t: i }) => `${partOf(a)} through ${partOf(t[i])}`);
-      // Known gap: the shirt's collar. Over each shoulder seam a long edge of its fall dips under
-      // the seam's ridge, a few edges each side. No more than now, and nothing else.
-      const collar = far.filter((pair) => pair.includes('collar'));
-      expect(collar.length).toBeLessThanOrEqual(COLLAR_CROSSINGS);
-      expect(far.filter((pair) => !pair.includes('collar'))).toEqual([]);
+      expect(far).toEqual([]);
     },
   );
 

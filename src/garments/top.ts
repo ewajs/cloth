@@ -540,12 +540,22 @@ export function buildTop(
     const neck = [...tops(range(a, b)), ...tops(range(n - b + 1, n - a - 1))];
     const start = n / 4 - a;
     parts.push({ name: 'collar', start: out.vertexCount });
+    // A flat cut's shoulder seams are sharp ridges, higher and flatter than the form's shoulders
+    // the collar is shaped on: the fall over each seam lies on its ridge, instead of dipping under.
+    const ridge =
+      foldGap > 0
+        ? {
+            seams: new Set([a, b].map((j) => panel.get(j)![panelRows])),
+            height: (x: number) => seamY(x) + foldGap * HANGER_LIFT_MARGIN,
+          }
+        : undefined;
     buildCollar(
       out,
       [...neck.slice(start), ...neck.slice(0, start)],
       params.collar,
       frame,
       params.layerGap ?? 0,
+      ridge,
     );
   }
 
@@ -895,7 +905,9 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
  * then slid back to rest on the shirt (`lieOnShirt`), so the back lies flat and the points rest on
  * the chest instead of standing off it. Columns 0 and L are the collar's two front ends: they share
  * the neckline vertex and part above it, so the collar opens at the front center; up the stand
- * they stand `gap` apart (sideways), not on top of each other.
+ * they stand `gap` apart (sideways), not on top of each other. Given a `ridge`, the fall of each
+ * column that rises from one of its `seams` (the shoulder seams) is kept up at its `height` (a
+ * layer gap over the seam), so it lies on the seam instead of passing through it.
  */
 function buildCollar(
   out: MeshBuilder,
@@ -903,6 +915,7 @@ function buildCollar(
   collar: CollarParams,
   frame: TopFrame,
   gap: number,
+  ridge?: { seams: ReadonlySet<number>; height: (x: number) => number },
 ): void {
   const L = loop.length;
   const neck = loop.map((i) => out.position(i));
@@ -953,6 +966,7 @@ function buildCollar(
         p = add(start, scale(sub(edge, start), f));
         const inside = dot(sub(base, p), radial) + 2 * COLLAR_ROLL;
         if (p[1] > base[1] - COLLAR_ROLL && inside > 0) p = add(p, scale(radial, inside));
+        if (ridge?.seams.has(loop[u % L])) p = [p[0], Math.max(p[1], ridge.height(p[0])), p[2]];
       }
       const angle = Math.atan2(outward[2], outward[0]);
       const vertex = out.add(p, [Math.cos(angle), Math.sin(angle)], [u / L, 2 + v / rows]);
