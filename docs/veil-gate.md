@@ -5,12 +5,100 @@ cloth solver on WebGPU, behind `ClothEngine` as a third engine, so it can be jud
 with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAUDE.md: do its drape
 and wind look clearly better?
 
-The branch pins Veil `f8378c3` (self-collision, sheltered insides, a soft grab, GPU timing). The
-[rerun](#rerun-with-self-collision-veil-f8378c3) below is the current answer. The sections after it
-are the first run (Veil `72c0a2d`, no self-collision) and the structured-parts step (`146102d`),
-kept for the history; their evidence is in `test-report/veil-gate/before-m4/`.
+The branch pins Veil `2f51860` (self-collision, untangling, sheltered insides, a soft grab, GPU
+timing). The [gate with untangling](#gate-with-untangling-veil-2f51860) below is the current
+answer. The sections after it are the rerun with self-collision (`f8378c3`), the first run (Veil
+`72c0a2d`, no self-collision) and the structured-parts step (`146102d`), kept for the history.
 
 All measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2.
+
+## Gate with untangling (Veil 2f51860)
+
+Veil PR #11 adds an untangling pass: every substep, an edge that pierces a nearby triangle pushes
+the two apart along the triangle's normal, and those vertices skip that substep's contacts. It is on
+by default; `?veilUntangle=0` turns it off on this branch. Measured on Dec 13, 2026 on the M1 Pro,
+Chrome, pixel ratio 2, on main with #119–#122 (flat layers built apart, part clearance). Evidence:
+`test-report/veil-gate/untangle/` (shots, tops, clips, fps, probe, first-cross).
+
+### Verdict
+
+**Clearly better on how tops hold together and on moving air, but not yet clearly better overall:
+the hoodie got slow and stretched.** For the owner:
+
+- **What now beats Jolt and NeDO:**
+  - Layers no longer stay crossed after a pull: the jersey tee, the cotton shirt and the chiffon
+    shirt end at 0–14 crossings where Jolt leaves about 100 on the jersey tee. Every Veil test on
+    this branch now passes without its marks, including the five tops that were expected to fail.
+  - The shirt on the hanger reads as a real shirt, collar and placket in place, and looks as good
+    as Jolt's at rest.
+  - The breeze still moves the slip and the chiffon maxi like air, which neither other engine does.
+- **What's still wrong:**
+  - **The hoodie** costs 17–21 ms of GPU per frame with untangling (4–6 ms without), so it runs at
+    43–51 fps and the adaptive resolution drops to 1–1.25. Its worst edge also stretches to 2.45 after a
+    pull and 3.26 in the breeze (1.28–1.41 without untangling).
+  - **The cotton tee XL** still crosses: 121 at rest, 160 after a pull. Most of that is ours: its
+    cut already passes the sleeves through the body at the underarm (105 sleeve-body crossings in
+    the positions handed to Veil; the jersey tee's cut has 26). Our part clearance (#122) keeps
+    sleeve vertices clear of the body, not sleeve edges out of it.
+  - **A held pull** still bunches the slip into a twisted lump at the grab point while it's held,
+    as before untangling. It drapes well once let go.
+- **The cost:** 0.3–2 ms more GPU per frame on every other setup (all still at 118–120 fps), and 4×
+  on the hoodie.
+- **When to look again:** once the hoodie's cost and stretch with untangling are fixed in Veil, and
+  our tee cut no longer crosses itself (a small main PR: no crossings in any hanger top's rest
+  shape, as a unit test).
+
+### Crossings and the worst edge, untangling on vs off
+
+The five-top probe (`VEIL_EVIDENCE=dump`): no drag for 12 s, breeze off and on, then a quick pull
+(4 s to settle, one 0.4 s tug, 8 s to recover). Crossings are counted beyond the cut's own.
+
+| Top on the hanger | Untangle | Worst edge: rest / breeze / pull | Crossings: rest / breeze / pull |
+| --- | --- | --- | --- |
+| Tee, jersey | on | 1.34 / 1.52 / 2.30 | **0 / 0 / 0** |
+| | off | 1.41 / 1.57 / 2.26 | 58 / 99 / 70 |
+| Tee, cotton, XL | on | 2.32 / 2.08 / 2.73 | 121 / 85 / 160 |
+| | off | 2.14 / 1.86 / 2.12 | 220 / 184 / 265 |
+| Hoodie, fleece | on | 1.76 / **3.26** / **2.45** | 19 / 29 / 25 |
+| | off | 1.28 / 1.28 / 1.41 | 25 / 23 / 24 |
+| Shirt, cotton | on | 1.29 / 1.32 / 1.48 | **0 / 4 / 0** |
+| | off | 1.27 / 1.28 / 1.87 | 10 / 16 / 28 |
+| Shirt, chiffon, XS | on | 1.83 / 1.74 / 2.04 | **7 / 105 / 14** |
+| | off | 1.53 / 1.62 / 1.64 | 232 / 508 / 377 |
+
+One run each. On the jersey tee the pull's worst edge is the grabbed patch, 2.3 either way; on the
+cotton tee XL and the hoodie untangling raises it.
+
+**First crossings on the tees** (`VEIL_EVIDENCE=first-cross`, `test-report/veil-gate/untangle/first-cross/`):
+the jersey tee never passes 10 sleeve-body crossings in 12 s. The cotton tee XL has 132 at the first
+snapshot (0.13 s after the engine runs), so the file holds the spec and those positions but no
+earlier snapshot. They come from the cut: its rest shape crosses itself 118 times (sleeve through
+body 105, sleeve through sleeve 8, body through body 5), and untangling moves those crossing edges
+onto neighboring triangles, where they count as new.
+
+### Frame rate and solver time, untangling on vs off
+
+Single stage, median over 5 s after 8 s. Every setup not listed ran at 118–120 fps both ways.
+
+| Garment (vertices) | Solver GPU, on | breeze, on | Solver GPU, off | breeze, off |
+| --- | --- | --- | --- | --- |
+| Slip, hanger (1,900) | 3.87 ms | 4.13 ms | 3.01 ms | 2.75 ms |
+| Shirt, hanger (2,280) | 4.72 ms | 6.55 ms | 2.75 ms | 3.15 ms |
+| **Hoodie, hanger (2,336)** | **16.97 ms, 51 fps** | **20.97 ms, 43 fps** | 4.06 ms | 6.03 ms |
+| Chiffon maxi, hanger (2,332) | 3.47 ms | 4.59 ms | 2.29 ms | 2.95 ms |
+| Slip, dress form (1,900) | 2.82 ms | 2.88 ms | 2.36 ms | 2.75 ms |
+| Shirt, dress form (2,354) | 3.47 ms | 4.46 ms | 2.23 ms | 2.62 ms |
+| Jeans (2,287) | 2.36 ms | 3.28 ms | 2.10 ms | 2.62 ms |
+
+With untangling the hoodie drops the pixel ratio to 1.25 (1 in the breeze); every other setup keeps 2.
+
+### Tests on this branch
+
+The five tops on the hanger in `e2e/physics.e2e.ts` (settle, the quick pull, 4 s of breeze; at most
+250 crossings and a worst edge under 2) pass for Veil four runs in a row, so their `fail` and
+`fixme` marks are gone, and every Veil e2e test on the branch passes (23). The probe's hoodie
+reaches 3.26 in a 12 s breeze from load, longer than the test's 4 s, so the hoodie may still fail
+the test after a longer breeze.
 
 ## Rerun with self-collision (Veil f8378c3)
 

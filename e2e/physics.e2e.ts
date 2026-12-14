@@ -159,22 +159,7 @@ for (const engine of ENGINES) {
     test(`${engine}, the ${garment} on the hanger in ${label}: settles sanely, through a drag and the breeze`, async ({
       page,
     }) => {
-      // Known gaps (docs/veil-gate.md): with self-collision Veil keeps tops apart at rest (0-15
-      // crossing edges) but not through the quick pull and the breeze, the chiffon shirt crosses
-      // already at rest (350-510) and the hoodie's worst edge stretches to 2.4-3.4. These are
-      // expected to fail until Veil fixes them. The cotton shirt and the cotton tee sit on the limit
-      // after the pull (213-278 and 217-380 crossings against 250), so they are left out until they don't.
-      // VEIL_UNMARKED=1 drops the marks, to see which still fail.
-      const veilBorderline =
-        engine === 'veil' &&
-        !process.env.VEIL_UNMARKED &&
-        garment !== 'hoodie' &&
-        label.startsWith('cotton');
-      test.fixme(veilBorderline, 'Veil: on the crossing limit after a pull (docs/veil-gate.md)');
-      test.fail(
-        engine === 'veil' && !veilBorderline && !process.env.VEIL_UNMARKED,
-        'Veil: layers cross through a pull',
-      );
+      // Veil passes these since its untangling pass (2f51860), four runs in a row (docs/veil-gate.md).
       const cloth = await expectSettlesSanely(
         page,
         engine,
