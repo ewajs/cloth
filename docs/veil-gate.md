@@ -6,11 +6,69 @@ with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAU
 and wind look clearly better?
 
 The branch pins Veil `c21f22c` (self-collision, untangling with seam junctions, sheltered insides, a soft grab, GPU
-timing). The [gate with untangling](#gate-with-untangling-veil-2f51860) below is the current
-answer. The sections after it are the rerun with self-collision (`f8378c3`), the first run (Veil
-`72c0a2d`, no self-collision) and the structured-parts step (`146102d`), kept for the history.
+timing). The [final gate](#final-gate-veil-c21f22c-bending-floor-chiffon-drag-fix) below is the
+current answer. The [gate with untangling](#gate-with-untangling-veil-2f51860) and the sections after it (the rerun with self-collision, `f8378c3`; the first run, Veil `72c0a2d`, no self-collision; the structured-parts step, `146102d`) are kept for the history.
 
-All measured on Dec 13, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2.
+All measured on Dec 13–14, 2026 on the M1 Pro (120 Hz display), Chrome, pixel ratio 2.
+
+## Final gate (Veil c21f22c, bending floor, chiffon drag fix)
+
+Measured on Dec 14, 2026 on the M1 Pro (120 Hz), Chrome, pixel ratio 2, on veil-gate with main
+merged in (#124, rest shapes without crossings): Veil `c21f22c` with untangling on, the full bending
+floor (B ≥ ρ g h³) and the corrected chiffon preset (drag 0.5, lift 0.25 instead of drag 1.2).
+Evidence: `test-report/veil-gate/final/` (shots of the six setups at rest, dragged and in the
+breeze at 4 s and 7 s next to Jolt and NeDO; tops front and back; clips; fps; the seven-top probe)
+and `final/chiffon-fix/` (the chiffon, satin and lace maxis after the drag fix).
+
+### Verdict
+
+**Veil is now at least as good as Jolt and NeDO everywhere, and better at what makes cloth read as
+cloth: it folds, it sways and it stays whole after a pull, at Jolt's frame rate.** The one place it
+is not clean is the hoodie's hood seam.
+
+- **Look:** at rest it drapes like NeDO (soft folds, the satin hangs close) where Jolt is smoother
+  and stiffer. Dragged, it makes a real diagonal fold that turns back over itself (slip, chiffon
+  maxi), where Jolt barely moves and NeDO bends as a sheet. Tops and jeans hold their shape and
+  match Jolt's silhouette; the shirt collar and the hoodie's rib read as well as in Jolt.
+- **Motion:** in the breeze it leans, sways and settles by 7 s; the satin curves at the hem, the
+  chiffon now sways like a light fabric and comes back (it stood out like a sail before the fix),
+  lace sways a little less than chiffon. Jolt sways less; NeDO leans similarly but keeps moving.
+- **Holding together** (crossings at rest / in the breeze / after a pull):
+  jersey tee 0/0/0, cotton tee XL 0/0/0, fitted tee 0/0/0, cotton shirt 4/4/1, chiffon shirt XS
+  1/12/1 (210 in the breeze before the drag fix), chiffon maxi 0/0/0 (57 in the breeze before),
+  hoodie 32/30/33. All 52 physics e2e tests pass on Veil (none marked).
+- **Cost:** Veil alone runs at 120 fps on every setup (112 on the hoodie and the satin shirt in
+  the breeze), with a GPU step of 2.4–5.2 ms (7.1 ms for the satin shirt in the breeze); the hoodie
+  went from 17–21 ms at `2f51860` to 4.7–5.1 ms. Untangling costs 0–2 ms (4 ms on the satin shirt in the breeze). Jolt: 120 fps
+  everywhere (CPU). NeDO: 81–114 fps.
+- **Known gaps:**
+  - the hoodie's hood seam: 30–33 crossings between the hood and the body panels, all near the
+    junction (a seam problem in our mesh or in Veil's seam rule, not loose layers);
+  - the shirt collar keeps 1–4 crossings;
+  - chiffon was wrong until this run: drag 1.2 at 50 g/m² made the wind as strong as its weight.
+    Now drag/density is 10, about satin's 11. Lace (0.6 / 0.07, 8.6) was already fine; I only set
+    its lift to 0.3, half its drag, like Veil's defaults;
+  - presets tuned by eye on one machine; not tried on a phone (WebGPU required, like NeDO).
+
+### Shots for the decision
+
+1. Slip on the hanger, dragged, Veil vs Jolt: the fold Jolt can't make.
+   `test-report/veil-gate/final/shots/slip-hanger-veil-vs-jolt-dragged.png`
+2. Slip on the hanger at rest, Veil vs NeDO: drape side by side.
+   `test-report/veil-gate/final/shots/slip-hanger-veil-vs-nedo-rest.png`
+3. Slip on the form in the breeze (4 s), Veil vs Jolt.
+   `test-report/veil-gate/final/shots/slip-form-veil-vs-jolt-breeze-4s.png`
+4. Chiffon maxi in the breeze (4 s) after the fix, Veil vs NeDO.
+   `test-report/veil-gate/final/chiffon-fix/shots/chiffon-maxi-hanger-veil-vs-nedo-breeze-4s.png`
+5. Chiffon maxi in the breeze (7 s), before and after the fix, Veil vs Jolt.
+   `test-report/veil-gate/final/shots/chiffon-maxi-hanger-veil-vs-jolt-breeze-7s.png` and
+   `test-report/veil-gate/final/chiffon-fix/shots/chiffon-maxi-hanger-veil-vs-jolt-breeze-7s.png`
+6. Satin maxi in the breeze (7 s), to compare with 5.
+   `test-report/veil-gate/final/chiffon-fix/shots/satin-maxi-hanger-veil-vs-jolt-breeze-7s.png`
+7. Hoodie on the form, Veil vs Jolt.
+   `test-report/veil-gate/final/tops/hoodie-form-veil-vs-jolt-untangle.png`
+8. Shirt on the hanger in the breeze (7 s), Veil vs NeDO.
+   `test-report/veil-gate/final/shots/shirt-hanger-veil-vs-nedo-breeze-7s.png`
 
 ## Gate with untangling (Veil 2f51860)
 

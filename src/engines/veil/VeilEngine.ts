@@ -62,7 +62,8 @@ const SATIN: VeilFabric = {
 const FABRICS: Record<FabricId, VeilFabric> = {
   satin: SATIN,
   trim: SATIN,
-  // The lightest and floppiest, and it catches the air.
+  // The lightest and floppiest. Wind push over weight goes with drag / density: 0.5 / 0.05 is about
+  // satin's 1 / 0.09, so it sways like a light fabric instead of standing out like a sail (1.2 did).
   chiffon: {
     material: {
       density: 0.05,
@@ -72,7 +73,8 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       bendCompliance: 1 / 1e-7,
       damping: 0.2,
       friction: 0.35,
-      drag: 1.2,
+      drag: 0.5,
+      lift: 0.25,
     },
     attachments: true,
   },
@@ -102,7 +104,8 @@ const FABRICS: Record<FabricId, VeilFabric> = {
     },
     attachments: true,
   },
-  // Lace: a light open net, so less air catches it.
+  // Lace: a light open net, so less air catches it. Drag / density (0.6 / 0.07) is already below
+  // satin's; lift keeps the default half of drag.
   lace: {
     material: {
       density: 0.07,
@@ -113,6 +116,7 @@ const FABRICS: Record<FabricId, VeilFabric> = {
       damping: 0.3,
       friction: 0.45,
       drag: 0.6,
+      lift: 0.3,
     },
     attachments: true,
   },

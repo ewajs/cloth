@@ -19,6 +19,7 @@ const LOOKS = {
   'slip-form': 'display=form',
   'satin-shirt-hanger': 'garment=shirt&display=hanger&fabric=satin',
   'satin-maxi-hanger': 'display=hanger&style=maxi&fabric=satin',
+  'lace-maxi-hanger': 'display=hanger&style=maxi&fabric=lace',
 } as const;
 type Look = keyof typeof LOOKS;
 
