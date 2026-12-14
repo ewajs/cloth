@@ -25,6 +25,9 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   hanger keeps its front and back layers twice the garment's largest contact thickness apart
   (`flatLayerGap`: hoodie 8 mm, tee and shirt 6 mm): its folds end round, and its sleeves' rings are
   spaced along the flattened outline, so no edge at a fold is shorter than the contact thickness.
+  Its sleeves, hood and collar also start that gap clear of the body and the panels (`clearOf`: the
+  underarm, the hood on the back, the collar on the shoulders), since a solver exempts a cloth's own
+  pairs that start within its contact thickness, sleeve against body included.
   Jolt's own self-collision thickness (one edge, below) is a separate, much larger setting.
 
 ## NeDO (WebGPU)
