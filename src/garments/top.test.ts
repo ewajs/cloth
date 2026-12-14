@@ -2,31 +2,45 @@ import { validateClothMesh } from 'nedo-web-sim';
 import type { Vec3 } from '../engines/types';
 import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
+import { crossingPairs } from '../../test/selfIntersection';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import { flatLayerGap, garmentContactThickness, type GarmentId } from './garments';
 import { closestOnSegment, closestOnTriangle, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
-import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
+import { armholeSpan, buildTop, DEFAULT_TEE, FITTED_TEE, type TopParams } from './top';
 
 /**
  * Each top's vertex budget: detailed enough to fold, cheap enough for NeDO on a phone. The hoodie
  * has long sleeves and a hood, so more.
  */
 const TOPS = [
-  { garment: 'tee', minVertices: 1400, maxVertices: 2200 },
-  { garment: 'hoodie', minVertices: 2200, maxVertices: 3600 },
-  { garment: 'shirt', minVertices: 1800, maxVertices: 3200 },
+  { name: 'tee', garment: 'tee', top: undefined, minVertices: 1400, maxVertices: 2200 },
+  { name: 'fitted tee', garment: 'tee', top: FITTED_TEE, minVertices: 1400, maxVertices: 2200 },
+  { name: 'hoodie', garment: 'hoodie', top: undefined, minVertices: 2200, maxVertices: 3600 },
+  { name: 'shirt', garment: 'shirt', top: undefined, minVertices: 1800, maxVertices: 3200 },
 ] as const;
 
-/** A top as the dress form with arms builds it, and that form's colliders. */
-function topOn(garment: GarmentId, girth: number) {
+/** Most far crossings the shirt's collar has at rest on the hanger today (see the test). */
+const COLLAR_CROSSINGS = 12;
+
+/** A top as the dress form with arms builds it (in `top`'s style, if given), and that form's colliders. */
+function topOn(garment: GarmentId, girth: number, top?: TopParams) {
   const form = createDisplays(girth, undefined, 'arms').find((d) => d.id === 'form')!;
-  return { tee: form.buildGarment(garment, undefined as never), colliders: form.colliders };
+  return {
+    tee: form.buildGarment(garment, undefined as never, { top }),
+    colliders: form.colliders,
+  };
 }
 
-describe.each(TOPS)('the $garment', ({ garment, minVertices, maxVertices }) => {
-  const teeOn = (girth: number) => topOn(garment, girth);
+/** A top as the hanger builds it for Jolt (columns spaced evenly), in `top`'s style if given. */
+function topOnHanger(garment: GarmentId, top?: TopParams) {
+  const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
+  return hanger.buildGarment(garment, undefined as never, { top });
+}
+
+describe.each(TOPS)('the $name', ({ garment, top, minVertices, maxVertices }) => {
+  const teeOn = (girth: number) => topOn(garment, girth, top);
 
   it.each(SIZES)('is one welded manifold mesh in size $label', ({ girth }) => {
     const { tee } = teeOn(girth);
@@ -174,6 +188,27 @@ describe('the tee', () => {
     return length;
   }
 
+  it('comes fitted too: set-in shoulders, higher armholes, a body closer at the waist', () => {
+    const oversized = topOn('tee', 1).tee.positions;
+    const fitted = topOn('tee', 1, FITTED_TEE).tee.positions;
+    /** The widest |x| of the vertices within 2 cm of height `y`. */
+    const widthAt = (p: Float32Array, y: number) =>
+      Math.max(
+        ...Array.from({ length: p.length / 3 }, (_, i) => i)
+          .filter((i) => Math.abs(p[3 * i + 1] - y) < 0.02)
+          .map((i) => Math.abs(p[3 * i])),
+      );
+    // At the waist, the fitted body sits 2 cm or more closer in than the oversized one.
+    expect(widthAt(fitted, SHOULDER_Y - 0.4)).toBeLessThan(
+      widthAt(oversized, SHOULDER_Y - 0.4) - 0.02,
+    );
+    // And narrower there than at its own chest and hem: it tapers to the waist.
+    expect(widthAt(fitted, SHOULDER_Y - 0.4)).toBeLessThan(widthAt(fitted, SHOULDER_Y - 0.25));
+    expect(widthAt(fitted, SHOULDER_Y - 0.4)).toBeLessThan(widthAt(fitted, SHOULDER_Y - 0.65));
+    expect(FITTED_TEE.shoulderPointOut).toBeLessThan(DEFAULT_TEE.shoulderPointOut);
+    expect(FITTED_TEE.armpitDepth).toBeLessThan(DEFAULT_TEE.armpitDepth);
+  });
+
   it('cuts its body longer around than its silhouette below the bust, for soft folds', () => {
     const slack = DEFAULT_TEE.drape!.slack;
     const ratio = hemLength(DEFAULT_TEE) / hemLength({ ...DEFAULT_TEE, drape: undefined });
@@ -217,17 +252,19 @@ describe('a top cut flat, as for the hanger', () => {
     return short.size;
   }
 
-  it.each(['tee', 'hoodie', 'shirt'] as const)(
-    'keeps the front and back of the $0 sleeves a layer gap apart, round at the fold',
-    (garment) => {
-      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
-      const { positions: p } = hanger.buildGarment(garment, undefined as never);
+  it.each(TOPS)(
+    'keeps the front and back of the $name sleeves a layer gap apart, round at the fold',
+    ({ garment, top }) => {
+      const { positions: p, parts } = topOnHanger(garment, top);
       const gap = flatLayerGap(garment);
-      // Out along the sleeves, past the body's sides: each vertex is on the fold, or on the front
-      // or the back at least half the gap from it (the arm's axis lies in z = 0).
+      // Out along the sleeves, a centimeter past the body's sides: each vertex is on the fold, or
+      // on the front or the back at least half the gap from it (the arm's axis lies in z = 0).
+      const first = parts!.find((part) => part.name === 'sleeve')!.start;
+      let sides = 0;
+      for (let i = 0; i < first; i++) sides = Math.max(sides, Math.abs(p[3 * i]));
       const across: number[] = [];
       for (let i = 0; i < p.length / 3; i++) {
-        if (Math.abs(p[3 * i]) > 0.3) across.push(Math.abs(p[3 * i + 2]));
+        if (Math.abs(p[3 * i]) > sides + 0.01) across.push(Math.abs(p[3 * i + 2]));
       }
       expect(across.length).toBeGreaterThan(50);
       for (const z of across) {
@@ -236,11 +273,10 @@ describe('a top cut flat, as for the hanger', () => {
     },
   );
 
-  it.each(['tee', 'hoodie', 'shirt'] as const)(
-    'spaces the $0 evenly along its outline, with no short edges at the folds',
-    (garment) => {
-      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
-      const { positions: p, triangles: t } = hanger.buildGarment(garment, undefined as never);
+  it.each(TOPS)(
+    'spaces the $name evenly along its outline, with no short edges at the folds',
+    ({ garment, top }) => {
+      const { positions: p, triangles: t } = topOnHanger(garment, top);
       const lengths: number[] = [];
       for (let i = 0; i < t.length; i += 3) {
         for (let k = 0; k < 3; k++) {
@@ -264,15 +300,10 @@ describe('a top cut flat, as for the hanger', () => {
     },
   );
 
-  it.each(['tee', 'hoodie', 'shirt'] as const)(
-    'starts the $0 sleeves, hood and collar a layer gap clear of the body and the panels',
-    (garment) => {
-      const hanger = createDisplays(1, undefined, 'arms').find((d) => d.id === 'hanger')!;
-      const {
-        positions: p,
-        triangles: t,
-        parts,
-      } = hanger.buildGarment(garment, undefined as never);
+  it.each(TOPS)(
+    'starts the $name sleeves, hood and collar a layer gap clear of the body and the panels',
+    ({ garment, top }) => {
+      const { positions: p, triangles: t, parts } = topOnHanger(garment, top);
       const at = (i: number): Vec3 => [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
       const first = parts!.find((part) => part.name === 'sleeve')!.start;
       const neighbors = Array.from({ length: p.length / 3 }, () => new Set<number>());
@@ -295,6 +326,49 @@ describe('a top cut flat, as for the hanger', () => {
         }
       }
       expect(closest).toBeGreaterThanOrEqual(2 * garmentContactThickness(garment));
+    },
+  );
+
+  it.each(
+    TOPS.flatMap((tops) =>
+      SIZES.flatMap(({ label, girth }) =>
+        [true, false].map((evenEdges) => ({ ...tops, label, girth, evenEdges })),
+      ),
+    ),
+  )(
+    'builds the $name on the hanger in size $label (even edges: $evenEdges) without crossing itself',
+    ({ garment, top, girth, evenEdges }) => {
+      const hanger = createDisplays(girth, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const mesh = hanger.buildGarment(garment, undefined as never, { top, evenEdges });
+      const parts = mesh.parts!;
+      const partOf = (v: number) => parts.filter((part) => v >= part.start).at(-1)!.name;
+      // Neighbors of each vertex, to tell a seam junction from a real crossing.
+      const t = mesh.triangles;
+      const neighbors = Array.from({ length: mesh.positions.length / 3 }, () => new Set<number>());
+      for (let i = 0; i < t.length; i += 3)
+        for (let k = 0; k < 3; k++) {
+          neighbors[t[i + k]].add(t[i + ((k + 1) % 3)]);
+          neighbors[t[i + ((k + 1) % 3)]].add(t[i + k]);
+        }
+      const withinTwoEdges = (a: number, b: number, corners: number[]) => {
+        const near = new Set([a, b]);
+        for (let step = 0; step < 2; step++)
+          for (const v of [...near]) for (const n of neighbors[v]) near.add(n);
+        return corners.some((c) => near.has(c));
+      };
+      // An edge through a triangle of the same cloth, far from it along the cloth: a solver that
+      // exempts the cloth's own pairs that start close can't push those layers back apart. Pairs
+      // within two edges of each other are left out: they are where seams meet (the hood, the
+      // collar and the panels at the shoulder seams), where the panels fold tightly over a few
+      // millimeters and a solver treats the pair as neighbors anyway.
+      const far = crossingPairs(mesh.positions, t)
+        .filter(({ a, b, t: i }) => !withinTwoEdges(a, b, [t[i], t[i + 1], t[i + 2]]))
+        .map(({ a, t: i }) => `${partOf(a)} through ${partOf(t[i])}`);
+      // Known gap: the shirt's collar. Over each shoulder seam a long edge of its fall dips under
+      // the seam's ridge, a few edges each side. No more than now, and nothing else.
+      const collar = far.filter((pair) => pair.includes('collar'));
+      expect(collar.length).toBeLessThanOrEqual(COLLAR_CROSSINGS);
+      expect(far.filter((pair) => !pair.includes('collar'))).toEqual([]);
     },
   );
 

@@ -1,4 +1,5 @@
 import { DEFAULT_SLIP, type SlipParams } from './slip';
+import { DEFAULT_TEE, FITTED_TEE, type TopParams } from './top';
 
 export type StyleId = 'slip' | 'long-v' | 'babydoll' | 'maxi' | 'chemise' | 'tank';
 
@@ -64,4 +65,25 @@ export const STYLES: readonly GarmentStyle[] = [
 
 export function styleById(id: StyleId): GarmentStyle {
   return STYLES.find((s) => s.id === id) ?? STYLES[0];
+}
+
+/** Id of a tee style, as it appears in the URL (`?garment=tee&style=fitted`). */
+export type TeeStyleId = 'oversized' | 'fitted';
+
+export interface TeeStyle {
+  readonly id: TeeStyleId;
+  readonly params: TopParams;
+}
+
+/**
+ * Tee styles offered in the panel, the first the default, both built by `buildTop` (names:
+ * src/ui/labels.ts): the relaxed drop-shoulder tee and a fitted one with set-in shoulders.
+ */
+export const TEE_STYLES: readonly TeeStyle[] = [
+  { id: 'oversized', params: DEFAULT_TEE },
+  { id: 'fitted', params: FITTED_TEE },
+];
+
+export function teeStyleById(id: TeeStyleId): TeeStyle {
+  return TEE_STYLES.find((s) => s.id === id) ?? TEE_STYLES[0];
 }

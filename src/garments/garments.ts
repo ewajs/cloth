@@ -15,7 +15,8 @@ export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans';
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
  * only the fabrics and prints it is really made in (jeans come in denim, not lace), so every
  * combination the panel offers reads as a real garment. The first of each list is the default when
- * the visitor switches to this kind; only nightgowns have silhouettes to pick (`STYLES`).
+ * the visitor switches to this kind; nightgowns have silhouettes to pick (`STYLES`) and the tee
+ * has its styles (`TEE_STYLES`).
  */
 export interface GarmentKind extends GarmentRules {
   readonly id: GarmentId;
@@ -31,16 +32,17 @@ export const GARMENTS: readonly GarmentKind[] = [
     // Every fabric but fleece (a hoodie's): jersey nightgowns are common, fleece ones less so.
     fabrics: FABRICS.map((f) => f.id).filter((id) => id !== 'fleece'),
     prints: PRINTS,
-    hasStyles: true,
+    styleKey: 'style',
     form: 'torso',
   },
-  // A crew-neck tee with short sleeves, on the form with arms, or on the hanger.
+  // A crew-neck tee with short sleeves, oversized or fitted (`TEE_STYLES`), on the form with arms,
+  // or on the hanger.
   {
     id: 'tee',
     displays: ['form', 'hanger'],
     fabrics: ['jersey', 'cotton'],
     prints: PRINTS,
-    hasStyles: false,
+    styleKey: 'teeStyle',
     form: 'arms',
   },
   // A hoodie with long sleeves, its hood lying on the back, on the form with arms. Fleece or
@@ -50,7 +52,6 @@ export const GARMENTS: readonly GarmentKind[] = [
     displays: ['form', 'hanger'],
     fabrics: ['fleece', 'jersey'],
     prints: ['none', 'stripes'],
-    hasStyles: false,
     form: 'arms',
   },
   // A button-up shirt: collar, placket, long sleeves with cuffs and a curved shirttail hem, on the
@@ -61,7 +62,6 @@ export const GARMENTS: readonly GarmentKind[] = [
     displays: ['form', 'hanger'],
     fabrics: ['cotton', 'satin', 'chiffon'],
     prints: ['none', 'stripes', 'gingham'],
-    hasStyles: false,
     form: 'arms',
   },
   // Straight-leg jeans on the legs form, held up by the waistband, sized by waist and hips. Denim
@@ -71,7 +71,6 @@ export const GARMENTS: readonly GarmentKind[] = [
     displays: ['legs'],
     fabrics: ['denim'],
     prints: ['none', 'stripes'],
-    hasStyles: false,
     form: 'legs',
     sizing: 'bottom',
     colors: ['indigo', 'midnight', 'dusty-blue', 'ivory'],

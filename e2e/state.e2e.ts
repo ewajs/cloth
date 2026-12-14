@@ -28,25 +28,29 @@ test('switching garments offers only what each is made in, and comes back as it 
   await expectEngineRunning(page, 'nedo');
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
   await button('T-shirt').click();
-  // Velvet isn't a tee fabric: the tee comes in its own first fabric; it has no styles.
+  // Velvet isn't a tee fabric: the tee comes in its own first fabric, and its own styles.
   await expect(page).toHaveURL(/\?garment=tee$/);
   expect(await panelProp(page, 'garment')).toBe('tee');
   await expect(button('Jersey')).toBeVisible();
   await expect(button('Velvet')).toHaveCount(0);
   await expect(button('Maxi')).toHaveCount(0);
+  await expect(button('Oversized')).toBeVisible();
   await expectEngineRunning(page, 'nedo');
+  await button('Fitted').click();
   await button('Cotton').click();
-  await expect(page).toHaveURL(/\?garment=tee&fabric=cotton$/);
+  await expect(page).toHaveURL(/\?garment=tee&style=fitted&fabric=cotton$/);
+  expect(await panelProp(page, 'teeStyle')).toBe('fitted');
   // Back to the nightgown: its style comes back, and its own default display (the tee was on its
   // default, the form), and cotton is a nightgown fabric too.
   await button('Nightgown').click();
   await expect(page).toHaveURL(/\?style=maxi&fabric=cotton$/);
   await expectEngineRunning(page, 'nedo');
-  // A display the visitor picked carries over where the next garment hangs too.
+  // A display the visitor picked carries over where the next garment hangs too; the tee comes
+  // back fitted.
   await button('T-shirt').click();
-  await expect(page).toHaveURL(/\?garment=tee&fabric=cotton$/);
+  await expect(page).toHaveURL(/\?garment=tee&style=fitted&fabric=cotton$/);
   await button('Hanger').click();
-  await expect(page).toHaveURL(/\?garment=tee&display=hanger&fabric=cotton$/);
+  await expect(page).toHaveURL(/\?garment=tee&display=hanger&style=fitted&fabric=cotton$/);
   await expectEngineRunning(page, 'nedo');
   await button('Shirt').click();
   // (Cotton is the shirt's first fabric, so the link leaves it out.)

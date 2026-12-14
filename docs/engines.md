@@ -27,7 +27,13 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   spaced along the flattened outline, so no edge at a fold is shorter than the contact thickness.
   Its sleeves, hood and collar also start that gap clear of the body and the panels (`clearOf`: the
   underarm, the hood on the back, the collar on the shoulders), since a solver exempts a cloth's own
-  pairs that start within its contact thickness, sleeve against body included.
+  pairs that start within its contact thickness, sleeve against body included. Nor does the cut
+  cross itself: each sleeve ring moves out as a whole until it clears the body's side
+  (`keepSleevesOutside`; the larger sizes' bodies widen faster than their shoulders), and a part
+  that starts inside the panels is cleared out through them, not further in. A unit test checks
+  every hanger top in every size for edges through far triangles (more than two edges away). Left:
+  the shirt's collar, where a long edge of the fall dips under each shoulder seam's ridge (up to 12
+  crossing edges).
   Jolt's own self-collision thickness (one edge, below) is a separate, much larger setting.
 
 ## NeDO (WebGPU)

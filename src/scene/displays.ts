@@ -52,16 +52,22 @@ export interface Display {
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
   readonly distance: number;
   /**
-   * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns. Tops are built
-   * on the form with arms, or on the hanger (see `GarmentKind.displays` and `form`).
+   * Builds `garment` to fit this display; `style` is the silhouette, for nightgowns, and
+   * `hints.top` the pattern, for tops. Tops are built on the form with arms, or on the hanger (see
+   * `GarmentKind.displays` and `form`).
    */
   buildGarment(garment: GarmentId, style: SlipParams, hints?: BuildHints): GarmentMesh;
 }
 
-/** What the engine that will run a garment asks of its mesh. */
+/** What the engine that will run a garment asks of its mesh, and a top's style. */
 export interface BuildHints {
   /** Space columns evenly, with no slivers (`EngineInfo.capabilities.evenEdges`). Default true. */
   readonly evenEdges?: boolean;
+  /**
+   * A top's pattern before grading, when it isn't its kind's default (the fitted tee, see
+   * `TEE_STYLES`). Ignored for nightgowns and jeans.
+   */
+  readonly top?: TopParams;
 }
 
 /** Hanger bar center, and how high strap apexes rest above it (bar radius 5 mm, slightly arched). */
@@ -144,7 +150,7 @@ export function gradeTop(top: TopParams, girth: number): TopParams {
   };
 }
 
-/** Each top's pattern, before grading. */
+/** Each top's default pattern, before grading (the tee's other style comes in `BuildHints.top`). */
 const TOPS: Record<Exclude<GarmentId, 'nightgown' | 'jeans'>, TopParams> = {
   tee: DEFAULT_TEE,
   hoodie: DEFAULT_HOODIE,
@@ -207,7 +213,10 @@ function hangerDisplay(girth: number, tops: boolean): Display {
       // The collar is still laid over the form's shoulders, though, as it is shaped on the form.
       const formFrame = topFrame(girth);
       const frame = { ...formFrame, colliders: [], collarForm: formFrame.colliders };
-      const graded = { ...gradeTop(TOPS[garment], girth), layerGap: flatLayerGap(garment) };
+      const graded = {
+        ...gradeTop(hints?.top ?? TOPS[garment], girth),
+        layerGap: flatLayerGap(garment),
+      };
       const top = {
         ...graded,
         chestHalfDepth: graded.chestHalfDepth * HANGER_TOP_DEPTH,
@@ -288,11 +297,11 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
     focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
     distance: arms ? ARMS_DISTANCE : 3.5,
     // Rounder around the body than on the hanger, so the tube clears the bust and hips.
-    buildGarment: (garment, style) => {
+    buildGarment: (garment, style, hints) => {
       if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
       return garment !== 'nightgown'
         ? buildTop(topFrame(girth, body), {
-            ...gradeTop(TOPS[garment], girth),
+            ...gradeTop(hints?.top ?? TOPS[garment], girth),
             layerGap: flatLayerGap(garment),
           })
         : buildSlip(
