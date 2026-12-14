@@ -13,7 +13,7 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
   page,
 }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await panel(page).getByRole('button', { name: 'Try it on your measurements' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Try it on' });
@@ -29,7 +29,7 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
 
   // The dress form, shaped to the body, in the size that fits.
   await expect(page).toHaveURL(/display=form&size=l&body=95-76-100/);
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await expect(panel(page)).toContainText('On your measurements: 95 · 76 · 100 cm.');
   const size = (label: string) => panel(page).getByRole('button', { name: label, exact: true });
   for (const small of ['XS', 'S', 'M']) await expect(size(small)).toBeDisabled();
@@ -54,7 +54,7 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
 
 test('a shared try-on link opens on that body, and the dialog starts from it', async ({ page }) => {
   await page.goto('./?display=form&size=m&body=88-70-96');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await panel(page).getByRole('button', { name: 'Change' }).click();
   const dialog = page.getByRole('dialog', { name: 'Try it on' });
   await expect(dialog.getByRole('spinbutton', { name: /Waist/ })).toHaveValue('70');
@@ -91,7 +91,7 @@ async function snugShare(page: Page): Promise<number> {
 
 test('the fit map colors the garment on the dress form, and goes off with it', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const fit = panel(page).getByRole('button', { name: 'Fit map' });
   await expect(fit).toHaveAttribute('aria-pressed', 'false');
   expect(await snugShare(page)).toBeLessThan(0.01);
@@ -134,7 +134,7 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
   page,
 }) => {
   await page.goto('./?display=form&debug');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await panel(page).getByRole('button', { name: 'Compare with M' }).click();
   await expect(page).toHaveURL(/[?&]compare=sizes/);
   await expect(page.locator('stage-overlay .tag')).toHaveText(['Size S', 'Size M'], {
@@ -160,7 +160,7 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
   // Comparing engines instead takes the twin away; then off altogether.
   await openSettings(page);
   await panel(page).getByRole('button', { name: 'Compare side by side' }).click();
-  await expect(page.locator('stage-overlay .tag')).toHaveText(['NeDO', 'Jolt'], {
+  await expect(page.locator('stage-overlay .tag')).toHaveText(['Veil', 'NeDO'], {
     timeout: 20_000,
   });
   expect(await twinPositions(page)).toBeNull();

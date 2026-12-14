@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SLOW_RECORD_KEY,
   SlowEngineGuard,
   forgetSlow,
+  migrateSlowRecord,
   rememberSlow,
+  slowRecordKey,
   wasSlow,
   type RecordStorage,
 } from './slowEngine';
@@ -90,18 +91,36 @@ describe('the slow record', () => {
 
   it('is remembered for this user agent only', () => {
     const storage = memoryStorage();
-    expect(wasSlow(storage, ua)).toBe(false);
-    rememberSlow(storage, ua, 3.6, 1000);
-    expect(JSON.parse(storage.data.get(SLOW_RECORD_KEY)!)).toEqual({ ua, fps: 4, at: 1000 });
-    expect(wasSlow(storage, ua)).toBe(true);
-    expect(wasSlow(storage, ua.replace('158', '159'))).toBe(false);
+    expect(wasSlow(storage, 'veil', ua)).toBe(false);
+    rememberSlow(storage, 'veil', ua, 3.6, 1000);
+    expect(JSON.parse(storage.data.get(slowRecordKey('veil'))!)).toEqual({ ua, fps: 4, at: 1000 });
+    expect(wasSlow(storage, 'veil', ua)).toBe(true);
+    expect(wasSlow(storage, 'veil', ua.replace('158', '159'))).toBe(false);
+  });
+
+  it('is kept per engine', () => {
+    const storage = memoryStorage();
+    rememberSlow(storage, 'nedo', ua, 3, 1000);
+    expect(wasSlow(storage, 'nedo', ua)).toBe(true);
+    expect(wasSlow(storage, 'veil', ua)).toBe(false);
+  });
+
+  it("moves the record from before Veil to NeDO's key", () => {
+    const storage = memoryStorage();
+    const record = JSON.stringify({ ua, fps: 4, at: 1000 });
+    storage.setItem('cloth.nedo-slow', record);
+    migrateSlowRecord(storage);
+    expect(storage.data.get('cloth.nedo-slow')).toBeUndefined();
+    expect(wasSlow(storage, 'nedo', ua)).toBe(true);
+    migrateSlowRecord(storage);
+    expect(wasSlow(storage, 'nedo', ua)).toBe(true);
   });
 
   it('is forgotten on request', () => {
     const storage = memoryStorage();
-    rememberSlow(storage, ua, 3, 1000);
-    forgetSlow(storage);
-    expect(wasSlow(storage, ua)).toBe(false);
+    rememberSlow(storage, 'veil', ua, 3, 1000);
+    forgetSlow(storage, 'veil');
+    expect(wasSlow(storage, 'veil', ua)).toBe(false);
   });
 
   it('survives blocked or broken storage', () => {
@@ -116,12 +135,12 @@ describe('the slow record', () => {
         throw new Error('blocked');
       },
     };
-    expect(() => rememberSlow(blocked, ua, 3, 1)).not.toThrow();
-    expect(() => forgetSlow(blocked)).not.toThrow();
-    expect(wasSlow(blocked, ua)).toBe(false);
-    expect(wasSlow(null, ua)).toBe(false);
+    expect(() => rememberSlow(blocked, 'veil', ua, 3, 1)).not.toThrow();
+    expect(() => forgetSlow(blocked, 'veil')).not.toThrow();
+    expect(wasSlow(blocked, 'veil', ua)).toBe(false);
+    expect(wasSlow(null, 'veil', ua)).toBe(false);
     const garbage = memoryStorage();
-    garbage.setItem(SLOW_RECORD_KEY, '{not json');
-    expect(wasSlow(garbage, ua)).toBe(false);
+    garbage.setItem(slowRecordKey('veil'), '{not json');
+    expect(wasSlow(garbage, 'veil', ua)).toBe(false);
   });
 });

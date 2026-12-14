@@ -7,11 +7,13 @@ Save a product photo, record a looping clip, or copy a link to the exact setup. 
 desktop and phone.
 
 Live demo: https://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions). Use the https
-address: browsers only offer WebGPU on secure pages, so over plain http NeDO is unavailable.
+address: browsers only offer WebGPU on secure pages, so over plain http Veil and NeDO are unavailable.
 
-NeDO needs WebGPU: a recent Chrome or Edge on desktop, Chrome on Android, or Safari 26+ on iOS and
-macOS. Inside Instagram and other in-app browsers, open the link in your browser. Without WebGPU the
-demo starts on Jolt, which runs anywhere WebAssembly does.
+Three engines: [Veil](https://github.com/ewajs/veil), our own XPBD cloth solver (the default), NeDO,
+a learned solver, and Jolt, a game physics engine. Veil and NeDO need WebGPU: a recent Chrome or
+Edge on desktop, Chrome on Android, or Safari 26+ on iOS and macOS. Inside Instagram and other
+in-app browsers, open the link in your browser. Without WebGPU the demo starts on Jolt, which runs
+anywhere WebAssembly does.
 
 ## Docs
 
@@ -28,15 +30,15 @@ demo starts on Jolt, which runs anywhere WebAssembly does.
 | 2         | Nightgown styles, fabrics, lace, dress form                                    | done    |
 | 2.5       | Looks and UX: studio, themes, languages, phone sheet, motion                   | done    |
 | 2.6       | More garments: T-shirt, hoodie, button-up shirt, jeans on a legs form          | done    |
-| 3         | Our own XPBD engine on WebGPU                                                  | planned |
+| 3         | Our own XPBD engine on WebGPU (Veil), the default since Dec 14, 2026           | done    |
 
 ## Engines and licenses
 
 | Engine | Runs on | Code license | Weights | Commercial use |
 | --- | --- | --- | --- | --- |
+| [Veil](https://github.com/ewajs/veil) (ours) | WebGPU | MIT | n/a | Yes |
 | [NeDO](https://github.com/zhojyu/nedo) via [nedo-web-sim](https://github.com/scottstts/NeDO-Web-Sim) | WebGPU | Apache-2.0 | Pretrained checkpoint, **non-commercial research use only** (see below) | No |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) | WASM (CPU) | MIT | n/a | Yes |
-| XPBD (ours, planned) | WebGPU | Apache-2.0 | n/a | Yes |
 
 **About NeDO's weights.** NeDO's code is Apache-2.0, but its authors state that the released
 pretrained checkpoint should be treated as non-commercial / research-only, because its training data
@@ -64,7 +66,7 @@ npm run i18n:build    # then regenerate src/generated/
 
 Any setup can be shared as a link, e.g.
 `?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=floral&color=blush` (add `&compare` for
-both engines side by side). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
+two engines side by side, or `&compare=nedo` to name the one on the right). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`

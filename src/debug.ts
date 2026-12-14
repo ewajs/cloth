@@ -63,8 +63,6 @@ export interface ClothDebugApi {
   triangles(): number[] | null;
   pinned(): number[] | null;
   colliders(): readonly ColliderSpec[];
-  /** Where vertex `i` of the garment is on screen, CSS pixels, or `null` (see `Showcase`). */
-  screenPoint(i: number): [number, number] | null;
 }
 
 declare global {
@@ -110,6 +108,5 @@ export function installDebugApi(
       return s ? Array.from(s.spec.pinned) : null;
     },
     colliders: () => snap()?.colliders ?? [],
-    screenPoint: (i) => showcase.screenPoint(i),
   };
 }

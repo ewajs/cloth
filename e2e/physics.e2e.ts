@@ -5,8 +5,7 @@ import { expect, expectEngineRunning, test, type Page } from './fixtures';
 /** How long the cloth gets to settle from rest before it is measured, ms. */
 const SETTLE_MS = 5000;
 
-/** Veil runs the same checks on the decision-gate branch (docs/veil-gate.md). */
-const ENGINES = ['nedo', 'jolt', 'veil'] as const;
+const ENGINES = ['veil', 'nedo', 'jolt'] as const;
 
 /** How long a hung cloth gets to come to rest before it is watched, ms. */
 const REST_MS = 10_000;
@@ -166,7 +165,6 @@ for (const engine of ENGINES) {
     test(`${engine}, the ${garment} on the hanger in ${label}: settles sanely, through a drag and the breeze`, async ({
       page,
     }) => {
-      // Veil passes these since its untangling pass (2f51860), four runs in a row (docs/veil-gate.md).
       const cloth = await expectSettlesSanely(
         page,
         engine,

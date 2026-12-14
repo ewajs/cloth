@@ -43,14 +43,19 @@ async function exerciseControls(page: Page, engineId: string): Promise<void> {
   await expectEngineRunning(page, engineId);
 }
 
-test('every control works on NeDO', async ({ page }) => {
+test('every control works on Veil', async ({ page }) => {
   await page.goto('./');
+  await exerciseControls(page, 'veil');
+});
+
+test('every control works on NeDO', async ({ page }) => {
+  await page.goto('./?engine=nedo');
   await exerciseControls(page, 'nedo');
 });
 
 test('every control works on Jolt', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await openSettings(page);
   await panel(page).getByRole('radio', { name: /Jolt/ }).check();
   await closeSettings(page);
@@ -59,7 +64,7 @@ test('every control works on Jolt', async ({ page }) => {
 
 test('Shuffle puts a new look on the cloth each time', async ({ page }) => {
   await page.goto('./?debug');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const shuffle = panel(page).getByRole('button', { name: 'Shuffle', exact: true });
   let vertices = (await readCloth(page)).positions!.length;
   let search = new URL(page.url()).search;
@@ -77,7 +82,7 @@ test('Shuffle puts a new look on the cloth each time', async ({ page }) => {
 
 test('dragging the cloth and orbiting around it raise no errors', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   // The slip hangs in the middle of the view; its skirt is below the center.
   await page.mouse.move(700, 600);
   await page.mouse.down();
@@ -87,7 +92,7 @@ test('dragging the cloth and orbiting around it raise no errors', async ({ page 
   await page.mouse.down();
   await page.mouse.move(450, 450, { steps: 10 });
   await page.mouse.up();
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
 });
 
 test('the theme setting switches to dark and back to the system, and the choice persists', async ({
@@ -95,7 +100,7 @@ test('the theme setting switches to dark and back to the system, and the choice 
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'light');
   await openSettings(page);
@@ -103,7 +108,7 @@ test('the theme setting switches to dark and back to the system, and the choice 
   await theme('Dark').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await page.reload();
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await openSettings(page);
   await expect(theme('Dark')).toHaveAttribute('aria-pressed', 'true');
@@ -129,20 +134,20 @@ test('a control pressed from the keyboard keeps focus while the stage reloads', 
   page,
 }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const form = panel(page).getByRole('button', { name: 'Dress form', exact: true });
   await form.focus();
   await page.keyboard.press('Enter');
   await expect(form).toBeDisabled(); // aria-disabled while it loads
   await expect(form).toBeFocused();
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await expect(form).toBeEnabled();
   await expect(form).toBeFocused();
 });
 
 test('the panel folds to its header and back', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await panel(page).getByRole('button', { name: 'Hide controls' }).click();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
   await panel(page).getByRole('button', { name: 'Show controls' }).click();
@@ -151,16 +156,16 @@ test('the panel folds to its header and back', async ({ page }) => {
 
 test('the settings gear swaps the panel and keyboard focus follows', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   // The engine stays named without opening the settings.
   await expect(panel(page).locator('h1')).toHaveText('Cloth');
-  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin · NeDO');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin · Veil');
   const gear = panel(page).getByRole('button', { name: 'Settings', exact: true });
   await gear.focus();
   await page.keyboard.press('Enter');
   const back = panel(page).getByRole('button', { name: 'Back to the garment' });
   await expect(back).toBeFocused();
-  await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeChecked();
+  await expect(panel(page).getByRole('radio', { name: /Veil/ })).toBeChecked();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
   await page.keyboard.press('Enter');
   await expect(gear).toBeFocused();

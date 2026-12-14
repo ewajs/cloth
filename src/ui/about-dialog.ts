@@ -25,8 +25,14 @@ export class AboutDialog extends ModalDialog {
           'A garment simulated as real cloth, live in your browser. It is not a video or a canned animation: every fold is computed many times a second, on your device.',
         )}
       </p>
-      <h3>${msg('Two engines, one garment')}</h3>
+      <h3>${msg('Three engines, one garment')}</h3>
       <dl>
+        <dt>Veil</dt>
+        <dd>
+          ${msg(
+            'Our own cloth solver (XPBD, open source under MIT): the fabric is particles held by constraints that are solved many times a frame on your graphics card (WebGPU). It folds, sways in moving air and keeps layers from passing through each other. It is the default wherever WebGPU runs.',
+          )}
+        </dd>
         <dt>NeDO</dt>
         <dd>
           ${msg(
@@ -44,7 +50,7 @@ export class AboutDialog extends ModalDialog {
       <ul>
         <li>${msg('Drag the garment to pull it, and let go to watch it settle.')}</li>
         <li>
-          ${msg('Compare both engines side by side, then turn on the breeze and watch them differ.')}
+          ${msg('Compare two engines side by side, then turn on the breeze and watch them differ.')}
         </li>
         <li>
           ${msg('Put chiffon or lace on the dress form, try it in another size, and spin around it.')}

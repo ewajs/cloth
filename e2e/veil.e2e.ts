@@ -1,35 +1,8 @@
 import { readCloth, sampleMotion, stretch } from './cloth';
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, panel, test } from './fixtures';
 
-// Decision gate: Veil, our own XPBD solver, as a third engine (see docs/veil-gate.md). The shared
-// physics checks run on it too (physics.e2e.ts); these cover what only it does.
-
-/** Engine ids on the left and the right of a comparison. */
-const engines = (page: Page) =>
-  page.evaluate(() => [window.cloth?.engineId() ?? null, window.cloth?.partnerEngineId() ?? null]);
-
-test('Veil is in the picker and runs a link that asks for it', async ({ page }) => {
-  await page.goto('./?engine=veil&debug');
-  await expectEngineRunning(page, 'veil');
-  const cloth = await readCloth(page);
-  expect(cloth.positions!.every(Number.isFinite)).toBe(true);
-});
-
-for (const vs of ['jolt', 'nedo'] as const) {
-  test(`?vs=${vs} compares Veil with ${vs}`, async ({ page }) => {
-    await page.goto(`./?engine=veil&compare&vs=${vs}&debug`);
-    await expectEngineRunning(page, 'veil');
-    await expect.poll(() => engines(page), { timeout: 20_000 }).toEqual(['veil', vs]);
-    await expect(page.locator('stage-overlay .tag').first()).toHaveText('Veil');
-  });
-}
-
-test('without ?vs, Veil is compared with NeDO, and NeDO with Jolt', async ({ page }) => {
-  await page.goto('./?engine=veil&compare&debug');
-  await expect.poll(() => engines(page), { timeout: 20_000 }).toEqual(['veil', 'nedo']);
-  await page.goto('./?compare&debug');
-  await expect.poll(() => engines(page), { timeout: 20_000 }).toEqual(['nedo', 'jolt']);
-});
+// What only Veil does. The shared physics checks run on it too (physics.e2e.ts), and as the
+// default engine it is in most other specs.
 
 // The jeans' legs form needs 32 colliders, past Veil's first limit of 16.
 test('Veil holds the jeans on the legs form', async ({ page }) => {

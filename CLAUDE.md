@@ -13,12 +13,17 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 
 ## Decisions so far (and why)
 
-- **Engines behind `ClothEngine`** (`src/engines/types.ts`): NeDO (WebGPU, learned solver), Jolt
-  (WASM soft body), our own XPBD on WebGPU later (milestone 3). The app only talks to the interface.
+- **Engines behind `ClothEngine`** (`src/engines/types.ts`): Veil (our own XPBD on WebGPU,
+  `@ewajs/veil`, MIT), NeDO (WebGPU, learned solver), Jolt (WASM soft body). The app only talks to
+  the interface.
+- **Veil is the default engine on WebGPU** (owner, Dec 14, 2026), after the gate in
+  docs/veil-gate.md. The settings list Veil, NeDO, Jolt; Jolt stays the fallback without WebGPU,
+  when the default is too slow, and when a GPU engine fails to start.
 - **NeDO's non-commercial note** sits next to the engine switch: clear, not loud. Keep it.
 - **NeDO weights** come from the `nedo-web-sim` npm package as a separate, lazily loaded Vite asset.
   Not from a CDN and never committed to the repo.
-- **No WebGPU**: start on Jolt automatically; NeDO stays visible as unsupported, with how to see it.
+- **No WebGPU**: start on Jolt automatically; Veil and NeDO stay visible as unsupported, with how
+  to see them.
 - **Engine switch is live**: the cloth restarts from rest in the new engine.
 - **Hanger first, dress form second** (both done). Spin orbits the camera; no moving colliders. The
   studio (backdrop, lights, hanger arm) turns with the camera, like a turntable under fixed lights.
@@ -79,7 +84,9 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   jeans.
 - **A too-slow NeDO falls back to Jolt** (owner, Dec 12, 2026): below 15 fps for three seconds
   after a 3 s warm-up, the automatic NeDO switches to Jolt, says why ("Try NeDO anyway") and the
-  browser remembers it; a NeDO asked for by link or pick only gets the switch offered.
+  browser remembers it; a NeDO asked for by link or pick only gets the switch offered. Since Veil
+  became the default (Dec 14, 2026) the same applies to it: the guard watches the default WebGPU
+  engine, and the record is kept per engine (`cloth.slow.<id>`).
 - **Docs that matter are the ones the owner reads**: PR descriptions, `docs/architecture.md`,
   `docs/engines.md` (how each engine works, its fabric tuning table and its gaps),
   `docs/design.md` (tokens, themes, motion, phone layout), `docs/verification.md` (fps per engine per
@@ -112,7 +119,7 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
-## Verification status (Dec 13, 2026)
+## Verification status (Dec 14, 2026)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
@@ -197,12 +204,16 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - a second tee style, Fitted (`?garment=tee&style=fitted`): set-in shoulders and a body tapered
     to the waist, next to the oversized default, on the form and the hanger, in both engines.
 - Known gaps:
+  - Veil (the default) has not been tried on a real phone, Safari or Firefox yet; its presets were
+    tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's junction and
+    the shirt collar 1–4 (docs/engines.md);
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or
     Firefox yet;
   - fabric presets were tuned by eye on one machine;
-  - the breeze is uniform: it sways and billows, it doesn't flap;
+  - for NeDO and Jolt the breeze is uniform: it sways and billows, it doesn't flap (Veil takes it as
+    moving air);
   - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
     fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on

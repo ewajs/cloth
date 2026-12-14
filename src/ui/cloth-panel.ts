@@ -97,7 +97,7 @@ const TAP_SLOP_PX = 8;
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -115,6 +115,7 @@ export class ClothPanel extends LitElement {
     recording: { attribute: false },
     compare: { attribute: false },
     canCompare: { attribute: false },
+    versusId: { attribute: false },
     garment: { attribute: false },
     garmentStyle: { attribute: false },
     teeStyle: { attribute: false },
@@ -149,6 +150,8 @@ export class ClothPanel extends LitElement {
   declare compare: CompareMode | null;
   /** Whether this browser runs more than one engine, so they can be compared. */
   declare canCompare: boolean;
+  /** The engine on the right while comparing engines, or `null`. */
+  declare versusId: string | null;
   /** The kind of garment; it decides the styles, fabrics and prints offered. */
   declare garment: GarmentId;
   /** Not `style`: that name is the element's CSS declaration. */
@@ -190,6 +193,7 @@ export class ClothPanel extends LitElement {
     this.recording = null;
     this.compare = null;
     this.canCompare = false;
+    this.versusId = null;
     this.garment = GARMENTS[0].id;
     this.garmentStyle = STYLES[0].id;
     this.teeStyle = TEE_STYLES[0].id;
@@ -450,7 +454,25 @@ export class ClothPanel extends LitElement {
   }
 
   /**
-   * The settings behind the gear: the engine (with NeDO's license note), comparing engines,
+   * While comparing engines, which one is on the right: any other engine this browser runs.
+   */
+  #versusPicker() {
+    if (this.compare !== 'engines' || this.versusId === null) return nothing;
+    const others = this.engines
+      .filter((e) => e.supported && e.info.id !== this.engineId)
+      .map((e) => ({ id: e.info.id, label: e.info.name }));
+    if (others.length < 2) return nothing;
+    return html`<chip-group
+      label=${msg('Compare with')}
+      .options=${others}
+      .value=${this.versusId}
+      ?disabled=${this.#busy}
+      @pick=${(e: CustomEvent<string>) => this.#emit('versus-change', e.detail)}
+    ></chip-group>`;
+  }
+
+  /**
+   * The settings behind the gear: the engine (with NeDO's license note), comparing engines (and with which),
    * language, theme and the frame rate. The demo starts on the best engine this device runs, so
    * nobody has to come here to see it at its best.
    */
@@ -475,7 +497,7 @@ export class ClothPanel extends LitElement {
         aria-describedby=${this.canCompare ? nothing : 'compare-note'}
         title=${
           this.canCompare
-            ? msg('Both engines at once: the picked one on the left, the other on the right')
+            ? msg('Two engines at once: the picked one on the left, another on the right')
             : nothing
         }
         @click=${() => {
@@ -488,9 +510,10 @@ export class ClothPanel extends LitElement {
         this.canCompare
           ? nothing
           : html`<p class="note compare-note" id="compare-note">
-              ${msg('Comparing needs both engines, and NeDO needs WebGPU')}
+              ${msg('Comparing needs two engines, and Veil and NeDO need WebGPU')}
             </p>`
       }
+      ${this.#versusPicker()}
       <chip-group
         label=${msg('Language')}
         .options=${locales}

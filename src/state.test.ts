@@ -17,7 +17,7 @@ const TOP = 'top' as GarmentId;
 const BOTTOM = 'bottom' as GarmentId;
 
 const OPTIONS: StateOptions = {
-  engines: ['nedo', 'jolt'],
+  engines: ['veil', 'nedo', 'jolt'],
   garments: [
     {
       id: 'nightgown',
@@ -61,6 +61,7 @@ describe('readState', () => {
       print: 'none',
       color: 'ivory',
       compare: null,
+      versus: null,
       fit: false,
       body: null,
     });
@@ -82,6 +83,7 @@ describe('readState', () => {
       print: 'floral',
       color: 'blush',
       compare: 'engines',
+      versus: null,
       fit: true,
       body: null,
     });
@@ -143,6 +145,17 @@ describe('stateToSearch', () => {
     expect(stateToSearch(state, OPTIONS)).toBe('?compare=sizes');
     expect(readState('?compare=sizes', OPTIONS).compare).toBe('sizes');
     expect(readState('?compare=other', OPTIONS).compare).toBe('engines');
+  });
+
+  it('names the engine to compare with in compare=, and reads it back', () => {
+    const state = { ...defaultState(OPTIONS), compare: 'engines', versus: 'jolt' } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('?compare=jolt');
+    expect(readState('?compare=jolt', OPTIONS)).toMatchObject({
+      compare: 'engines',
+      versus: 'jolt',
+    });
+    expect(readState('?compare', OPTIONS).versus).toBeNull();
+    expect(readState('?compare=other', OPTIONS).versus).toBeNull();
   });
 
   it('stops comparing sizes when there is no size to compare with', () => {

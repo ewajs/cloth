@@ -575,12 +575,6 @@ export function buildTop(
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
   const ribbed = params.rib && params.rib.ribbed !== false;
-  // Gate-only (veil-gate): where each part's vertices start, for naming crossings in probes.
-  let sleeveSide = 0;
-  (globalThis as { topParts?: [string, number][] }).topParts = parts.map((part) => [
-    part.name === 'sleeve' ? (sleeveSide++ === 0 ? 'sleeve +x' : 'sleeve -x') : part.name,
-    part.start,
-  ]);
   return {
     ...out.build(pinned),
     parts,

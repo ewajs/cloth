@@ -397,20 +397,6 @@ export class Showcase {
     };
   }
 
-  /**
-   * Where vertex `i` of the garment is on screen now, in CSS pixels from the viewport's top left,
-   * or `null` before the first snapshot. For browser tests that pull a chosen part of the cloth.
-   */
-  screenPoint(i: number): [number, number] | null {
-    const l = this.loaded;
-    const p = l ? l.engine.latestPositions(l.cloth) : null;
-    if (!p) return null;
-    const x = p[3 * i] + this.stage.position.x;
-    const v = new THREE.Vector3(x, p[3 * i + 1], p[3 * i + 2]).project(this.camera);
-    const rect = this.ctx.renderer.domElement.getBoundingClientRect();
-    return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
-  }
-
   /** The cloths a pointer can pull: the garment, and the twin's. */
   grabTargets(): GrabTarget[] {
     const l = this.loaded;

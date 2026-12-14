@@ -1,7 +1,13 @@
 # Veil decision gate
 
-**Branch only, do not merge.** This branch puts [Veil](https://github.com/ewajs/veil), our own XPBD
-cloth solver on WebGPU, behind `ClothEngine` as a third engine, so it can be judged side by side
+**Decided: Veil is the default engine on WebGPU** (owner, Dec 14, 2026). This is the record of the
+gate that led there. Merging Veil into `main` removed what only the gate needed: the URL knobs
+(`veilUntangle`, `veilThickness`, `veilBendFloor`, `veilGrabRadius` and the others), `?vs=` (now
+`?compare=<engine>`), `?dumpVeil`, `e2e/veil-evidence.e2e.ts` and its probes. The commands and paths
+below refer to the `veil-gate` branch, which keeps them.
+
+The gate branch put [Veil](https://github.com/ewajs/veil), our own XPBD
+cloth solver on WebGPU, behind `ClothEngine` as a third engine, so it could be judged side by side
 with Jolt (with our self-collision pass) and NeDO. The question from Veil's CLAUDE.md: do its drape
 and wind look clearly better?
 
