@@ -74,6 +74,54 @@ vertex the same way each run, the slip's hem bunches into a fold under the hand 
 smaller (28, none after). With untangling off it becomes a twisted knot that stays crossed (353
 while held, 331 after release).
 
+### A bending floor (the grab lump)
+
+The Veil session traced the grab lump to satin's bending, not the grab patch. A `bendCompliance` of
+1e6 is B = 1e-6 N·m, a bending length of about 1 cm on a mesh whose median edge is 2.5 cm. So bunched
+cloth can only fold in one-triangle creases, which look like crumpled paper. Their rule (Veil's
+guide, "The other limit: folds finer than a triangle") is B ≥ ρ g h³, with h the mesh's median
+edge. The adapter now clamps each cloth's `bendCompliance` to at most `1 / (ρ g h³)`
+(`bendComplianceFloor` and `medianEdgeLength` in `convert.ts`, with unit tests). Fabrics already
+stiffer keep their own bending, and `?veilBendFloor=0` turns the floor off.
+
+The floor stiffens almost every fabric, not only satin. Bending, as a multiple of the fabric's own,
+by mesh (median edge):
+
+| Fabric | Slip, hanger (2.50 cm) | Slip, form (2.53 cm) | Maxi, hanger (2.71 cm) | Shirt (2.23 cm) | Tee (2.46 cm) | Hoodie (2.29 cm) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Satin, lace trim | ×13.9 | ×14.3 | ×17.6 | ×9.8 | ×13.2 | ×10.6 |
+| Chiffon | ×77 | ×79 | ×98 | ×55 | ×73 | ×59 |
+| Modal | ×10.0 | ×10.3 | ×12.7 | ×7.1 | ×9.5 | ×7.7 |
+| Jersey | ×7.2 | ×7.4 | ×9.1 | ×5.1 | ×6.8 | ×5.5 |
+| Velvet | ×2.7 | ×2.8 | ×3.4 | ×1.9 | ×2.6 | ×2.1 |
+| Cotton, lace | ×2.2 | ×2.2 | ×2.7 | ×1.5 | ×2.0 | ×1.6 |
+| Fleece | ×1.5 | ×1.6 | ×2.0 | ×1.1 | ×1.5 | ×1.2 |
+| Denim | unchanged | unchanged | unchanged | unchanged | unchanged | unchanged |
+
+**The grab repro**, the same vertex and recorded drag as above (`test-report/veil-gate/floor/grab/`):
+
+| Variant | Most crossings while held | After release | Worst edge while held | GPU ms while held |
+| --- | --- | --- | --- | --- |
+| Floor, radius 0.05 | **2** | 0 | 1.11 | 3.1–3.9 |
+| Floor, radius 0.03 | 28 | 0 | 1.17 | 2.6–3.3 |
+| No floor, radius 0.05 | 73 | 0 | 1.65 | 4.4–17 |
+| No floor, radius 0.03 | 9 | 2 | 1.18 | 4.4–4.6 |
+
+With the floor at the default radius, the held slip makes one soft, believable fold under the hand
+where it used to bunch into crumpled facets. The radius makes no difference to the look anymore; at
+0.03 the grabbed patch is smaller and the cloth catches a little more.
+
+**How it looks** (`test-report/veil-gate/floor/shots/`, Veil next to Jolt and NeDO, at rest, dragged
+and in the breeze):
+
+- **Satin** still reads as satin: the dragged slip falls in broad, silky folds, the slip on the
+  form flares softly in the breeze, and the satin shirt hangs smoothly. Nothing looks stiff.
+- **Chiffon** is the one to watch. Its bending is 55–98× its own, and in the breeze the maxi now
+  billows as broad panels, with fewer of the fine ripples chiffon should have. A finer mesh for
+  chiffon would let it keep its own bending.
+
+All 52 Veil e2e tests pass with the floor on.
+
 ### Crossings and the worst edge, untangling on vs off
 
 The five-top probe (`VEIL_EVIDENCE=dump`): no drag for 12 s, breeze off and on, then a quick pull

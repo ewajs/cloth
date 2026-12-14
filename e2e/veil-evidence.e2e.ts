@@ -17,6 +17,7 @@ const LOOKS = {
   'shirt-hanger': 'garment=shirt&display=hanger',
   jeans: 'garment=jeans',
   'slip-form': 'display=form',
+  'satin-shirt-hanger': 'garment=shirt&display=hanger&fabric=satin',
 } as const;
 type Look = keyof typeof LOOKS;
 
@@ -138,8 +139,10 @@ test.describe('sway', () => {
 
 test.describe('shots', () => {
   test.skip(PART !== 'shots', 'VEIL_EVIDENCE=shots');
+  // VEIL_LOOKS=slip-hanger,slip-form shoots only those.
+  const only = process.env.VEIL_LOOKS?.split(',');
   for (const vs of ['jolt', 'nedo'] as const) {
-    for (const look of Object.keys(LOOKS) as Look[]) {
+    for (const look of (Object.keys(LOOKS) as Look[]).filter((l) => !only || only.includes(l))) {
       test(`veil vs ${vs}, ${look}`, async ({ page }) => {
         await mkdir(`${OUT}/shots`, { recursive: true });
         const name = (state: string) => `${OUT}/shots/${look}-veil-vs-${vs}-${state}.png`;
@@ -606,12 +609,21 @@ test.describe('first-cross', () => {
 test.describe('grab', () => {
   test.skip(PART !== 'grab', 'VEIL_EVIDENCE=grab');
   test.describe.configure({ timeout: 120_000 });
-  const VARIANTS = {
-    'radius-0.05': '',
-    'radius-0.03': '&veilGrabRadius=0.03',
-    'radius-0.05-untangle-off': '&veilUntangle=0',
-    'radius-0.03-untangle-off': '&veilGrabRadius=0.03&veilUntangle=0',
-  } as const;
+  // VEIL_GRAB_VARIANTS=floor compares the bending floor on and off instead of untangling.
+  const VARIANTS =
+    process.env.VEIL_GRAB_VARIANTS === 'floor'
+      ? {
+          'floor-radius-0.05': '',
+          'floor-radius-0.03': '&veilGrabRadius=0.03',
+          'no-floor-radius-0.05': '&veilBendFloor=0',
+          'no-floor-radius-0.03': '&veilGrabRadius=0.03&veilBendFloor=0',
+        }
+      : {
+          'radius-0.05': '',
+          'radius-0.03': '&veilGrabRadius=0.03',
+          'radius-0.05-untangle-off': '&veilUntangle=0',
+          'radius-0.03-untangle-off': '&veilGrabRadius=0.03&veilUntangle=0',
+        };
   const DIR = `${OUT}/grab`;
   for (const [name, knobs] of Object.entries(VARIANTS)) {
     test(`grab lump, slip on the hanger, ${name}`, async ({ page }) => {

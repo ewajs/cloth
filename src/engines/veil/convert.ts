@@ -45,3 +45,41 @@ export function cornerUvs(uvs: Float32Array, triangles: Uint32Array): Float32Arr
 export function restBendingMask(stiffness: Float32Array): Uint8Array {
   return Uint8Array.from(stiffness, (s) => (s > 1 ? 1 : 0));
 }
+
+/** Gravity in the bending floor, m/s². */
+const GRAVITY = 9.81;
+
+/** The median length of a mesh's edges, m. */
+export function medianEdgeLength(positions: Float32Array, triangles: Uint32Array): number {
+  const seen = new Set<number>();
+  const lengths: number[] = [];
+  for (let t = 0; t < triangles.length; t += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = triangles[t + e];
+      const b = triangles[t + ((e + 1) % 3)];
+      const key = Math.min(a, b) * 1_000_003 + Math.max(a, b);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lengths.push(
+        Math.hypot(
+          positions[3 * a] - positions[3 * b],
+          positions[3 * a + 1] - positions[3 * b + 1],
+          positions[3 * a + 2] - positions[3 * b + 2],
+        ),
+      );
+    }
+  }
+  lengths.sort((x, y) => x - y);
+  return lengths[Math.floor(lengths.length / 2)] ?? 0;
+}
+
+/**
+ * The softest bending a mesh can show as cloth, as Veil's `bendCompliance` (1 / B, B in N·m):
+ * `1 / (density · g · h³)`, with `density` the cloth's areal density (kg/m²) and `h` its median
+ * edge length. Cloth softer than that folds in creases narrower than a triangle, which the mesh
+ * can only draw as one-triangle creases: crumpled paper where it bunches (the grab lump). From
+ * Veil's guide, "The other limit: folds finer than a triangle": B ≥ ρ g h³.
+ */
+export function bendComplianceFloor(density: number, medianEdge: number): number {
+  return 1 / (density * GRAVITY * medianEdge ** 3);
+}

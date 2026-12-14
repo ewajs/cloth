@@ -22,7 +22,13 @@ import type {
   FabricId,
   Vec3,
 } from '../types';
-import { cornerUvs, restBendingMask, toVeilCollider } from './convert';
+import {
+  bendComplianceFloor,
+  cornerUvs,
+  medianEdgeLength,
+  restBendingMask,
+  toVeilCollider,
+} from './convert';
 import { VEIL_INFO } from './info';
 
 /** A fabric in Veil's terms: its material and how far it may stretch from its pins. */
@@ -181,7 +187,8 @@ function gateSearch(): string {
  * `?veilThickness=4` sets every fabric's thickness in mm (how far layers stay apart), `?veilSelf=off`
  * turns self-collision off, `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`),
  * `?veilUntangle=0` turns off Veil's untangling pass (edges that pierce a triangle pushed back out),
- * and `?veilGrabRadius=0.03` sets the grab's radius in m (`GRAB_RADIUS` otherwise).
+ * `?veilGrabRadius=0.03` sets the grab's radius in m (`GRAB_RADIUS` otherwise), and
+ * `?veilBendFloor=0` lets bending go softer than the mesh can show (`bendComplianceFloor`).
  */
 function gateKnobs(): {
   allMesh: boolean;
@@ -192,6 +199,7 @@ function gateKnobs(): {
   bendIterations: number;
   untangle: boolean;
   grabRadius: number;
+  bendFloor: boolean;
 } {
   const params = new URLSearchParams(gateSearch());
   const scale = Number(params.get('veilBendScale') ?? '1');
@@ -205,6 +213,7 @@ function gateKnobs(): {
     bendIterations: Number.isInteger(passes) && passes >= 1 ? passes : BEND_ITERATIONS,
     untangle: params.get('veilUntangle') !== '0',
     grabRadius: Number(params.get('veilGrabRadius') ?? String(GRAB_RADIUS)),
+    bendFloor: params.get('veilBendFloor') !== '0',
   };
 }
 
@@ -311,7 +320,18 @@ class VeilEngine implements ClothEngine {
     const fabric = FABRICS[spec.fabric];
     const knobs = gateKnobs();
     const structure = knobs.structure ? spec.stiffness : undefined;
-    const bendCompliance = (fabric.material.bendCompliance ?? 1) / knobs.bendScale;
+    // No softer than the mesh can fold: a fabric already stiffer keeps its own bending.
+    const floor = knobs.bendFloor
+      ? bendComplianceFloor(
+          fabric.material.density ?? 0.1,
+          medianEdgeLength(spec.positions, spec.triangles),
+        )
+      : Infinity;
+    const bendCompliance = Math.min((fabric.material.bendCompliance ?? 1) / knobs.bendScale, floor);
+    log.debug(
+      'engine',
+      `veil ${spec.fabric}: bendCompliance ${bendCompliance.toPrecision(3)} (floor ${floor.toPrecision(3)})`,
+    );
     const uv = mesh.geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
     const veilSpec = {
       positions: spec.positions,

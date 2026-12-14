@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cornerUvs, restBendingMask, toVeilCollider } from './convert';
+import {
+  bendComplianceFloor,
+  cornerUvs,
+  medianEdgeLength,
+  restBendingMask,
+  toVeilCollider,
+} from './convert';
 
 describe('toVeilCollider', () => {
   it('turns a plane offset along its normal into a point on it', () => {
@@ -39,5 +45,25 @@ describe('cornerUvs', () => {
 describe('restBendingMask', () => {
   it('marks the structured parts (stiffness over 1) to keep their sewn bend', () => {
     expect([...restBendingMask(new Float32Array([1, 4, 1.5, 0.8]))]).toEqual([0, 1, 1, 0]);
+  });
+});
+
+describe('the bending floor', () => {
+  it('is 1 / (density g h³): about 7e4 for satin on 2.5 cm edges', () => {
+    expect(bendComplianceFloor(0.09, 0.025)).toBeCloseTo(1 / (0.09 * 9.81 * 0.025 ** 3), 6);
+    expect(bendComplianceFloor(0.09, 0.025)).toBeGreaterThan(7e4);
+    expect(bendComplianceFloor(0.09, 0.025)).toBeLessThan(7.5e4);
+  });
+
+  it('leaves a stiffer fabric as it is and softens no fabric', () => {
+    const floor = bendComplianceFloor(0.2, 0.025);
+    expect(Math.min(1 / 5e-5, floor)).toBe(1 / 5e-5); // denim, already stiffer
+    expect(Math.min(1 / 1e-6, bendComplianceFloor(0.09, 0.025))).toBeLessThan(1 / 1e-6); // satin
+  });
+
+  it("takes the median edge, so a few long or short edges don't move it", () => {
+    // Two triangles: edges of 1, 1, 1, 1 and a diagonal of √2.
+    const positions = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]);
+    expect(medianEdgeLength(positions, new Uint32Array([0, 1, 2, 0, 2, 3]))).toBe(1);
   });
 });
