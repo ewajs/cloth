@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
-import { flatLayerGap, type GarmentId } from './garments';
+import { flatLayerGap, garmentContactThickness, type GarmentId } from './garments';
 import { closestOnSegment, evenArcAngles, length, sub } from './meshBuilder';
 import { SIZES } from './sizes';
 import { armholeSpan, buildTop, DEFAULT_TEE, type TopParams } from './top';
@@ -257,9 +257,9 @@ describe('a top cut flat, as for the hanger', () => {
       // Spaced evenly by angle, a flat sleeve's rings crowded to 2 mm at the fold (a tenth of the
       // mean). The shortest left are the hood's seam at the back of the neck, 5 mm.
       expect(shortest).toBeGreaterThan(mean / 5);
-      // No edge shorter than the thickest fabric, so a solver that keeps the cloth a thickness from
+      // No edge shorter than the contact thickness, so a solver that keeps the cloth that far from
       // itself never starts with a fold tighter than that.
-      expect(shortest).toBeGreaterThan(flatLayerGap(garment) / 2);
+      expect(shortest).toBeGreaterThan(garmentContactThickness(garment));
     },
   );
 
