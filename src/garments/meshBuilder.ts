@@ -39,6 +39,11 @@ export class MeshBuilder {
     return [this.#positions[i * 3], this.#positions[i * 3 + 1], this.#positions[i * 3 + 2]];
   }
 
+  /** Moves vertex `i` to `p`. */
+  setPosition(i: number, p: Vec3): void {
+    this.#positions.splice(i * 3, 3, ...p);
+  }
+
   /** One triangle a-b-c. */
   triangle(a: number, b: number, c: number): void {
     this.#triangle(a, b, c);
@@ -130,9 +135,11 @@ export class MeshBuilder {
           const away = sub(p, q);
           const distance = length(away);
           if (distance >= clearance) continue;
-          const direction =
-            distance > 1e-9 ? scale(away, 1 / distance) : normalize(cross(sub(b, a), sub(c, a)));
-          p = add(q, scale(direction, clearance));
+          // Later parts lie outside the earlier ones: one that starts inside goes out through the
+          // triangle (whose winding faces out), not further in.
+          const outward = normalize(cross(sub(b, a), sub(c, a)));
+          const outside = distance > 1e-9 && dot(away, outward) > 0;
+          p = add(q, scale(outside ? scale(away, 1 / distance) : outward, clearance));
         }
         this.#positions.splice(v * 3, 3, ...p);
       }
