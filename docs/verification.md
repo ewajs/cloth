@@ -15,21 +15,42 @@ console error or warning, a page error, or an HTTP error.
 
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
-| `smoke`       | A WebGPU adapter exists (strict: no adapter fails); NeDO ↔ Jolt live switch; credits        |
-| `controls`    | Every panel control on both engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
+| `smoke`       | A WebGPU adapter exists (strict: no adapter fails); starts on Veil; the engines listed Veil, NeDO, Jolt and switched live; credits, with Veil's MIT license |
+| `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it about as much on both engines |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
-| `recovery`    | NeDO failing at startup falls back to Jolt; failing on a switch keeps Jolt; failing after its GPU buffers exist still falls back; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
+| `recovery`    | Veil (and NeDO) failing at startup falls back to Jolt; NeDO failing on a switch keeps Jolt; Veil failing after its GPU buffers exist still falls back to Jolt; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
-| `compare`     | Both engines side by side from a link and from the button; swapping sides; choices reach both; dragging the right cloth; turning it off |
+| `compare`     | Two engines side by side from a link (`?compare`, `?compare=jolt`) and from the button; "Compare with" picks the right one; picking the left one; choices reach both; dragging the right cloth; turning it off |
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
-| `slow`        | A too-slow NeDO (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try NeDO anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast NeDO is left alone |
-| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, NeDO explains what it needs, and comparing is disabled with a visible reason |
+| `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
+| `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
+| `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
 ## Frame rate
+
+### Every engine, Veil the default (Dec 14, 2026)
+
+From the Veil gate's final run (docs/veil-gate.md), M1 Pro, Chrome, pixel ratio 2, one engine at a
+time, 1400 × 900. GPU is Veil's solver time per frame from timestamp queries (the `?debug` overlay's
+`step (GPU)`); NeDO and Jolt don't report it.
+
+| Setup | Veil fps (GPU ms) | Veil in the breeze | NeDO fps | Jolt fps |
+| --- | --- | --- | --- | --- |
+| Slip, hanger | 120 (3.9) | 120 (3.2) | 114, breeze 102 | 120 |
+| Slip, dress form | 120 (3.0) | 120 (3.3) | 102, breeze 97 | 120 |
+| Chiffon maxi, hanger | 120 (2.4) | 120 (3.4) | 89, breeze 81 | 120 |
+| Hoodie, hanger | 120 (4.7) | 112 (5.1) | 95, breeze 81 | 120 |
+| Shirt, hanger | 120 (4.8) | 120 (4.3) | 96, breeze 87 | 120 |
+| Satin shirt, hanger | 120 (5.2) | 112 (7.1) | 96, breeze 84 | 120 |
+| Jeans, legs form | 120 (2.5) | 120 (2.9) | 86, breeze 90 | 120 |
+
+Veil's untangling costs 0–2 ms of GPU time (4 ms on the satin shirt in the breeze). Veil has not
+been measured on a phone, in Safari or in Firefox yet; `?debug` on the device shows its fps and GPU
+time. The tables below are from before Veil.
 
 Measured on Dec 12, 2026 on an Apple M1 Pro (macOS 15.7, Chrome 159) in a 1400 × 900 window.
 Each figure is the median `?debug` readout over 5 s, after 5 s of settling. The display refreshes at

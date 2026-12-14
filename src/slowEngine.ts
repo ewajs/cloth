@@ -1,11 +1,11 @@
 /*
  * Telling when an engine is too slow to be the default on this device, and remembering it.
  *
- * NeDO is the best engine wherever it runs well, but some devices give it WebGPU and then run it at
- * a few frames per second (Chrome on Linux validates every indirect dispatch on the CPU, about
- * 0.6 ms each, and NeDO issues about 530 per frame: docs/verification.md). Below about 15 fps a
- * lower render resolution can't rescue it (AdaptiveResolution handles 15–50), so the demo switches
- * to Jolt instead, says why, and remembers it for this browser.
+ * The default engine on WebGPU (Veil) is the best wherever it runs well, but some devices give it
+ * WebGPU and then run it at a few frames per second (Chrome on Linux validates every indirect
+ * dispatch on the CPU, about 0.6 ms each: NeDO issues about 530 per frame, docs/verification.md).
+ * Below about 15 fps a lower render resolution can't rescue it (AdaptiveResolution handles 15–50),
+ * so the demo switches to Jolt instead, says why, and remembers it for this browser and engine.
  */
 
 /** Frame rate below which an engine is too slow to show: the cloth stutters instead of moving. */
@@ -82,8 +82,11 @@ export class SlowEngineGuard {
   }
 }
 
-/** localStorage key remembering that the default engine was too slow in this browser. */
-export const SLOW_RECORD_KEY = 'cloth.nedo-slow';
+/** localStorage key remembering that engine `id` was too slow in this browser. */
+export const slowRecordKey = (id: string): string => `cloth.slow.${id}`;
+
+/** The key used when only NeDO could be the default; `migrateSlowRecord` moves it. */
+const LEGACY_SLOW_KEY = 'cloth.nedo-slow';
 
 /** What is remembered: which browser (its user agent), how fast the engine ran, and when. */
 export interface SlowRecord {
@@ -96,13 +99,25 @@ export interface SlowRecord {
 /** The part of `Storage` this needs (a fake in tests). */
 export type RecordStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/**
- * Whether this browser was found too slow before: a record exists for exactly this user agent. A
- * new browser version (a new user agent) measures again, since an update may fix it.
- */
-export function wasSlow(storage: RecordStorage | null, ua: string): boolean {
+/** Moves a record from before Veil (`cloth.nedo-slow`) to NeDO's own key, once. */
+export function migrateSlowRecord(storage: RecordStorage | null): void {
   try {
-    const raw = storage?.getItem(SLOW_RECORD_KEY);
+    const raw = storage?.getItem(LEGACY_SLOW_KEY);
+    if (!raw) return;
+    storage?.setItem(slowRecordKey('nedo'), raw);
+    storage?.removeItem(LEGACY_SLOW_KEY);
+  } catch {
+    // Storage can be blocked: nothing to move.
+  }
+}
+
+/**
+ * Whether engine `id` was found too slow in this browser before: a record exists for exactly this
+ * user agent. A new browser version (a new user agent) measures again, since an update may fix it.
+ */
+export function wasSlow(storage: RecordStorage | null, id: string, ua: string): boolean {
+  try {
+    const raw = storage?.getItem(slowRecordKey(id));
     if (!raw) return false;
     const record = JSON.parse(raw) as Partial<SlowRecord>;
     return record.ua === ua;
@@ -111,25 +126,26 @@ export function wasSlow(storage: RecordStorage | null, ua: string): boolean {
   }
 }
 
-/** Remembers that the default engine ran at `fps` in this browser. */
+/** Remembers that engine `id` ran at `fps` in this browser. */
 export function rememberSlow(
   storage: RecordStorage | null,
+  id: string,
   ua: string,
   fps: number,
   at: number,
 ): void {
   const record: SlowRecord = { ua, fps: Math.round(fps), at };
   try {
-    storage?.setItem(SLOW_RECORD_KEY, JSON.stringify(record));
+    storage?.setItem(slowRecordKey(id), JSON.stringify(record));
   } catch {
     // Storage can be blocked (private mode, embedded browsers): the next visit measures again.
   }
 }
 
-/** Forgets it ("Try NeDO anyway"). */
-export function forgetSlow(storage: RecordStorage | null): void {
+/** Forgets it ("Try Veil anyway"). */
+export function forgetSlow(storage: RecordStorage | null, id: string): void {
   try {
-    storage?.removeItem(SLOW_RECORD_KEY);
+    storage?.removeItem(slowRecordKey(id));
   } catch {
     // Nothing to forget where storage is blocked.
   }

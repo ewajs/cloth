@@ -30,6 +30,9 @@ export function startDebugOverlay(): DebugOverlayHandle {
         { label: 'fps', value: String(fps) },
         { label: 'pixel ratio', value: String(pixelRatio) },
         { label: 'step (CPU)', value: snapshot ? `${snapshot.stepMs.toFixed(2)} ms` : '-' },
+        ...(snapshot?.gpuStepMs != null
+          ? [{ label: 'step (GPU)', value: `${snapshot.gpuStepMs.toFixed(2)} ms` }]
+          : []),
         { label: 'vertices', value: snapshot ? String(snapshot.spec.positions.length / 3) : '-' },
         { label: 'triangles', value: snapshot ? String(snapshot.spec.triangles.length / 3) : '-' },
         { label: 'pinned', value: snapshot ? String(snapshot.spec.pinned.length) : '-' },

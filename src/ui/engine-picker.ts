@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { msg, updateWhenLocaleChanges } from '@lit/localize';
 import type { EngineInfo } from '../engines/types';
-import { requirementHelp, weightsNote } from './labels';
+import { engineDescription, requirementHelp, weightsNote } from './labels';
 import { sharedStyles } from './shared';
 
 /** An engine as the picker shows it. */
@@ -64,6 +64,7 @@ export class EnginePicker extends LitElement {
     ];
     if (selected && this.loading) meta.push(msg('loading…'));
     const note = weightsNote(info);
+    const description = engineDescription(info);
     return html`<label
       class="card"
       ?data-selected=${selected}
@@ -80,6 +81,7 @@ export class EnginePicker extends LitElement {
       />
       <span class="text">
         <span class="name">${info.name}</span>
+        ${description ? html`<span class="description">${description}</span>` : nothing}
         <span class="meta">${meta.join(' · ')}</span>
         ${
           !supported && info.requires
@@ -180,6 +182,9 @@ export class EnginePicker extends LitElement {
       }
       .name {
         font-weight: 600;
+      }
+      .description {
+        font-size: var(--fs-sm);
       }
       .meta {
         color: var(--text-muted);

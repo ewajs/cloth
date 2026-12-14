@@ -5,7 +5,7 @@ test.describe('in a Spanish browser', () => {
 
   test('the UI starts in Spanish (voseo)', async ({ page }) => {
     await page.goto('./');
-    await expectEngineRunning(page, 'nedo');
+    await expectEngineRunning(page, 'veil');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
     await expect(panel(page)).toContainText('Arrastrá la tela');
     await panel(page).getByRole('button', { name: 'Encaje', exact: true }).click();
@@ -15,14 +15,14 @@ test.describe('in a Spanish browser', () => {
 
   test('the language setting switches to English and the choice persists', async ({ page }) => {
     await page.goto('./');
-    await expectEngineRunning(page, 'nedo');
+    await expectEngineRunning(page, 'veil');
     await openSettings(page);
     await panel(page).getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await panel(page).getByRole('button', { name: 'Back to the garment' }).click();
     await expect(panel(page).getByRole('button', { name: 'Lace', exact: true })).toBeVisible();
     await page.reload();
-    await expectEngineRunning(page, 'nedo');
+    await expectEngineRunning(page, 'veil');
     await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
   });
 });
@@ -32,7 +32,7 @@ test('an English-first browser that also lists Spanish starts in Spanish', async
     Object.defineProperty(Navigator.prototype, 'languages', { get: () => ['en-US', 'es-AR'] }),
   );
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
   await expect(panel(page).getByRole('button', { name: 'Satén', exact: true })).toBeVisible();
 });

@@ -175,6 +175,20 @@ export function requirementHelp(
   }
 }
 
+/** What an engine is, in a few words for its card in the settings; null for an unknown engine. */
+export function engineDescription(info: EngineInfo): string | null {
+  switch (info.id) {
+    case 'veil':
+      return msg('Our own cloth solver (XPBD): folds, sways in the air, holds its layers apart.');
+    case 'nedo':
+      return msg('A learned solver: a neural network predicts how the fabric moves.');
+    case 'jolt':
+      return msg('A game physics engine on the processor: quick, and runs everywhere.');
+    default:
+      return null;
+  }
+}
+
 /**
  * An engine's weights license in one line, or null if it has no pretrained weights. Only NeDO has
  * them; an engine added later shows its own (English) text until it gets a translation here.

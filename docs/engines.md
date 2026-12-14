@@ -7,7 +7,7 @@ we measured. The app talks to every engine through `ClothEngine` (`src/engines/t
 All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz display) with
 `?debug` and the browser tests (`e2e/physics.e2e.ts` reads the cloth through `window.cloth`).
 
-## What both engines get
+## What every engine gets
 
 - **The same garment mesh**: for the nightgown a welded tube of ~2,000 vertices
   (`src/garments/slip.ts`), with two straps. Each strap is pinned along its top: the apex row and the
@@ -16,7 +16,7 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   (`src/garments/top.ts`, ~1,650 vertices), pinned along its shoulder seams over the form's shoulders.
 - **The same colliders**: the floor and, on the dress form, its capsules (and its arms, for tops).
 - **A fabric id** (`satin`, `trim`, `chiffon`, `modal`, `cotton`, `lace`, `velvet`, `jersey`; the tee is offered in jersey and cotton). Lace trim (`trim`)
-  moves exactly like satin in both engines; only its look differs. Prints never reach the engines:
+  moves exactly like satin in every engine; only its look differs. Prints never reach the engines:
   they only change the shader. Material parameters don't translate between
   solvers, so each engine keeps its own table per fabric.
 - **Flat layers built apart.** Each fabric has a thickness (`src/fabrics.ts`, chiffon 1 mm to fleece
@@ -36,6 +36,86 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   higher and flatter than the form's shoulder the fall is shaped on, so the fall over each seam
   dipped under it. It now rises over the seam, a layer gap (and the margin) above it.
   Jolt's own self-collision thickness (one edge, below) is a separate, much larger setting.
+
+## Veil (WebGPU, the default)
+
+Veil ([github.com/ewajs/veil](https://github.com/ewajs/veil), MIT) is our own cloth solver, written
+for this demo and kept public. It became the default engine on WebGPU on Dec 14, 2026, after the
+side-by-side gate in [veil-gate.md](veil-gate.md): at rest it drapes like NeDO, dragged it makes
+real folds where Jolt barely moves, in moving air it sways and settles, and it holds layers apart,
+at Jolt's frame rate. It is MIT, so the possible commercial build can use it.
+
+### How it works
+
+- **XPBD.** The cloth is particles (the mesh's vertices) held by constraints: stretch along the
+  warp and the weft, shear, and bending across each pair of triangles. Every frame is split into
+  short substeps; each substep moves the particles under gravity and wind, then nudges them until
+  the constraints hold, each by an amount set by its *compliance* (the inverse of its stiffness).
+  Everything runs in WebGPU compute shaders on three's own GPU device: one submit per frame.
+- **Thread directions** come from the mesh's uvs (`cornerUvs` in `src/engines/veil/convert.ts`,
+  with the back seam's corners moved up by one turn), so warp and weft can differ.
+- **Pins and attachments.** The garments' pins (strap tops, the tops' shoulder seams, the jeans'
+  waistband) are fixed; long-range attachments keep each vertex within its rest distance of the
+  pins: tight for wovens, 10% slack for knits.
+- **Contacts.** Colliders (the floor, the form's capsules) and the cloth itself: point against
+  triangle, keeping layers the fabric's *contact thickness* apart (`contactThickness`: the fabric's
+  thickness, never under 3 mm). An untangling pass pushes an edge that pierces a nearby triangle
+  back out, except right at seams (an edge end within two edges of the triangle's corners), where
+  parts are sewn together.
+- **Structured parts** (collars, cuffs, hoods, the jeans' waistband) bend stiffer by the garment's
+  own factors and keep their sewn curvature as their rest shape; the rest of the garment rests flat.
+- **A bending floor.** No fabric bends softer than the mesh can show: bending stiffness is at
+  least ρ g h³ (`bendComplianceFloor`, with h the mesh's median edge). Softer than that, a fold is
+  shorter than an edge, and a pull crumples the cloth into a lump that crosses itself.
+- **Wind as moving air.** Veil gets the stage's breeze through `setAirVelocity` (a mean velocity
+  and how much it gusts) instead of a uniform push: each triangle feels the air by how it faces it
+  (`drag` and `lift`), the inside of a garment a fifth of it (`innerWind`), and Veil makes the gusts
+  itself so they travel downwind across the cloth.
+- **A soft grab.** Pulling holds a 5 cm patch around the grabbed vertex, firm at the center and
+  soft at the edge, instead of one vertex that tents.
+- **GPU timing.** Where the device has timestamp queries, `?debug` shows the solver's GPU time per
+  frame (`step (GPU)`).
+
+### Fabric tuning (`src/engines/veil/VeilEngine.ts`)
+
+SI units: compliance in m/N, bending as stiffness in N·m (`bendCompliance` is its inverse). Densities
+are NeDO's, so all three engines hang the same mass. Veil's defaults: drag 1, lift 0.5.
+
+| Fabric | Density kg/m² | Warp/weft compliance | Shear | Bending N·m | On the slip, with the floor | Damping | Friction | Drag / lift | Attachments |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| satin, trim | 0.09 | 1/3000 | 1/30 | 1e-6 | ×14 | 0.3 | 0.25 | default | tight |
+| chiffon | 0.05 | 1/1000 | 1/5 | 1e-7 | ×77 | 0.2 | 0.35 | 0.5 / 0.25 | tight |
+| modal | 0.13 | 1/400 | 1/10 | 2e-6 | ×10 | 0.4 | 0.45 | default | 10% |
+| cotton | 0.14 | 1/2000 | 1/20 | 1e-5 | ×2.2 | 0.4 | 0.5 | default | tight |
+| lace | 0.07 | 1/1500 | 1/15 | 5e-6 | ×2.2 | 0.3 | 0.45 | 0.6 / 0.3 | tight |
+| velvet | 0.14 | 1/2000 | 1/20 | 8e-6 | ×2.7 | 0.6 | 0.7 | default | tight |
+| jersey | 0.14 | 1/300 | 1/10 | 3e-6 | ×7 | 0.5 | 0.5 | default | 10% |
+| fleece | 0.2 | 1/500 | 1/10 | 2e-5 | ×1.5 | 0.8 | 0.7 | default | 10% |
+| denim | 0.2 | 1/5000 | 1/50 | 5e-5 | ×1 | 1.0 | 0.6 | default | tight |
+
+"On the slip, with the floor" is how much stiffer the floor makes each fabric on the slip's mesh
+(median edge 2.5 cm); a finer mesh lowers the floor. How hard the wind pushes against the weight
+goes with drag over density: satin is 1 / 0.09 ≈ 11. Chiffon at drag 1.2 was 24, so the wind was as
+strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, an open net, is
+0.6 / 0.07 ≈ 8.6; its lift is half its drag, like the defaults.
+
+### Gaps
+
+- **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
+  body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
+  seam rule needs another look.
+- **The shirt collar** keeps 1–4 crossings.
+- **Denim** reads a little limp: one bending pass per substep can't make fine meshes stiffer than
+  about 3e-5 N·m.
+- **Presets were tuned by eye** on one machine (M1 Pro), and Veil has not been tried on a phone yet.
+- Like NeDO it needs WebGPU; without it the demo starts on Jolt.
+
+### Measured
+
+At pixel ratio 2 on the M1 Pro, Veil alone runs at 120 fps on every garment (112 for the hoodie and
+the satin shirt in the breeze), with 2.4–5.2 ms of GPU time per frame (7.1 ms for the satin shirt
+in the breeze). It passes every physics check in `e2e/physics.e2e.ts` (no sinking into colliders,
+mean stretch under 3%, settling after a drag and in the breeze).
 
 ## NeDO (WebGPU)
 
@@ -368,6 +448,8 @@ the deepest point inside the floor or the dress form; "stretch" is edge length o
 | --- | --- | --- | --- |
 | NeDO | 0 mm | 1.001 to 1.009 | 1.07 to 1.73 |
 | Jolt | 0 mm | 0.99 to 1.00 | 1.10 to 1.20 |
+
+Veil runs the same checks and passes them (see [its section](#veil-webgpu-the-default)).
 
 The browser tests fail if any point sinks more than 1 cm into a collider or the mean stretch passes
 3%. NeDO's worst edge is a single strap edge next to the pins, sampled mid-swing.

@@ -12,20 +12,19 @@ import {
 const engines = (page: Page) =>
   page.evaluate(() => [window.cloth?.engineId() ?? null, window.cloth?.partnerEngineId() ?? null]);
 
+const NAMES: Record<string, string> = { veil: 'Veil', nedo: 'NeDO', jolt: 'Jolt' };
+
 /** Waits until both stages run, the picked engine on the left and the other on the right. */
 async function expectComparing(page: Page, left: string, right: string): Promise<void> {
   await expect.poll(() => engines(page), { timeout: 20_000 }).toEqual([left, right]);
   const tags = page.locator('stage-overlay .tag');
-  await expect(tags).toHaveText([
-    left === 'nedo' ? 'NeDO' : 'Jolt',
-    right === 'nedo' ? 'NeDO' : 'Jolt',
-  ]);
+  await expect(tags).toHaveText([NAMES[left], NAMES[right]]);
 }
 
 test('a compare link opens both engines side by side, each named', async ({ page }) => {
   await page.goto('./?display=form&compare&debug');
-  await expectEngineRunning(page, 'nedo');
-  await expectComparing(page, 'nedo', 'jolt');
+  await expectEngineRunning(page, 'veil');
+  await expectComparing(page, 'veil', 'nedo');
   await openSettings(page);
   await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toHaveAttribute(
     'aria-pressed',
@@ -33,17 +32,32 @@ test('a compare link opens both engines side by side, each named', async ({ page
   );
 });
 
-test('picking the other engine swaps the sides; turning it off leaves one', async ({ page }) => {
+test('a compare link can name the engine on the right', async ({ page }) => {
+  await page.goto('./?compare=jolt&debug');
+  await expectComparing(page, 'veil', 'jolt');
+  await page.goto('./?engine=jolt&compare&debug');
+  await expectComparing(page, 'jolt', 'veil');
+});
+
+test('picking engines on either side; turning it off leaves one', async ({ page }) => {
   await page.goto('./?debug');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await openSettings(page);
   const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
   await compare.click();
-  await expectComparing(page, 'nedo', 'jolt');
-  await expect(page).toHaveURL(/[?&]compare/);
+  await expectComparing(page, 'veil', 'nedo');
+  await expect(page).toHaveURL(/[?&]compare(&|$)/);
 
+  // "Compare with" picks the right one among the others.
+  await panel(page).getByRole('button', { name: 'Jolt', exact: true }).click();
+  await expectComparing(page, 'veil', 'jolt');
+  await expect(page).toHaveURL(/[?&]compare=jolt/);
+
+  // The engine picked on the left keeps the right one unless they are the same.
+  await panel(page).getByRole('radio', { name: /NeDO/ }).click();
+  await expectComparing(page, 'nedo', 'jolt');
   await panel(page).getByRole('radio', { name: /Jolt/ }).click();
-  await expectComparing(page, 'jolt', 'nedo');
+  await expectComparing(page, 'jolt', 'veil');
   await closeSettings(page);
 
   // Choices apply to both stages: a new style reaches the right one too.
@@ -62,7 +76,7 @@ test('picking the other engine swaps the sides; turning it off leaves one', asyn
 
 test('the cloth on the right can be dragged', async ({ page }) => {
   await page.goto('./?display=form&compare&debug');
-  await expectComparing(page, 'nedo', 'jolt');
+  await expectComparing(page, 'veil', 'nedo');
   await page.waitForTimeout(2500); // let both settle
   // Grab the right garment at the tag's x, at mid height, and pull it to the side.
   const tag = page.locator('stage-overlay .tag').nth(1);
