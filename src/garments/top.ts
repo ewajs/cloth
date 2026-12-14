@@ -506,9 +506,12 @@ export function buildTop(
     },
   ];
   const pinned: number[] = [];
+  const sleeveRings: number[][][] = [];
   for (const { sign, loop } of sides) {
     parts.push({ name: 'sleeve', start: out.vertexCount });
-    buildSleeve(out, loop, sign, frame, { ...params, layerGap: foldGap }, reference);
+    sleeveRings.push(
+      buildSleeve(out, loop, sign, frame, { ...params, layerGap: foldGap }, reference),
+    );
   }
   // The shoulder seams, where they rest on the shoulder capsule.
   for (const j of front) {
@@ -554,7 +557,11 @@ export function buildTop(
   // pairs that start within its contact thickness, and those could pass through each other.
   // A little more than the gap: the hanger lifts the top onto its bar afterwards, by an amount
   // that varies with x, which closes a few of these gaps by a fraction of a millimetre.
-  if (foldGap > 0) out.clearOf(parts[2].start, foldGap * HANGER_LIFT_MARGIN);
+  if (foldGap > 0) {
+    const clearance = foldGap * HANGER_LIFT_MARGIN;
+    keepSleevesOutside(out, body, sleeveRings, clearance);
+    out.clearOf(parts[2].start, clearance);
+  }
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
   const ribbed = params.rib && params.rib.ribbed !== false;
@@ -592,6 +599,58 @@ export function armholeSpan(angles: number[], columns: number, n: number): numbe
 function apart(across: number, gap = 0): number {
   if (Math.abs(across) < ON_FOLD) return across;
   return Math.sign(across) * Math.max(Math.abs(across), gap / 2);
+}
+
+/**
+ * A flat cut's sleeves hang outside the body: below the armpit, no sleeve vertex comes closer to the
+ * middle than the body's side (its widest point at that height, on the sleeve's side) plus
+ * `clearance`. Otherwise a drooping sleeve's underside passes through the body's side fold, the more
+ * so the larger the size, since the body widens faster than the shoulders. Each ring of the sleeve
+ * moves out as a whole, so the sleeve keeps its cross-section instead of folding into itself.
+ */
+function keepSleevesOutside(
+  out: MeshBuilder,
+  body: readonly (readonly number[])[],
+  sleeves: readonly (readonly (readonly number[])[])[],
+  clearance: number,
+): void {
+  // The body's half-width on each side, row by row from the armpit down.
+  const rows = body.map((row) => {
+    const points = row.map((i) => out.position(i));
+    return {
+      y: points[0][1],
+      right: Math.max(...points.map((p) => p[0])),
+      left: Math.max(...points.map((p) => -p[0])),
+    };
+  });
+  const sideAt = (y: number, sign: number): number | null => {
+    const pick = (row: (typeof rows)[number]) => (sign > 0 ? row.right : row.left);
+    for (let r = 1; r < rows.length; r++) {
+      if (y > rows[r - 1].y) return null;
+      if (y < rows[r].y) continue;
+      const t = (rows[r - 1].y - y) / (rows[r - 1].y - rows[r].y);
+      return pick(rows[r - 1]) + (pick(rows[r]) - pick(rows[r - 1])) * t;
+    }
+    return null;
+  };
+  for (const rings of sleeves) {
+    const sign = Math.sign(out.position(rings[0][0])[0]);
+    // At least as far as the ring before it: rings that moved by different amounts would overtake
+    // each other in the flat layer.
+    let shift = 0;
+    for (const ring of rings) {
+      for (const v of ring) {
+        const p = out.position(v);
+        const side = sideAt(p[1], sign);
+        if (side !== null) shift = Math.max(shift, side + clearance - sign * p[0]);
+      }
+      if (shift === 0) continue;
+      for (const v of ring) {
+        const p = out.position(v);
+        out.setPosition(v, [p[0] + sign * shift, p[1], p[2]]);
+      }
+    }
+  }
 }
 
 /** How much more than the layer gap the parts after the panels are cleared by (see `clearOf`). */
@@ -641,7 +700,7 @@ function buildSleeve(
   frame: TopFrame,
   params: TopParams,
   reference: number,
-): void {
+): number[][] {
   const L = loop.length;
   // The arm on this side, and directions around it: angle 0 faces the body and the ground (the
   // underarm), where the print's turn wraps out of sight.
@@ -723,6 +782,7 @@ function buildSleeve(
       else out.quad(a, b, c, d, k + i);
     }
   }
+  return rings.slice(1);
 }
 
 /**

@@ -2,6 +2,7 @@ import { validateClothMesh } from 'nedo-web-sim';
 import type { Vec3 } from '../engines/types';
 import { describe, expect, it } from 'vitest';
 import { deepestPenetration } from '../../test/geometry';
+import { crossingPairs } from '../../test/selfIntersection';
 import { createDisplays } from '../scene/displays';
 import { SHOULDER_Y, topFrame } from '../scene/dressForm';
 import { flatLayerGap, garmentContactThickness, type GarmentId } from './garments';
@@ -19,6 +20,9 @@ const TOPS = [
   { name: 'hoodie', garment: 'hoodie', top: undefined, minVertices: 2200, maxVertices: 3600 },
   { name: 'shirt', garment: 'shirt', top: undefined, minVertices: 1800, maxVertices: 3200 },
 ] as const;
+
+/** Most far crossings the shirt's collar has at rest on the hanger today (see the test). */
+const COLLAR_CROSSINGS = 12;
 
 /** A top as the dress form with arms builds it (in `top`'s style, if given), and that form's colliders. */
 function topOn(garment: GarmentId, girth: number, top?: TopParams) {
@@ -322,6 +326,49 @@ describe('a top cut flat, as for the hanger', () => {
         }
       }
       expect(closest).toBeGreaterThanOrEqual(2 * garmentContactThickness(garment));
+    },
+  );
+
+  it.each(
+    TOPS.flatMap((tops) =>
+      SIZES.flatMap(({ label, girth }) =>
+        [true, false].map((evenEdges) => ({ ...tops, label, girth, evenEdges })),
+      ),
+    ),
+  )(
+    'builds the $name on the hanger in size $label (even edges: $evenEdges) without crossing itself',
+    ({ garment, top, girth, evenEdges }) => {
+      const hanger = createDisplays(girth, undefined, 'arms').find((d) => d.id === 'hanger')!;
+      const mesh = hanger.buildGarment(garment, undefined as never, { top, evenEdges });
+      const parts = mesh.parts!;
+      const partOf = (v: number) => parts.filter((part) => v >= part.start).at(-1)!.name;
+      // Neighbors of each vertex, to tell a seam junction from a real crossing.
+      const t = mesh.triangles;
+      const neighbors = Array.from({ length: mesh.positions.length / 3 }, () => new Set<number>());
+      for (let i = 0; i < t.length; i += 3)
+        for (let k = 0; k < 3; k++) {
+          neighbors[t[i + k]].add(t[i + ((k + 1) % 3)]);
+          neighbors[t[i + ((k + 1) % 3)]].add(t[i + k]);
+        }
+      const withinTwoEdges = (a: number, b: number, corners: number[]) => {
+        const near = new Set([a, b]);
+        for (let step = 0; step < 2; step++)
+          for (const v of [...near]) for (const n of neighbors[v]) near.add(n);
+        return corners.some((c) => near.has(c));
+      };
+      // An edge through a triangle of the same cloth, far from it along the cloth: a solver that
+      // exempts the cloth's own pairs that start close can't push those layers back apart. Pairs
+      // within two edges of each other are left out: they are where seams meet (the hood, the
+      // collar and the panels at the shoulder seams), where the panels fold tightly over a few
+      // millimeters and a solver treats the pair as neighbors anyway.
+      const far = crossingPairs(mesh.positions, t)
+        .filter(({ a, b, t: i }) => !withinTwoEdges(a, b, [t[i], t[i + 1], t[i + 2]]))
+        .map(({ a, t: i }) => `${partOf(a)} through ${partOf(t[i])}`);
+      // Known gap: the shirt's collar. Over each shoulder seam a long edge of its fall dips under
+      // the seam's ridge, a few edges each side. No more than now, and nothing else.
+      const collar = far.filter((pair) => pair.includes('collar'));
+      expect(collar.length).toBeLessThanOrEqual(COLLAR_CROSSINGS);
+      expect(far.filter((pair) => !pair.includes('collar'))).toEqual([]);
     },
   );
 
