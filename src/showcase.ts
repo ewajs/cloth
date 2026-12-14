@@ -10,7 +10,7 @@ import type {
   Vec3,
 } from './engines/types';
 import type { GarmentId } from './garments/garments';
-import { styleById, type StyleId } from './garments/styles';
+import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
 import type { Display } from './scene/displays';
 import { hasBody } from './scene/fitMap';
 import {
@@ -90,11 +90,13 @@ const STEP_MS_SMOOTHING = 0.05;
  * garment dissolves, the new one weaves in (see `createDissolve`) and the cloth starts from rest.
  */
 /**
- * What the garment is: its kind, silhouette (nightgowns only), fabric, print and color (`#rrggbb`).
+ * What the garment is: its kind, silhouette (nightgowns only), tee style (tees only), fabric, print
+ * and color (`#rrggbb`).
  */
 export interface GarmentLook {
   readonly garment: GarmentId;
   readonly style: StyleId;
+  readonly teeStyle: TeeStyleId;
   readonly fabric: FabricId;
   readonly print: PrintId;
   readonly color: string;
@@ -103,6 +105,7 @@ export interface GarmentLook {
 export class Showcase {
   private garment: GarmentId;
   private style: StyleId;
+  private teeStyle: TeeStyleId;
   private fabric: FabricId;
   private color: string;
   private print: PrintId;
@@ -138,6 +141,7 @@ export class Showcase {
   ) {
     this.garment = look.garment;
     this.style = look.style;
+    this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
     this.color = look.color;
     this.print = look.print;
@@ -204,6 +208,7 @@ export class Showcase {
     const built = {
       garment: this.garment,
       style: this.style,
+      teeStyle: this.teeStyle,
       fabric: this.fabric,
       color: this.color,
       print: this.print,
@@ -230,6 +235,7 @@ export class Showcase {
     if (
       built.garment !== this.garment ||
       built.style !== this.style ||
+      built.teeStyle !== this.teeStyle ||
       built.fabric !== this.fabric
     )
       this.rebuildGarment();
@@ -297,7 +303,10 @@ export class Showcase {
    */
   setLook(look: GarmentLook): void {
     const rebuilds =
-      look.garment !== this.garment || look.style !== this.style || look.fabric !== this.fabric;
+      look.garment !== this.garment ||
+      look.style !== this.style ||
+      look.teeStyle !== this.teeStyle ||
+      look.fabric !== this.fabric;
     const restyles = look.color !== this.color || look.print !== this.print;
     this.note(look);
     if (rebuilds) this.rebuildGarment();
@@ -308,6 +317,7 @@ export class Showcase {
   private note(look: GarmentLook): void {
     this.garment = look.garment;
     this.style = look.style;
+    this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
     this.color = look.color;
     this.print = look.print;
@@ -427,6 +437,7 @@ export class Showcase {
   private addGarment(engine: ClothEngine, display: Display, shift: number): Garment {
     const garment = display.buildGarment(this.garment, styleById(this.style).params, {
       evenEdges: engine.info.capabilities.evenEdges,
+      top: this.garment === 'tee' ? teeStyleById(this.teeStyle).params : undefined,
     });
     if (shift !== 0) {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;

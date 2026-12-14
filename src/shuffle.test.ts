@@ -19,6 +19,7 @@ describe('shuffleLook', () => {
   const start: Look = {
     garment: 'nightgown',
     style: 'slip',
+    teeStyle: 'oversized',
     fabric: 'satin',
     print: 'none',
     color: 'ivory',
@@ -59,6 +60,15 @@ describe('shuffleLook', () => {
     expect(new Set(looks.map((l) => l.color))).toEqual(
       new Set(['midnight', 'dusty-blue', 'ivory']),
     );
+  });
+
+  it("changes the tee's style, and leaves the nightgown's for later", () => {
+    const random = seeded(5);
+    const tee: Look = { ...start, garment: 'tee', style: 'maxi', fabric: 'jersey' };
+    const next = shuffleLook(tee, random);
+    expect(next.teeStyle).toBe('fitted');
+    expect(next.style).toBe('maxi');
+    expect(shuffleLook(next, random).teeStyle).toBe('oversized');
   });
 
   it('also moves away from a custom color', () => {

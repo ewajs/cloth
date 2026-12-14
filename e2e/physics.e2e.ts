@@ -105,8 +105,8 @@ for (const engine of ENGINES) {
       `${engine} velvet`,
     );
   });
-  // The tee, over the form with arms: in each of its fabrics, the smallest and largest sizes and a
-  // try-on body. Its sleeves must stay outside the arms, and it must stay up on the shoulders.
+  // The tee, over the form with arms, oversized and fitted: in each of its fabrics, the smallest and
+  // largest sizes and a try-on body. Its sleeves must stay outside the arms, and it must stay up on the shoulders.
   // The hoodie, with its long sleeves and its hood falling onto the back, likewise; and the shirt,
   // with its collar and cuffs.
   for (const [garment, query, label] of [
@@ -115,6 +115,11 @@ for (const engine of ENGINES) {
     ['tee', 'size=xs', 'size xs'],
     ['tee', 'size=xl', 'size xl'],
     ['tee', 'size=xl&body=107-60-84', 'a 107-60-84 try-on form'],
+    ['tee', 'style=fitted&fabric=jersey', 'fitted, jersey'],
+    ['tee', 'style=fitted&fabric=cotton', 'fitted, cotton'],
+    ['tee', 'style=fitted&size=xs', 'fitted, size xs'],
+    ['tee', 'style=fitted&size=xl', 'fitted, size xl'],
+    ['tee', 'style=fitted&size=xl&body=107-60-84', 'fitted, a 107-60-84 try-on form'],
     ['hoodie', 'fabric=fleece', 'fleece'],
     ['hoodie', 'fabric=jersey', 'jersey'],
     ['hoodie', 'size=xs', 'size xs'],
@@ -151,6 +156,8 @@ for (const engine of ENGINES) {
   for (const [garment, query, label] of [
     ['tee', 'fabric=jersey', 'jersey'],
     ['tee', 'fabric=cotton&size=xl', 'cotton, size xl'],
+    ['tee', 'style=fitted&fabric=jersey', 'fitted, jersey'],
+    ['tee', 'style=fitted&fabric=cotton&size=xl', 'fitted, cotton, size xl'],
     ['hoodie', 'fabric=fleece', 'fleece'],
     ['shirt', 'fabric=cotton', 'cotton'],
     ['shirt', 'fabric=chiffon&size=xs', 'chiffon, size xs'],

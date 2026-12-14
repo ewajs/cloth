@@ -152,12 +152,17 @@ collider, and reports edge stretch.
 
 `garments/garments.ts` lists the kinds of garment (`?garment=`; nightgown first, the default) and,
 for each, the displays, fabrics, prints and (optionally) swatches it is offered in, how it is sized
-on a try-on body, plus whether it has silhouettes to pick
-(only nightgowns do: `STYLES`). The panel offers only those, and `withGarment` in state.ts keeps a
+on a try-on body, plus whether it has styles to pick
+(nightgowns: `STYLES`; the tee: `TEE_STYLES`, oversized or fitted). The panel offers only those, and `withGarment` in state.ts keeps a
 state consistent with them after every change: switching to a garment brings its own first display,
 fabric, print and swatch when the current one isn't offered (jeans come in indigo, black, a light
 wash or white; a custom color stays). The style is kept while another garment is on
-(it is left out of that garment's URL), so switching back restores the nightgown as it was. Links
+(it is left out of that garment's URL), so switching back restores the nightgown as it was. The
+tee's style has its own field for the same reason (`AppState.teeStyle`): a garment kind names the
+field its styles are picked in (`GarmentRules.styleKey`), both are written as `?style=` for the
+garment on show, and since their ids differ, reading `style` fills whichever it names. The panel's
+Style row, Shuffle and the photo's file name follow that field; `Display.buildGarment` takes the
+fitted tee's pattern in `hints.top`. Links
 leave out a garment's own defaults, so `?garment=<id>` alone opens it in its first display, fabric and print. Each display
 builds every kind (`Display.buildGarment(garment, style)`).
 
@@ -275,14 +280,21 @@ the builder needs of the form: shoulder line and span, the arm's joint, directio
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
 its size from the body onto the sleeve instead of stretching the body's count of stripes around the
-arm. The tee is a relaxed, boxy cut with dropped shoulders: its shoulder seams run 4.5 cm past
+arm. The tee comes in two styles (`TEE_STYLES` in styles.ts, `?garment=tee&style=fitted`). The
+default, oversized, is a relaxed, boxy cut with dropped shoulders: its shoulder seams run 4.5 cm past
 the arm's joint onto the upper arm (`shoulderPointOut`), its armholes sit 5 cm lower than the
 other tops' (`armpitDepth`), and its body is as wide at the hem as at the chest (43 by 27 cm at
 size S, no waist shaping). The roomy body falls from under the arms in deep folds at the sides,
 and the straight sides keep it from swinging out at the hem. Below the bust its body rings are cut
 with six gentle waves (`TopParams.drape`), a fifth longer than their silhouette, for soft folds in
 front and behind, where wider plain rings fall as a smooth trapeze. They reach full depth a quarter
-of the way down and keep it, since easing them in to the hem cuts a flare instead. The hoodie (its
+of the way down and keep it, since easing them in to the hem cuts a flare instead. The fitted tee
+(`FITTED_TEE`) has set-in shoulders, as the hoodie and the shirt do: its seams end 2.5 cm past the
+arm's joint and its armholes sit 21 cm below the shoulder line. Its body is 37.6 by 22 cm across
+the chest and 36.4 by 24.4 cm at the hem (size S), 12% narrower halfway down than a straight line
+between them (`waistShaping`), so it follows the form and doesn't swing out; its six waves are
+shallower (10% slack), for a few soft folds below the bust. A wider hem than the chest made the
+earlier fitted tee read as an A-line swing top, mostly on Jolt. The hoodie (its
 rib band gathers it) and the shirt (woven, with its placket) keep smooth rings. The tee is the template for the next tops: a new `TopParams` or a few more pieces on the same
 frame.
 

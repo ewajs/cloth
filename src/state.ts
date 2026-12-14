@@ -10,7 +10,7 @@ import {
 } from './garments/body';
 import type { GarmentId } from './garments/garments';
 import type { SizeId } from './garments/sizes';
-import type { StyleId } from './garments/styles';
+import type { StyleId, TeeStyleId } from './garments/styles';
 import type { DisplayId } from './scene/displays';
 import type { PrintId } from './scene/print';
 
@@ -33,6 +33,11 @@ export interface AppState {
   readonly display: DisplayId;
   /** The nightgown's silhouette; other garments have one and ignore it. */
   readonly style: StyleId;
+  /**
+   * The tee's style, oversized or fitted (`?garment=tee&style=fitted`); like `style`, other
+   * garments have one and ignore it.
+   */
+  readonly teeStyle: TeeStyleId;
   /** Size the garment is graded to, and the dress form too unless `body` shapes it. */
   readonly size: SizeId;
   /**
@@ -55,6 +60,13 @@ export interface AppState {
 }
 
 /**
+ * Which of the state's style fields a garment's styles are picked in: the nightgown's silhouette
+ * (`style`) or the tee's style (`teeStyle`). Each is kept while another garment is on, so switching
+ * back brings it back as it was; both are `?style=` in the URL, written for the garment on show.
+ */
+export type StyleKey = 'style' | 'teeStyle';
+
+/**
  * What one kind of garment accepts (see `GarmentKind`): its displays, fabrics and prints, the first
  * of each being its default.
  */
@@ -63,8 +75,8 @@ export interface GarmentRules {
   readonly displays: readonly DisplayId[];
   readonly fabrics: readonly FabricId[];
   readonly prints: readonly PrintId[];
-  /** Whether it has silhouettes to pick (`style`); the others ignore it. */
-  readonly hasStyles: boolean;
+  /** The field its styles are picked in (see `StyleKey`); none for a garment without styles. */
+  readonly styleKey?: StyleKey;
   /** How it is sized on a try-on body (see `SizingRule`). Default: `top`. */
   readonly sizing?: SizingRule;
   /** The swatches it is offered in, the first its default. Default: every swatch. */
@@ -77,6 +89,7 @@ export interface StateOptions {
   /** Kinds of garment, each with the displays, fabrics and prints it accepts. */
   readonly garments: readonly GarmentRules[];
   readonly styles: readonly StyleId[];
+  readonly teeStyles: readonly TeeStyleId[];
   readonly sizes: readonly SizeId[];
   readonly colors: readonly ColorId[];
 }
@@ -112,6 +125,7 @@ export function defaultState(options: StateOptions): AppState {
     garment: garment.id,
     display: garment.displays[0],
     style: options.styles[0],
+    teeStyle: options.teeStyles[0],
     size: options.sizes[0],
     body: null,
     fabric: garment.fabrics[0],
@@ -151,7 +165,9 @@ export function readState(search: string, options: StateOptions): AppState {
         engine: options.engines.find((id) => id === engine) ?? null,
         garment: garment.id,
         display: pick('display', garment.displays, garment.displays[0]),
+        // One `style` parameter for both: their ids differ, so it fills whichever it names.
         style: pick('style', options.styles, defaults.style),
+        teeStyle: pick('style', options.teeStyles, defaults.teeStyle),
         size: pick('size', options.sizes, defaults.size),
         fabric: legacy?.fabric ?? pick('fabric', garment.fabrics, garment.fabrics[0]),
         print:
@@ -255,7 +271,12 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   if (state.engine !== null) parts.push(`engine=${state.engine}`);
   if (rules !== options.garments[0]) parts.push(`garment=${rules.id}`);
   for (const key of ['display', 'style', 'size', 'fabric', 'print', 'color'] as const) {
-    if (key === 'style' && !rules.hasStyles) continue;
+    if (key === 'style') {
+      // The garment on show's style, if it has styles (see `StyleKey`).
+      const field = rules.styleKey;
+      if (field && state[field] !== defaults[field]) parts.push(`style=${state[field]}`);
+      continue;
+    }
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }

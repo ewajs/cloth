@@ -155,6 +155,39 @@ no penetration, worst edge in the breeze 1.32 (NeDO, jersey, on the hanger); Jol
 hanger 118–119 at rest and 115–144 in the breeze in jersey (bound 250). It is a looser tee than
 before: it reads as an oversized drop-shoulder tee rather than a fitted one.
 
+### Fitted tee, a second tee style (Dec 13)
+
+The drop-shoulder tee left no fitted one, so the tee got a Style row: Oversized (the shipped cut,
+the default) and Fitted (`?garment=tee&style=fitted`). Compared from the front and the side on
+both engines, on the form with arms and on the hanger, in dusty blue:
+
+| Fitted cut | Result |
+| --- | --- |
+| near the old set-in tee: chest 38 × 22.4 cm, hem 39 × 26, 7% waist shaping, waves at 12% | Jolt: an A-line trapeze from the bust on the form, a swing top; NeDO a little flared |
+| hem as wide as the chest (37.6 × 22 cm), 12% waist shaping, waves at 10% | straight sides, a slight flare at the hem on Jolt |
+| **hem 36.4 × 24.4 cm (shipped)** | reads as a fitted tee on both engines: close at the shoulders and the bust, straight down the sides, soft folds below the bust; on the hanger the sides fall straight below the sleeves, with no pinch under the arm |
+
+The shipped fitted tee at size S: shoulder seams 2.5 cm past the arm's joint and armholes 21 cm
+below the shoulder line (as the hoodie and the shirt), sleeve radius 6.5 cm, 1,654 vertices (the
+oversized tee 1,808). It hangs straight from the bust rather than in at the waist: the form has no
+give, so the waist shaping only keeps the hem from flaring. NeDO at pixel ratio 2 on the M1 Pro:
+92–104 fps on the form and 96–120 on the hanger (the oversized tee 80–102 and 94–120 in the same
+runs); Jolt 120 fps, 2.6–3.2 ms per step (form), 2.3–2.6 ms (hanger). No console errors.
+
+Physics e2e for the fitted tee (jersey, cotton, XS, XL and a 107-60-84 body on the form; jersey and
+cotton XL on the hanger), both engines, with the tee's other specs, the state specs and the
+no-WebGPU fallback: 75/75. No penetration; worst edge on the form NeDO 1.04–1.08, Jolt 1.13–1.22;
+on the hanger, worst edge in the breeze NeDO 1.05–1.14, Jolt 1.22–1.27, and crossing edges added
+by Jolt 24–43 at rest and 42–50 in the breeze (the oversized jersey tee 101 and 113; bound 250).
+The Jolt hanger tee specs 5 times each (`--repeat-each 5`): 20/20. Fitted, worst edge in the breeze
+1.21–1.29; crossing edges added 24–53 at rest and 12–115 in the breeze (the oversized tee in the
+same runs: 1.17–1.30, and 42–115 at rest, 43–123 in the breeze).
+
+The hanger rules for flat tops are unit tested on the fitted tee too: even columns along the
+outline with no edge under the contact thickness, the armhole span, the sleeves' layer gap (sampled
+past the body's sides, since the set-in sleeve reaches less far out than the dropped one) and the
+sleeves a layer gap clear of the panels.
+
 ### Shirt collar laid on the shirt (Dec 13)
 
 The collar's edge used to be cut in the air (out 3 cm and down 3.5 cm from the stand, longer at

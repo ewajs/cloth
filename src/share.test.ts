@@ -6,6 +6,7 @@ describe('photoFileName', () => {
     const setup = {
       garment: 'nightgown',
       style: 'maxi',
+      teeStyle: 'oversized',
       fabric: 'trim',
       color: 'dusty-blue',
       print: 'none',
@@ -24,6 +25,7 @@ describe('photoFileName', () => {
     const setup = {
       garment: 'nightgown',
       style: 'slip',
+      teeStyle: 'oversized',
       fabric: 'satin',
       color: '#c45a3b',
       print: 'none',
@@ -36,6 +38,7 @@ describe('photoFileName', () => {
     const setup = {
       garment: 'nightgown',
       style: 'slip',
+      teeStyle: 'oversized',
       fabric: 'cotton',
       print: 'gingham',
       color: 'sage',
@@ -48,6 +51,7 @@ describe('photoFileName', () => {
     const setup = {
       garment: 'nightgown',
       style: 'slip',
+      teeStyle: 'oversized',
       fabric: 'lace',
       color: 'wine',
       print: 'none',
@@ -56,16 +60,30 @@ describe('photoFileName', () => {
     expect(photoFileName(setup, 'mp4')).toBe('nightgown-slip-lace-wine.mp4');
   });
 
-  it('leaves the style out for a garment without styles', () => {
+  it("names the tee's style", () => {
     const setup = {
       garment: 'tee',
       style: 'slip',
+      teeStyle: 'fitted',
       fabric: 'jersey',
       color: 'sage',
       print: 'dots',
       compare: null,
     } as const;
-    expect(photoFileName(setup)).toBe('tee-jersey-dots-sage.png');
+    expect(photoFileName(setup)).toBe('tee-fitted-jersey-dots-sage.png');
+  });
+
+  it('leaves the style out for a garment without styles', () => {
+    const setup = {
+      garment: 'hoodie',
+      style: 'slip',
+      teeStyle: 'fitted',
+      fabric: 'fleece',
+      color: 'sage',
+      print: 'none',
+      compare: null,
+    } as const;
+    expect(photoFileName(setup)).toBe('hoodie-fleece-sage.png');
   });
 });
 

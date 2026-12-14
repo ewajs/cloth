@@ -28,12 +28,20 @@ import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { comparedSize, recommendSize, type Body } from '../garments/body';
 import type { CompareMode } from '../state';
 import { GARMENTS, garmentById, type GarmentId } from '../garments/garments';
-import { STYLES, type StyleId } from '../garments/styles';
+import { STYLES, TEE_STYLES, type StyleId, type TeeStyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
 import type { ModalDialog } from './modal-dialog';
 import { icon } from './icons';
-import { displayLabel, fabricLabel, garmentLabel, printLabel, styleLabel } from './labels';
+import {
+  displayLabel,
+  fabricLabel,
+  garmentLabel,
+  printLabel,
+  styleLabel,
+  teeStyleLabel,
+  teeStyleName,
+} from './labels';
 import type { PrintId } from '../scene/print';
 import { duration, easeOut } from './motion';
 import { isPhone, PHONE_MEDIA, sharedStyles } from './shared';
@@ -87,7 +95,7 @@ const TAP_SLOP_PX = 8;
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `garment-change`
  * (detail: GarmentId), `display-change`
- * (detail: display id), `style-change` (detail: StyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
+ * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`.
  *
@@ -109,6 +117,7 @@ export class ClothPanel extends LitElement {
     canCompare: { attribute: false },
     garment: { attribute: false },
     garmentStyle: { attribute: false },
+    teeStyle: { attribute: false },
     size: { attribute: false },
     body: { attribute: false },
     fit: { attribute: false },
@@ -144,6 +153,8 @@ export class ClothPanel extends LitElement {
   declare garment: GarmentId;
   /** Not `style`: that name is the element's CSS declaration. */
   declare garmentStyle: StyleId;
+  /** The tee's style, oversized or fitted. */
+  declare teeStyle: TeeStyleId;
   /** Size the form and garment are graded to. */
   declare size: SizeId;
   /** The try-on measurements the dress form is shaped to, or `null` for the standard form. */
@@ -181,6 +192,7 @@ export class ClothPanel extends LitElement {
     this.canCompare = false;
     this.garment = GARMENTS[0].id;
     this.garmentStyle = STYLES[0].id;
+    this.teeStyle = TEE_STYLES[0].id;
     this.size = DEFAULT_SIZE;
     this.body = null;
     this.fit = false;
@@ -275,7 +287,21 @@ export class ClothPanel extends LitElement {
     const kind = garmentById(this.garment);
     const garments = GARMENTS.map((g) => ({ id: g.id, label: garmentLabel(g.id) }));
     const displays = this.displays.map((id) => ({ id, label: displayLabel(id) }));
-    const styles = STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) }));
+    // The garment's styles, if it has any: the nightgown's silhouettes or the tee's styles.
+    const styles =
+      kind.styleKey === 'style'
+        ? {
+            options: STYLES.map((s) => ({ id: s.id, label: styleLabel(s.id) })),
+            value: this.garmentStyle,
+            event: 'style-change',
+          }
+        : kind.styleKey === 'teeStyle'
+          ? {
+              options: TEE_STYLES.map((s) => ({ id: s.id, label: teeStyleLabel(s.id) })),
+              value: this.teeStyle,
+              event: 'tee-style-change',
+            }
+          : null;
     const fabrics = kind.fabrics.map((id) => ({ id, label: fabricLabel(id) }));
     const prints = kind.prints.map((id) => ({ id, label: printLabel(id) }));
     // On a try-on body, sizes smaller than the recommended one would start inside the form.
@@ -310,12 +336,12 @@ export class ClothPanel extends LitElement {
           : nothing
       }
       ${
-        kind.hasStyles
+        styles
           ? html`<chip-group
               label=${msg('Style')}
-              .options=${styles}
-              .value=${this.garmentStyle}
-              @pick=${(e: CustomEvent<string>) => this.#emit('style-change', e.detail)}
+              .options=${styles.options}
+              .value=${styles.value}
+              @pick=${(e: CustomEvent<string>) => this.#emit(styles.event, e.detail)}
             ></chip-group>`
           : nothing
       }
@@ -537,9 +563,13 @@ export class ClothPanel extends LitElement {
       const name = this.engines.find((e) => e.info.id === this.engineId)?.info.name ?? '';
       return `${name} · ${msg('loading…')}`;
     }
-    const what = garmentById(this.garment).hasStyles
-      ? styleLabel(this.garmentStyle)
-      : garmentLabel(this.garment);
+    const key = garmentById(this.garment).styleKey;
+    const what =
+      key === 'style'
+        ? styleLabel(this.garmentStyle)
+        : key === 'teeStyle'
+          ? teeStyleName(this.teeStyle)
+          : garmentLabel(this.garment);
     return `${what} · ${fabricLabel(this.fabric)}`;
   }
 

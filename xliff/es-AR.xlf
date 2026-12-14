@@ -679,6 +679,26 @@
   <target>Jean</target>
   <note from="lit-localize">Kind of garment: denim trousers; in Argentina, jean</note>
 </trans-unit>
+<trans-unit id="sd9920751419d4620">
+  <source>Fitted T-shirt</source>
+  <target>Remera entallada</target>
+  <note from="lit-localize">In Argentina, remera entallada</note>
+</trans-unit>
+<trans-unit id="sfec9a6178d8dc1fb">
+  <source>Oversized T-shirt</source>
+  <target>Remera oversize</target>
+  <note from="lit-localize">In Argentina, remera oversize</note>
+</trans-unit>
+<trans-unit id="s3d87149c4bed2729">
+  <source>Fitted</source>
+  <target>Entallada</target>
+  <note from="lit-localize">T-shirt style: close to the body, set-in shoulders; in Argentina, entallada (remera)</note>
+</trans-unit>
+<trans-unit id="s3e47b2f3a316c826">
+  <source>Oversized</source>
+  <target>Oversize</target>
+  <note from="lit-localize">T-shirt style: loose, with dropped shoulders; in Argentina, oversize</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

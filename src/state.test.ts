@@ -24,26 +24,26 @@ const OPTIONS: StateOptions = {
       displays: ['hanger', 'form'],
       fabrics: ['satin', 'modal', 'cotton', 'lace'],
       prints: ['none', 'dots', 'stripes', 'gingham', 'floral', 'leopard'],
-      hasStyles: true,
+      styleKey: 'style',
     },
     {
       id: TOP,
       displays: ['form'],
       fabrics: ['cotton', 'modal'],
       prints: ['none', 'stripes'],
-      hasStyles: false,
+      styleKey: 'teeStyle',
     },
     {
       id: BOTTOM,
       displays: ['legs'],
       fabrics: ['cotton'],
       prints: ['none'],
-      hasStyles: false,
       sizing: 'bottom',
       colors: ['midnight', 'ivory'],
     },
   ],
   styles: ['slip', 'long-v', 'babydoll'],
+  teeStyles: ['oversized', 'fitted'],
   sizes: ['s', 'xs', 'm', 'l', 'xl'],
   colors: ['ivory', 'blush', 'midnight'],
 };
@@ -55,6 +55,7 @@ describe('readState', () => {
       garment: 'nightgown',
       display: 'hanger',
       style: 'slip',
+      teeStyle: 'oversized',
       size: 's',
       fabric: 'satin',
       print: 'none',
@@ -75,6 +76,7 @@ describe('readState', () => {
       garment: 'nightgown',
       display: 'form',
       style: 'long-v',
+      teeStyle: 'oversized',
       size: 'xl',
       fabric: 'lace',
       print: 'floral',
@@ -206,10 +208,25 @@ describe('the garment', () => {
   });
 
   it('leaves the style out of the URL of garments without styles, and keeps it for later', () => {
-    const state = { ...defaultState(OPTIONS), garment: TOP, style: 'babydoll' } as const;
+    const state = { ...defaultState(OPTIONS), garment: BOTTOM, style: 'babydoll' } as const;
     const fitted = withGarment(state, OPTIONS);
     expect(fitted.style).toBe('babydoll');
     expect(stateToSearch(fitted, OPTIONS)).not.toContain('style');
+  });
+
+  it("writes the style of the garment on show, and keeps the other garment's for later", () => {
+    const tee = readState(`?garment=${TOP}&style=fitted`, OPTIONS);
+    expect(tee).toMatchObject({ style: 'slip', teeStyle: 'fitted' });
+    expect(stateToSearch(tee, OPTIONS)).toBe(`?garment=${TOP}&style=fitted`);
+    const gown = { ...tee, garment: 'nightgown', display: 'hanger', style: 'babydoll' } as const;
+    expect(stateToSearch(withGarment(gown, OPTIONS), OPTIONS)).toBe(
+      '?style=babydoll&fabric=cotton',
+    );
+    // Back on the tee (cotton), its style is still fitted; its default style stays out of the URL.
+    expect(stateToSearch({ ...gown, garment: TOP, display: 'form' }, OPTIONS)).toBe(
+      `?garment=${TOP}&style=fitted`,
+    );
+    expect(stateToSearch({ ...tee, teeStyle: 'oversized' }, OPTIONS)).toBe(`?garment=${TOP}`);
   });
 
   it('brings what the new garment is offered in when the visitor switches', () => {

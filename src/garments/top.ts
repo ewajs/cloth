@@ -192,7 +192,8 @@ export interface HoodParams {
 }
 
 /**
- * A tee at size S, for the dress form with arms: a relaxed, boxy cut with dropped shoulders. The
+ * The oversized tee at size S (the tee's default style), for the dress form with arms: a relaxed,
+ * boxy cut with dropped shoulders. The
  * shoulder seams end on the upper arm and the armholes sit low, so the roomy body falls from under
  * the arms in deep folds at the sides; its waves add soft ones in front, and the straight sides
  * keep it from swinging out at the hem.
@@ -217,6 +218,25 @@ export const DEFAULT_TEE: TopParams = {
   armholeColumns: 4,
   rowSpacing: 0.025,
   drape: { waves: 6, slack: 0.2, from: 0.1 },
+};
+
+/**
+ * A fitted tee at size S, the other tee style: set-in shoulders (the seams end at the shoulder
+ * point, the armholes sit close under the arm) and a body that follows the form, a little narrower
+ * at the waist, with a hem about as wide as the chest so it doesn't swing out. Fewer, shallower
+ * waves than the oversized tee's: a fitted tee falls in a few soft folds below the bust.
+ */
+export const FITTED_TEE: TopParams = {
+  ...DEFAULT_TEE,
+  chestHalfWidth: 0.188,
+  chestHalfDepth: 0.11,
+  hemHalfWidth: 0.182,
+  hemHalfDepth: 0.122,
+  waistShaping: 0.12,
+  armpitDepth: 0.21,
+  shoulderPointOut: 0.025,
+  sleeveRadius: 0.065,
+  drape: { waves: 6, slack: 0.1, from: 0.1 },
 };
 
 /**

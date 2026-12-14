@@ -3,7 +3,7 @@ import type { EngineInfo, FabricId } from '../engines/types';
 import type { GarmentId } from '../garments/garments';
 import type { ColorId } from '../fabrics';
 import type { PrintId } from '../scene/print';
-import type { StyleId } from '../garments/styles';
+import type { StyleId, TeeStyleId } from '../garments/styles';
 import type { DisplayId } from '../scene/displays';
 
 /*
@@ -54,6 +54,30 @@ export function styleLabel(id: StyleId): string {
       return msg('Chemise', { desc: 'Nightgown style: short, with side slits' });
     case 'tank':
       return msg('Tank', { desc: 'Nightgown style: wide straps, like a tank top' });
+  }
+}
+
+/** A tee style's name in the Style row. */
+export function teeStyleLabel(id: TeeStyleId): string {
+  switch (id) {
+    case 'oversized':
+      return msg('Oversized', {
+        desc: 'T-shirt style: loose, with dropped shoulders; in Argentina, oversize',
+      });
+    case 'fitted':
+      return msg('Fitted', {
+        desc: 'T-shirt style: close to the body, set-in shoulders; in Argentina, entallada (remera)',
+      });
+  }
+}
+
+/** The tee in a style, as the panel's summary names it ("Fitted T-shirt · Jersey"). */
+export function teeStyleName(id: TeeStyleId): string {
+  switch (id) {
+    case 'oversized':
+      return msg('Oversized T-shirt', { desc: 'In Argentina, remera oversize' });
+    case 'fitted':
+      return msg('Fitted T-shirt', { desc: 'In Argentina, remera entallada' });
   }
 }
 

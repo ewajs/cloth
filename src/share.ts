@@ -8,15 +8,17 @@ export const PHOTO_PIXEL_RATIO = 2;
 /**
  * A descriptive file name for a photo or clip of the current setup, e.g.
  * `nightgown-maxi-satin-wine.png`, `nightgown-slip-cotton-gingham-sage.mp4` or
- * `tee-jersey-dots-sage.png` (the style only for garments that have styles).
+ * `tee-fitted-jersey-dots-sage.png` (the style only for garments that have styles).
  */
 export function photoFileName(
-  state: Pick<AppState, 'garment' | 'style' | 'fabric' | 'print' | 'color' | 'compare'>,
+  state: Pick<
+    AppState,
+    'garment' | 'style' | 'teeStyle' | 'fabric' | 'print' | 'color' | 'compare'
+  >,
   extension = 'png',
 ): string {
-  const garment = garmentById(state.garment).hasStyles
-    ? `${state.garment}-${state.style}`
-    : state.garment;
+  const key = garmentById(state.garment).styleKey;
+  const garment = key ? `${state.garment}-${state[key]}` : state.garment;
   const print = state.print === 'none' ? '' : `-${state.print}`;
   const compare =
     state.compare === 'engines' ? '-compare' : state.compare === 'sizes' ? '-sizes' : '';

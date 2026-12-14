@@ -10,7 +10,7 @@ import { getLocale, initLocale, setLocale } from './i18n';
 import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { GARMENTS, garmentById, type FormKind } from './garments/garments';
-import { STYLES } from './garments/styles';
+import { STYLES, TEE_STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { log, setDebugLogging } from './log';
@@ -166,6 +166,7 @@ async function main(): Promise<void> {
     engines: ENGINES.map((f) => f.info.id),
     garments: GARMENTS,
     styles: STYLES.map((s) => s.id),
+    teeStyles: TEE_STYLES.map((s) => s.id),
     // The first one is the default: S, the size everything was designed at.
     sizes: [DEFAULT_SIZE, ...SIZES.map((s) => s.id).filter((id) => id !== DEFAULT_SIZE)],
     colors: COLORS.map((c) => c.id),
@@ -175,6 +176,7 @@ async function main(): Promise<void> {
   const lookOf = (s: AppState): GarmentLook => ({
     garment: s.garment,
     style: s.style,
+    teeStyle: s.teeStyle,
     fabric: s.fabric,
     print: s.print,
     color: colorHex(s.color),
@@ -261,6 +263,7 @@ async function main(): Promise<void> {
     panel.displays = DISPLAY_ORDER.filter((d) => offered.includes(d));
     panel.displayId = s.display;
     panel.garmentStyle = s.style;
+    panel.teeStyle = s.teeStyle;
     panel.size = s.size;
     panel.body = s.body;
     panel.fit = s.fit;
@@ -320,7 +323,7 @@ async function main(): Promise<void> {
       // twin coming or going (comparing sizes).
       await setDisplay(displayOf(next), prev);
     } else {
-      // Any of garment, style, fabric, print and color, together (Shuffle) or one at a time.
+      // Any of garment, style (or the tee's), fabric, print and color, together (Shuffle) or one at a time.
       const look = lookOf(next);
       for (const s of showcases()) s.setLook(look);
     }
@@ -565,6 +568,7 @@ async function main(): Promise<void> {
           garment: prev.garment,
           display: prev.display,
           style: prev.style,
+          teeStyle: prev.teeStyle,
           size: prev.size,
           body: prev.body,
           fabric: prev.fabric,
@@ -693,6 +697,7 @@ async function main(): Promise<void> {
     change({ garment: next.garment, display: next.display });
   });
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
+  panel.addEventListener('tee-style-change', (e) => change({ teeStyle: detail(e) }));
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {
     const body = detail<Body | null>(e);
