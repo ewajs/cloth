@@ -7,7 +7,7 @@ import { expect, expectEngineRunning, panel, panelProp, test, type Page } from '
 // and breeze sway into test-report/veil-gate/. Run one part at a time on a Mac with a GPU:
 //   VEIL_EVIDENCE=fps|sway|shots|clips npx playwright test e2e/veil-evidence.e2e.ts --project webgpu
 const PART = process.env.VEIL_EVIDENCE ?? '';
-const OUT = 'test-report/veil-gate';
+const OUT = process.env.VEIL_OUT ?? 'test-report/veil-gate';
 
 /** The garments the gate looks at, as URL queries. */
 const LOOKS = {
@@ -76,12 +76,19 @@ async function grabPoint(page: Page): Promise<[number, number]> {
 
 test.describe('fps', () => {
   test.skip(PART !== 'fps', 'VEIL_EVIDENCE=fps');
-  for (const [look, query] of Object.entries(LOOKS)) {
+  const FPS_LOOKS = { ...LOOKS, 'shirt-form': 'garment=shirt&display=form' };
+  const RUNS = [
+    ['veil', ''],
+    ['veil', '&veilUntangle=0'],
+    ['jolt', ''],
+    ['nedo', ''],
+  ].filter(([engine]) => (process.env.VEIL_FPS_ENGINES ?? 'veil,jolt,nedo').includes(engine));
+  for (const [look, query] of Object.entries(FPS_LOOKS)) {
     test(`fps per engine at pixel ratio 2, ${look}`, async ({ page }) => {
       const rows: string[] = [];
-      for (const engine of ['veil', 'jolt', 'nedo']) {
+      for (const [engine, knobs] of RUNS) {
         for (const windy of [false, true]) {
-          await page.goto(`./?engine=${engine}&${query}&debug`);
+          await page.goto(`./?engine=${engine}&${query}${knobs}&debug`);
           await expectEngineRunning(page, engine);
           if (windy) await breeze(page);
           await page.waitForTimeout(8000);
@@ -94,7 +101,7 @@ test.describe('fps', () => {
             await page.waitForTimeout(500);
           }
           const gpuMs = gpu.length > 0 ? `${median(gpu).toFixed(2)} ms` : '-';
-          const row = `| ${look}${windy ? ', breeze' : ''} | ${engine} | ${median(fps)} | ${gpuMs} | ${await stat(page, 'pixel ratio')} | ${await stat(page, 'vertices')} |`;
+          const row = `| ${look}${windy ? ', breeze' : ''} | ${engine}${knobs ? ' (untangle off)' : ''} | ${median(fps)} | ${gpuMs} | ${await stat(page, 'pixel ratio')} | ${await stat(page, 'vertices')} |`;
           console.log(row);
           rows.push(row);
         }
@@ -191,9 +198,8 @@ test.describe('tops', () => {
     'hoodie-form': 'garment=hoodie&display=form',
   } as const;
   const VARIANTS = {
-    before: '&veilStructure=off',
-    after: '',
-    'after-bend2': '&veilBendIterations=2',
+    untangle: '',
+    'no-untangle': '&veilUntangle=0',
   } as const;
   for (const [look, query] of Object.entries(TOPS)) {
     test(`structured parts, ${look}`, async ({ page }) => {
@@ -231,9 +237,8 @@ test.describe('backs', () => {
     'shirt-hanger': 'garment=shirt&display=hanger',
   } as const;
   const VARIANTS = {
-    before: '&veilStructure=off',
-    after: '',
-    'after-bend2': '&veilBendIterations=2',
+    untangle: '',
+    'no-untangle': '&veilUntangle=0',
   } as const;
   for (const [look, query] of Object.entries(LOOKS_BACK)) {
     test(`structured parts from behind, ${look}`, async ({ page }) => {
@@ -441,6 +446,16 @@ test.describe('dump', () => {
       const blown = crossingPairs(new Float32Array(blownReading.positions!), tri).filter(
         (c) => !sewn.has(key(c)),
       ).length;
+      // A quick pull from load: 4 s to settle, one 0.4 s tug, then 8 s to recover.
+      await page.goto(url);
+      await expectEngineRunning(page, 'veil');
+      await page.waitForTimeout(4000);
+      const [gx, gy] = await grabPoint(page);
+      const [pulled] = await Promise.all([watchStretch(page, 8400), drag(page, gx, gy, 400)]);
+      const pulledReading = await readCloth(page);
+      const pulledCrossings = crossingPairs(new Float32Array(pulledReading.positions!), tri).filter(
+        (c) => !sewn.has(key(c)),
+      ).length;
       const { wind, ...given } = dump;
       const out = {
         url,
@@ -452,6 +467,8 @@ test.describe('dump', () => {
         stretchBreezeOff: still,
         stretchBreezeOn: windy,
         crossingsAfter12sBreezeOn: blown,
+        stretchQuickPull: pulled,
+        crossingsAfterQuickPull: pulledCrossings,
         crossingsAfter12sBreezeOff: {
           count: pairs.length,
           sewnIntoRestShape: sewn.size,
@@ -465,7 +482,7 @@ test.describe('dump', () => {
       await mkdir(DIR, { recursive: true });
       await writeFile(`${DIR}/${look.file}`, JSON.stringify(out));
       console.log(
-        `${look.garment} ${look.fabric} ${look.size} ${knobs}: worst off ${JSON.stringify(still.worst)} first>2 ${JSON.stringify(still.firstOver2)}; on ${JSON.stringify(windy.worst)} first>2 ${JSON.stringify(windy.firstOver2)}; crossings ${pairs.length}, in the breeze ${blown}; ${JSON.stringify(regions)}`,
+        `${look.garment} ${look.fabric} ${look.size} ${knobs}: worst off ${JSON.stringify(still.worst)} first>2 ${JSON.stringify(still.firstOver2)}; on ${JSON.stringify(windy.worst)} first>2 ${JSON.stringify(windy.firstOver2)}; crossings ${pairs.length}, in the breeze ${blown}; pull ${JSON.stringify(pulled.worst)} crossings ${pulledCrossings}; ${JSON.stringify(regions)}`,
       );
     });
   }
@@ -506,5 +523,76 @@ test.describe('clips', () => {
         await clip.saveAs(`${OUT}/clips/${look}-veil-vs-${vs}-${state}.${ext}`);
       });
     }
+  }
+});
+
+test.describe('first-cross', () => {
+  test.skip(PART !== 'first-cross', 'VEIL_EVIDENCE=first-cross');
+  test.describe.configure({ timeout: 120_000 });
+  const TEES = [
+    { fabric: 'jersey', size: 's', file: 'jersey-tee' },
+    { fabric: 'cotton', size: 'xl', file: 'cotton-tee-xl' },
+  ];
+  const DIR = `${OUT}/first-cross`;
+  for (const tee of TEES) {
+    test(`first sleeve-body crossings, ${tee.file}`, async ({ page }) => {
+      const knobs = process.env.VEIL_KNOBS ?? '';
+      const url = `./?engine=veil&garment=tee&display=hanger&fabric=${tee.fabric}&size=${tee.size}&debug&dumpVeil${knobs ? `&${knobs}` : ''}`;
+      await page.goto(url);
+      await expectEngineRunning(page, 'veil');
+      const start = Date.now();
+      const parts = await page.evaluate(
+        () => (globalThis as unknown as { topParts: [string, number][] }).topParts,
+      );
+      const first = await readCloth(page);
+      const rest = first.rest!;
+      const tri = new Uint32Array(first.triangles!);
+      const key = (c: { a: number; b: number; t: number }) => `${c.a},${c.b},${c.t}`;
+      const sewn = new Set(crossingPairs(new Float32Array(rest), tri).map(key));
+      const part = (v: number) => region(parts, rest, v).split(' ')[0];
+      const history: [number, number][] = [];
+      let previous: number[] | null = null;
+      while (Date.now() - start < 12_000) {
+        const reading = await readCloth(page);
+        const pairs = crossingPairs(new Float32Array(reading.positions!), tri).filter(
+          (c) =>
+            !sewn.has(key(c)) &&
+            new Set([part(c.a), part(tri[c.t])]).has('body') &&
+            new Set([part(c.a), part(tri[c.t])]).has('sleeve'),
+        );
+        const s = (Date.now() - start) / 1000;
+        history.push([s, pairs.length]);
+        if (pairs.length > 10) {
+          const dump = await page.evaluate(
+            () => (window as unknown as { veilDump: Record<string, unknown> }).veilDump,
+          );
+          await mkdir(DIR, { recursive: true });
+          await writeFile(
+            `${DIR}/${tee.file}.json`,
+            JSON.stringify({
+              url,
+              note: 's: seconds since the engine ran. positions: the snapshot where sleeve-body crossings first passed 10; previousPositions: the snapshot before it.',
+              ...dump,
+              parts,
+              s,
+              history,
+              positions: reading.positions,
+              previousPositions: previous,
+              pairs: pairs.map((c) => ({
+                edge: [c.a, c.b],
+                triangle: [tri[c.t], tri[c.t + 1], tri[c.t + 2]],
+              })),
+            }),
+          );
+          console.log(
+            `${tee.file}: ${pairs.length} sleeve-body crossings at ${s.toFixed(2)} s; ${JSON.stringify(history.slice(-5))}`,
+          );
+          return;
+        }
+        previous = reading.positions!;
+        await page.waitForTimeout(50);
+      }
+      console.log(`${tee.file}: never above 10 in 12 s; ${JSON.stringify(history.slice(-5))}`);
+    });
   }
 });

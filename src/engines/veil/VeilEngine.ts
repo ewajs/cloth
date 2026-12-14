@@ -179,7 +179,8 @@ function gateSearch(): string {
  * the structured parts do, see `addCloth`), `?veilBendScale=10` makes every fabric that much
  * stiffer to bend, `?veilBendIterations=2` runs bending twice per substep, and
  * `?veilThickness=4` sets every fabric's thickness in mm (how far layers stay apart), `?veilSelf=off`
- * turns self-collision off, and `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`).
+ * turns self-collision off, `?veilStructure=off` treats structured parts as plain cloth (as before Veil had `bendScale`),
+ * and `?veilUntangle=0` turns off Veil's untangling pass (edges that pierce a triangle pushed back out).
  */
 function gateKnobs(): {
   allMesh: boolean;
@@ -188,6 +189,7 @@ function gateKnobs(): {
   structure: boolean;
   bendScale: number;
   bendIterations: number;
+  untangle: boolean;
 } {
   const params = new URLSearchParams(gateSearch());
   const scale = Number(params.get('veilBendScale') ?? '1');
@@ -199,6 +201,7 @@ function gateKnobs(): {
     selfCollision: params.get('veilSelf') !== 'off',
     bendScale: Number.isFinite(scale) && scale > 0 ? scale : 1,
     bendIterations: Number.isInteger(passes) && passes >= 1 ? passes : BEND_ITERATIONS,
+    untangle: params.get('veilUntangle') !== '0',
   };
 }
 
@@ -266,7 +269,8 @@ export async function createVeilEngine({ renderer }: EngineContext): Promise<Clo
   const backend = renderer.backend as unknown as Backend;
   // Simulate on three's own device, so the output copies straight into the vertex buffers.
   if (!backend.device) throw new Error('Veil needs the WebGPU renderer.');
-  const options = { bendIterations: gateKnobs().bendIterations };
+  const knobs = gateKnobs();
+  const options = { bendIterations: knobs.bendIterations, untangle: knobs.untangle };
   const world = await createWorld({ device: backend.device, ...options });
   if (DUMP)
     DUMP.world = {
