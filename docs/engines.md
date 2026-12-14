@@ -31,9 +31,10 @@ All numbers below were measured in Chrome on an Apple Silicon Mac (120 Hz displa
   cross itself: each sleeve ring moves out as a whole until it clears the body's side
   (`keepSleevesOutside`; the larger sizes' bodies widen faster than their shoulders), and a part
   that starts inside the panels is cleared out through them, not further in. A unit test checks
-  every hanger top in every size for edges through far triangles (more than two edges away). Left:
-  the shirt's collar, where a long edge of the fall dips under each shoulder seam's ridge (up to 12
-  crossing edges).
+  every hanger top in every size for edges through far triangles (more than two edges away); there
+  are none. The shirt's collar used to have up to 12: the flat cut's shoulder is a sharp ridge,
+  higher and flatter than the form's shoulder the fall is shaped on, so the fall over each seam
+  dipped under it. It now rises over the seam, a layer gap (and the margin) above it.
   Jolt's own self-collision thickness (one edge, below) is a separate, much larger setting.
 
 ## NeDO (WebGPU)

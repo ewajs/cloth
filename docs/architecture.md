@@ -329,7 +329,11 @@ a curved shirttail hem and a turned-down collar.
   chest). On the hanger, which has no colliders, the dress form's capsules are passed as
   `TopFrame.collarForm`, only for this, so the collar keeps its shape from the form instead of
   dropping straight down over its stand. The fall runs straight from the
-  roll to it, kept outside the stand. Cut in the air, the back stood out like a shelf and the
+  roll to it, kept outside the stand. A flat cut's shoulder seam is a sharp ridge, higher and
+  flatter than the form's shoulder, so on the hanger the fall of the column over each seam is
+  lifted to lie a layer gap (and the margin) above it (`ridge`), instead of dipping under it and
+  crossing it. Extra collar columns beside each seam, lifted less and less, made the rise gradual
+  but let Jolt's collar ends cross at the throat (6 to 18 edges at rest), so there are none. Cut in the air, the back stood out like a shelf and the
   points stood off the chest; laid on the shirt they lie flat, and they are longer (`point` 1.3)
   so they still reach down the chest. The collar is 8× stiffer than the fabric
   (`COLLAR_STIFFNESS`, see below), as an interfaced collar is.
