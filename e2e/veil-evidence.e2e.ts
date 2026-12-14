@@ -18,6 +18,7 @@ const LOOKS = {
   jeans: 'garment=jeans',
   'slip-form': 'display=form',
   'satin-shirt-hanger': 'garment=shirt&display=hanger&fabric=satin',
+  'satin-maxi-hanger': 'display=hanger&style=maxi&fabric=satin',
 } as const;
 type Look = keyof typeof LOOKS;
 
@@ -374,7 +375,8 @@ function watchStretch(page: Page, ms: number) {
 }
 
 /** The part (and front/back at rest) of vertex `v`, from the builder's `topParts`. */
-function region(parts: [string, number][], rest: number[], v: number): string {
+function region(parts: [string, number][] | undefined, rest: number[], v: number): string {
+  if (!parts) return rest[3 * v + 2] >= 0 ? 'front' : 'back';
   let name = parts[0][0];
   for (const [n, start] of parts) if (v >= start) name = n;
   return `${name} ${rest[3 * v + 2] >= 0 ? 'front' : 'back'}`;
@@ -389,6 +391,12 @@ test.describe('dump', () => {
     { garment: 'tee', fabric: 'jersey', size: 's', file: 'jersey-tee-veil-spec.json' },
     { garment: 'tee', fabric: 'cotton', size: 'xl', file: 'cotton-tee-xl-veil-spec.json' },
     { garment: 'shirt', fabric: 'cotton', size: 's', file: 'cotton-shirt-veil-spec.json' },
+    {
+      garment: 'nightgown&style=maxi',
+      fabric: 'chiffon',
+      size: 's',
+      file: 'chiffon-maxi-veil-spec.json',
+    },
     {
       garment: 'tee&style=fitted',
       fabric: 'jersey',
