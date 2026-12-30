@@ -140,18 +140,20 @@ Strengths from 1 to 4 times the breeze on an M1 Pro, on the slip (satin), the ma
 shirt (chiffon, XS), the tee (jersey) and the hoodie on the hanger, and the chiffon maxi on the form.
 Worst of about 5 s each, against the physics specs' limits: 250 crossings beyond the cut, an edge at
 2 times its length, 10 mm inside the form. NeDO never crossed and nothing went inside the form.
+Measured before chiffon got its finer mesh on Veil (#134).
 
 | Strength | Veil crossings | Veil edge | Jolt crossings | Jolt edge | NeDO edge |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 14 | 1.36 | 13 | 1.55 | 1.19 |
-| 1.5 | 242 | 1.56 | 30 | 1.67 | 1.20 |
+| 1.5, four directions (NeDO: one) | 242 | 1.56 | 56 | 1.75 | 1.20 |
 | 2 | 359 | 1.39 | 34 | 1.61 | 1.30 |
 | 3, four directions | 397 | 1.68 | 79 | 2.26 | 1.33 |
 | 4 | 238 | 1.70 | 78 | 2.05 | 1.55 |
 
 Veil's crossings are short tangles: a fold of the slip goes through itself and comes out within about
 4 s. At 2 and 3 the slip spent 10 and 7 of 36 readings over 100 crossings, and it shows; at 1.5 none
-in 36. So the slider stops at 1.5 (`WIND_LIMITS` in `src/scene/breeze.ts`). A higher top looks
+in 36 with a steady wind, though a change of wind can still start a brief one (235 and 242, inside the
+limit). So the slider stops at 1.5 (`WIND_LIMITS` in `src/scene/breeze.ts`). A higher top looks
 livelier, and is that one number away once Veil keeps the slip apart in it.
 
 ### Jolt with self-collision (Dec 13)
