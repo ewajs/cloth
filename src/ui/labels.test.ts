@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isDesktopLinux } from './labels';
+import { JOLT_INFO as joltInfo } from '../engines/jolt/info';
+import { NEDO_INFO as nedoInfo } from '../engines/nedo/info';
+import { embedNote, isDesktopLinux } from './labels';
 
 describe('isDesktopLinux', () => {
   it('is true for Chrome on desktop Linux', () => {
@@ -19,5 +21,22 @@ describe('isDesktopLinux', () => {
     ]) {
       expect(isDesktopLinux(ua)).toBe(false);
     }
+  });
+});
+
+describe('embedNote', () => {
+  it("names NeDO and its weights' license in an embed running it", () => {
+    expect(embedNote(true, nedoInfo)).toBe(
+      'NeDO · Pretrained weights for non-commercial research use only.',
+    );
+  });
+
+  it('says nothing for an engine without such weights, as after a fallback to Jolt', () => {
+    expect(embedNote(true, joltInfo)).toBeNull();
+  });
+
+  it('says nothing before an engine runs, nor outside an embed (the panel has the note)', () => {
+    expect(embedNote(true, null)).toBeNull();
+    expect(embedNote(false, nedoInfo)).toBeNull();
   });
 });

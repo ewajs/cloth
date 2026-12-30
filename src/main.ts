@@ -9,7 +9,7 @@ import {
   sessionStore,
   takeLossNote,
 } from './deviceLoss';
-import { isEmbed, letPageScroll } from './embed';
+import { embedCode, isEmbed, letPageScroll } from './embed';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory, FabricId } from './engines/types';
 import { COLORS, colorHex } from './fabrics';
@@ -65,6 +65,7 @@ import { fabricLabel } from './ui/labels';
 import {
   isDebug,
   readState,
+  embedState,
   stateToSearch,
   switchGarment,
   withBody,
@@ -561,6 +562,9 @@ async function main(): Promise<void> {
       engineStarting = null;
       panel.loading = false;
       overlay.loading = null;
+      // Whichever engine runs now (the one asked for, or the one before it): an embed names its
+      // license.
+      overlay.engine = showcase.engine?.info ?? null;
     }
   }
 
@@ -871,22 +875,42 @@ async function main(): Promise<void> {
         : { motion, fit: false, display: isForm(state.display) ? state.display : 'form' },
     );
   });
-  let linkCopiedTimer = 0;
-  panel.addEventListener('copy-link', () => {
-    // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
-    const said = (status: 'copied' | 'failed') => {
-      panel.linkStatus = status;
-      clearTimeout(linkCopiedTimer);
-      linkCopiedTimer = window.setTimeout(() => (panel.linkStatus = 'idle'), LINK_COPIED_MS);
+  /** Copies `text` and says how it went on the panel's `status` button for a moment. */
+  const copyTimers = { linkStatus: 0, embedStatus: 0 };
+  function copyAndSay(text: string, status: keyof typeof copyTimers): void {
+    const said = (how: 'copied' | 'failed') => {
+      panel[status] = how;
+      clearTimeout(copyTimers[status]);
+      copyTimers[status] = window.setTimeout(() => (panel[status] = 'idle'), LINK_COPIED_MS);
     };
-    copyText(`${location.origin}${location.pathname}${stateToSearch(state, options)}`).then(
+    copyText(text).then(
       () => said('copied'),
       (err: unknown) => {
-        log.error('share', 'could not copy the link', err);
+        log.error(
+          'share',
+          `could not copy the ${status === 'linkStatus' ? 'link' : 'embed code'}`,
+          err,
+        );
         said('failed');
       },
     );
-  });
+  }
+  // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
+  const here = `${location.origin}${location.pathname}`;
+  panel.addEventListener('copy-link', () =>
+    copyAndSay(`${here}${stateToSearch(state, options)}`, 'linkStatus'),
+  );
+  panel.addEventListener('copy-embed', () =>
+    copyAndSay(
+      embedCode(
+        `${here}${stateToSearch(embedState(state), options, false, true)}`,
+        msg('A garment you can move, in 3D', {
+          desc: 'Title of the embedded demo in the copied code, read by screen readers',
+        }),
+      ),
+      'embedStatus',
+    ),
+  );
   let photoRequested = false;
   panel.addEventListener('save-photo', () => (photoRequested = true));
   const clipType = clipMimeType();

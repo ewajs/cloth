@@ -2,7 +2,9 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { msg, str, updateWhenLocaleChanges } from '@lit/localize';
 import { animate } from 'motion';
 import { Hand, X } from 'lucide';
+import type { EngineInfo } from '../engines/types';
 import { icon } from './icons';
+import { embedNote } from './labels';
 import { duration, easeOut } from './motion';
 import { sharedStyles } from './shared';
 
@@ -41,12 +43,15 @@ export class StageOverlay extends LitElement {
     tags: { attribute: false },
     notice: { attribute: false },
     quiet: { attribute: false },
+    engine: { attribute: false },
   };
 
   declare loading: string | null;
   declare notice: StageNotice | null;
   declare tags: readonly string[];
   declare quiet: boolean;
+  /** The engine running on stage, or `null`: an embed says its license note (`embedNote`). */
+  declare engine: EngineInfo | null;
   declare showLoading: boolean;
   declare showHint: boolean;
 
@@ -61,6 +66,7 @@ export class StageOverlay extends LitElement {
     this.tags = [];
     this.notice = null;
     this.quiet = false;
+    this.engine = null;
     updateWhenLocaleChanges(this);
   }
 
@@ -117,7 +123,9 @@ export class StageOverlay extends LitElement {
   }
 
   override render() {
+    const note = embedNote(this.quiet, this.engine);
     return html`
+      ${note ? html`<p class="note">${note}</p>` : nothing}
       ${
         this.showLoading && this.loading
           ? html`<div class="pill loading" role="status">
@@ -211,6 +219,24 @@ export class StageOverlay extends LitElement {
         display: inline-flex;
         color: var(--accent);
         animation: tug 1.6s var(--ease-out) infinite;
+      }
+      /*
+       * An embed's license line: small, at the bottom left corner, on a wash of the surface so it
+       * reads over the backdrop in light and dark. It takes no pointer events (the host has none),
+       * so the cloth under it can be pulled and the page scrolled.
+       */
+      .note {
+        position: fixed;
+        left: var(--sp-3);
+        bottom: var(--sp-3);
+        max-width: calc(100vw - 2 * var(--sp-3));
+        box-sizing: border-box;
+        margin: 0;
+        padding: var(--sp-1) var(--sp-2);
+        border-radius: var(--r-sm);
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: var(--fs-xs);
       }
       /*
        * Bottom center of the stage left of the panel, where the status line goes, wrapping before

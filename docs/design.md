@@ -386,6 +386,20 @@ button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API do
 when it refuses (a permissions policy, an unfocused page), it falls back to the legacy copy
 command, then gives focus back to the button. If both fail, the button says "Not copied".
 
+**Embed** (accessible name "Copy embed code", "Insertar" in Spanish) is a fourth button in the
+same row, not a menu: one tap, the same "Copied" feedback as the link. It copies an `<iframe>` of
+the embed view (`?embed`) with the garment on show: its style, size and try-on body, fabric, print,
+color, display, breeze and motion, at the page's own address, 100% wide and 560 px tall, with a
+title in the visitor's language. The engine is left out, so each device runs the best it can (and
+the copied code never runs NeDO); comparisons and the fit map are left out too, since an embed is one
+garment with no panel to explain them.
+
+An embed that does run NeDO (`engine=nedo` added by hand) says so itself, since the panel's note
+isn't there: "NeDO · Pretrained weights for non-commercial research use only." in one small muted
+line at the bottom left corner of the stage, on a wash of the surface color in light and dark. It
+takes no pointer events, so it never blocks pulling the cloth or scrolling the page, and it goes
+when NeDO isn't the engine running (a fallback to Jolt). Veil and Jolt embeds show nothing.
+
 **Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 × 1350 and 30 fps: MP4
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
 otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera turns

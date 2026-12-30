@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Columns2,
   Dices,
+  Code,
   Link,
   Pause,
   Settings,
@@ -112,7 +113,7 @@ const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `robe-change` (detail: FabricId | null), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle` (detail: MotionId, the one pressed), `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle` (detail: MotionId, the one pressed), `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `copy-embed`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -127,6 +128,7 @@ export class ClothPanel extends LitElement {
     breezing: { attribute: false },
     wind: { attribute: false },
     linkStatus: { attribute: false },
+    embedStatus: { attribute: false },
     canRecord: { attribute: false },
     recording: { attribute: false },
     compare: { attribute: false },
@@ -163,6 +165,8 @@ export class ClothPanel extends LitElement {
   declare wind: WindSetting;
   /** Set briefly after Copy link, to confirm it (or say it failed) on the button. */
   declare linkStatus: LinkStatus;
+  /** The same after Embed (the code for another page was copied, or not). */
+  declare embedStatus: LinkStatus;
   /** Whether this browser can record a video of the canvas. */
   declare canRecord: boolean;
   /** Seconds left while a clip records, `null` otherwise. */
@@ -217,6 +221,7 @@ export class ClothPanel extends LitElement {
     this.breezing = false;
     this.wind = DEFAULT_WIND;
     this.linkStatus = 'idle';
+    this.embedStatus = 'idle';
     this.canRecord = false;
     this.recording = null;
     this.compare = null;
@@ -470,8 +475,31 @@ export class ClothPanel extends LitElement {
           ${icon(Camera)} ${msg('Photo', { desc: 'Short button label: saves a photo' })}
         </button>
         ${this.canRecord ? this.#recordButton() : null}
+        <button
+          class="btn"
+          title=${msg('Copy the code to put this garment on your own page')}
+          aria-label=${this.#embedName()}
+          @click=${() => this.#emit('copy-embed', null)}
+        >
+          ${icon(this.embedStatus === 'copied' ? Check : this.embedStatus === 'failed' ? X : Code)}
+          ${
+            this.embedStatus === 'copied'
+              ? msg('Copied', { desc: 'Short button label: the link was copied' })
+              : this.embedStatus === 'failed'
+                ? msg('Not copied', { desc: 'Short button label: copying the link failed' })
+                : msg('Embed', {
+                    desc: 'Short button label: copies the code to embed this garment in a page',
+                  })
+          }
+        </button>
         <span class="announce" aria-live="polite"
-          >${this.linkStatus === 'idle' ? '' : this.#linkName()}</span
+          >${
+            this.embedStatus !== 'idle'
+              ? this.#embedName()
+              : this.linkStatus !== 'idle'
+                ? this.#linkName()
+                : ''
+          }</span
         >
       </div>
       <footer>
@@ -913,6 +941,13 @@ export class ClothPanel extends LitElement {
     if (this.linkStatus === 'copied') return msg('Link copied');
     if (this.linkStatus === 'failed') return msg("Couldn't copy the link");
     return msg('Copy link');
+  }
+
+  /** Embed's accessible name, which says how the last copy went. */
+  #embedName(): string {
+    if (this.embedStatus === 'copied') return msg('Embed code copied');
+    if (this.embedStatus === 'failed') return msg("Couldn't copy the embed code");
+    return msg('Copy embed code');
   }
 
   /** Record clip, which counts down while the camera turns. */

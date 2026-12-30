@@ -11,6 +11,33 @@ export function isEmbed(search: string): boolean {
   return new URLSearchParams(search).has(EMBED_PARAM);
 }
 
+/** Height of the frame in the copied code: tall enough for a long garment on a phone's width. */
+const EMBED_HEIGHT = '560px';
+
+/** Escapes `text` for a double-quoted HTML attribute. */
+function attribute(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * The HTML to put the embed view at `src` on another page: an iframe as wide as its container,
+ * loaded when it scrolls near. `title` says what it is, for screen readers.
+ */
+export function embedCode(src: string, title: string): string {
+  return [
+    '<iframe',
+    `  src="${attribute(src)}"`,
+    `  title="${attribute(title)}"`,
+    `  style="width: 100%; height: ${EMBED_HEIGHT}; border: 0"`,
+    '  loading="lazy"',
+    '></iframe>',
+  ].join('\n');
+}
+
 /**
  * Lets the page around an embedded stage scroll through it:
  *

@@ -367,6 +367,16 @@ export function withBody(state: AppState, options?: StateOptions): AppState {
 }
 
 /**
+ * The part of `state` an embed shows (see `embed.ts`): the garment and its look, on its display,
+ * with its breeze and motion. Left out: the engine (each visitor's device picks the best it can
+ * run, and the copied code never puts NeDO's non-commercial weights on someone's page), comparisons (an embed is one
+ * garment) and the fit map (a tool of the panel, which an embed doesn't have).
+ */
+export function embedState(state: AppState): AppState {
+  return { ...state, engine: null, compare: null, fit: false };
+}
+
+/**
  * Writes the state as a query string, leaving out defaults so links stay short. Returns `''` when
  * everything is default. `debug` and `embed` keep those switches (`?debug`, `?embed`) in the URL.
  */

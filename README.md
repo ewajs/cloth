@@ -77,7 +77,8 @@ unexpected console error or warning; a test that expects one declares it with `a
 ## Embedding a garment
 
 `?embed` shows only the garment in its studio, with no panel, for an iframe on another page. It takes
-the same parameters as any link: set a garment up in the demo, copy its link and add `embed`.
+the same parameters as any link: set a garment up in the demo and press **Embed**, which copies
+this code for the garment on show (or copy its link and add `embed`).
 
 ```html
 <iframe
@@ -92,8 +93,9 @@ the same parameters as any link: set a garment up in the demo, copy its link and
   cloth, and the mouse wheel, scroll your page; pinch to zoom (on a trackpad too).
 - Leave `engine` out, so each device gets the best one it can run: without WebGPU that is Jolt.
 - Light or dark follows the visitor's system.
-- The panel's note on NeDO's weights isn't shown here: they are for non-commercial research use only,
-  so don't embed `engine=nedo` on a commercial page.
+- NeDO's weights are for non-commercial research use only, so don't embed `engine=nedo` on a
+  commercial page. An embed running NeDO says so in a small line at its bottom corner; the code
+  Embed copies names no engine, so it never runs NeDO.
 
 ## Credits
 

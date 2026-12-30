@@ -203,6 +203,17 @@ export function weightsNote(info: EngineInfo): string | null {
   return `${info.license.weights}.`;
 }
 
+/**
+ * The line an embed shows over its stage about the engine running in it (`running`, or `null`
+ * while none is): the engine's name and its weights' license. Only an embed needs it (the demo
+ * says it next to the engine switch, which an embed doesn't have), and only for an engine with
+ * such a note, which is NeDO: `null` otherwise.
+ */
+export function embedNote(embed: boolean, running: EngineInfo | null): string | null {
+  const note = embed && running ? weightsNote(running) : null;
+  return note && running ? `${running.name} · ${note}` : null;
+}
+
 /** Why NeDO's weights are non-commercial, in one sentence for the credits. */
 export function nedoWeightsReason(): string {
   return msg(
