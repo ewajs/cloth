@@ -112,6 +112,30 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
+## Shared Mac GPU
+
+The Veil session (`~/Repos/misc/veil`) and Cloth's own workers share one GPU on this Mac. Parallel
+runs skew fps and stall each other, so take the lock before any Playwright, browser or GPU run
+(owner, Dec 29, 2026; the same rule is in Veil's CLAUDE.md). It is a directory, because `mkdir` is
+atomic:
+
+    (
+      L=/private/tmp/claude-501/mac-gpu.lock
+      mkdir -p "$(dirname "$L")"
+      until mkdir "$L" 2>/dev/null; do sleep 15; done
+      trap 'rm -rf "$L"' EXIT
+      trap 'exit 130' INT TERM HUP
+      echo "<session> <what> $(date +%FT%T)" > "$L/holder"
+      caffeinate -dimsu npm run test:e2e
+    )
+
+- Set the trap only after `mkdir` succeeds; otherwise a waiter that is stopped removes someone
+  else's lock.
+- Hold it for one run, not for hours.
+- After 30 minutes, read `holder` and message that session. Break the lock only if that session is
+  gone or says it is done, never on age alone: a full e2e can take that long on a busy machine.
+- Ports: Cloth uses 5391 (dev) and 4417 (e2e preview), Veil 5491 and 4517.
+
 ## Verification status (Dec 13, 2026)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
