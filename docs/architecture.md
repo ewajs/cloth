@@ -405,8 +405,8 @@ frame.
 **The hoodie** is the same builder with `DEFAULT_HOODIE`: longer and roomier, long sleeves narrowing
 to the cuff, and a hood (`TopParams.hood`, `buildHood`). The hood is a bag sewn to the neckline:
 each neckline vertex rises into a column of the hood, around an axis that arches back over the neck
-and would then go down the back. The arch starts already leaning back (`tilt`), so the hood rises
-little around the neck. The cross-section opens from the neckline to an ellipse and flattens again
+and would then go down the back. It first rises 4.5 cm (`rise`), so its front edges pass over the
+shoulder seams' high points; it used to lean back right away, and they passed through them. The cross-section opens from the neckline to an ellipse and flattens again
 towards the crown, where each column is welded to its mirror (the crown seam). The two columns at
 the front center are the edges of the face opening: they part right above the chin, framing the
 neck in a V, and close again towards the crown (`HOOD_FACE`). Without the parting they rose
@@ -414,7 +414,9 @@ together from the chin and the hood stood around the neck like a funnel collar. 
 on the back the opening narrows again (`HOOD_FACE_LYING`): its two side panels fold over it and show
 only a slit of the lining from behind, as a hood pushed back does; opened as wide all along, the hood
 lay on the back as a flat loop showing its whole lining, like a cape collar. The hood starts
-clear of the body and the back panel, and gravity lays it on the back.
+outside the back panel (`MeshBuilder.layBehind`), and gravity lays it on the back. Its plain shape
+starts up to 3.4 cm inside the panel, and it stayed there: a solver can't tell which side it belongs on.
+As built, the hood crosses nothing, in every size, on the form and on the hanger (`top.test.ts`).
 
 **The shirt** is the same builder with `DEFAULT_SHIRT`: woven, so it has no rib (its cuffs are
 narrowed bands, `rib.ribbed: false`, and its hem is not gathered, `rib.hem: false`), long sleeves,
