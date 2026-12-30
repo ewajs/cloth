@@ -362,7 +362,7 @@ canvas right after it renders, in the same task (as the photo is), and that canv
 
 ## Comparing engines
 
-"Compare side by side" sits under the engine cards. The picked engine stays where it was and
+"Compare engines" sits under the engine cards. The picked engine stays where it was and
 slides left, and the other one weaves in on the right, while the camera eases back to fit both. A
 name tag floats above each stage (`<stage-overlay>`, positioned every frame by projecting a point
 above the stage, never re-rendered for it). On a phone the camera backs off further, so both fit
@@ -374,8 +374,14 @@ reader visitors get it, not only a tooltip). Save photo and Record clip keep the
 the next size up beside the picked one, on the same body and engine (from XL, the size below, if
 it still fits the body). It looks and frames like comparing engines, with "Size S" and "Size M"
 tags, and the fit map colors both, so you can see where a size up eases off. Picking another size
-moves the pair along. Comparing engines and comparing sizes are one choice: starting one stops the
-other.
+moves the pair along. Comparing engines, sizes and fabrics are one choice: starting one stops the
+others.
+
+**Comparing fabrics** ("Compare fabrics", in the settings under comparing engines) hangs the same
+garment in two fabrics, each named over it. It starts with the fabric that moves most differently
+from the picked one, so the contrast shows at once; "Compare with" picks another. The left one is
+still the garment's Fabric row. For a garment made in one fabric (jeans) the button is disabled and
+says why in view.
 
 ## Phones
 

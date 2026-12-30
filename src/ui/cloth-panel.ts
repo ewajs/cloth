@@ -551,7 +551,7 @@ export class ClothPanel extends LitElement {
           if (this.canCompare && !this.#busy) this.#emit('compare-toggle', null);
         }}
       >
-        ${icon(Columns2)} ${msg('Compare side by side')}
+        ${icon(Columns2)} ${msg('Compare engines')}
       </button>
       ${
         this.canCompare

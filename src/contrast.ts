@@ -2,7 +2,9 @@ import type { FabricId } from './engines/types';
 
 /**
  * How freely each fabric moves next to the others, 0 (holds its shape) to 1 (floats). A ranking for
- * picking two fabrics that move differently; no engine reads it, each has its own table.
+ * picking two fabrics that move differently; no engine reads it, each has its own table. By how far
+ * and fast each swayed in the breeze on Veil where that told them apart (denim least, then velvet;
+ * docs/verification.md), and by how softly it folds among the rest, which sway within 10%.
  */
 const DRAPE: Readonly<Record<FabricId, number>> = {
   chiffon: 1,
@@ -11,8 +13,8 @@ const DRAPE: Readonly<Record<FabricId, number>> = {
   trim: 0.8,
   jersey: 0.7,
   lace: 0.6,
-  velvet: 0.4,
-  cotton: 0.3,
+  cotton: 0.4,
+  velvet: 0.3,
   fleece: 0.2,
   denim: 0,
 };

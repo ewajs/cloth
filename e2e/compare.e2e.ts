@@ -27,7 +27,7 @@ test('a compare link opens both engines side by side, each named', async ({ page
   await expectEngineRunning(page, 'veil');
   await expectComparing(page, 'veil', 'nedo');
   await openSettings(page);
-  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toHaveAttribute(
+  await expect(panel(page).getByRole('button', { name: 'Compare engines' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -44,7 +44,7 @@ test('picking engines on either side; turning it off leaves one', async ({ page 
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
   await openSettings(page);
-  const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
+  const compare = panel(page).getByRole('button', { name: 'Compare engines' });
   await compare.click();
   await expectComparing(page, 'veil', 'nedo');
   await expect(page).toHaveURL(/[?&]compare(&|$)/);
