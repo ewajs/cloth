@@ -500,8 +500,9 @@ things says 0 and takes both calls as nothing.
 - **NeDO.** `collider.setTransform` and `body.setPinTargets`, with the world's
   `kinematicInterpolation` on, which blends both across a frame's substeps and sweeps contacts
   along the collider's path.
-- **Veil.** `updateCollider` already moves colliders this way; pins can't move yet (V2 in
-  [backlog.md](backlog.md)), so its `maxTurnSpeed` is 0 and the form stands still.
+- **Veil.** `world.updateCollider` and `world.updatePins` (Veil `fdb2fb6`), which take the same
+  things in the same order, so the adapter passes them straight through. Veil blends both across
+  the step's substeps.
 
 A capsule is given by its two ends, which don't say how it has turned about its own axis. Jolt and
 NeDO need a rotation, so the adapters build it up frame by frame as the shortest turn from the
@@ -517,12 +518,16 @@ it peaks half way; plus a 2 degree lean. Each row is one and a quarter cycles of
 a peak speed set by hand (`window.cloth.motionSpeed`), on the satin skirt on the legs form (about
 2,500 vertices, the whole waistband pinned), M1 Pro, Chrome, pixel ratio 1. "In the form" is the
 deepest vertex inside a collider, against the form as it stood on the frame the cloth was read.
-Crossings are edges through another part of the cloth; the skirt at rest has 0 on NeDO and 0 to
+Crossings are edges through another part of the cloth; the skirt at rest has 0 on Veil and NeDO and 0 to
 12 on Jolt (folds at the waistband). Run it again with
 `MOTION_SWEEP=<engine> npx playwright test motion -g sweep`.
 
 | Engine | Peak turn | In the form | Worst edge | Crossings, turning | Fps, turning | After 7 s at rest |
 | --- | --- | --- | --- | --- | --- | --- |
+| Veil | 1.65 rad/s | 0 mm | 1.13 | 0 | 116 | 0 crossings, 0.3 cm/s |
+| Veil | 2.47 rad/s | 0 mm | 1.14 | 0 | 116 | 0 crossings, 0.3 cm/s |
+| Veil | 3.3 rad/s | 0 mm | 1.20 | 0 | 118 | 0 crossings, 0.4 cm/s |
+| Veil | 4.9 rad/s | 0 mm | 1.30 | 46 | 96 | 0 crossings, 0.5 cm/s |
 | NeDO | 1.65 rad/s | 0 mm | 1.10 | 0 | 41 | 0 crossings, 0.1 cm/s |
 | NeDO | 2.47 rad/s | 0 mm | 1.20 | 0 | 29 to 42 | 0 crossings, 0.1 cm/s |
 | NeDO | 3.3 rad/s | 0 mm | 1.29 | 0 | 27 | 0 crossings, 0.5 cm/s |
@@ -551,6 +556,9 @@ What sets the speeds:
 
 - **The turn peaks at 2.47 rad/s** (`TURN_SECONDS` 6): where the skirt lifts and flares on NeDO.
   At 1.65 it only swirls.
+- **Veil: `maxTurnSpeed` 3.** Clean at 3.3 with no cost in frames (116 to 120 fps); at 4.9 the
+  skirt folds onto itself while it turns (46 crossing edges, 2 as it stops) and comes apart again
+  at rest. So Veil runs the full turn, and it is the engine to watch a skirt flare on.
 - **NeDO: `maxTurnSpeed` 2.5.** Clean at 3.3, torn at 4.9 (and it doesn't recover), so the full
   turn runs with a third in hand. Turning costs it frames: 85 to 100 fps standing, 29 to 42 turning
   here. Under 40 fps its three substeps a frame no longer keep up, so the cloth runs in slow
@@ -561,7 +569,11 @@ What sets the speeds:
   (115 to 120 fps).
 - The stage turns no faster than the slowest engine on it, so compared engines stay together.
 
-Coming to rest: NeDO is still within 7 s of the stop (0.1 to 0.5 cm/s mean vertex speed). Jolt's
+On the dress form, the satin maxi at each engine's own speed (the demo's): nothing in the form and
+no crossing edges on any of them. Veil at 2.47 rad/s, worst edge 1.25, 114 fps; NeDO at 2.47, worst
+edge 1.49, 40 fps; Jolt at 1.25, worst edge 1.43, 116 fps.
+
+Coming to rest: Veil and NeDO are still within 7 s of the stop (0.1 to 0.5 cm/s mean vertex speed). Jolt's
 satin keeps a slow swing for longer, as it does after a pull (0.6 to 1.2 cm/s on the skirt, 3.5 to
 5 cm/s on the long maxi after 5 to 7 s).
 

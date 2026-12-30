@@ -138,7 +138,7 @@ interface PanelEngines {
 
 mkdirSync(SHOTS, { recursive: true });
 
-for (const engine of ['nedo', 'jolt'] as const) {
+for (const engine of ['veil', 'nedo', 'jolt'] as const) {
   test(`${engine}: the form turns, the garment follows it cleanly and comes to rest`, async ({
     page,
   }) => {
@@ -191,18 +191,6 @@ for (const engine of ['nedo', 'jolt'] as const) {
     expect(speed, 'mean vertex speed at rest (m/s)').toBeLessThan(0.1);
   });
 }
-
-test('Veil keeps the form still, and says so', async ({ page }) => {
-  await page.goto('./?engine=veil&display=form&motion=turn&debug');
-  await expectEngineRunning(page, 'veil');
-  await expect(sway(page)).toHaveAttribute('aria-disabled', 'true');
-  await expect(sway(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(panel(page).locator('#motion-note')).toHaveText("The form can't move on Veil yet", {
-    useInnerText: true,
-  });
-  await page.waitForTimeout(1500);
-  expect(await pose(page)).toEqual({ yaw: 0, lean: 0 });
-});
 
 test('Sway from the hanger brings the form, works from the keyboard and ends the fit map', async ({
   page,
@@ -258,13 +246,14 @@ test.describe('with reduced motion', () => {
 test.describe('in Spanish', () => {
   test.use({ locale: 'es-AR' });
 
-  test('the button and its reason are translated', async ({ page }) => {
+  test('the button is translated', async ({ page }) => {
     await page.goto('./?engine=veil&display=form');
     await expectEngineRunning(page, 'veil');
-    await expect(panel(page).getByRole('button', { name: 'Vaivén', exact: true })).toBeVisible();
-    await expect(panel(page).locator('#motion-note')).toHaveText(
-      'El maniquí todavía no se mueve con Veil',
-      { useInnerText: true },
+    const button = panel(page).getByRole('button', { name: 'Vaivén', exact: true });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute(
+      'title',
+      'El maniquí gira de un lado al otro y la prenda lo sigue',
     );
   });
 });
