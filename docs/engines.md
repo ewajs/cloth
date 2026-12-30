@@ -108,29 +108,40 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 - **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
   body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
   seam rule needs another look.
-- **The maxi on the dress form never comes to rest** in satin or chiffon. Its hem keeps swinging in
-  place, its folds opening and closing: 3.5–4.7 cm/s on average 14 s after load, 14 cm/s or more at its fastest
-  points, and still 1.9–3.9 cm/s at 30 s in two runs (Jolt slows to 0.5 cm/s by then, NeDO to 0.01 by
-  14 s). Self-collision drives it: with it off, the maxi is at 0.6–0.7 cm/s. It doesn't touch the
-  floor, fps stays at 120, and neither turning untangling off nor frictionless colliders helps. Every other setup measured
-  settles by 14 s: 0.3–1.2 cm/s for the cotton maxi, the long V, slip, chemise, babydoll, tee and
-  hoodie on the form, the jeans, and the slip and the maxi on the hanger, the slip also after a hard
-  pull (M1 Pro, Dec 29, 2026).
-- **Pulled hard and held**, the slip bunches up and the solver takes 45 ms per frame (28 fps); it
-  recovers once let go.
-- **Heaps on the floor**: unpinned cloth crumpled on itself never comes to rest in Veil's own demo.
-  Our garments are pinned, so none falls in a heap.
+- **The satin shirt in the breeze** has moments of 10–32 ms of GPU time, when fps drops as low as 26:
+  16 of 42 one-second readings (median 88 fps). Before Veil `b7d7254` it was 9 of 42 (median 118 fps).
+- **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
+  fps; 36–42 ms and 24 fps before `b7d7254`). It recovers once let go.
+- **Heaps on the floor**: unpinned cloth crumpled on itself still doesn't come to rest in Veil's own
+  demo (Veil's docs/verification.md). Our garments are pinned, so none falls in a heap.
 - **Denim** reads a little limp: one bending pass per substep can't make fine meshes stiffer than
   about 3e-5 N·m.
-- **Presets were tuned by eye** on one machine (M1 Pro), and Veil has not been tried on a phone yet.
+- **Presets were tuned by eye** on one machine (M1 Pro). Veil has not been tried in Cloth on a phone
+  yet, nor have the atomic adds its shaders use since `b7d7254`.
 - Like NeDO it needs WebGPU; without it the demo starts on Jolt.
 
 ### Measured
 
-At pixel ratio 2 on the M1 Pro, Veil alone runs at 120 fps on every garment (112 for the hoodie and
-the satin shirt in the breeze), with 2.4–5.2 ms of GPU time per frame (7.1 ms for the satin shirt
-in the breeze). It passes every physics check in `e2e/physics.e2e.ts` (no sinking into colliders,
-mean stretch under 3%, settling after a drag and in the breeze).
+At pixel ratio 2 on the M1 Pro, Veil alone runs at 110–120 fps with 1.8–6.4 ms of GPU time per frame
+on the maxi, the slip, the shirts and the jeans; the exceptions are the hoodie (about 100 fps) and the satin shirt in the breeze (see Gaps). It passes every
+physics check in `e2e/physics.e2e.ts` (no sinking into colliders, mean stretch under 3%, settling after
+a drag and in the breeze).
+
+**Coming to rest** (Dec 30, 2026). A self-contact used to push its vertex and nothing pushed the other
+layer back, so contacts fed motion in: the satin and chiffon maxi swung at the hem forever. Since
+Veil `b7d7254` each contact pushes both ways. Mean vertex speed (one run each, M1 Pro):
+
+| Setup | Before (`82bc014`) | After (`b7d7254`) |
+| --- | --- | --- |
+| Satin maxi on the form, 14 s / 30 s | 40 / 29 mm/s | 7 / 6 mm/s |
+| Chiffon maxi on the form, 14 s / 30 s | 48 / 37 mm/s | 7 / 5 mm/s |
+| Slip on the hanger, 14 s | 13 mm/s | 7 mm/s |
+| Slip on the form, 14 s | 6 mm/s | 4 mm/s |
+| Jeans, 14 s | 3 mm/s | 3 mm/s |
+| Slip, 6 s after a hard pull | 32 mm/s | 15 mm/s |
+
+After three quick pulls each on the hoodie and the cotton, chiffon and satin shirts on the hanger, at
+most 2 new crossings were left 6 s later.
 
 ## NeDO (WebGPU)
 

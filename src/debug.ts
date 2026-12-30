@@ -63,6 +63,8 @@ export interface ClothDebugApi {
   triangles(): number[] | null;
   pinned(): number[] | null;
   colliders(): readonly ColliderSpec[];
+  /** How far the camera is from the point it turns around, meters. */
+  cameraDistance(): number;
 }
 
 declare global {
@@ -77,6 +79,7 @@ export function installDebugApi(
   getState: () => AppState,
   showcase: Showcase,
   partner: () => Showcase | null,
+  cameraDistance: () => number,
 ): void {
   const snap = () => showcase.snapshot();
   window.cloth = {
@@ -108,5 +111,6 @@ export function installDebugApi(
       return s ? Array.from(s.spec.pinned) : null;
     },
     colliders: () => snap()?.colliders ?? [],
+    cameraDistance,
   };
 }

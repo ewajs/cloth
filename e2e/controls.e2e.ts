@@ -95,6 +95,21 @@ test('dragging the cloth and orbiting around it raise no errors', async ({ page 
   await expectEngineRunning(page, 'veil');
 });
 
+test('scrolling over the garment zooms to its weave, in every kind of weave', async ({ page }) => {
+  // Satin, plain weave, gauze, knit, pile and fuzz each build their own shader.
+  const looks = ['', '&fabric=cotton', '&fabric=chiffon', '&fabric=velvet', '&garment=tee'];
+  for (const look of [...looks, '&garment=hoodie']) {
+    await page.goto(`./?debug${look}`);
+    await expectEngineRunning(page, 'veil');
+    await page.mouse.move(690, 450);
+    const distance = () => page.evaluate(() => window.cloth!.cameraDistance());
+    expect(await distance()).toBeGreaterThan(2);
+    for (let i = 0; i < 60; i++) await page.mouse.wheel(0, -100);
+    await expect.poll(distance).toBeLessThan(0.6);
+    await expectEngineRunning(page, 'veil');
+  }
+});
+
 test('the theme setting switches to dark and back to the system, and the choice persists', async ({
   page,
 }) => {

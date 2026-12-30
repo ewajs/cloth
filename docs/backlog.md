@@ -11,8 +11,8 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | --- | --- | --- | --- |
 | C1 | Compare two fabrics side by side: same garment, same breeze | - | done (#129) |
 | C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done |
-| C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | in progress |
-| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2, C3 |
+| C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done (#131) |
+| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2 |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
@@ -27,9 +27,9 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 
 | # | Item | Why Cloth needs it |
 | --- | --- | --- |
-| V1 | Cloth touching itself always comes to rest | the satin and chiffon maxi swing forever on the form; heaps jiggle |
+| V1 | Cloth touching itself always comes to rest | partly done (Veil `b7d7254`): the maxi settles; a heap on the floor still doesn't |
 | V2 | Pins that move every frame, like colliders do | C8, C9 |
-| V3 | Steady cost under load | a slip in a hard pull drops to 28 fps on the M1 Pro; a heap to 34 fps on the iPhone 15 Pro |
+| V3 | Steady cost under load | a slip in a hard pull drops to about 50 fps on the M1 Pro, the satin shirt in the breeze to 26-60 for moments; a heap to 34 fps on the iPhone 15 Pro |
 | V4 | Stiffer bending for one cloth | denim hangs limp |
 | V5 | Two cloths resting on each other | C10 |
 

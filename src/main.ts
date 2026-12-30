@@ -77,6 +77,10 @@ const CAMERA_DIRECTION = new THREE.Vector3(0, 0.1, 3.1).normalize();
 
 /** Farthest the visitor can zoom out, meters (comparing engines may need more on a phone). */
 const MAX_DISTANCE = 6;
+/** How close the camera gets to the point it turns around, meters: threads fill the screen. */
+const MIN_DISTANCE = 0.45;
+/** How far from the middle of the stage that point can be dragged or zoomed to, meters. */
+const MAX_TARGET_RADIUS = 1.2;
 /** Height of each engine's name tag when comparing, meters: above the hanger and the form. */
 const TAG_HEIGHT = 1.9;
 /** How long the Copy link button says the link was copied, ms. */
@@ -136,7 +140,11 @@ async function main(): Promise<void> {
   theme.onChange((t) => studio.setTheme(t));
   const controls = new OrbitControls(studio.camera, canvas);
   controls.enableDamping = true;
-  controls.minDistance = 1;
+  controls.minDistance = MIN_DISTANCE;
+  // Zooming goes where the pointer (or the pinch) is, so any part can be seen up close; the point
+  // the camera turns around never leaves the garment's surroundings.
+  controls.zoomToCursor = true;
+  controls.maxTargetRadius = MAX_TARGET_RADIUS;
   controls.maxDistance = MAX_DISTANCE;
   controls.maxPolarAngle = Math.PI * 0.55;
 
@@ -277,6 +285,7 @@ async function main(): Promise<void> {
   );
   const firstDisplay = displayOf(state);
   controls.target.set(...firstDisplay.focus);
+  controls.cursor.set(...firstDisplay.focus);
   studio.camera.position
     .copy(controls.target)
     .addScaledVector(CAMERA_DIRECTION, firstDisplay.distance);
@@ -907,6 +916,7 @@ async function main(): Promise<void> {
       () => state,
       showcase,
       () => partner,
+      () => controls.getDistance(),
     );
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
