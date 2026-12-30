@@ -37,6 +37,10 @@ export function garmentLabel(id: GarmentId): string {
       return msg('Shirt', { desc: 'Kind of garment: a button-up shirt; in Argentina, camisa' });
     case 'jeans':
       return msg('Jeans', { desc: 'Kind of garment: denim trousers; in Argentina, jean' });
+    case 'skirt':
+      return msg('Skirt', {
+        desc: 'Kind of garment: a flared circle skirt; in Argentina, pollera',
+      });
   }
 }
 

@@ -23,7 +23,7 @@ export interface Wind {
 export const DEFAULT_WIND: Wind = { strength: 1, heading: (HEADING * 180) / Math.PI };
 
 /** The strengths offered. The top comes from what the garments take (docs/verification.md). */
-export const WIND_LIMITS = { min: 0.4, max: 3 } as const;
+export const WIND_LIMITS = { min: 0.4, max: 1.5 } as const;
 
 /** How far the heading wanders either side, radians, and how fast, Hz. */
 const WANDER = 0.35;

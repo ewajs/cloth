@@ -138,6 +138,7 @@
 'sb6a1cfd0fecf6332': `Percha`,
 'sb6a754c39732a1d0': `No se pudo preparar la tela en este soporte.`,
 'sb6cf8adb947eb193': `Vista 3D de la tela`,
+'sb752d4a376d67498': `Pollera`,
 'sb752d83c4e4619bc': str`Cambiar a ${0}`,
 'sb883ac3a9ad4dae5': `No se pudo copiar el enlace`,
 'sc290d9d14074e85a': `Probá esto`,
