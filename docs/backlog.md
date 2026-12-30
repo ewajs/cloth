@@ -19,7 +19,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C8 | A form that turns and sways, with the garment following | V2 | done on NeDO and Jolt (Sway, `?motion=turn`); Veil next, now that V2 is in. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt; the form's base tilts with its lean |
 | C9 | A form that walks | V2, C8 | waiting |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
-| C11 | An embed view: only the garment, no panel (`?embed`) | - | ready |
+| C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | ready |
 

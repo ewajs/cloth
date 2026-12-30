@@ -23,6 +23,7 @@ the non-commercial engine (NeDO) entirely.
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
   state.ts           AppState (engine, garment, display, style, size, body, fabric, print, color, fit, motion) and its URL form; pure
+  embed.ts           ?embed: the view for iframes, and letting the page around it scroll
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
   showcase.ts        what is on stage: active engine + garment; live engine switch
@@ -94,6 +95,12 @@ English. The language setting (behind the panel's gear) switches it live.
   `npm run check` runs `i18n:check`, which fails on any missing translation.
 - The Spanish strings load as their own small chunk, only for Spanish visitors.
 - The URL does not carry the language: a shared link opens in the reader's own language.
+- `?embed` (`src/embed.ts`) is a view, not state: the panel is hidden by CSS (`:root[data-embed]`), the
+  stage overlay shows only the loading pill (`quiet`), and the URL is left alone. The page around the
+  iframe keeps its scroll: the canvas allows `touch-action: pan-y`, a touch that lands on the cloth
+  cancels that, and the wheel only zooms with Ctrl (a trackpad pinch). If no engine starts, the
+  message saying so still shows. Session storage may be blocked in an iframe, so `sessionStore` has a
+  stand-in.
 
 ### Render resolution
 
