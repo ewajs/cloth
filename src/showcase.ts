@@ -23,6 +23,7 @@ import {
 } from './scene/garmentMesh';
 import type { PrintId } from './scene/print';
 import type { GrabTarget } from './interaction/grabber';
+import { dropHeightAt } from './opening';
 
 /** A garment in the engine, and the mesh it is drawn with. */
 interface Garment {
@@ -36,6 +37,11 @@ interface Loaded extends Garment {
   readonly engine: ClothEngine;
   /** The twin's garment, while there is a twin (see `Twin`). */
   twin: Garment | null;
+  /**
+   * Seconds since the garment appeared, while it drops into place (see `dropHeightAt`) and the
+   * engine waits; otherwise `null`.
+   */
+  dropping: number | null;
 }
 
 /**
@@ -126,6 +132,8 @@ export class Showcase {
   private windy = false;
   /** Whether the garment shows the fit map (on a display with a body) instead of its colors. */
   private fit = false;
+  /** Whether the next garment to appear drops into place (see `dropNext`). */
+  private dropsNext = false;
   /** The second display and garment beside the first, if any. */
   private twin: Twin | null = null;
   /**
@@ -241,7 +249,7 @@ export class Showcase {
       for (const mesh of meshesOf(added)) disposeMesh(mesh);
       return;
     }
-    this.loaded = { factory, engine, ...added };
+    this.loaded = { factory, engine, ...added, dropping: null };
     this.stepMs = 0;
     if (
       built.garment !== this.garment ||
@@ -366,9 +374,15 @@ export class Showcase {
     return this.fit && hasBody(colliders) ? colliders : null;
   }
 
+  /** Has the next garment that appears drop into place from a little above: the opening. */
+  dropNext(): void {
+    this.dropsNext = true;
+  }
+
   reset(): void {
     const l = this.loaded;
     if (!l) return;
+    this.land(l);
     l.engine.reset(l.cloth);
     if (l.twin) l.engine.reset(l.twin.cloth);
   }
@@ -380,11 +394,29 @@ export class Showcase {
    */
   step(frameDt: number, wind: Vec3 = [0, 0, 0], air: AirFlow = STILL_AIR): void {
     if (!this.loaded) return;
+    if (this.fall(this.loaded, frameDt)) return;
     this.blow(this.loaded.engine, wind, air);
     const start = performance.now();
     this.loaded.engine.step(frameDt);
     const ms = performance.now() - start;
     this.stepMs += (ms - this.stepMs) * STEP_MS_SMOOTHING;
+  }
+
+  /** Moves a dropping garment down for this frame; `false` once it has landed (or never dropped). */
+  private fall(l: Loaded, dt: number): boolean {
+    if (l.dropping === null) return false;
+    l.dropping += dt;
+    const height = dropHeightAt(l.dropping);
+    for (const mesh of meshesOf(l)) mesh.position.y = height;
+    if (height > 0) return true;
+    this.land(l);
+    return false;
+  }
+
+  /** Puts the garment in its place at once, where the engine simulates it. */
+  private land(l: Loaded): void {
+    l.dropping = null;
+    for (const mesh of meshesOf(l)) mesh.position.y = 0;
   }
 
   /** Hands this frame's wind to the engine; once calm, it says so once and then stays quiet. */
@@ -436,6 +468,11 @@ export class Showcase {
   private appear(): void {
     const meshes = this.loaded ? meshesOf(this.loaded) : [];
     for (const mesh of meshes) setGarmentFade(mesh, 0);
+    if (this.loaded) {
+      this.loaded.dropping = this.dropsNext ? 0 : null;
+      for (const mesh of meshes) mesh.position.y = this.dropsNext ? dropHeightAt(0) : 0;
+      this.dropsNext = false;
+    }
     void this.transition(0, 1, (v) => meshes.forEach((m) => setGarmentFade(m, v)), 'slow');
   }
 

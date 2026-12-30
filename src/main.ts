@@ -13,6 +13,7 @@ import { GARMENTS, garmentById, type FormKind } from './garments/garments';
 import { STYLES, TEE_STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
+import { GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
@@ -120,6 +121,8 @@ async function main(): Promise<void> {
   setDebugLogging(debug);
   /** Set when this page is a reload after the GPU device was lost (see `deviceLoss.ts`). */
   const lastLoss = takeLossNote(sessionStorage);
+  // Read before the first `show`, like the frame delay.
+  const openingSearch = location.search;
   /** WebGPU is off for this tab: the device was lost again right after a reload for a loss. */
   const webglOnly = sessionStorage.getItem(WEBGL_ONLY_KEY) === '1';
   // Before the renderer starts, so the page and panel never flash the other theme.
@@ -878,7 +881,24 @@ async function main(): Promise<void> {
   }
   const initial = factoryOf(state);
   if (initial) {
+    const opening =
+      lastLoss === null &&
+      playsOpening(
+        state,
+        openingSearch,
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+    if (opening) showcase.dropNext();
+    // The gust is for whoever is watching: any press, key or scroll calls it off, for good.
+    let watching = opening;
+    const stopWatching = () => {
+      watching = false;
+      breeze.calmGust();
+    };
+    for (const type of ['pointerdown', 'keydown', 'wheel'])
+      window.addEventListener(type, stopWatching, { capture: true, once: true, passive: true });
     void switchEngine(initial).then(async () => {
+      if (watching) breeze.gust(GUST_DELAY_S);
       if (state.compare === 'engines') await startPartner();
       showTags();
       if (lastLoss && showcase.engine && !deviceLost) {
@@ -897,7 +917,8 @@ async function main(): Promise<void> {
           new Error(`GPU device lost (${lastLoss.reason})`),
         );
       }
-      if (showcase.engine) setTimeout(() => overlay.offerDragHint(), DRAG_HINT_DELAY_MS);
+      if (showcase.engine)
+        setTimeout(() => overlay.offerDragHint(), watching ? HINT_DELAY_MS : DRAG_HINT_DELAY_MS);
     });
   }
 

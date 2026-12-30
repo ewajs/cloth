@@ -53,6 +53,8 @@ export const BREEZE_MAX = BREEZE_STRENGTH * (1 + GUST_DEPTH);
 
 /** How long the breeze takes to rise or die down, seconds, so toggling it never jerks the cloth. */
 const BREEZE_RAMP_S = 1.5;
+/** How long one gust blows before it dies down, seconds: about its rise, so it peaks and goes. */
+const GUST_S = 1.7;
 const CALM: Vec3 = [0, 0, 0];
 const STILL_AIR: AirFlow = { velocity: CALM, gustiness: 0 };
 
@@ -66,6 +68,8 @@ export class Breeze {
   /** 0 calm to 1 full, before easing. */
   #level = 0;
   #time = 0;
+  /** Seconds since one gust started (negative while it waits its turn), or `null` without one. */
+  #gust: number | null = null;
 
   get on(): boolean {
     return this.#on;
@@ -75,10 +79,22 @@ export class Breeze {
     this.#on = on;
   }
 
+  /** Blows a single gust, `delay` seconds from now, whether or not the breeze is on. */
+  gust(delay = 0): void {
+    this.#gust = -delay;
+  }
+
+  /** Calls off the gust: one that waits never comes, one that blows dies down gently. */
+  calmGust(): void {
+    this.#gust = null;
+  }
+
   /** Advances the ramp and the clock by `dt` seconds; returns this frame's push, m/s². */
   advance(dt: number): Vec3 {
     const change = dt / BREEZE_RAMP_S;
-    this.#level = Math.min(1, Math.max(0, this.#level + (this.#on ? change : -change)));
+    if (this.#gust !== null) this.#gust = this.#gust + dt < GUST_S ? this.#gust + dt : null;
+    const blowing = this.#on || (this.#gust !== null && this.#gust > 0);
+    this.#level = Math.min(1, Math.max(0, this.#level + (blowing ? change : -change)));
     if (this.#level === 0) return CALM;
     this.#time += dt;
     const level = this.#eased();

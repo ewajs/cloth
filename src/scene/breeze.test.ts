@@ -77,4 +77,25 @@ describe('Breeze', () => {
     const [ax, , az] = airAt(2).velocity;
     expect(Math.atan2(az, ax)).toBeCloseTo(Math.atan2(pz, px), 6);
   });
+
+  it('blows one gust after its delay, then is calm again', () => {
+    const breeze = new Breeze();
+    breeze.gust(1);
+    expect(run(breeze, 0.9)).toEqual([0, 0, 0]);
+    expect(strength(run(breeze, 1.5))).toBeGreaterThan(0.5);
+    expect(run(breeze, 3)).toEqual([0, 0, 0]);
+  });
+
+  it('calls a gust off, before it comes or while it blows', () => {
+    const breeze = new Breeze();
+    breeze.gust(1);
+    breeze.calmGust();
+    expect(run(breeze, 2)).toEqual([0, 0, 0]);
+    breeze.gust();
+    const blowing = strength(run(breeze, 1));
+    breeze.calmGust();
+    const dying = strength(breeze.advance(1 / 60));
+    expect(dying).toBeGreaterThan(blowing * 0.8); // no jerk
+    expect(run(breeze, 2)).toEqual([0, 0, 0]);
+  });
 });
