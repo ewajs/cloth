@@ -6,10 +6,12 @@ the work done.
 
 ## Why it exists
 
-A free, public, non-commercial demo of a generic (unbranded) nightgown simulated in real time, with a
-live switch between cloth engines. If it lands well, a separate commercial build for a small
-nightwear seller may follow; that build will use only permissively licensed engines (Jolt, our own
-XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
+A free, public demo that shows what [Veil](https://github.com/ewajs/veil), our own cloth solver, can
+do: generic (unbranded) garments simulated in real time, with a live switch between cloth engines,
+in an interface visitors can imagine embedded in their own sites. Cloth itself is the widget; it
+isn't built to sell one brand's products, and it needs no sample store around it (owner, Dec 29,
+2026). NeDO stays in the switch for comparison, with its non-commercial note. What comes next, and
+what it needs from Veil: [docs/backlog.md](docs/backlog.md).
 
 ## Decisions so far (and why)
 
@@ -107,6 +109,9 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
 - Work in small PRs with a Before/After description. For this demo he has authorized merging your
   own PRs to `main` once CI is green; he reviews the result on Pages. Never leave `main` broken,
   never force-push it, never change repo settings.
+- **Velocity over polish** (owner, Dec 30, 2026): Cloth and Veil are very early betas that only the
+  owner looks at. Merge and move on; a flaw online for a few hours is fine and needs no disclaimer.
+  Fix it in the next PR, or hand it to the Veil session.
 - Before merging your own PR: CI green, the e2e specs that cover the change pass locally,
   screenshots of visual changes looked at. The full e2e suite runs on `main` every few merges, not
   per PR (decided Dec 13, 2026: full runs per PR bottlenecked the shared Mac GPU). If `main` breaks,
