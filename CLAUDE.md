@@ -254,8 +254,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     not under `?debug`, reduced motion, comparisons, the fit map or a moving form).
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
-    presets were tuned by eye on the M1 Pro; the satin shirt drops to 26-60 fps for moments in the
-    breeze (docs/engines.md);
+    presets were tuned by eye on the M1 Pro; a chiffon maxi rides up the neck when the
+    form turns in the strongest breeze (docs/backlog.md, V6);
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or
