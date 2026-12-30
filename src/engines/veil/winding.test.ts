@@ -36,10 +36,11 @@ describe('garment winding', () => {
     ['hoodie', 'arms'],
     ['shirt', 'arms'],
     ['jeans', 'legs'],
+    ['skirt', 'legs'],
   ];
   for (const [garment, form] of cases) {
     for (const display of createDisplays(1, undefined, form)) {
-      if (garment === 'jeans' && display.id !== 'legs') continue;
+      if (form === 'legs' && display.id !== 'legs') continue;
       it(`${garment} on the ${display.id}: normals point out`, () => {
         const g = display.buildGarment(garment, styleById('slip').params);
         expect(signedVolume(g.positions, g.triangles)).toBeGreaterThan(0.005);
