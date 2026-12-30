@@ -20,6 +20,7 @@ import type { SizeId } from './garments/sizes';
 import type { StyleId, TeeStyleId } from './garments/styles';
 import { DEFAULT_WIND, WIND_LIMITS, type Wind } from './scene/breeze';
 import type { DisplayId } from './scene/displays';
+import { MOTIONS, type MotionId } from './scene/formMotion';
 import type { PrintId } from './scene/print';
 
 /**
@@ -82,6 +83,11 @@ export interface AppState {
   readonly wind: Wind;
   /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
   readonly fit: boolean;
+  /**
+   * How the form moves (`?motion=turn`), or `null` while it stands still. Forms only: it goes off on
+   * the hanger. The fit map measures against a form standing still, so a moving form turns it off.
+   */
+  readonly motion: MotionId | null;
 }
 
 /**
@@ -129,6 +135,8 @@ const BREEZE_PARAM = 'breeze';
 const HEADING_PARAM = 'wind';
 /** URL switch for the fit map. */
 const FIT_PARAM = 'fit';
+/** URL parameter for the form's motion. */
+const MOTION_PARAM = 'motion';
 
 /** Fabrics that were prints before prints had their own row, and what they mean now. */
 const LEGACY_PRINT_FABRICS: Partial<Record<string, { fabric: FabricId; print: PrintId }>> = {
@@ -166,6 +174,7 @@ export function defaultState(options: StateOptions): AppState {
     breeze: false,
     wind: DEFAULT_WIND,
     fit: false,
+    motion: null,
   };
 }
 
@@ -230,6 +239,7 @@ export function readState(search: string, options: StateOptions): AppState {
           heading: parseHeading(params.get(HEADING_PARAM)),
         },
         fit: params.has(FIT_PARAM),
+        motion: MOTIONS.find((id) => id === params.get(MOTION_PARAM)) ?? null,
         body: parseBody(params.get('body')),
       },
       options,
@@ -256,7 +266,8 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const color = isCustomColor(state.color)
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
-  const fit = state.fit && display !== 'hanger';
+  const motion = display === 'hanger' ? null : state.motion;
+  const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
   const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;
   return rules.id === state.garment &&
@@ -265,10 +276,22 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
     print === state.print &&
     color === state.color &&
     fit === state.fit &&
+    motion === state.motion &&
     compare === state.compare &&
     versusFabric === state.versusFabric
     ? state
-    : { ...state, garment: rules.id, display, fabric, print, color, fit, compare, versusFabric };
+    : {
+        ...state,
+        garment: rules.id,
+        display,
+        fabric,
+        print,
+        color,
+        fit,
+        motion,
+        compare,
+        versusFabric,
+      };
 }
 
 /** The fabric to stand beside `fabric`: the state's if it can be, else the most different one. */
@@ -353,6 +376,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
     if (heading !== DEFAULT_WIND.heading) parts.push(`${HEADING_PARAM}=${heading}`);
   }
   if (state.fit) parts.push(FIT_PARAM);
+  if (state.motion) parts.push(`${MOTION_PARAM}=${state.motion}`);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;
 }

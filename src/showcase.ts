@@ -4,6 +4,7 @@ import type {
   ClothEngine,
   ClothHandle,
   ClothSpec,
+  ColliderHandle,
   ColliderSpec,
   EngineContext,
   EngineFactory,
@@ -12,7 +13,8 @@ import type {
 } from './engines/types';
 import type { GarmentId } from './garments/garments';
 import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
-import type { Display } from './scene/displays';
+import { isForm, type Display } from './scene/displays';
+import { REST_POSE, poseCollider, posePoints, samePose, type FormPose } from './scene/formMotion';
 import { hasBody } from './scene/fitMap';
 import {
   applyLook,
@@ -30,6 +32,14 @@ interface Garment {
   cloth: ClothHandle;
   spec: ClothSpec;
   mesh: THREE.Mesh;
+  /** Where its pins sit with the form at rest, `[x0, y0, z0, ...]` in the order of `spec.pinned`. */
+  restPins: Float32Array;
+  /** The same wherever the form is now: what `movePins` is given (reused every frame). */
+  pins: Float32Array;
+  /** The pose the form was in when the garment was built: where `engine.reset` puts it back. */
+  builtIn: FormPose;
+  /** How far along +x its form's axis stands (0, or the twin's shift). */
+  axisX: number;
 }
 
 interface Loaded extends Garment {
@@ -42,6 +52,8 @@ interface Loaded extends Garment {
    * engine waits; otherwise `null`.
    */
   dropping: number | null;
+  /** The engine's handle for each of `restColliders()`, in that order. */
+  colliderHandles: readonly ColliderHandle[];
 }
 
 /**
@@ -70,6 +82,8 @@ export interface ShowcaseSnapshot {
   readonly gpuStepMs: number | null;
   /** The twin's latest positions (in the engine's space, beside the garment), or `null`. */
   readonly twinPositions: Float32Array | null;
+  /** Where the forms stand (see `Showcase.setPose`). */
+  readonly pose: FormPose;
 }
 
 /**
@@ -143,6 +157,18 @@ export class Showcase {
    * rebuilt per call) so the fit map, which compares them by identity, isn't rebuilt on every color.
    */
   private twinColliders: readonly ColliderSpec[] = [];
+  /**
+   * Where the forms stand (see `setPose`): the display, its colliders and the garment's pins have
+   * all made this move from rest.
+   */
+  private pose: FormPose = REST_POSE;
+  /**
+   * The pose last asked for, even while the forms couldn't move to it (see `canMove`): the next
+   * engine that can move them starts there, rather than sweeping them to it in one frame.
+   */
+  private wanted: FormPose = REST_POSE;
+  /** The display's and the twin's colliders in `pose`, kept until the pose changes (see `twinColliders`). */
+  private posed: { display: readonly ColliderSpec[]; twin: readonly ColliderSpec[] } | null = null;
 
   /**
    * Holds the display and the garment, shifted sideways by the stage offset. Engines simulate in
@@ -217,12 +243,13 @@ export class Showcase {
       return;
     }
     this.unload();
-    if (display !== this.display) {
-      this.display.object.removeFromParent();
-      this.display = display;
-      this.stage.add(display.object);
+    if (display !== this.display) this.swapDisplay(display);
+    if (isForm(display.id) && engine.info.capabilities.maxTurnSpeed > 0) {
+      this.pose = this.wanted;
+      this.posed = null;
     }
     this.placeTwin(twin);
+    this.poseDisplays();
     let added: ReturnType<Showcase['addGarments']> | null = null;
     // What the garment is built from; the visitor may pick something else while it compiles.
     const built = {
@@ -235,8 +262,10 @@ export class Showcase {
       print: this.print,
       fit: this.fit,
     };
+    let colliderHandles: ColliderHandle[] = [];
     try {
-      for (const collider of this.colliders()) engine.addCollider(collider);
+      // In the pose the forms are in now, so a form that has turned is where its colliders are.
+      colliderHandles = this.colliders().map((collider) => engine.addCollider(collider));
       added = this.addGarments(engine);
       for (const mesh of meshesOf(added)) setGarmentFade(mesh, 0);
       // Compile the material and allocate GPU buffers before the engine writes to them.
@@ -251,7 +280,7 @@ export class Showcase {
       for (const mesh of meshesOf(added)) disposeMesh(mesh);
       return;
     }
-    this.loaded = { factory, engine, ...added, dropping: null };
+    this.loaded = { factory, engine, ...added, colliderHandles, dropping: null };
     this.stepMs = 0;
     if (
       built.garment !== this.garment ||
@@ -288,10 +317,23 @@ export class Showcase {
       await this.useEngine(this.loaded.factory, display, twin);
       return;
     }
-    this.display.object.removeFromParent();
-    this.display = display;
-    this.stage.add(display.object);
+    this.swapDisplay(display);
     this.placeTwin(twin);
+  }
+
+  /**
+   * Puts another display on the stage, in the pose the forms are in if it is a form too (a new
+   * size mid-turn stays turned); anything else starts from rest. Displays are cached, so the one
+   * leaving goes back to rest.
+   */
+  private swapDisplay(display: Display): void {
+    poseObject(this.display.object, REST_POSE);
+    this.display.object.removeFromParent();
+    if (!isForm(display.id)) this.pose = REST_POSE;
+    this.display = display;
+    this.posed = null;
+    this.stage.add(display.object);
+    this.poseDisplays();
   }
 
   /**
@@ -309,12 +351,69 @@ export class Showcase {
       this.twin.display.object.removeFromParent();
       this.twin.display.object.position.x = 0; // displays are cached, and may stand alone later
     }
+    if (this.twin) poseObject(this.twin.display.object, REST_POSE);
     this.twin = twin;
     this.twinColliders = twin ? shiftColliders(twin.display.colliders, twin.shift) : [];
+    this.posed = null;
     if (twin) {
       twin.display.object.position.x = twin.shift;
       this.stage.add(twin.display.object);
     }
+    this.poseDisplays();
+  }
+
+  /**
+   * Whether the forms on this stage can move: the display is a form (a hanger stays on its arm)
+   * and the running engine can move colliders and pins.
+   */
+  get canMove(): boolean {
+    return this.maxTurnSpeed > 0;
+  }
+
+  /** How fast the forms on this stage may turn, rad/s (the engine's); 0 where they can't move. */
+  get maxTurnSpeed(): number {
+    if (!isForm(this.display.id)) return 0;
+    return this.loaded?.engine.info.capabilities.maxTurnSpeed ?? 0;
+  }
+
+  /**
+   * Moves the form (and the twin's) to `pose`, with everything that goes with it: what is drawn,
+   * the engine's colliders and the garments' pins, all by the same move from rest (see
+   * `posePoint`). Call it every frame before `step`; a pose that hasn't changed costs nothing.
+   * Where the forms can't move (`canMove`), it does nothing and they stay as they are.
+   */
+  setPose(pose: FormPose): void {
+    this.wanted = pose;
+    const l = this.loaded;
+    if (!l || !this.canMove || samePose(pose, this.pose)) return;
+    this.pose = pose;
+    this.posed = null;
+    this.poseDisplays();
+    const colliders = this.colliders();
+    colliders.forEach((collider, i) => l.engine.moveCollider(l.colliderHandles[i], collider));
+    for (const g of garmentsOf(l)) {
+      posePoints(g.restPins, pose, g.axisX, g.pins);
+      l.engine.movePins(g.cloth, g.pins);
+    }
+  }
+
+  /** Puts the drawn forms in the current pose (a hanger is never posed). */
+  private poseDisplays(): void {
+    const pose = isForm(this.display.id) ? this.pose : REST_POSE;
+    poseObject(this.display.object, pose);
+    if (this.twin) poseObject(this.twin.display.object, pose);
+  }
+
+  /** The display's colliders and the twin's, where the forms stand now. */
+  private posedColliders(): { display: readonly ColliderSpec[]; twin: readonly ColliderSpec[] } {
+    if (samePose(this.pose, REST_POSE))
+      return { display: this.display.colliders, twin: this.twinColliders };
+    const shift = this.twin?.shift ?? 0;
+    this.posed ??= {
+      display: this.display.colliders.map((c) => poseCollider(c, this.pose)),
+      twin: this.twinColliders.map((c) => poseCollider(c, this.pose, shift)),
+    };
+    return this.posed;
   }
 
   /**
@@ -360,14 +459,15 @@ export class Showcase {
   private restyle(): void {
     const l = this.loaded;
     if (!l) return;
-    applyLook(l.mesh, this.fabric, this.color, this.print, this.fitTo(this.display.colliders));
+    const colliders = this.posedColliders();
+    applyLook(l.mesh, this.fabric, this.color, this.print, this.fitTo(colliders.display));
     if (l.twin && this.twin)
       applyLook(
         l.twin.mesh,
         this.twinFabric ?? this.fabric,
         this.color,
         this.print,
-        this.fitTo(this.twinColliders),
+        this.fitTo(colliders.twin),
       );
   }
 
@@ -381,10 +481,18 @@ export class Showcase {
     this.dropsNext = true;
   }
 
+  /**
+   * Puts the cloth back at rest on the form as it stands now. An engine's own reset goes back to
+   * where the garment was built, so if the form has moved since, the garment is built again here.
+   */
   reset(): void {
     const l = this.loaded;
     if (!l) return;
     this.land(l);
+    if (garmentsOf(l).some((g) => !samePose(g.builtIn, this.pose))) {
+      this.rebuildGarment();
+      return;
+    }
     l.engine.reset(l.cloth);
     if (l.twin) l.engine.reset(l.twin.cloth);
   }
@@ -443,6 +551,7 @@ export class Showcase {
       stepMs: this.stepMs,
       gpuStepMs: l.engine.gpuStepMs?.() ?? null,
       twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
+      pose: this.pose,
     };
   }
 
@@ -486,8 +595,10 @@ export class Showcase {
       await this.transition(from, 0, (v) => meshes.forEach((m) => setGarmentFade(m, v)), 'base');
   }
 
+  /** Every collider the engine has, where it is now: the floor, the display's and the twin's. */
   private colliders(): readonly ColliderSpec[] {
-    return [FLOOR, ...this.display.colliders, ...this.twinColliders];
+    const posed = this.posedColliders();
+    return [FLOOR, ...posed.display, ...posed.twin];
   }
 
   /** Adds the garment to `engine`, and the twin's beside it while there is a twin. */
@@ -514,7 +625,15 @@ export class Showcase {
     if (shift !== 0) {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
     }
-    const colliders = shift === 0 ? display.colliders : this.twinColliders;
+    const restPins = new Float32Array(3 * garment.pinned.length);
+    garment.pinned.forEach((v, k) =>
+      restPins.set(garment.positions.subarray(3 * v, 3 * v + 3), 3 * k),
+    );
+    // Built where the form stands now: a rigid move, so the garment's rest lengths are the same.
+    const pose = isForm(display.id) ? this.pose : REST_POSE;
+    posePoints(garment.positions, pose, shift, garment.positions);
+    const posed = this.posedColliders();
+    const colliders = shift === 0 ? posed.display : posed.twin;
     const mesh = createGarmentMesh(garment, fabric, this.color, this.print, this.fitTo(colliders));
     this.stage.add(mesh);
     const spec: ClothSpec = {
@@ -526,7 +645,8 @@ export class Showcase {
       shearEdges: garment.shearEdges,
     };
     const cloth = engine.addCloth(spec, mesh);
-    return { cloth, spec, mesh };
+    const pins = posePoints(restPins, pose, shift);
+    return { cloth, spec, mesh, restPins, pins, builtIn: pose, axisX: shift };
   }
 
   private unload(): void {
@@ -535,6 +655,11 @@ export class Showcase {
     for (const mesh of meshesOf(this.loaded)) disposeMesh(mesh);
     this.loaded = null;
   }
+}
+
+/** Turns a drawn form to `pose`, about where its axis meets the floor (see `posePoint`). */
+function poseObject(object: THREE.Object3D, pose: FormPose): void {
+  object.rotation.set(0, pose.yaw, pose.lean, 'YXZ');
 }
 
 /** A garment and its twin's, if any. */

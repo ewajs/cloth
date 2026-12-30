@@ -11,8 +11,9 @@ export const JOLT_INFO: EngineInfo = {
     selfCollision: SELF_COLLISION,
     // Slivers in a flat hanger cut made its stretch spike past 2× (see docs/engines.md).
     evenEdges: true,
-    // Colliders become kinematic bodies and pins are written per substep (docs/engines.md).
-    motion: true,
+    // Colliders become kinematic bodies and pins are written per substep. Faster than this the
+    // skirt's folds pass through each other (docs/engines.md, "A form that moves").
+    maxTurnSpeed: 1.25,
   },
   homepage: 'https://github.com/jrouwe/JoltPhysics.js',
   license: {

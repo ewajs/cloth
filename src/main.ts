@@ -16,6 +16,7 @@ import { ClothGrabber } from './interaction/grabber';
 import { dropsIn, GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
+import { FormMotion } from './scene/formMotion';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import {
   createDisplays,
@@ -194,6 +195,9 @@ async function main(): Promise<void> {
     colors: COLORS.map((c) => c.id),
   };
   let state: AppState = readState(location.search, options);
+  // A link to a moving form: under reduced motion nothing starts moving by itself.
+  if (state.motion && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    state = { ...state, motion: null };
   /** What the showcases dress the garment in, from a state. */
   const lookOf = (s: AppState): GarmentLook => ({
     garment: s.garment,
@@ -279,6 +283,8 @@ async function main(): Promise<void> {
   let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
   /** The stage's one breeze: every showcase gets the same push each frame. */
   const breeze = new Breeze();
+  /** The stage's one motion: every form that can move makes the same move each frame. */
+  const formMotion = new FormMotion();
   const grabber = new ClothGrabber(
     canvas,
     studio.camera,
@@ -308,6 +314,7 @@ async function main(): Promise<void> {
     panel.size = s.size;
     panel.body = s.body;
     panel.fit = s.fit;
+    panel.motion = s.motion;
     panel.fabric = s.fabric;
     panel.print = s.print;
     panel.color = s.color;
@@ -778,9 +785,18 @@ async function main(): Promise<void> {
     change({ compare: state.compare === 'fabrics' ? null : 'fabrics' }),
   );
   panel.addEventListener('versus-fabric-change', (e) => change({ versusFabric: detail(e) }));
-  // The fit map is shown on a form, so turning it on from the hanger brings the form.
+  // The fit map is shown on a form, so turning it on from the hanger brings the form. It measures
+  // against a form standing still, so the form stops.
   panel.addEventListener('fit-toggle', () =>
-    change(state.fit ? { fit: false } : { fit: true, display: 'form' }),
+    change(state.fit ? { fit: false } : { fit: true, display: 'form', motion: null }),
+  );
+  // Only a form moves, so asking for it from the hanger brings the form (and the fit map goes off).
+  panel.addEventListener('motion-toggle', () =>
+    change(
+      state.motion
+        ? { motion: null }
+        : { motion: 'turn', fit: false, display: isForm(state.display) ? state.display : 'form' },
+    ),
   );
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
@@ -938,6 +954,7 @@ async function main(): Promise<void> {
       showcase,
       () => partner,
       () => controls.getDistance(),
+      formMotion,
     );
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
@@ -1084,7 +1101,16 @@ async function main(): Promise<void> {
     }
     const wind = breeze.advance(dt);
     const air = breeze.air;
-    for (const s of showcases()) s.step(dt, wind, air);
+    // Before the step: colliders and pins travel to the new pose across its substeps.
+    // No faster than the slowest engine on stage takes, so compared forms keep turning together.
+    const turnSpeeds = showcases()
+      .map((s) => s.maxTurnSpeed)
+      .filter((speed) => speed > 0);
+    const pose = formMotion.advance(dt, state.motion !== null, Math.min(...turnSpeeds));
+    for (const s of showcases()) {
+      s.setPose(pose);
+      s.step(dt, wind, air);
+    }
     turnForClip(dt);
     // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
     controls.update(dt);

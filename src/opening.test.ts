@@ -25,17 +25,18 @@ describe('the drop', () => {
 });
 
 describe('when the opening plays', () => {
-  const plain = { compare: null, fit: false } as const;
+  const plain = { compare: null, fit: false, motion: null } as const;
 
   it('plays on an ordinary visit or a shared look', () => {
     expect(playsOpening(plain, '', false)).toBe(true);
     expect(playsOpening(plain, '?garment=tee&color=wine', false)).toBe(true);
   });
 
-  it('stays away with reduced motion, comparisons and the fit map', () => {
+  it('stays away with reduced motion, comparisons, the fit map and a moving form', () => {
     expect(playsOpening(plain, '', true)).toBe(false);
-    expect(playsOpening({ compare: 'engines', fit: false }, '?compare', false)).toBe(false);
-    expect(playsOpening({ compare: null, fit: true }, '?fit', false)).toBe(false);
+    expect(playsOpening({ ...plain, compare: 'engines' }, '?compare', false)).toBe(false);
+    expect(playsOpening({ ...plain, fit: true }, '?fit', false)).toBe(false);
+    expect(playsOpening({ ...plain, motion: 'turn' }, '?motion=turn', false)).toBe(false);
   });
 
   it('stays out of tests that measure the garment at rest, unless asked for', () => {

@@ -40,14 +40,15 @@ export function dropsIn(garment: GarmentId): boolean {
 /**
  * Whether this visit starts with the opening. Not with reduced motion; not under `?debug`, whose
  * browser tests measure the garment at rest (`?debug&opening` plays it); and not on a link that asks
- * to look at something else first: a comparison or the fit map.
+ * to look at something else first: a comparison, the fit map or a
+ * moving form.
  */
 export function playsOpening(
-  state: Pick<AppState, 'compare' | 'fit'>,
+  state: Pick<AppState, 'compare' | 'fit' | 'motion'>,
   search: string,
   reducedMotion: boolean,
 ): boolean {
-  if (reducedMotion || state.compare !== null || state.fit) return false;
+  if (reducedMotion || state.compare !== null || state.fit || state.motion !== null) return false;
   const params = new URLSearchParams(search);
   return !params.has('debug') || params.has(OPENING_PARAM);
 }

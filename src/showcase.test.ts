@@ -21,7 +21,7 @@ function fakeEngine(id: string): ClothEngine {
   return {
     info: {
       id,
-      capabilities: { selfCollision: false, evenEdges: true, motion: false },
+      capabilities: { selfCollision: false, evenEdges: true, maxTurnSpeed: 0 },
     } as ClothEngine['info'],
     addCloth: vi.fn(() => ({ id: 1 })),
     removeCloth: vi.fn(),
@@ -263,5 +263,140 @@ describe('Showcase', () => {
     showcase.reset();
     expect(height()).toBe(0);
     expect(reset).toHaveBeenCalled();
+  });
+});
+
+describe('Showcase, with a form that moves', () => {
+  const look = {
+    garment: 'nightgown',
+    style: 'slip',
+    teeStyle: 'oversized',
+    fabric: 'satin',
+    color: '#ffffff',
+    print: 'none',
+  } as const;
+  const turned = { yaw: 1, lean: 0.02 };
+
+  /** Spies in place of the engine's methods these tests watch, with a handle per collider. */
+  function spy(engine: ClothEngine) {
+    let handles = 0;
+    const spies = {
+      addCollider: vi.fn<ClothEngine['addCollider']>(() => ({ id: handles++ })),
+      moveCollider: vi.fn<ClothEngine['moveCollider']>(),
+      movePins: vi.fn<ClothEngine['movePins']>(),
+      removeCloth: vi.fn(),
+      reset: vi.fn(),
+    };
+    Object.assign(engine, spies);
+    return spies;
+  }
+
+  /** A showcase running an engine that can move things (or can't), on the hanger or the form. */
+  async function moving(display: 'hanger' | 'form', motion = true) {
+    const ctx = { renderer: { compileAsync: () => Promise.resolve() } } as unknown as EngineContext;
+    const displays = createDisplays();
+    const on = displays.find((d) => d.id === display)!;
+    const showcase = new Showcase(ctx, new THREE.Scene(), new THREE.PerspectiveCamera(), on, look);
+    const engine = fakeEngine('fake');
+    (engine.info.capabilities as { maxTurnSpeed: number }).maxTurnSpeed = motion ? 2 : 0;
+    const spies = spy(engine);
+    await showcase.useEngine(fakeFactory(engine));
+    return { showcase, engine, on, displays, ...spies };
+  }
+
+  it('moves the drawn form, every collider but the floor and the pins, all alike', async () => {
+    const { showcase, on, moveCollider, movePins } = await moving('form');
+    expect(showcase.canMove).toBe(true);
+    showcase.setPose(turned);
+    expect(on.object.rotation.y).toBe(turned.yaw);
+    expect(on.object.rotation.z).toBe(turned.lean);
+    // One call per collider, with the handle it was added under; the floor's is the same plane.
+    const moves = moveCollider.mock.calls;
+    expect(moves.length).toBe(on.colliders.length + 1);
+    expect(moves.map(([handle]) => handle.id)).toEqual(moves.map((_, i) => i));
+    expect(moves[0][1].type).toBe('plane');
+    on.object.updateMatrixWorld();
+    const first = on.colliders[0];
+    const moved = moves[1][1];
+    if (first.type !== 'capsule' || moved.type !== 'capsule') throw new Error('a capsule');
+    const drawn = new THREE.Vector3(...first.a).applyMatrix4(on.object.matrixWorld);
+    expect(moved.a[0]).toBeCloseTo(drawn.x, 6);
+    expect(moved.a[1]).toBeCloseTo(drawn.y, 6);
+    expect(moved.a[2]).toBeCloseTo(drawn.z, 6);
+    // The pins: one point per pinned vertex, moved the same way.
+    const spec = showcase.snapshot()!.spec;
+    const [, pins] = movePins.mock.calls[0];
+    expect(pins.length).toBe(3 * spec.pinned.length);
+    const pin = new THREE.Vector3(
+      ...spec.positions.subarray(3 * spec.pinned[0], 3 * spec.pinned[0] + 3),
+    );
+    pin.applyMatrix4(on.object.matrixWorld);
+    expect(pins[0]).toBeCloseTo(pin.x, 5);
+    expect(pins[2]).toBeCloseTo(pin.z, 5);
+    expect(showcase.snapshot()!.pose).toEqual(turned);
+  });
+
+  it('asks the engine for nothing while the pose stays the same', async () => {
+    const { showcase, moveCollider, movePins } = await moving('form');
+    showcase.setPose(turned);
+    const calls = moveCollider.mock.calls.length;
+    showcase.setPose({ ...turned });
+    expect(moveCollider.mock.calls.length).toBe(calls);
+    expect(movePins.mock.calls.length).toBe(1);
+  });
+
+  it('leaves a hanger, and a form on an engine that cannot move it, where they are', async () => {
+    for (const { showcase, on, moveCollider, movePins } of [
+      await moving('hanger'),
+      await moving('form', false),
+    ]) {
+      expect(showcase.canMove).toBe(false);
+      showcase.setPose(turned);
+      expect(on.object.rotation.y).toBe(0);
+      expect(moveCollider).not.toHaveBeenCalled();
+      expect(movePins).not.toHaveBeenCalled();
+    }
+  });
+
+  it('builds a new garment where the form stands, and resets to there', async () => {
+    const { showcase, reset, removeCloth } = await moving('form');
+    const rest = showcase.snapshot()!.spec.positions.slice();
+    showcase.setPose(turned);
+    // The engine's own reset would go back to the pose the garment was built in: build it anew.
+    showcase.reset();
+    expect(reset).not.toHaveBeenCalled();
+    expect(removeCloth).toHaveBeenCalledTimes(1);
+    const built = showcase.snapshot()!.spec.positions;
+    expect(built[0]).not.toBeCloseTo(rest[0], 3);
+    // Same shape, turned: its height is the lean's doing only.
+    expect(built.length).toBe(rest.length);
+    // Built here, so now the engine's reset is right.
+    showcase.reset();
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts an engine that can move on the pose asked for while the last one could not', async () => {
+    const { showcase, on } = await moving('form', false);
+    showcase.setPose(turned);
+    const engine = fakeEngine('mover');
+    (engine.info.capabilities as { maxTurnSpeed: number }).maxTurnSpeed = 2;
+    const { addCollider, moveCollider } = spy(engine);
+    await showcase.useEngine(fakeFactory(engine));
+    expect(on.object.rotation.y).toBe(turned.yaw);
+    // Its colliders were added there, so nothing has to sweep to the pose.
+    const added = addCollider.mock.calls[1][0];
+    const first = on.colliders[0];
+    if (first.type !== 'capsule' || added.type !== 'capsule') throw new Error('a capsule');
+    expect(added.a[0]).not.toBeCloseTo(first.a[0], 3);
+    showcase.setPose(turned);
+    expect(moveCollider).not.toHaveBeenCalled();
+  });
+
+  it('puts a display back at rest when it leaves the stage', async () => {
+    const { showcase, on, displays } = await moving('form');
+    showcase.setPose(turned);
+    await showcase.setDisplay(displays[0]);
+    expect(on.object.rotation.y).toBe(0);
+    expect(showcase.snapshot()!.pose).toEqual({ yaw: 0, lean: 0 });
   });
 });
