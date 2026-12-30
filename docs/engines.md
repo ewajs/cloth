@@ -464,3 +464,33 @@ Veil runs the same checks and passes them (see [its section](#veil-webgpu-the-de
 
 The browser tests fail if any point sinks more than 1 cm into a collider or the mean stretch passes
 3%. NeDO's worst edge is a single strap edge next to the pins, sampled mid-swing.
+
+## A form that moves
+
+What the cloth hangs on can move while it runs: `moveCollider(handle, spec)` for each collider and
+`movePins(cloth, positions)` for each cloth's pinned vertices (one point per entry of
+`ClothSpec.pinned`, in that order), both called every frame before `step`. Within that step the
+colliders and pins travel from where they were to where they were sent, a little each substep, so
+the cloth is pushed and carried instead of finding a collider inside it. An engine that can't says
+so (`capabilities.motion`) and takes both calls as nothing.
+
+- **Jolt.** A collider is a static body until it first moves, then a kinematic one: before a
+  frame's substeps it gets the velocity that takes it to its new pose by the last of them
+  (`MoveKinematic`), and it is stopped on the first frame it isn't moved. Jolt's soft-body contacts
+  see a surface in motion, so friction drags the cloth along. Pinned vertices have no mass: each
+  substep they are written a step closer to their target in Jolt's vertex array, the way a grabbed
+  patch is. The long-range attachments measure from wherever the pins are, so they follow (unit
+  tested: a slip carried 60 cm sideways in a second goes with its pins and keeps its lengths).
+- **NeDO.** `collider.setTransform` and `body.setPinTargets`, with the world's
+  `kinematicInterpolation` on, which blends both across a frame's substeps and sweeps contacts
+  along the collider's path.
+- **Veil.** `updateCollider` already moves colliders this way; pins can't move yet (V2 in
+  [backlog.md](backlog.md)), so `capabilities.motion` is false and the form stands still.
+
+A capsule is given by its two ends, which don't say how it has turned about its own axis. Jolt and
+NeDO need a rotation, so the adapters build it up frame by frame as the shortest turn from the
+capsule's last direction to its new one (`src/engines/colliderPose.ts`). From the rest direction
+instead, the shortest turn flips once the capsule points the other way, half a turn in one frame.
+What is lost is spin about the capsule's own axis: a leg turning in place drags the cloth a little
+less than it would.
+
