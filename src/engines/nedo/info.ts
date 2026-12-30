@@ -5,7 +5,12 @@ export const NEDO_INFO: EngineInfo = {
   name: 'NeDO',
   backend: 'webgpu',
   requires: 'webgpu',
-  capabilities: { selfCollision: true, evenEdges: false, motion: true },
+  capabilities: {
+    selfCollision: true,
+    evenEdges: false,
+    // Clean up to 3.3 rad/s; at 4.9 the skirt tears through the form (docs/engines.md).
+    maxTurnSpeed: 2.5,
+  },
   homepage: 'https://github.com/zhojyu/nedo',
   license: {
     code: 'Apache-2.0',

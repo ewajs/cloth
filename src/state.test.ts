@@ -67,6 +67,7 @@ describe('readState', () => {
       breeze: false,
       wind: DEFAULT_WIND,
       fit: false,
+      motion: null,
       body: null,
     });
   });
@@ -92,6 +93,7 @@ describe('readState', () => {
       breeze: false,
       wind: DEFAULT_WIND,
       fit: true,
+      motion: null,
       body: null,
     });
   });
@@ -139,6 +141,22 @@ describe('stateToSearch', () => {
   it('writes the compare and fit switches before debug', () => {
     const state = { ...defaultState(OPTIONS), compare: 'engines', fit: true } as const;
     expect(stateToSearch(state, OPTIONS, true)).toBe('?compare&fit&debug');
+  });
+
+  it('reads and writes a moving form, on a form only, and without the fit map', () => {
+    const moving = readState('?display=form&motion=turn', OPTIONS);
+    expect(moving.motion).toBe('turn');
+    expect(stateToSearch(moving, OPTIONS)).toBe('?display=form&motion=turn');
+    expect(readState('?display=form&motion=cartwheel', OPTIONS).motion).toBeNull();
+    expect(readState('?display=hanger&motion=turn', OPTIONS).motion).toBeNull();
+    expect(readState('?motion=turn', OPTIONS).motion).toBeNull();
+    // The fit map measures against a form standing still.
+    expect(readState('?display=form&fit&motion=turn', OPTIONS)).toMatchObject({
+      fit: false,
+      motion: 'turn',
+    });
+    // Moving the garment to the hanger stops it.
+    expect(withGarment({ ...moving, display: 'hanger' }, OPTIONS).motion).toBeNull();
   });
 
   it('reads the fit map only on the dress form, where it is measured', () => {

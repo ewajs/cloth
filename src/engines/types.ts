@@ -69,11 +69,13 @@ export interface EngineInfo {
      */
     readonly meshDetail?: Partial<Record<FabricId, number>>;
     /**
-     * Whether what the cloth hangs on can move while it runs: `moveCollider` and `movePins` every
-     * frame, with the cloth following. Where it is false both are accepted and do nothing, and the
-     * panel says the form stands still on this engine.
+     * How fast what the cloth hangs on may turn while it runs, rad/s: the fastest the form turned
+     * in our measurements with the cloth staying out of it and not tangling (docs/engines.md, "A
+     * form that moves"). The stage never turns a form faster than its engine's. 0 where the engine
+     * can't move colliders and pins at all: `moveCollider` and `movePins` are accepted and do
+     * nothing, and the panel says the form stands still on this engine.
      */
-    readonly motion: boolean;
+    readonly maxTurnSpeed: number;
   };
   /** Project page, linked from the credits. */
   readonly homepage: string;
@@ -112,15 +114,15 @@ export interface ClothEngine {
    * Moves a collider to `spec`'s pose: the same shape and radius it was added with, somewhere else.
    * Call it before `step`, every frame while it moves; within that step the collider travels from
    * where it was to here, blended across the engine's substeps, so the cloth is pushed and dragged
-   * along instead of finding the collider inside it. Does nothing where `capabilities.motion` is
-   * false.
+   * along instead of finding the collider inside it. Does nothing where `capabilities.maxTurnSpeed`
+   * is 0.
    */
   moveCollider(collider: ColliderHandle, spec: ColliderSpec): void;
   /**
    * Moves a cloth's pinned vertices: `positions` is `[x0, y0, z0, ...]`, one point per entry of
    * `ClothSpec.pinned`, in that order. Call it before `step`, as `moveCollider`; the pins travel
    * there across the substeps and the cloth follows. `reset` puts them back where the cloth was
-   * built. Does nothing where `capabilities.motion` is false.
+   * built. Does nothing where `capabilities.maxTurnSpeed` is 0.
    */
   movePins(cloth: ClothHandle, positions: Float32Array): void;
   /** Advances by one render frame; the engine picks its own substeps. Also syncs bound meshes. */

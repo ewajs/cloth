@@ -369,7 +369,7 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
-Below the colors sit the actions: Reset · Spin · Breeze, then Shuffle, then Copy link · Save photo · Record
+Below the colors sit the actions: Reset · Spin · Breeze · Sway, then Shuffle, then Copy link · Save photo · Record
 clip (`src/share.ts`, `src/clip.ts`). The sharing row shows short words (Link · Photo · Clip, in
 Spanish Enlace · Foto · Clip) so it fits one row and the panel fits a 900 px tall window; each
 button's accessible name is the full phrase and contains its word (WCAG's label in name), so a voice
@@ -489,7 +489,14 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
 - **No swipe for a gust.** Tried and left out: a quick swipe on the background is also how people
   flick the camera around. Waiting to tell them apart would make every orbit start late, and not
   waiting turns the garment away from the gust.
-- **Toggles keep their label.** Spin and Breeze show their state with `aria-pressed` (filled when
+- **Sway.** A toggle after Breeze: the form turns three quarters of the way round and back every
+  6 s (12 s on Jolt, which tangles faster), with a slight lean, and the garment follows (docs/architecture.md, "A form that moves"). It eases in
+  and out over 1.5 s; turned off, the form stays where it stopped. From the hanger it brings the
+  form, as the fit map does. On an engine that can't move the form it stays in the row, off, with
+  the reason on a line under the buttons ("The form can't move on Veil yet"). Like the breeze it
+  stays available under reduced motion, but never starts by itself there: a `?motion=turn` link
+  opens with the form still. In Spanish: Vaivén.
+- **Toggles keep their label.** Spin, Breeze and Sway show their state with `aria-pressed` (filled when
   on) and Spin's icon, never by changing their text, so the row never reflows.
 - **Loading pill.** "Loading NeDO…" in the middle of the stage, but only when a load takes more
   than 250 ms, so quick switches don't flash it. The spinner stops under reduced motion.
