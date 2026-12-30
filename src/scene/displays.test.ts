@@ -6,7 +6,17 @@ import type { Vec3 } from '../engines/types';
 import { SIZES } from '../garments/sizes';
 import { STYLES } from '../garments/styles';
 import { createDisplays } from './displays';
-import { armColliders, createDressForm, dressForm, formArms, SHOULDER_Y } from './dressForm';
+import {
+  armColliders,
+  createDressForm,
+  dressForm,
+  formArms,
+  SHOULDER_Y,
+  STAND_POLE,
+  walkerForm,
+} from './dressForm';
+import { hasBody, isBody } from './fitMap';
+import { poseCollider } from './formMotion';
 
 describe('displays', () => {
   const displays = createDisplays();
@@ -57,14 +67,65 @@ describe('displays', () => {
   });
 });
 
+describe("the dress form's pole", () => {
+  const form = createDisplays().find((d) => d.id === 'form')!;
+  const pole = STAND_POLE as Extract<typeof STAND_POLE, { type: 'capsule' }>;
+
+  it('collides from the floor into the torso, and the walking form, which hangs, has none', () => {
+    expect(pole.a).toEqual([0, 0, 0]);
+    // Its top is inside the body: no gap for the cloth to get between them.
+    const inside = dressForm().some((c) => distanceToSegment(pole.b, c.a, c.b) < c.radius);
+    expect(inside).toBe(true);
+    const walker = createDisplays(1, undefined, 'walker').find((d) => d.id === 'form')!;
+    expect(walker.colliders).toEqual(walkerForm());
+    expect(walker.rig!.bones).toHaveLength(walker.colliders.length);
+  });
+
+  it.each(SIZES)(
+    'is wide enough that a usual edge of a size $label skirt resting flat on it clears the pole',
+    ({ girth }) => {
+      const sized = createDisplays(girth).find((d) => d.id === 'form')!;
+      const stand = sized.object.children.find((o) => o.name === 'stand') as THREE.Mesh;
+      const drawn = (stand.geometry as THREE.CylinderGeometry).parameters.radiusTop;
+      for (const style of STYLES) {
+        const { positions: p, triangles: t } = sized.buildGarment('nightgown', style.params);
+        // How far each edge below the torso reaches across, seen from above.
+        const across: number[] = [];
+        for (let i = 0; i < t.length; i += 3)
+          for (let j = 0; j < 3; j++) {
+            const [a, b] = [3 * t[i + j], 3 * t[i + ((j + 1) % 3)]];
+            if (Math.max(p[a + 1], p[b + 1]) > pole.b[1]) continue;
+            across.push(Math.hypot(p[a] - p[b], p[a + 2] - p[b + 2]));
+          }
+        if (across.length === 0) continue; // the babydoll ends above the pole
+        const median = across.sort((x, y) => x - y)[across.length >> 1];
+        const nearest = Math.sqrt(pole.radius ** 2 - (median / 2) ** 2);
+        expect(nearest, style.id).toBeGreaterThan(drawn);
+      }
+    },
+  );
+
+  it('keeps its foot on the base while the form turns and leans', () => {
+    const posed = poseCollider(STAND_POLE, { yaw: 1, lean: 0.1 }) as typeof pole;
+    expect(Math.hypot(...posed.a)).toBeCloseTo(0, 9);
+    expect(Math.hypot(posed.b[0], posed.b[2])).toBeGreaterThan(0.01);
+    expect(isBody(posed)).toBe(false); // still the stand once moved
+  });
+
+  it('is no body for the fit map', () => {
+    expect(form.colliders.filter(isBody)).toEqual(dressForm());
+    expect(hasBody([STAND_POLE])).toBe(false);
+  });
+});
+
 describe('the form with arms (for tops)', () => {
   const plain = createDisplays().find((d) => d.id === 'form')!;
   const armed = createDisplays(1, undefined, 'arms').find((d) => d.id === 'form')!;
   const arms = formArms();
 
   it('adds the two arms to the colliders and leaves the armless form as it was', () => {
-    expect(plain.colliders).toEqual(dressForm());
-    expect(armed.colliders).toEqual([...dressForm(), ...arms.flatMap(armColliders)]);
+    expect(plain.colliders).toEqual([...dressForm(), STAND_POLE]);
+    expect(armed.colliders).toEqual([...dressForm(), ...arms.flatMap(armColliders), STAND_POLE]);
   });
 
   it('holds the arms out, mirrored, clear of the bust for a sleeve to pass under', () => {

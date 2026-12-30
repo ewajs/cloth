@@ -13,6 +13,7 @@ export const JOLT_INFO: EngineInfo = {
     layers: false,
     // Slivers in a flat hanger cut made its stretch spike past 2× (see docs/engines.md).
     evenEdges: true,
+    stand: true,
     // Colliders become kinematic bodies and pins are written per substep. Faster than this the
     // skirt's folds pass through each other (docs/engines.md, "A form that moves").
     maxTurnSpeed: 1.25,

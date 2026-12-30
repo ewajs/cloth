@@ -251,6 +251,12 @@ nightgowns.
   It has no stand at all: it always hangs from its rod, over the base. A garment says whether
   there are legs under it with `walks` (`GarmentRules`): nightgowns, jeans and the skirt do, tops
   don't yet (the form with arms has no legs).
+- **The pole is a collider of the display, not of the form** (`STAND_POLE`, marked `stand`), so a
+  skirt blown back rests against it. `dressForm()` stays the body alone: the drawn torso, the bones,
+  the garments and the fit map are all made from it. It is a capsule 25 mm in radius around a pole
+  drawn 11 mm, because engines collide the cloth's vertices and the cloth between two of them cuts
+  the corner. NeDO isn't given it (`capabilities.stand`): a long hem got caught on it. The legs
+  form's rods have none: they are 9 cm long, under the ankles.
 - Unlike the turn, the walk doesn't stop where it is: turned off, the limbs ease back to standing
   over 1.5 s while the legs keep their rhythm, so a form never freezes mid-stride.
 - **A garment is always built on a standing form.** It can be turned with the form (a rigid

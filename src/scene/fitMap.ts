@@ -38,12 +38,13 @@ const FAR = 10;
 /**
  * The fit map's color node for a garment simulated around `colliders` (the display's, in the
  * garment's own space). The gap is measured per vertex, where the engines write the cloth, and
- * interpolated across each triangle. Planes (the floor) are left out: only the body counts.
+ * interpolated across each triangle. Planes (the floor) and the stand are left out: only the body
+ * counts.
  */
 export function fitColor(colliders: readonly ColliderSpec[]) {
   const p = positionLocal;
   let gap: Node<'float'> = float(FAR);
-  for (const c of colliders) {
+  for (const c of colliders.filter(isBody)) {
     if (c.type === 'sphere') {
       gap = min(gap, length(p.sub(vec3(...c.center))).sub(c.radius));
     } else if (c.type === 'capsule') {
@@ -65,7 +66,12 @@ export function fitColor(colliders: readonly ColliderSpec[]) {
   return mix(fitted, color(FIT_COLORS.loose), smoothstep(FITTED, LOOSE, atVertex));
 }
 
+/** Whether `collider` is part of a body: not the floor or a base (planes), nor a form's stand. */
+export function isBody(collider: ColliderSpec): boolean {
+  return collider.type !== 'plane' && !(collider.type === 'capsule' && collider.stand);
+}
+
 /** Whether `colliders` has a body to measure the fit against (the hanger has none). */
 export function hasBody(colliders: readonly ColliderSpec[]): boolean {
-  return colliders.some((c) => c.type !== 'plane');
+  return colliders.some(isBody);
 }

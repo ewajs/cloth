@@ -28,6 +28,7 @@ import {
   legsJoints,
   LEGS_BASE_TOP,
   pantsFrame,
+  STAND_POLE,
   topFrame,
   walkerForm,
 } from './dressForm';
@@ -357,7 +358,7 @@ function formDisplay(girth: number, body: Body | undefined, kind: FormKind): Dis
   return {
     id: 'form',
     object: createDressForm(form, formArmList),
-    colliders: [...form, ...formArmList.flatMap(armColliders)],
+    colliders: [...form, ...formArmList.flatMap(armColliders), STAND_POLE],
     // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
     // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
     focus: forTops ? ARMS_FOCUS : [0, 0.98, 0],

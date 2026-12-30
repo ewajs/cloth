@@ -189,6 +189,28 @@ const TORSO_RINGS = 140;
 const TORSO_SEGMENTS = 72;
 const TORSO_INSET = 0.005;
 
+/** Radius of the dress form's pole as drawn, meters. */
+const POLE_RADIUS = 0.011;
+/**
+ * Radius of the pole's collider, meters: wider than the pole, because engines collide the cloth's
+ * vertices, and cloth stretched flat between two of them cuts the corner in front of the pole. This
+ * hides the pole behind a usual edge of every style and size (see the test), not behind the widest
+ * diagonals (68 mm on the XL maxi, which would take 36 mm and hold skirts visibly off the pole).
+ */
+const POLE_COLLIDER_RADIUS = 0.025;
+
+/**
+ * The collider of the dress form's pole, from the floor into the torso, so a skirt blown back rests
+ * against it. A display adds it after the form's own capsules (`dressForm` is the body alone, which
+ * the drawn torso, the bones and the garments are built from). Its foot is on the form's axis at the
+ * floor, where a leaning form pivots, so it stays on the base. The legs form's two rods have none:
+ * they are 9 cm long, under the ankles, and gone while the form walks.
+ */
+export const STAND_POLE: ColliderSpec = {
+  ...capsule([0, 0, 0], [0, TORSO_BOTTOM, 0], POLE_COLLIDER_RADIUS),
+  stand: true,
+};
+
 /** How the drawn torso is fitted inside the capsules (see `formRings`). */
 export const TORSO: FormRingOptions = {
   bottom: TORSO_BOTTOM,
@@ -245,7 +267,10 @@ export function createDressForm(
   knob.position.y = TORSO_TOP + 0.026;
   group.add(cap, knob);
 
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, TORSO_BOTTOM, 16), metal);
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(POLE_RADIUS, POLE_RADIUS, TORSO_BOTTOM, 16),
+    metal,
+  );
   pole.position.y = TORSO_BOTTOM / 2;
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.03, 32), metal);
   collar.position.y = TORSO_BOTTOM - 0.012;
