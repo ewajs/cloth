@@ -1,4 +1,4 @@
-import type { Vec3 } from '../engines/types';
+import type { AirFlow, Vec3 } from '../engines/types';
 
 /** Mean horizontal push, m/s²: the cloth leans about 8 degrees off vertical. */
 export const BREEZE_STRENGTH = 1.4;
@@ -31,12 +31,30 @@ export function breezeAt(t: number): Vec3 {
   return [strength * Math.cos(heading), 0, -strength * Math.sin(heading)];
 }
 
+/**
+ * Mean air speed of the breeze, m/s, for engines that model air (`ClothEngine.setAirVelocity`):
+ * they make their own gusts around it, `GUST_DEPTH` deep, travelling downwind. Tuned so a slip on
+ * the hanger sways about as far as with the push above (see docs/veil-gate.md).
+ */
+export const BREEZE_AIR_SPEED = 0.85;
+
+/**
+ * The breeze at time `t` seconds as moving air: the same heading as `breezeAt`, at the mean speed;
+ * the gusts are left to the engine.
+ */
+export function airAt(t: number): AirFlow {
+  const heading = HEADING + WANDER * Math.sin(2 * Math.PI * WANDER_HZ * t);
+  const v = BREEZE_AIR_SPEED;
+  return { velocity: [v * Math.cos(heading), 0, -v * Math.sin(heading)], gustiness: GUST_DEPTH };
+}
+
 /** The strongest push `breezeAt` can return, m/s². */
 export const BREEZE_MAX = BREEZE_STRENGTH * (1 + GUST_DEPTH);
 
 /** How long the breeze takes to rise or die down, seconds, so toggling it never jerks the cloth. */
 const BREEZE_RAMP_S = 1.5;
 const CALM: Vec3 = [0, 0, 0];
+const STILL_AIR: AirFlow = { velocity: CALM, gustiness: 0 };
 
 /**
  * The one breeze on stage: whether the visitor turned it on, how strong it is now (rising and
@@ -63,9 +81,24 @@ export class Breeze {
     this.#level = Math.min(1, Math.max(0, this.#level + (this.#on ? change : -change)));
     if (this.#level === 0) return CALM;
     this.#time += dt;
-    // Ease in and out, so the push starts and stops gently.
-    const level = this.#level * this.#level * (3 - 2 * this.#level);
+    const level = this.#eased();
     const [x, y, z] = breezeAt(this.#time);
     return [x * level, y * level, z * level];
+  }
+
+  /** This frame's breeze as moving air (see `airAt`), ramped like the push. */
+  get air(): AirFlow {
+    if (this.#level === 0) return STILL_AIR;
+    const level = this.#eased();
+    const {
+      velocity: [x, y, z],
+      gustiness,
+    } = airAt(this.#time);
+    return { velocity: [x * level, y * level, z * level], gustiness };
+  }
+
+  /** The level eased in and out, so the breeze starts and stops gently. */
+  #eased(): number {
+    return this.#level * this.#level * (3 - 2 * this.#level);
   }
 }

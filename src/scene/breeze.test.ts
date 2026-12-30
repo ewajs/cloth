@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREEZE_MAX, BREEZE_STRENGTH, Breeze, breezeAt } from './breeze';
+import { BREEZE_AIR_SPEED, BREEZE_MAX, BREEZE_STRENGTH, Breeze, airAt, breezeAt } from './breeze';
 
 const samples = Array.from({ length: 2000 }, (_, i) => breezeAt(i * 0.05));
 const strength = ([x, , z]: readonly number[]) => Math.hypot(x, z);
@@ -63,5 +63,18 @@ describe('Breeze', () => {
     breeze.on = false;
     expect(strength(breeze.advance(1 / 60))).toBeGreaterThan(0); // eases out, no jerk
     expect(run(breeze, 2)).toEqual([0, 0, 0]);
+  });
+
+  it('gives the same breeze as moving air: still when calm, the mean speed when full', () => {
+    const breeze = new Breeze();
+    expect(strength(breeze.air.velocity)).toBe(0);
+    breeze.on = true;
+    run(breeze, 2);
+    expect(strength(breeze.air.velocity)).toBeCloseTo(BREEZE_AIR_SPEED, 6);
+    expect(breeze.air.gustiness).toBeGreaterThan(0);
+    // Same heading as the push.
+    const [px, , pz] = breezeAt(2);
+    const [ax, , az] = airAt(2).velocity;
+    expect(Math.atan2(az, ax)).toBeCloseTo(Math.atan2(pz, px), 6);
   });
 });

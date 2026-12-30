@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type {
+  AirFlow,
   ClothEngine,
   ClothHandle,
   ClothSpec,
@@ -58,6 +59,8 @@ export interface ShowcaseSnapshot {
   readonly colliders: readonly ColliderSpec[];
   /** Mean CPU time of `engine.step` over the last frames, ms (GPU work is not included). */
   readonly stepMs: number;
+  /** GPU time of the solver on a recent frame, ms, for engines that measure it; otherwise `null`. */
+  readonly gpuStepMs: number | null;
   /** The twin's latest positions (in the engine's space, beside the garment), or `null`. */
   readonly twinPositions: Float32Array | null;
 }
@@ -83,6 +86,8 @@ const FLOOR: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: 0 };
 
 /** Weight of the newest frame in the running mean of step time. */
 const STEP_MS_SMOOTHING = 0.05;
+/** No wind, as moving air. */
+const STILL_AIR: AirFlow = { velocity: [0, 0, 0], gustiness: 0 };
 
 /**
  * Owns what is on stage: the display (hanger or dress form), the active engine and the garment it
@@ -355,11 +360,12 @@ export class Showcase {
 
   /**
    * Advances the cloth by `frameDt` seconds, pushed by `wind` (m/s², the stage's `Breeze`, shared
-   * by every showcase so compared engines feel the same gusts).
+   * by every showcase so compared engines feel the same gusts), or by `air` (the same breeze as
+   * moving air) for engines that model air.
    */
-  step(frameDt: number, wind: Vec3 = [0, 0, 0]): void {
+  step(frameDt: number, wind: Vec3 = [0, 0, 0], air: AirFlow = STILL_AIR): void {
     if (!this.loaded) return;
-    this.blow(this.loaded.engine, wind);
+    this.blow(this.loaded.engine, wind, air);
     const start = performance.now();
     this.loaded.engine.step(frameDt);
     const ms = performance.now() - start;
@@ -367,9 +373,12 @@ export class Showcase {
   }
 
   /** Hands this frame's wind to the engine; once calm, it says so once and then stays quiet. */
-  private blow(engine: ClothEngine, wind: Vec3): void {
+  private blow(engine: ClothEngine, wind: Vec3, air: AirFlow): void {
     const windy = wind[0] !== 0 || wind[1] !== 0 || wind[2] !== 0;
-    if (windy || this.windy) engine.setWind(wind);
+    if (windy || this.windy) {
+      if (engine.setAirVelocity) engine.setAirVelocity(air);
+      else engine.setWind(wind);
+    }
     this.windy = windy;
   }
 
@@ -383,6 +392,7 @@ export class Showcase {
       spec: l.spec,
       colliders: this.colliders(),
       stepMs: this.stepMs,
+      gpuStepMs: l.engine.gpuStepMs?.() ?? null,
       twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
     };
   }

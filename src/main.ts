@@ -35,7 +35,14 @@ import {
   photoFileName,
 } from './share';
 import { shuffleLook } from './shuffle';
-import { SlowEngineGuard, forgetSlow, localStore, rememberSlow, wasSlow } from './slowEngine';
+import {
+  SlowEngineGuard,
+  forgetSlow,
+  localStore,
+  migrateSlowRecord,
+  rememberSlow,
+  wasSlow,
+} from './slowEngine';
 import { ThemeController } from './theme';
 import {
   isDebug,
@@ -80,8 +87,11 @@ const DRAG_HINT_DELAY_MS = 1200;
 
 /** How often the fps readout (and the debug overlay) refresh, seconds. */
 const READOUT_INTERVAL = 0.5;
-/** The engine shown instead when the default one is too slow on this device (see `slowEngine.ts`). */
-const SLOW_FALLBACK = 'jolt';
+/**
+ * The engine shown instead when the default one is too slow on this device (see `slowEngine.ts`)
+ * or fails to start: Jolt, which runs on the CPU, so it doesn't share the GPU's trouble.
+ */
+const FALLBACK = 'jolt';
 /**
  * `?debug&frameDelay=100` holds every frame of any engine but the fallback this many milliseconds,
  * so browser tests can see the switch to it without a slow device.
@@ -183,12 +193,13 @@ async function main(): Promise<void> {
   });
   const displayOf = (s: AppState, cache = displaysFor): Display =>
     cache(s.size, s.body, garmentById(s.garment).form).find((d) => d.id === s.display)!;
-  /** The engine shown when the default is too slow here, if it runs here. */
-  const slowFallback =
-    ENGINES.find((f) => f.info.id === SLOW_FALLBACK && f.isSupported(ctx)) ?? null;
+  /** The engine shown when the default is too slow or fails here, if it runs here. */
+  const slowFallback = ENGINES.find((f) => f.info.id === FALLBACK && f.isSupported(ctx)) ?? null;
   const store = localStore();
+  migrateSlowRecord(store);
   /** Whether the best engine was found too slow in this browser (now, or on an earlier visit). */
-  let defaultTooSlow = slowFallback !== null && wasSlow(store, navigator.userAgent);
+  let defaultTooSlow =
+    slowFallback !== null && wasSlow(store, defaultEngine(ctx)?.info.id ?? '', navigator.userAgent);
   /** The engine to start when the visitor asked for none: the best supported, unless too slow. */
   const automaticEngine = (): EngineFactory | null =>
     defaultTooSlow ? slowFallback : defaultEngine(ctx);
@@ -213,9 +224,17 @@ async function main(): Promise<void> {
   /** How far the image is shifted left of center, as a fraction of the width (see `setViewShift`). */
   let viewShift = 0;
   const showcases = (): readonly Showcase[] => (partner ? [showcase, partner] : [showcase]);
-  /** The supported engine other than `engine`, to compare it with. */
-  const otherEngine = (engine: EngineFactory | null): EngineFactory | null =>
-    ENGINES.find((f) => f !== engine && f.isSupported(ctx)) ?? null;
+  /**
+   * The supported engine to compare `engine` with: `versus` (the state's) if it is another one that
+   * runs here, otherwise the next one in the engines' order.
+   */
+  const otherEngine = (
+    engine: EngineFactory | null,
+    versus: string | null = state.versus,
+  ): EngineFactory | null => {
+    const others = ENGINES.filter((f) => f !== engine && f.isSupported(ctx));
+    return others.find((f) => f.info.id === versus) ?? others[0] ?? null;
+  };
   /** The same setup in the size it is compared with (see `comparedSize`). */
   const comparedState = (s: AppState): AppState => ({
     ...s,
@@ -271,6 +290,8 @@ async function main(): Promise<void> {
     panel.print = s.print;
     panel.color = s.color;
     panel.compare = s.compare;
+    panel.versusId =
+      s.compare === 'engines' ? (otherEngine(factoryOf(s), s.versus)?.info.id ?? null) : null;
     writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
@@ -327,7 +348,8 @@ async function main(): Promise<void> {
       const look = lookOf(next);
       for (const s of showcases()) s.setLook(look);
     }
-    if (next.compare === 'engines' && prev.compare !== 'engines') await startPartner();
+    if (next.compare === 'engines' && (prev.compare !== 'engines' || next.versus !== prev.versus))
+      await startPartner();
   }
 
   /**
@@ -447,12 +469,16 @@ async function main(): Promise<void> {
 
   /**
    * After `failed` could not start: if another engine still runs, the state, panel and URL go back
-   * to it. If none does (the first load, or the old engine was already unloaded), the next
-   * supported engine starts, so the visitor still sees a cloth.
+   * to it. If none does (the first load, or the old engine was already unloaded), the fallback
+   * (Jolt, on the CPU) starts, or else the next supported engine, so the visitor still sees a cloth.
    */
   async function recover(failed: EngineFactory): Promise<void> {
     const running = showcase.engine;
-    const fallback = running ?? ENGINES.find((f) => f !== failed && f.isSupported(ctx)) ?? null;
+    const fallback =
+      running ??
+      (slowFallback !== failed ? slowFallback : null) ??
+      ENGINES.find((f) => f !== failed && f.isSupported(ctx)) ??
+      null;
     state = { ...state, engine: fallback?.info.id ?? null };
     show(state);
     panel.engineId = fallback?.info.id ?? null;
@@ -635,7 +661,7 @@ async function main(): Promise<void> {
   /**
    * The running engine stayed below 15 fps. If it was the automatic choice, the fallback takes over
    * (the state and the URL say so, as when an engine fails to start) and this browser remembers it,
-   * so later visits start on the fallback. If the visitor asked for it (`?engine=nedo`, or picked
+   * so later visits start on the fallback. If the visitor asked for it (`?engine=veil`, or picked
    * it), it keeps running and the switch is only offered.
    */
   function onSlow(measured: number): void {
@@ -649,7 +675,7 @@ async function main(): Promise<void> {
       return;
     }
     defaultTooSlow = true;
-    rememberSlow(store, navigator.userAgent, measured, Date.now());
+    rememberSlow(store, slow.info.id, navigator.userAgent, measured, Date.now());
     setSlowNotice({ kind: 'switched', slow, fallback: slowFallback, fps });
     change({ engine: slowFallback.info.id });
   }
@@ -661,7 +687,7 @@ async function main(): Promise<void> {
     if (kind === 'switched') {
       // Asked for by name now, so it is never switched away from on its own again.
       defaultTooSlow = false;
-      forgetSlow(store);
+      forgetSlow(store, slow.info.id);
       change({ engine: slow.info.id });
     } else {
       change({ engine: fallback.info.id });
@@ -676,7 +702,8 @@ async function main(): Promise<void> {
       next.display !== state.display ||
       patch.size !== undefined ||
       patch.body !== undefined ||
-      patch.compare !== undefined;
+      patch.compare !== undefined ||
+      patch.versus !== undefined;
     // While a clip records these would move the camera or swap the stage mid-turn.
     if ((panel.loading || clip !== null) && reloads) return;
     grabber.cancel();
@@ -713,6 +740,7 @@ async function main(): Promise<void> {
   panel.addEventListener('compare-toggle', () =>
     change({ compare: state.compare === 'engines' ? null : 'engines' }),
   );
+  panel.addEventListener('versus-change', (e) => change({ versus: detail(e) }));
   panel.addEventListener('compare-sizes-toggle', () =>
     change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
   );
@@ -995,7 +1023,8 @@ async function main(): Promise<void> {
       }
     }
     const wind = breeze.advance(dt);
-    for (const s of showcases()) s.step(dt, wind);
+    const air = breeze.air;
+    for (const s of showcases()) s.step(dt, wind, air);
     turnForClip(dt);
     // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
     controls.update(dt);

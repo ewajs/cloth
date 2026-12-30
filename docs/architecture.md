@@ -4,8 +4,9 @@
 
 A free, public, non-commercial demo that shows a generic nightgown simulated in real time, with a
 switch to change the cloth engine live. Engines plug in behind one small interface so new ones can be
-added without touching the scene, garments or UI. A later commercial build can drop the
-non-commercial engine (NeDO) entirely.
+added without touching the scene, garments or UI. Three engines: Veil (our own XPBD solver, the
+default on WebGPU), NeDO and Jolt (the fallback without WebGPU). A later commercial build can drop
+the non-commercial engine (NeDO) entirely.
 
 ## Stack
 
@@ -34,6 +35,7 @@ src/
   engines/           (how each engine works and is tuned: docs/engines.md)
     types.ts         ClothEngine / EngineFactory interfaces (the only thing the app talks to)
     registry.ts      list of engines in order of preference; first supported one is the default
+    veil/            Veil: tiny factory + lazily loaded adapter over @ewajs/veil (fabric presets, convert.ts)
     nedo/            NeDO: tiny factory (index.ts) + lazily loaded engine and weights
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          the kinds of garment and what each is offered in (garments.ts), parametric
@@ -105,7 +107,8 @@ current ratio.
 
 Below about 15 fps a lower resolution can't rescue an engine: NeDO on Linux Chrome sits at 3 fps
 at pixel ratio 1, because Chrome validates every indirect dispatch on the CPU (see
-verification.md). `SlowEngineGuard` takes over where `AdaptiveResolution` gives up. It is fed every
+verification.md), and a GPU engine can meet the same on any device. The guard watches whichever
+engine runs, so it covers the default (Veil) as it covered NeDO. `SlowEngineGuard` takes over where `AdaptiveResolution` gives up. It is fed every
 frame's duration, like `AdaptiveResolution`, and trips once when the running engine stays under
 15 fps for three consecutive one-second windows, after a 3 s warm-up. It doesn't wait for the
 resolution to step down through every ratio (that takes 12 s or more): at 15 fps the problem is
@@ -116,15 +119,17 @@ not pixels.
   or display loading, a clip recording and two stages side by side pause it, and the warm-up
   starts again after a pause, since each changes what the GPU does. Jolt isn't watched: it is
   where a slow engine falls back to.
-- **What tripping does depends on who chose NeDO.** If it was the automatic default (no engine in
-  the URL and none picked), `main.ts` switches to Jolt: the state and the URL say `engine=jolt`,
-  as when an engine fails to start. A notice says why ("NeDO ran at 3 fps on this device, so we
-  switched to Jolt", with "Try NeDO anyway"). If the visitor asked for NeDO (`?engine=nedo` or a
-  pick), it keeps running and the notice offers "Switch to Jolt" instead.
-- **Remembered per browser.** `localStorage['cloth.nedo-slow'] = { ua, fps, at }`, keyed on the
-  user agent. A later visit from the same browser version that asks for no engine starts on Jolt
-  directly, with no message; a new version measures again, since an update may fix it. "Try NeDO
-  anyway" forgets it.
+- **What tripping does depends on who chose the engine.** If it was the automatic default (no
+  engine in the URL and none picked), `main.ts` switches to Jolt: the state and the URL say
+  `engine=jolt`, as when an engine fails to start. A notice says why ("Veil ran at 3 fps on this
+  device, so we switched to Jolt", with "Try Veil anyway"). If the visitor asked for the engine
+  (`?engine=nedo` or a pick), it keeps running and the notice offers "Switch to Jolt" instead.
+- **Remembered per browser and engine.** `localStorage['cloth.slow.<engine>'] = { ua, fps, at }`,
+  keyed on the user agent. A later visit from the same browser version that asks for no engine
+  starts on Jolt directly if the default engine has a record, with no message; a new version
+  measures again, since an update may fix it. "Try Veil anyway" forgets it. A record from before
+  Veil (`cloth.nedo-slow`) moves to `cloth.slow.nedo` on load: it says NeDO was slow, not Veil, so
+  Veil is measured afresh.
 - **Testing it.** `?debug&frameDelay=120` holds every frame of any engine but Jolt 120 ms (about
   7 fps), so `e2e/slow.e2e.ts` exercises both paths on a fast machine.
 
@@ -138,8 +143,14 @@ collider, and reports edge stretch.
 
 ### Engine selection
 
-- Default: first supported engine in `ENGINES` (NeDO when WebGPU is available, Jolt otherwise),
-  unless this browser found NeDO too slow before (see "Too slow to keep").
+- Default: first supported engine in `ENGINES` (Veil when WebGPU is available, Jolt otherwise),
+  unless this browser found it too slow before (see "Too slow to keep"). The settings list the
+  engines in the same order: Veil, NeDO, Jolt.
+- **When an engine can't start** (its module or weights fail to load, a pipeline fails), the
+  engine that was running stays; on the first load Jolt starts instead, since it runs on the CPU
+  and doesn't share the GPU's trouble (then the next supported engine, if Jolt doesn't run). If the
+  GPU device is lost, the page reloads on Jolt (`deviceLoss.ts`), whichever GPU engine was
+  starting.
   Unsupported engines stay visible in the panel with how to get them (e.g. which browsers have
   WebGPU, and to leave Instagram's in-app browser).
 - Switching is live: the new engine loads in the background, then replaces the old one and the
@@ -376,8 +387,11 @@ physics e2e settles try-on bodies on both engines.
 
 **Comparing engines** (`?compare`) puts a second `Showcase`, the partner, next to the first. Each
 `Showcase` keeps its display and garment in a group shifted sideways (±0.55 m, `compareView.ts`).
-Engines simulate in that group's space, so neither engine knows it is off center. The partner always
-runs the supported engine that is not picked, so picking the other engine swaps the sides. Every
+Engines simulate in that group's space, so neither engine knows it is off center. The picked engine
+is on the left; the partner runs `versus` (`?compare=jolt`), picked under "Compare with" in the
+settings among the other engines this browser runs, or by default the next one in `ENGINES` (Veil
+is compared with NeDO, NeDO and Jolt with Veil). Picking the right one's engine for the left keeps
+the pair apart: the right one moves to the next engine. Every
 choice (display, size, style, fabric, color, breeze, reset) goes to both. Each stage needs its own
 3D display objects, so `main.ts` keeps a second display cache. The grabber picks the nearest cloth
 among both, converting the ray into each one's space. The camera backs off until the pair fits
@@ -400,11 +414,13 @@ The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push
 incommensurate frequencies and slowly changes heading, mostly across the view and a little away.
 One `Breeze` for the whole stage ramps it in and out over 1.5 s and keeps its clock; `main.ts`
 advances it once per frame and every `Showcase` hands that same push to its engine with `setWind`,
-so compared engines feel the same gust at the same moment, whenever each one loaded. Both engines
-add it to gravity; NeDO scales it by `WIND_GAIN` (1.8) first, because its air drag would otherwise
+so compared engines feel the same gust at the same moment, whenever each one loaded. Veil gets the
+same breeze as moving air instead (`setAirVelocity`: the heading at a mean 0.85 m/s, gustiness
+0.75) and makes its own gusts, so they travel across the cloth and faces turned into the air are
+pushed harder. NeDO and Jolt add the push to gravity; NeDO scales it by `WIND_GAIN` (1.8) first, because its air drag would otherwise
 make it sway about 40% less than Jolt for the same push (docs/engines.md). It is uniform over the cloth, so it sways and billows the garment
 rather than making it flap: real wind pushes harder on faces turned into it (aerodynamic drag),
-which NeDO cannot take as input and which we would have to add per vertex in Jolt.
+which NeDO cannot take as input and which we would have to add per vertex in Jolt; Veil does it.
 
 ### Jolt
 

@@ -22,7 +22,7 @@ export type CompareMode = 'engines' | 'sizes';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
- * shared (`?engine=jolt&garment=nightgown&display=form&style=long-v&size=m&fabric=lace&print=dots&color=blush&compare`) and
+ * shared (`?engine=jolt&garment=nightgown&display=form&style=long-v&size=m&fabric=lace&print=dots&color=blush&compare=veil`) and
  * browser tests can open it directly. `main.ts` is the one place that applies a new state to the panel, the stage and the URL.
  */
 export interface AppState {
@@ -51,10 +51,15 @@ export interface AppState {
   /** A swatch id, or a custom `#rrggbb` (written in the URL without `#`: `?color=c45a3b`). */
   readonly color: ColorChoice;
   /**
-   * Two stages side by side, or `null`. `engines` (`?compare`): `engine` on the left, the other one
-   * on the right. `sizes` (`?compare=sizes`): `size` on the left, the next one on the right.
+   * Two stages side by side, or `null`. `engines` (`?compare`): `engine` on the left, `versus` on
+   * the right. `sizes` (`?compare=sizes`): `size` on the left, the next one on the right.
    */
   readonly compare: CompareMode | null;
+  /**
+   * The engine on the right when comparing engines (`?compare=jolt`), or `null` for the next one
+   * this browser supports, in the engines' order. Kept while comparing is off.
+   */
+  readonly versus: string | null;
   /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
   readonly fit: boolean;
 }
@@ -132,6 +137,7 @@ export function defaultState(options: StateOptions): AppState {
     print: garment.prints[0],
     color: colorsOf(garment, options)[0],
     compare: null,
+    versus: null,
     fit: false,
   };
 }
@@ -183,6 +189,7 @@ export function readState(search: string, options: StateOptions): AppState {
           : params.get(COMPARE_PARAM) === 'sizes'
             ? 'sizes'
             : 'engines',
+        versus: options.engines.find((id) => id === params.get(COMPARE_PARAM)) ?? null,
         fit: params.has(FIT_PARAM),
         body: parseBody(params.get('body')),
       },
@@ -280,7 +287,8 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
     if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
-  if (state.compare === 'engines') parts.push(COMPARE_PARAM);
+  if (state.compare === 'engines')
+    parts.push(state.versus ? `${COMPARE_PARAM}=${state.versus}` : COMPARE_PARAM);
   if (state.compare === 'sizes') parts.push(`${COMPARE_PARAM}=sizes`);
   if (state.fit) parts.push(FIT_PARAM);
   if (debug) parts.push(DEBUG_PARAM);

@@ -3,7 +3,7 @@ import { closeSettings, expect, expectEngineRunning, openSettings, panel, test }
 
 test('Save photo downloads a picture of the garment, named after the setup', async ({ page }) => {
   await page.goto('./?display=form&style=maxi&color=wine');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const downloading = page.waitForEvent('download');
   await panel(page).getByRole('button', { name: 'Save photo' }).click();
   const photo = await downloading;
@@ -37,7 +37,7 @@ test.describe(() => {
       document.execCommand = () => false;
     });
     await page.goto('./');
-    await expectEngineRunning(page, 'nedo');
+    await expectEngineRunning(page, 'veil');
     const copy = panel(page).getByRole('button', { name: 'Copy link' });
     await copy.click();
     await expect(panel(page).getByRole('button', { name: "Couldn't copy the link" })).toBeVisible();
@@ -48,7 +48,7 @@ test.describe(() => {
 test('Record clip downloads a looping video of the garment', async ({ page }) => {
   test.slow(); // The clip itself takes 8 s.
   await page.goto('./?display=form&print=dots&color=sage');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   const downloading = page.waitForEvent('download', { timeout: 30_000 });
   const record = panel(page).getByRole('button', { name: 'Record clip' });
   await record.click();

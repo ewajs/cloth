@@ -33,7 +33,7 @@ async function touchDrag(page: Page, x0: number, y0: number, x1: number, y1: num
 
 test('the sheet starts folded to one row naming the garment, and opens', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await expect(panel(page)).toHaveAttribute('collapsed', '');
   await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin', { useInnerText: true });
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
@@ -46,14 +46,14 @@ test('the sheet starts folded to one row naming the garment, and opens', async (
 
 test('tapping the sheet header opens it too', async ({ page }) => {
   await page.goto('./');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await panel(page).locator('h1').tap();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
 });
 
 test('one finger on the cloth pulls it', async ({ page }) => {
   await page.goto('./?debug');
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
   await page.waitForTimeout(2500); // let it settle
   const before = await clothPositions(page);
   const { width, height } = page.viewportSize()!;
@@ -68,5 +68,5 @@ test('one finger on the cloth pulls it', async ({ page }) => {
     );
   }
   expect(moved).toBeGreaterThan(0.05);
-  await expectEngineRunning(page, 'nedo');
+  await expectEngineRunning(page, 'veil');
 });

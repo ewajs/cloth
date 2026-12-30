@@ -5,7 +5,7 @@ import { expect, expectEngineRunning, test, type Page } from './fixtures';
 /** How long the cloth gets to settle from rest before it is measured, ms. */
 const SETTLE_MS = 5000;
 
-const ENGINES = ['nedo', 'jolt'] as const;
+const ENGINES = ['veil', 'nedo', 'jolt'] as const;
 
 /** How long a hung cloth gets to come to rest before it is watched, ms. */
 const REST_MS = 10_000;

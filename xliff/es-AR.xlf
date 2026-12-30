@@ -210,10 +210,6 @@
   <source>What am I looking at?</source>
   <target>¿Qué estoy viendo?</target>
 </trans-unit>
-<trans-unit id="s6330df4cd692475c">
-  <source>Two engines, one garment</source>
-  <target>Dos motores, una prenda</target>
-</trans-unit>
 <trans-unit id="sc290d9d14074e85a">
   <source>Try this</source>
   <target>Probá esto</target>
@@ -299,21 +295,9 @@
   <source>Could not start <x id="0" equiv-text="${other.info.name}"/> to compare.</source>
   <target>No se pudo iniciar <x id="0" equiv-text="${other.info.name}"/> para comparar.</target>
 </trans-unit>
-<trans-unit id="s32e85ec426aaf494">
-  <source>Both engines at once: the picked one on the left, the other on the right</source>
-  <target>Los dos motores a la vez: el elegido a la izquierda, el otro a la derecha</target>
-</trans-unit>
-<trans-unit id="s6fcdc5b446c47448">
-  <source>Comparing needs both engines, and NeDO needs WebGPU</source>
-  <target>Para comparar hacen falta los dos motores, y NeDO necesita WebGPU</target>
-</trans-unit>
 <trans-unit id="sab9a535de907a987">
   <source>Compare side by side</source>
   <target>Comparar lado a lado</target>
-</trans-unit>
-<trans-unit id="se50b7866f0d4f1d8">
-  <source>Compare both engines side by side, then turn on the breeze and watch them differ.</source>
-  <target>Compará los dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.</target>
 </trans-unit>
 <trans-unit id="s60ffc59f3283ac08">
   <source>Put chiffon or lace on the dress form, try it in another size, and spin around it.</source>
@@ -698,6 +682,42 @@
   <source>Oversized</source>
   <target>Oversize</target>
   <note from="lit-localize">T-shirt style: loose, with dropped shoulders; in Argentina, oversize</note>
+</trans-unit>
+<trans-unit id="sb653686c54e8e936">
+  <source>Three engines, one garment</source>
+  <target>Tres motores, una prenda</target>
+</trans-unit>
+<trans-unit id="s618835c7d73460f4">
+  <source>Our own cloth solver (XPBD, open source under MIT): the fabric is particles held by constraints that are solved many times a frame on your graphics card (WebGPU). It folds, sways in moving air and keeps layers from passing through each other. It is the default wherever WebGPU runs.</source>
+  <target>Nuestro propio solver de tela (XPBD, de código abierto con licencia MIT): la tela son partículas unidas por restricciones que se resuelven muchas veces por cuadro en tu placa de video (WebGPU). Hace pliegues, se mece con el aire en movimiento y evita que las capas se atraviesen. Es el motor por defecto donde funciona WebGPU.</target>
+</trans-unit>
+<trans-unit id="s0316542442af12cf">
+  <source>Compare two engines side by side, then turn on the breeze and watch them differ.</source>
+  <target>Compará dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.</target>
+</trans-unit>
+<trans-unit id="sc830d255d2808c34">
+  <source>Compare with</source>
+  <target>Comparar con</target>
+</trans-unit>
+<trans-unit id="sdd1f4bb90ae656ed">
+  <source>Two engines at once: the picked one on the left, another on the right</source>
+  <target>Dos motores a la vez: el elegido a la izquierda, otro a la derecha</target>
+</trans-unit>
+<trans-unit id="se0366aaef6cbc32f">
+  <source>Comparing needs two engines, and Veil and NeDO need WebGPU</source>
+  <target>Para comparar hacen falta dos motores, y Veil y NeDO necesitan WebGPU</target>
+</trans-unit>
+<trans-unit id="s56c5a1044ab67bb4">
+  <source>Our own cloth solver (XPBD): folds, sways in the air, holds its layers apart.</source>
+  <target>Nuestro propio solver de tela (XPBD): hace pliegues, se mece con el aire, mantiene sus capas separadas.</target>
+</trans-unit>
+<trans-unit id="s3adeda09d2c145f0">
+  <source>A learned solver: a neural network predicts how the fabric moves.</source>
+  <target>Un solver aprendido: una red neuronal predice cómo se mueve la tela.</target>
+</trans-unit>
+<trans-unit id="sfbbdb7d081ffab51">
+  <source>A game physics engine on the processor: quick, and runs everywhere.</source>
+  <target>Un motor de física de videojuegos en el procesador: rápido, y funciona en todos lados.</target>
 </trans-unit>
 </body>
 </file>
