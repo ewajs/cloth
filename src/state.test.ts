@@ -12,6 +12,7 @@ import {
 import type { GarmentId } from './garments/garments';
 
 /** A second kind of garment for these tests: only on the form, in cotton or modal, plain or striped. */
+import { DEFAULT_WIND, WIND_LIMITS } from './scene/breeze';
 const TOP = 'top' as GarmentId;
 /** A third, sized by the waist and the hips and shown on the legs form. */
 const BOTTOM = 'bottom' as GarmentId;
@@ -63,6 +64,8 @@ describe('readState', () => {
       compare: null,
       versus: null,
       versusFabric: null,
+      breeze: false,
+      wind: DEFAULT_WIND,
       fit: false,
       body: null,
     });
@@ -86,6 +89,8 @@ describe('readState', () => {
       compare: 'engines',
       versus: null,
       versusFabric: null,
+      breeze: false,
+      wind: DEFAULT_WIND,
       fit: true,
       body: null,
     });
@@ -179,6 +184,41 @@ describe('stateToSearch', () => {
     const state = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
     expect(stateToSearch(state, OPTIONS)).toBe('?color=c45a3b');
     expect(readState(stateToSearch(state, OPTIONS), OPTIONS)).toEqual(state);
+  });
+});
+
+describe('the breeze', () => {
+  it('is on with ?breeze, blowing the default wind', () => {
+    const state = readState('?breeze', OPTIONS);
+    expect(state).toMatchObject({ breeze: true, wind: DEFAULT_WIND });
+    expect(stateToSearch(state, OPTIONS)).toBe('?breeze');
+  });
+
+  it('names its strength and heading once set, and reads them back', () => {
+    const state = {
+      ...defaultState(OPTIONS),
+      breeze: true,
+      wind: { strength: 1.5, heading: 90 },
+    } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('?breeze=1.5&wind=90');
+    expect(readState('?breeze=1.5&wind=90', OPTIONS)).toEqual(state);
+  });
+
+  it('is left out of the link while it is off, however it was set', () => {
+    const state = { ...defaultState(OPTIONS), wind: { strength: 1.5, heading: 90 } } as const;
+    expect(stateToSearch(state, OPTIONS)).toBe('');
+  });
+
+  it('holds a link within the strengths offered and a whole turn', () => {
+    expect(readState('?breeze=99&wind=-90', OPTIONS).wind).toEqual({
+      strength: WIND_LIMITS.max,
+      heading: 270,
+    });
+    expect(readState('?breeze=0&wind=725', OPTIONS).wind).toEqual({
+      strength: WIND_LIMITS.min,
+      heading: 5,
+    });
+    expect(readState('?breeze=gale&wind=north', OPTIONS).wind).toEqual(DEFAULT_WIND);
   });
 });
 

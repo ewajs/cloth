@@ -27,6 +27,7 @@ console error or warning, a page error, or an HTTP error.
 | `compare`     | Two engines side by side from a link (`?compare`, `?compare=jolt`) and from the button; "Compare with" picks the right one; picking the left one; choices reach both; dragging the right cloth; turning it off. Two fabrics on one engine from a link (Veil, Jolt) and from the button; following a new fabric, print, size, garment and body; off for the jeans, with the reason |
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
+| `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
@@ -132,6 +133,28 @@ satin 96, form chiffon 92, hanger maxi lace 82, hanger cotton 116 (before: hange
 satin 93). The cloth now comes to rest, so the GPU does less contact work per substep.
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
+
+### How strong the wind may get (Dec 30, 2026)
+
+Strengths from 1 to 4 times the breeze on an M1 Pro, on the slip (satin), the maxi (chiffon), the
+shirt (chiffon, XS), the tee (jersey) and the hoodie on the hanger, and the chiffon maxi on the form.
+Worst of about 5 s each, against the physics specs' limits: 250 crossings beyond the cut, an edge at
+2 times its length, 10 mm inside the form. NeDO never crossed and nothing went inside the form.
+Measured before chiffon got its finer mesh on Veil (#134).
+
+| Strength | Veil crossings | Veil edge | Jolt crossings | Jolt edge | NeDO edge |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 14 | 1.36 | 13 | 1.55 | 1.19 |
+| 1.5, four directions (NeDO: one) | 242 | 1.56 | 56 | 1.75 | 1.20 |
+| 2 | 359 | 1.39 | 34 | 1.61 | 1.30 |
+| 3, four directions | 397 | 1.68 | 79 | 2.26 | 1.33 |
+| 4 | 238 | 1.70 | 78 | 2.05 | 1.55 |
+
+Veil's crossings are short tangles: a fold of the slip goes through itself and comes out within about
+4 s. At 2 and 3 the slip spent 10 and 7 of 36 readings over 100 crossings, and it shows; at 1.5 none
+in 36 with a steady wind, though a change of wind can still start a brief one (235 and 242, inside the
+limit). So the slider stops at 1.5 (`WIND_LIMITS` in `src/scene/breeze.ts`). A higher top looks
+livelier, and is that one number away once Veil keeps the slip apart in it.
 
 ### Jolt with self-collision (Dec 13)
 
