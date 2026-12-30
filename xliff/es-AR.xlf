@@ -794,6 +794,19 @@
   <source>Stop comparing</source>
   <target>Dejar de comparar</target>
 </trans-unit>
+<trans-unit id="s4b9967f43a9b5bdf">
+  <source>The form turns back and forth, and the garment follows</source>
+  <target>El maniquí gira de un lado al otro y la prenda lo sigue</target>
+</trans-unit>
+<trans-unit id="scd6d7321a3985bb9">
+  <source>The form can't move on <x id="0" equiv-text="${engine.name}"/> yet</source>
+  <target>El maniquí todavía no se mueve con <x id="0" equiv-text="${engine.name}"/></target>
+</trans-unit>
+<trans-unit id="scf28292518a72209">
+  <source>Sway</source>
+  <target>Vaivén</target>
+  <note from="lit-localize">Button: makes the dress form turn back and forth</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

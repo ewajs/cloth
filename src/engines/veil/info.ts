@@ -16,7 +16,7 @@ export const VEIL_INFO: EngineInfo = {
     // 1.35 that drops to about 40, still at 102-120 fps on an M1 Pro; 1.5 fell to 75-95, 2 to 24.
     meshDetail: { chiffon: 1.35 },
     // Colliders can move, pins can't yet (Veil's V2 in docs/backlog.md), so the form stands still.
-    motion: false,
+    maxTurnSpeed: 0,
   },
   homepage: 'https://github.com/ewajs/veil',
   license: {

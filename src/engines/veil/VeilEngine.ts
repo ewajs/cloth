@@ -300,7 +300,7 @@ class VeilEngine implements ClothEngine {
 
   /**
    * Nothing moves on Veil yet: it can move colliders (`updateCollider`) but not pins, and a form
-   * turning under a garment pinned in place would wring it (`capabilities.motion` is false).
+   * turning under a garment pinned in place would wring it (`capabilities.maxTurnSpeed` is 0).
    */
   moveCollider(): void {}
 
