@@ -807,6 +807,20 @@
   <target>Vaivén</target>
   <note from="lit-localize">Button: makes the dress form turn back and forth</note>
 </trans-unit>
+<trans-unit id="s3020d99f3a48da7c">
+  <source>The robe needs Veil: <x id="0" equiv-text="${engine.name}"/> can't keep two garments apart yet</source>
+  <target>La bata necesita Veil: <x id="0" equiv-text="${engine.name}"/> todavía no puede mantener separadas dos prendas</target>
+</trans-unit>
+<trans-unit id="scaa1e92bef70ab33">
+  <source>Robe</source>
+  <target>Bata</target>
+  <note from="lit-localize">Label of the row that puts an open robe over the nightgown</note>
+</trans-unit>
+<trans-unit id="s669b18c6d2d9c95b">
+  <source>None</source>
+  <target>Sin bata</target>
+  <note from="lit-localize">Robe option: no robe over the nightgown</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

@@ -1,4 +1,18 @@
+import type { FabricId } from '../engines/types';
+import type { GarmentId } from './garments';
+import type { StyleId } from './styles';
 import { DEFAULT_TEE, type TopParams } from './top';
+
+/** The fabrics the robe is made in, the first its default: opaque ones, that hang on their own. */
+export const ROBE_FABRICS: readonly FabricId[] = ['satin', 'velvet', 'cotton'];
+
+/** The nightgown styles the robe goes over: the others are wider than it and pass through it. */
+const ROBE_STYLES: readonly StyleId[] = ['slip', 'long-v'];
+
+/** Whether the robe can be worn over this garment (`style` is the nightgown's). */
+export function takesRobe(garment: GarmentId, style: StyleId): boolean {
+  return garment === 'nightgown' && ROBE_STYLES.includes(style);
+}
 
 /**
  * A robe at size S, for the dress form with arms, cut to be worn over the slip: open down the
@@ -16,7 +30,7 @@ export const DEFAULT_ROBE: TopParams = {
   chestHalfDepth: 0.15,
   hemHalfWidth: 0.345,
   hemHalfDepth: 0.215,
-  armpitDepth: 0.3,
+  armpitDepth: 0.31,
   shoulderPointOut: 0.045,
   neckHalfWidth: 0.075,
   sleeveLength: 0.28,
@@ -24,6 +38,22 @@ export const DEFAULT_ROBE: TopParams = {
   rowSpacing: 0.028,
   drape: undefined, // the opening lets the front fall in its own folds
   openFront: true,
-  clearance: 0.012,
   panelRound: 2.5,
 };
+
+/**
+ * How far a solver should keep the robe from the slip, meters, for a size: 8 mm up to S, 12 mm at XL.
+ * More than its fabrics' own contact thickness: between two of its vertices, about 3 cm apart, the
+ * robe cuts 2 to 4 mm inside the curve of a shoulder, so at 3 mm the slip's straps came through.
+ * It grows with the size because the straps' pinned ends stand further out from the shoulder.
+ */
+function robeContact(girth: number): number {
+  return 0.008 + Math.max(0, girth - 1) / 60;
+}
+
+/** The robe's pattern for a size, before `gradeTop`: how far it stands off what is under it. */
+export function robeCut(girth: number): TopParams & { readonly layerGap: number } {
+  const contact = robeContact(girth);
+  // Twice the contact over the shoulders, so it settles onto the straps instead of starting there.
+  return { ...DEFAULT_ROBE, layerGap: contact, clearance: 2 * contact + 0.002 };
+}

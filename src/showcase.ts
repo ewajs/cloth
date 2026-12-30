@@ -12,6 +12,7 @@ import type {
   Vec3,
 } from './engines/types';
 import type { GarmentId } from './garments/garments';
+import type { GarmentMesh } from './garments/slip';
 import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
 import { isForm, type Display } from './scene/displays';
 import { REST_POSE, poseCollider, posePoints, samePose, type FormPose } from './scene/formMotion';
@@ -42,11 +43,17 @@ interface Garment {
   axisX: number;
 }
 
-interface Loaded extends Garment {
-  readonly factory: EngineFactory;
-  readonly engine: ClothEngine;
+/** A garment and what goes on stage with it. */
+interface Dressed extends Garment {
   /** The twin's garment, while there is a twin (see `Twin`). */
   twin: Garment | null;
+  /** The robe over the garment, while it is worn (see `GarmentLook.robe`). */
+  robe: Garment | null;
+}
+
+interface Loaded extends Dressed {
+  readonly factory: EngineFactory;
+  readonly engine: ClothEngine;
   /**
    * Seconds since the garment appeared, while it drops into place (see `dropHeightAt`) and the
    * engine waits; otherwise `null`.
@@ -82,6 +89,8 @@ export interface ShowcaseSnapshot {
   readonly gpuStepMs: number | null;
   /** The twin's latest positions (in the engine's space, beside the garment), or `null`. */
   readonly twinPositions: Float32Array | null;
+  /** The robe over the garment: its latest positions and what it was built from, or `null`. */
+  readonly robe: { readonly positions: Float32Array | null; readonly spec: ClothSpec } | null;
   /** Where the forms stand (see `Showcase.setPose`). */
   readonly pose: FormPose;
 }
@@ -128,6 +137,12 @@ export interface GarmentLook {
   readonly fabric: FabricId;
   /** The twin's fabric, comparing fabrics; unset when it wears the garment's (see `Twin`). */
   readonly twinFabric?: FabricId;
+  /**
+   * The fabric of the robe worn over the garment; none if unset. It is put on where it can be: on
+   * the form for it (`Display.buildRobe`), in an engine that keeps two cloths apart
+   * (`capabilities.layers`). It takes the garment's color, plain.
+   */
+  readonly robe?: FabricId;
   readonly print: PrintId;
   readonly color: string;
 }
@@ -138,6 +153,7 @@ export class Showcase {
   private teeStyle: TeeStyleId;
   private fabric: FabricId;
   private twinFabric: FabricId | undefined;
+  private robe: FabricId | undefined;
   private color: string;
   private print: PrintId;
   private loaded: Loaded | null = null;
@@ -189,6 +205,7 @@ export class Showcase {
     this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
     this.twinFabric = look.twinFabric;
+    this.robe = look.robe;
     this.color = look.color;
     this.print = look.print;
     scene.add(this.stage);
@@ -258,6 +275,7 @@ export class Showcase {
       teeStyle: this.teeStyle,
       fabric: this.fabric,
       twinFabric: this.twinFabric,
+      robe: this.robe,
       color: this.color,
       print: this.print,
       fit: this.fit,
@@ -287,7 +305,8 @@ export class Showcase {
       built.style !== this.style ||
       built.teeStyle !== this.teeStyle ||
       built.fabric !== this.fabric ||
-      built.twinFabric !== this.twinFabric
+      built.twinFabric !== this.twinFabric ||
+      built.robe !== this.robe
     )
       this.rebuildGarment();
     else {
@@ -428,7 +447,8 @@ export class Showcase {
       look.style !== this.style ||
       look.teeStyle !== this.teeStyle ||
       look.fabric !== this.fabric ||
-      look.twinFabric !== this.twinFabric;
+      look.twinFabric !== this.twinFabric ||
+      look.robe !== this.robe;
     const restyles = look.color !== this.color || look.print !== this.print;
     this.note(look);
     if (rebuilds) this.rebuildGarment();
@@ -442,6 +462,7 @@ export class Showcase {
     this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
     this.twinFabric = look.twinFabric;
+    this.robe = look.robe;
     this.color = look.color;
     this.print = look.print;
   }
@@ -469,6 +490,8 @@ export class Showcase {
         this.print,
         this.fitTo(colliders.twin),
       );
+    if (l.robe)
+      applyLook(l.robe.mesh, l.robe.spec.fabric, this.color, 'none', this.fitTo(colliders.display));
   }
 
   /** The body the fit map measures against, or `null` when it is off or there is no body. */
@@ -493,8 +516,7 @@ export class Showcase {
       this.rebuildGarment();
       return;
     }
-    l.engine.reset(l.cloth);
-    if (l.twin) l.engine.reset(l.twin.cloth);
+    for (const g of garmentsOf(l)) l.engine.reset(g.cloth);
   }
 
   /**
@@ -551,17 +573,21 @@ export class Showcase {
       stepMs: this.stepMs,
       gpuStepMs: l.engine.gpuStepMs?.() ?? null,
       twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
+      robe: l.robe && {
+        positions: l.engine.latestPositions(l.robe.cloth),
+        spec: l.robe.spec,
+      },
       pose: this.pose,
     };
   }
 
-  /** The cloths a pointer can pull: the garment, and the twin's. */
+  /** The cloths a pointer can pull: the garment, the twin's and the robe. */
   grabTargets(): GrabTarget[] {
     const l = this.loaded;
     if (!l) return [];
     const offset = this.stage.position.x;
     const target = (cloth: ClothHandle): GrabTarget => ({ engine: l.engine, cloth, offset });
-    return l.twin ? [target(l.cloth), target(l.twin.cloth)] : [target(l.cloth)];
+    return garmentsOf(l).map((g) => target(g.cloth));
   }
 
   private rebuildGarment(): void {
@@ -601,13 +627,20 @@ export class Showcase {
     return [FLOOR, ...posed.display, ...posed.twin];
   }
 
-  /** Adds the garment to `engine`, and the twin's beside it while there is a twin. */
-  private addGarments(engine: ClothEngine): Garment & { twin: Garment | null } {
+  /** Adds the garment to `engine`, the twin's beside it while there is a twin, and the robe over it. */
+  private addGarments(engine: ClothEngine): Dressed {
     const main = this.addGarment(engine, this.display, this.fabric, 0);
     const twin = this.twin
       ? this.addGarment(engine, this.twin.display, this.twinFabric ?? this.fabric, this.twin.shift)
       : null;
-    return { ...main, twin };
+    return { ...main, twin, robe: this.addRobe(engine) };
+  }
+
+  /** Puts the robe on over the garment, if it is worn and can be (see `GarmentLook.robe`). */
+  private addRobe(engine: ClothEngine): Garment | null {
+    if (!this.robe || !engine.info.capabilities.layers) return null;
+    const mesh = this.display.buildRobe?.();
+    return mesh ? this.addMesh(engine, this.display, mesh, this.robe, 'none', 0) : null;
   }
 
   /** Builds the garment for `display` in `fabric` and adds it to `engine`, `shift` m along +x. */
@@ -622,6 +655,18 @@ export class Showcase {
       detail: engine.info.capabilities.meshDetail?.[fabric],
       top: this.garment === 'tee' ? teeStyleById(this.teeStyle).params : undefined,
     });
+    return this.addMesh(engine, display, garment, fabric, this.print, shift);
+  }
+
+  /** Adds a built garment to `engine`, on `display` where it stands now, `shift` m along +x. */
+  private addMesh(
+    engine: ClothEngine,
+    display: Display,
+    garment: GarmentMesh,
+    fabric: FabricId,
+    print: PrintId,
+    shift: number,
+  ): Garment {
     if (shift !== 0) {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
     }
@@ -634,7 +679,7 @@ export class Showcase {
     posePoints(garment.positions, pose, shift, garment.positions);
     const posed = this.posedColliders();
     const colliders = shift === 0 ? posed.display : posed.twin;
-    const mesh = createGarmentMesh(garment, fabric, this.color, this.print, this.fitTo(colliders));
+    const mesh = createGarmentMesh(garment, fabric, this.color, print, this.fitTo(colliders));
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,
@@ -643,6 +688,7 @@ export class Showcase {
       fabric,
       stiffness: garment.stiffness,
       shearEdges: garment.shearEdges,
+      contact: garment.contact,
     };
     const cloth = engine.addCloth(spec, mesh);
     const pins = posePoints(restPins, pose, shift);
@@ -662,12 +708,12 @@ function poseObject(object: THREE.Object3D, pose: FormPose): void {
   object.rotation.set(0, pose.yaw, pose.lean, 'YXZ');
 }
 
-/** A garment and its twin's, if any. */
-function garmentsOf(g: Garment & { twin: Garment | null }): Garment[] {
-  return g.twin ? [g, g.twin] : [g];
+/** A garment, its twin's and its robe, if any. */
+function garmentsOf(g: Dressed): Garment[] {
+  return [g, g.twin, g.robe].filter((x) => x !== null);
 }
 
-function meshesOf(g: Garment & { twin: Garment | null }): THREE.Mesh[] {
+function meshesOf(g: Dressed): THREE.Mesh[] {
   return garmentsOf(g).map((x) => x.mesh);
 }
 

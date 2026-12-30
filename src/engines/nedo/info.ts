@@ -7,6 +7,8 @@ export const NEDO_INFO: EngineInfo = {
   requires: 'webgpu',
   capabilities: {
     selfCollision: true,
+    // Not tried with one garment over another yet.
+    layers: false,
     evenEdges: false,
     // Clean up to 3.3 rad/s; at 4.9 the skirt tears through the form (docs/engines.md).
     maxTurnSpeed: 2.5,

@@ -9,6 +9,8 @@ export const JOLT_INFO: EngineInfo = {
   capabilities: {
     // Jolt soft bodies collide with other bodies, not with themselves; our own pass adds it.
     selfCollision: SELF_COLLISION,
+    // Our pass keeps a cloth from itself only (`selfCollision.ts`).
+    layers: false,
     // Slivers in a flat hanger cut made its stretch spike past 2× (see docs/engines.md).
     evenEdges: true,
     // Colliders become kinematic bodies and pins are written per substep. Faster than this the

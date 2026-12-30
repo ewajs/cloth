@@ -5,6 +5,7 @@ import { flatLayerGap, type FormKind, type GarmentId } from '../garments/garment
 import { buildPants, DEFAULT_JEANS, gradePants } from '../garments/pants';
 import { buildSkirt, DEFAULT_SKIRT, refineSkirt } from '../garments/skirt';
 import { buildSlip, refineSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
+import { robeCut } from '../garments/robe';
 import { shoulderScale } from '../garments/sizes';
 import {
   buildTop,
@@ -58,6 +59,8 @@ export interface Display {
    * `GarmentKind.displays` and `form`).
    */
   buildGarment(garment: GarmentId, style: SlipParams, hints?: BuildHints): GarmentMesh;
+  /** Builds the robe worn over the nightgown; only the form for it can (`FormKind` `robe`). */
+  buildRobe?(): GarmentMesh;
 }
 
 /** What the engine that will run a garment asks of its mesh, and a top's style. */
@@ -179,7 +182,7 @@ export function createDisplays(
 ): readonly Display[] {
   return [
     hangerDisplay(girth, form === 'arms'),
-    form === 'legs' ? legsDisplay(girth, body) : formDisplay(girth, body, form === 'arms'),
+    form === 'legs' ? legsDisplay(girth, body) : formDisplay(girth, body, form),
   ];
 }
 
@@ -298,8 +301,10 @@ export function hangOnBar(mesh: GarmentMesh, top: (x: number) => number): Garmen
   return { ...mesh, positions: p };
 }
 
-/** The dress form, with its A-pose arms for tops (`arms`). */
-function formDisplay(girth: number, body: Body | undefined, arms: boolean): Display {
+/** The dress form, with its A-pose arms for tops and the robe. */
+function formDisplay(girth: number, body: Body | undefined, kind: FormKind): Display {
+  const arms = kind === 'arms' || kind === 'robe';
+  const forTops = kind === 'arms';
   const form = dressForm(girth, body);
   const formArmList = arms ? formArms(girth, body) : [];
   return {
@@ -308,8 +313,8 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
     colliders: [...form, ...formArmList.flatMap(armColliders)],
     // Lower and farther than the hanger: long styles reach almost to the floor here. With arms
     // (for tops) it frames the upper body, a little closer, the wrists still in on a phone.
-    focus: arms ? ARMS_FOCUS : [0, 0.98, 0],
-    distance: arms ? ARMS_DISTANCE : 3.5,
+    focus: forTops ? ARMS_FOCUS : [0, 0.98, 0],
+    distance: forTops ? ARMS_DISTANCE : 3.5,
     // Rounder around the body than on the hanger, so the tube clears the bust and hips.
     buildGarment: (garment, style, hints) => {
       if (garment === 'jeans' || garment === 'skirt')
@@ -335,6 +340,16 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
             ),
           );
     },
+    buildRobe:
+      kind === 'robe'
+        ? () => {
+            const cut = robeCut(girth);
+            return {
+              ...buildTop(topFrame(girth, body), gradeTop(cut, girth)),
+              contact: cut.layerGap,
+            };
+          }
+        : undefined,
   };
 }
 

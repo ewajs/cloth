@@ -261,7 +261,7 @@ class VeilEngine implements ClothEngine {
         innerWind: INNER_WIND,
         // Veil's thickness is a contact distance: the fabric's, never under 3 mm (see
         // `contactThickness`), which the flat layers' gaps are sized by too.
-        thickness: contactThickness(fabricById(spec.fabric)),
+        thickness: Math.max(spec.contact ?? 0, contactThickness(fabricById(spec.fabric))),
       },
       selfCollision: true,
       // Structured parts are stiffer to bend and keep their sewn shape; the rest is plain cloth.
