@@ -50,6 +50,15 @@ export const DEFAULT_SKIRT: SkirtParams = {
   bandStiffness: 6,
 };
 
+/** The same skirt on a mesh `detail` times finer along each side. */
+export function refineSkirt(params: SkirtParams, detail = 1): SkirtParams {
+  return {
+    ...params,
+    columns: Math.round(params.columns * detail),
+    rowSpacing: params.rowSpacing / detail,
+  };
+}
+
 /** How far the cloth starts from the form, meters (as the jeans). */
 const CLEARANCE = 0.006;
 /** The superellipse exponent of the band's rings, as the jeans' seat. */

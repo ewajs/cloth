@@ -164,6 +164,22 @@ export interface Placket {
 }
 
 /**
+ * The same slip on a mesh `detail` times finer along each side: more columns, rings and strap
+ * segments, and straps as near their width as whole columns allow.
+ */
+export function refineSlip(params: SlipParams, detail = 1): SlipParams {
+  if (detail === 1) return params;
+  const even = (count: number) => 2 * Math.round((count * detail) / 2);
+  return {
+    ...params,
+    columns: even(params.columns),
+    rows: Math.round(params.rows * detail),
+    strapSegments: even(params.strapSegments),
+    strapColumns: 1 + Math.round(((params.strapColumns ?? 2) - 1) * detail),
+  };
+}
+
+/**
  * Builds the slip so that the strap apexes sit at `anchor` height, centered on `anchor` in x/z.
  */
 export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): GarmentMesh {

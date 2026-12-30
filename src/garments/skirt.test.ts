@@ -5,7 +5,7 @@ import { crossingEdges } from '../../test/selfIntersection';
 import { deepestPenetration } from '../../test/geometry';
 import type { Body } from './body';
 import { SIZES } from './sizes';
-import { buildSkirt, DEFAULT_SKIRT } from './skirt';
+import { buildSkirt, DEFAULT_SKIRT, refineSkirt } from './skirt';
 
 const skirt = (girth: number, body?: Body) => {
   const frame = pantsFrame(girth, body);
@@ -88,6 +88,13 @@ describe('the skirt', () => {
       expect(count).toBeLessThan(2700);
     },
   );
+
+  it('is valid on a finer mesh too', () => {
+    const mesh = buildSkirt(pantsFrame(1), refineSkirt(DEFAULT_SKIRT, 1.35));
+    expect(validateClothMesh(mesh.positions, mesh.triangles).issues).toEqual([]);
+    expect(crossingEdges(mesh.positions, mesh.triangles)).toBe(0);
+    expect(mesh.positions.length / 3).toBeGreaterThan(4000);
+  });
 
   it('is cut from nearly a full circle: the hem grows with the length', () => {
     const { mesh } = skirt(1);
