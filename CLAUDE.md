@@ -168,7 +168,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
 - Every e2e spec ran on `main` on Dec 30, 2026 (M1 Pro, both projects), in chunks over two commits
   (which ran where: docs/verification.md, "The full run"). All passed but one new test: on Veil, a
   chiffon maxi on a turning form in the strongest breeze stretched an edge to 2.23× against a limit
-  of 2.2× (backlog V6). Later changes (the forms that walk, looping clips, the tops' underarms, the
+  of 2.2× (backlog V6, since fixed in Veil). Later changes (the forms that walk, looping clips, the tops' underarms, the
   robe, Veil `96c250e`, the embed code) ran only their own specs, each before `main` was merged
   into its branch.
 - Per PR only the specs covering the change run; the full suite runs on `main` every few merges.
@@ -272,8 +272,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - an open robe over the slip or the long V-neck, on Veil only (`?robe`, #152).
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
-    presets were tuned by eye on the M1 Pro; a chiffon maxi rides up the neck when the
-    form turns in the strongest breeze (docs/backlog.md, V6);
+    presets were tuned by eye on the M1 Pro;
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or

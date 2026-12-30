@@ -35,7 +35,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | V3 | Steady cost under load | a slip in a hard pull drops to about 50 fps on the M1 Pro, the satin shirt in the breeze fell to 26-60 for moments on older pins (lowest 107 on `1629991`); a heap to 34 fps on the iPhone 15 Pro |
 | V4 | Stiffer bending for one cloth | denim hangs limp |
 | V5 | Two cloths resting on each other | C10. Already there: self-collision covers the world's other cloths. What would help is edge-against-edge contact, so thin straps don't need the robe held 8-12 mm off |
-| V6 | A chiffon maxi on a turning form (Sway) in the strongest breeze (`?display=form&style=maxi&fabric=chiffon&breeze=1.5&motion=turn`) | the neckline rides about 11 cm up around the neck and its middle edge stretches to 2.1-2.5× (limit 2.2×), for 0.5-0.8 s. The same on Veil `fdb2fb6`, `e60d7bf` and `1629991`, so no pin caused it; whether it is the wind, the turn or how the straps hold is open. NeDO (1.41×) and Jolt (1.89×) stay under the limit. Its test is left out of `motion` until it is fixed |
+| V6 | A chiffon nightgown on a turning form (Sway) in the breeze rode up around the neck | done (Veil `61d6d4e`: a turning capsule carries the cloth around). In the strongest breeze the maxi's neckline now rides up 1.2 cm instead of 7, and its worst edge is 1.47× instead of 1.96×. The neckline still lags the form by 35-50 degrees. The test left out of `motion` goes back in once it has run on this pin |
 
 ## How the two sessions work together
 
