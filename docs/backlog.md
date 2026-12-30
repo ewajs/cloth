@@ -22,6 +22,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
+| C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | cut fixed for the hoodie, the shirt and the fitted tee, in every size (unit tests only: needs a browser run before merging). Left: the oversized tee (18 edges at S, more in larger sizes) and the shirt's collar against its panels (12-14) |
 
 ## Veil
 

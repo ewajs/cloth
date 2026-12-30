@@ -103,9 +103,10 @@ export interface TopParams {
   readonly sleeveDepth?: number;
   /**
    * The least distance between two layers of cloth built against each other, meters (see
-   * `flatLayerGap`): where a flat cut (`sleeveDepth` under 1) folds round at its sides, the
-   * vertices next to the fold keep half of it on either side, so the fold ends round instead of in a
-   * knife edge; and the collar's two front ends part by it up the stand. None (0) if unset.
+   * `flatLayerGap`): the body and the sleeves, where the arm leaves no room for both; where a flat
+   * cut (`sleeveDepth` under 1) folds round at its sides, the vertices next to the fold keep half of
+   * it on either side, so the fold ends round instead of in a knife edge; and the collar's two front
+   * ends part by it up the stand. None (0) if unset.
    */
   readonly layerGap?: number;
 }
@@ -572,8 +573,12 @@ export function buildTop(
   }
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
-  // under the arms), push it out; the pinned seam rests where it is.
-  out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
+  // under the arms), push it out; the pinned seam rests where it is. A body as wide as the room
+  // beside the arm gets pushed off it, and so does the sleeve's underside: to one same distance,
+  // they would land on one surface and pass through each other, so the body goes a layer further in.
+  const bodyEnd = parts[1].start;
+  const layer = params.layerGap ?? 0;
+  out.pushOut(frame.colliders, CLEARANCE, new Set(pinned), (i) => (i < bodyEnd ? layer : 0));
   // The hood lies on the outside of the back, from its second row on: the first leaves the neckline,
   // whose seam it shares. Built inside the back panel, as its plain shape is, it stayed there: a
   // solver can't tell which side of the panel it belongs on.

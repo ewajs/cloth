@@ -62,6 +62,26 @@ describe.each(TOPS)('the $name', ({ garment, top, minVertices, maxVertices }) =>
     expect(deepestPenetration(tee.positions, capsules)).toBe(0);
   });
 
+  // Not the oversized tee: its wide body still starts through its sleeves (see docs/backlog.md).
+  it.skipIf(garment === 'tee' && !top).each(SIZES)(
+    'starts with its sleeves outside its body, on the form and the hanger, in size $label',
+    ({ girth }) => {
+      for (const display of createDisplays(girth, undefined, 'arms')) {
+        for (const evenEdges of [true, false]) {
+          const mesh = display.buildGarment(garment, undefined as never, { top, evenEdges });
+          const { parts, positions, triangles } = mesh;
+          // The body, the panels and the sleeves: a hood has its own test, below.
+          const end =
+            parts!.find((p) => p.name === 'hood' || p.name === 'collar')?.start ?? Infinity;
+          const crossings = crossingPairs(positions, triangles).filter(({ a, b, t }) =>
+            [a, b, ...triangles.subarray(t, t + 3)].every((v) => v < end),
+          );
+          expect(crossings, `${display.id}, even edges: ${evenEdges}`).toEqual([]);
+        }
+      }
+    },
+  );
+
   it.each(SIZES)('keeps about as many vertices as the nightgown in size $label', ({ girth }) => {
     const count = teeOn(girth).tee.positions.length / 3;
     expect(count).toBeGreaterThan(minVertices);
