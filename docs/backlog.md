@@ -14,14 +14,14 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done (#131) |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | done |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
-| C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
+| C6 | The hoodie's hood seam: it was built passing through itself | - | done: 0-5 crossings at rest on Veil and NeDO, 12 on Jolt's form. Flaws: from behind the hood lies open with a square bottom; Veil's hanger drops to 77 fps; Jolt's hanger went from 30 to 60 crossings |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt |
 | C9 | A form that walks | V2, C8 | done for nightgowns, the skirt and the jeans on all three engines (Walk, `?motion=walk`), clean at its own pace. Not yet: tops (the form with arms has no legs). Flaws: NeDO drops to 30 fps walking in jeans; the jeans' hems sweep the base; a nightgown's cloth starts again when Walk swaps its form |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
-| C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | ready |
+| C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
 
 ## Veil
 

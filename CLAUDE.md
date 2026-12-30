@@ -262,7 +262,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - fabric presets were tuned by eye on one machine;
   - for NeDO and Jolt the breeze is uniform: it sways and billows, it doesn't flap (Veil takes it as
     moving air);
-  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
+  - chiffon lights only its nearest layer, so far folds and prints don't show through
+    (docs/design.md);
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
     fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on
     Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);

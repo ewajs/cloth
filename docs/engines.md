@@ -105,9 +105,9 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 
 ### Gaps
 
-- **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
-  body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
-  seam rule needs another look.
+- **The hoodie's hood from behind:** since it is built outside the back panel (docs/verification.md),
+  it lies open with a square, winged bottom, and the hoodie runs slower (form 107 fps, hanger 77;
+  before 121 and 100). Its worst edge at rest is 1.41 (before 1.17).
 - **The satin shirt in the breeze** has moments of 10–32 ms of GPU time, when fps drops as low as 26:
   16 of 42 one-second readings (median 88 fps). Before Veil `b7d7254` it was 9 of 42 (median 118 fps).
 - **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50

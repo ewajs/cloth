@@ -133,7 +133,7 @@ describe('tops on the hanger', () => {
       // Nothing starts far above the seams (the hood and the collar rise a little over the bar).
       const highest = Math.max(...pins.map(([, y]) => y));
       const heights = Array.from(top.positions).filter((_, i) => i % 3 === 1);
-      expect(Math.max(...heights)).toBeLessThan(highest + 0.12);
+      expect(Math.max(...heights)).toBeLessThan(highest + 0.14);
     },
   );
 
