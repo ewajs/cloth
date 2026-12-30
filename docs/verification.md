@@ -678,3 +678,25 @@ its surface.
 Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
 recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
 drawn hip with nothing over it, which every garment on the legs form covers.
+
+### Tops that start outside themselves (Dec 30)
+
+Before (`main`) and after, at rest 8 s after load on the M1 Pro at pixel ratio 2, one run each. "Built" is
+how many edges cross in the garment as built, "settled" once it hangs:
+
+| Veil, on the form | Built | Settled | Worst edge | fps |
+| --- | --- | --- | --- | --- |
+| Tee, S | 18 → 0 | 0 → 0 | 1.19 → 1.17 | 121 → 121 |
+| Tee, XL | 162 → 0 | 62 → 0 | 1.38 → 1.37 | 80 → 120 |
+| Fitted tee, XL | 100 → 0 | 0 → 0 | 1.26 → 1.21 | 121 → 120 |
+| Hoodie, S | 24 → 0 | 6 → 4 | 1.40 → 1.40 | 121 → 120 |
+| Hoodie, XL | 32 → 0 | 40 → 10 | 1.35 → 1.36 | 121 → 120 |
+| Shirt, S | 28 → 8 | 14 → 5 | 1.18 → 1.20 | 120 → 120 |
+| Shirt, XL | 56 → 4 | 59 → 4 | 1.45 → 1.17 | 120 → 120 |
+
+`main`'s XL tee also never came to rest (1.9 cm/s; now 0.05). On the hanger every top is built with none
+and settles with none, but the hoodie (6 to 8); the XL tee's worst edge there went from 1.17 to 1.28. In
+size S, NeDO's tee and hoodie went from 18 and 24 settled crossings to none, Jolt's tee from 200 to 145,
+and Jolt's hoodie from 5 to 10. Looked at from the front and the side: the tee keeps its dropped shoulders, and
+the shirt's collar steps out a little at the shoulders on the form. The chiffon skirt was looked at
+walking on Veil too: no bands, 120 fps.
