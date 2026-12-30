@@ -105,9 +105,10 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
   body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
   seam rule needs another look.
 - **The maxi on the dress form never comes to rest** in satin or chiffon. Its hem keeps swinging in
-  place, its folds opening and closing: 3.6–4.7 cm/s on average and about 14 cm/s at the hem, the
-  same 30 s after load (Jolt slows to 0.5 cm/s by then, NeDO to 0.01 by 14 s). It doesn't touch the
-  floor, fps stays at 120, and turning untangling off doesn't help. Every other setup measured
+  place, its folds opening and closing: 3.5–4.7 cm/s on average 14 s after load, 14 cm/s or more at its fastest
+  points, and still 1.9–3.9 cm/s at 30 s in two runs (Jolt slows to 0.5 cm/s by then, NeDO to 0.01 by
+  14 s). Self-collision drives it: with it off, the maxi is at 0.6–0.7 cm/s. It doesn't touch the
+  floor, fps stays at 120, and neither turning untangling off nor frictionless colliders helps. Every other setup measured
   settles by 14 s: 0.3–1.2 cm/s for the cotton maxi, the long V, slip, chemise, babydoll, tee and
   hoodie on the form, the jeans, and the slip and the maxi on the hanger, the slip also after a hard
   pull (M1 Pro, Dec 29, 2026).
