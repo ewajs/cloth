@@ -93,6 +93,8 @@ const FLOOR: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: 0 };
 
 /** Weight of the newest frame in the running mean of step time. */
 const STEP_MS_SMOOTHING = 0.05;
+/** Longest step of the drop, seconds: the first frames after loading can hitch, and would skip it. */
+const MAX_DROP_FRAME_S = 1 / 20;
 /** No wind, as moving air. */
 const STILL_AIR: AirFlow = { velocity: [0, 0, 0], gustiness: 0 };
 
@@ -405,7 +407,7 @@ export class Showcase {
   /** Moves a dropping garment down for this frame; `false` once it has landed (or never dropped). */
   private fall(l: Loaded, dt: number): boolean {
     if (l.dropping === null) return false;
-    l.dropping += dt;
+    l.dropping += Math.min(dt, MAX_DROP_FRAME_S);
     const height = dropHeightAt(l.dropping);
     for (const mesh of meshesOf(l)) mesh.position.y = height;
     if (height > 0) return true;

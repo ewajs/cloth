@@ -466,6 +466,19 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   accessibility tree.
 - **Credits dialog.** It rises 12 px and grows from 97% as it fades in, and it drops back out
   faster than it came in.
+- **Opening** (`src/opening.ts`). The first garment weaves in 30 cm above its place, hangs there for
+  0.45 s, falls onto the hanger or the form at the speed gravity gives it, settles, and catches one
+  light gust 2 s after it appeared. The whole show takes about five seconds, and the drag hint waits
+  for it. Its times are constants next to the physics they follow, not motion tokens.
+  - The fall is drawn: the mesh moves and the engine waits, then starts from the rest pose at the
+    landing. Cloth in free fall is weightless, so it wouldn't change shape anyway, and it works on
+    every engine, whose pins can't move.
+  - The gust is the breeze rising and dying down once, without turning the Breeze control on. Any
+    press, key or scroll before it calls it off, and one already blowing dies down: from then on the
+    cloth is the visitor's. The camera is never touched, so orbiting during the drop just works.
+  - It plays once per visit, also on a shared look. It stays away under reduced motion, on links to a
+    comparison or the fit map, after a reload for a lost GPU, and under `?debug`, where browser
+    tests measure the garment at rest (`?debug&opening` plays it).
 - **Garment dissolve.** On an engine or display switch the old garment dissolves (`base`) and the
   new one weaves in (`slow`) while it falls from rest. A rebuilt garment (new style or fabric)
   weaves in too. It is an alpha-tested mask in the garment's shader (`src/scene/dissolve.ts`): 6 mm
@@ -484,7 +497,7 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   on) and Spin's icon, never by changing their text, so the row never reflows.
 - **Loading pill.** "Loading NeDO…" in the middle of the stage, but only when a load takes more
   than 250 ms, so quick switches don't flash it. The spinner stops under reduced motion.
-- **Drag hint.** On the first visit, once the first cloth has had 1.2 s to fall, a pill over the
+- **Drag hint.** On the first visit, once the opening is over (5 s; 1.2 s without it), a pill over the
   skirt says "Drag the nightgown to pull it", with a hand that tugs side to side. It leaves at
   the first touch anywhere or after 6.5 s, and `localStorage` (`cloth.hint-seen`) keeps it from
   coming back on that device.
