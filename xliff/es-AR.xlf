@@ -736,6 +736,60 @@
   <target>Pollera</target>
   <note from="lit-localize">Kind of garment: a flared circle skirt; in Argentina, pollera</note>
 </trans-unit>
+<trans-unit id="s4140117a0fb8ff50">
+  <source>Wind strength</source>
+  <target>Fuerza del viento</target>
+</trans-unit>
+<trans-unit id="s60f9ecb74141f5aa">
+  <source>Wind direction</source>
+  <target>Dirección del viento</target>
+</trans-unit>
+<trans-unit id="s9de41910a6e8b075">
+  <source>Seen from above: the arrow points where the wind goes, the front is at the bottom</source>
+  <target>Visto desde arriba: la flecha apunta hacia donde va el viento, el frente está abajo</target>
+</trans-unit>
+<trans-unit id="se39b375cf5a8851d">
+  <source>To the right</source>
+  <target>Hacia la derecha</target>
+</trans-unit>
+<trans-unit id="s522a7cec0374948d">
+  <source>Back and right</source>
+  <target>Atrás a la derecha</target>
+</trans-unit>
+<trans-unit id="s8756b4ec123d9f7a">
+  <source>To the back</source>
+  <target>Hacia atrás</target>
+</trans-unit>
+<trans-unit id="s5b94a4f78ebdc1d8">
+  <source>Back and left</source>
+  <target>Atrás a la izquierda</target>
+</trans-unit>
+<trans-unit id="s94ad1574fa32b928">
+  <source>To the left</source>
+  <target>Hacia la izquierda</target>
+</trans-unit>
+<trans-unit id="scf6ae4f14136e24a">
+  <source>Front and left</source>
+  <target>Adelante a la izquierda</target>
+</trans-unit>
+<trans-unit id="s097d89e3e69ccdd0">
+  <source>To the front</source>
+  <target>Hacia adelante</target>
+</trans-unit>
+<trans-unit id="scca8a45ea38c0d37">
+  <source>Front and right</source>
+  <target>Adelante a la derecha</target>
+</trans-unit>
+<trans-unit id="s8e52c9ecf3c109ba">
+  <source>Strong</source>
+  <target>Fuerte</target>
+  <note from="lit-localize">Strongest end of the wind strength slider</note>
+</trans-unit>
+<trans-unit id="s01a573857e774778">
+  <source>Gentle</source>
+  <target>Suave</target>
+  <note from="lit-localize">Weakest end of the wind strength slider</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

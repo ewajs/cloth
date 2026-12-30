@@ -174,6 +174,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     dusty blue;
   - the dress form frames every style whole;
   - a Breeze toggle (wind as a push added to gravity in both engines);
+  - wind you control: strength (0.4 to 1.5 times the breeze) and a direction dial, in the link;
+  - compare two fabrics side by side on one engine (`?compare=denim`);
   - Save photo (4:5 product shot) and Copy link;
   - sizes XS to XL (dress form and garment graded together);
   - compare both engines side by side (`?compare`);

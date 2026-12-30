@@ -18,6 +18,7 @@ import {
 import type { GarmentId } from './garments/garments';
 import type { SizeId } from './garments/sizes';
 import type { StyleId, TeeStyleId } from './garments/styles';
+import { DEFAULT_WIND, WIND_LIMITS, type Wind } from './scene/breeze';
 import type { DisplayId } from './scene/displays';
 import type { PrintId } from './scene/print';
 
@@ -73,6 +74,12 @@ export interface AppState {
    * `null` otherwise. `withGarment` fills it in with the one that moves most differently.
    */
   readonly versusFabric: FabricId | null;
+  /**
+   * Whether the breeze blows (`?breeze`), and how: its strength and heading, kept while it is off.
+   * The URL names them only while it blows and only when set: `?breeze=1.5&wind=90`.
+   */
+  readonly breeze: boolean;
+  readonly wind: Wind;
   /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
   readonly fit: boolean;
 }
@@ -116,6 +123,10 @@ export interface StateOptions {
 const DEBUG_PARAM = 'debug';
 /** URL switch for comparing side by side: alone or an engine id, `sizes`, or a fabric id. */
 const COMPARE_PARAM = 'compare';
+/** URL switch for the breeze, with its strength when it isn't the default. */
+const BREEZE_PARAM = 'breeze';
+/** Where the breeze blows toward, whole degrees (see `Wind`). */
+const HEADING_PARAM = 'wind';
 /** URL switch for the fit map. */
 const FIT_PARAM = 'fit';
 
@@ -152,6 +163,8 @@ export function defaultState(options: StateOptions): AppState {
     compare: null,
     versus: null,
     versusFabric: null,
+    breeze: false,
+    wind: DEFAULT_WIND,
     fit: false,
   };
 }
@@ -211,6 +224,11 @@ export function readState(search: string, options: StateOptions): AppState {
                 : 'engines',
         versus: options.engines.find((id) => id === compared) ?? null,
         versusFabric,
+        breeze: params.has(BREEZE_PARAM),
+        wind: {
+          strength: parseStrength(params.get(BREEZE_PARAM)),
+          heading: parseHeading(params.get(HEADING_PARAM)),
+        },
         fit: params.has(FIT_PARAM),
         body: parseBody(params.get('body')),
       },
@@ -329,6 +347,11 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
   if (state.compare === 'sizes') parts.push(`${COMPARE_PARAM}=sizes`);
   if (state.compare === 'fabrics')
     parts.push(`${COMPARE_PARAM}=${state.versusFabric ?? 'fabrics'}`);
+  if (state.breeze) {
+    const { strength, heading } = state.wind;
+    parts.push(strength === DEFAULT_WIND.strength ? BREEZE_PARAM : `${BREEZE_PARAM}=${strength}`);
+    if (heading !== DEFAULT_WIND.heading) parts.push(`${HEADING_PARAM}=${heading}`);
+  }
   if (state.fit) parts.push(FIT_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;
@@ -337,4 +360,17 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
 /** Whether the URL asks for the diagnostics overlay and debug logs (`?debug`). */
 export function isDebug(search: string): boolean {
   return new URLSearchParams(search).has(DEBUG_PARAM);
+}
+
+/** A strength from a link, held within what the garments take; the default if it isn't a number. */
+function parseStrength(value: string | null): number {
+  const strength = Number(value || NaN);
+  if (!Number.isFinite(strength)) return DEFAULT_WIND.strength;
+  return Math.min(WIND_LIMITS.max, Math.max(WIND_LIMITS.min, strength));
+}
+
+/** A heading from a link, 0 to 359 whole degrees; the default if it isn't a number. */
+function parseHeading(value: string | null): number {
+  const degrees = Math.round(Number(value || NaN));
+  return Number.isFinite(degrees) ? ((degrees % 360) + 360) % 360 : DEFAULT_WIND.heading;
 }

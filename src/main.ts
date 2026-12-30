@@ -312,6 +312,10 @@ async function main(): Promise<void> {
     panel.versusId =
       s.compare === 'engines' ? (otherEngine(factoryOf(s), s.versus)?.info.id ?? null) : null;
     panel.versusFabric = s.versusFabric;
+    panel.breezing = s.breeze;
+    panel.wind = s.wind;
+    breeze.on = s.breeze;
+    breeze.wind = s.wind;
     writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
@@ -799,10 +803,16 @@ async function main(): Promise<void> {
   panel.addEventListener('record-clip', () => (clipRequested = clip === null));
   // A random look; the fit map would hide it, so it goes off.
   panel.addEventListener('shuffle', () => change({ ...shuffleLook(state), fit: false }));
+  // The wind touches neither the garment nor the camera, so it never waits for a load or a clip,
+  // and a held cloth stays held.
+  const blow = (patch: Partial<Pick<AppState, 'breeze' | 'wind'>>): void => {
+    state = { ...state, ...patch };
+    show(state);
+  };
+  panel.addEventListener('wind-change', (e) => blow({ wind: detail(e) }));
   panel.addEventListener('breeze-toggle', () => {
-    panel.breezing = !panel.breezing;
-    breeze.on = panel.breezing;
-    log.debug('state', `breeze: ${panel.breezing ? 'on' : 'off'}`);
+    blow({ breeze: !state.breeze });
+    log.debug('state', `breeze: ${state.breeze ? 'on' : 'off'}`);
   });
   panel.addEventListener('spin-toggle', () => {
     if (clip) {

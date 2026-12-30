@@ -318,7 +318,7 @@ in the panel's settings (System · Light · Dark).
 
 The panel opens on what a visitor plays with: the garment (nightgown or T-shirt), display, style
 (nightgowns only), size and try-on, fabric, print,
-color, then the actions (Reset, Spin, Breeze, Shuffle, Link, Photo, Clip). The gear in the header
+color, then the actions (Reset, Spin, Breeze with its wind controls, Shuffle, Link, Photo, Clip). The gear in the header
 swaps the body for the **settings**: the engine (NeDO's license note stays next to it), comparing
 engines, language (each named in itself: English · Español), theme and the frame rate. "Back to
 the garment" or the gear again swaps back. It is a view inside the panel, not a dialog, so the
@@ -480,6 +480,15 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
 - **Breeze.** A toggle next to Spin. The push rises and dies down over 1.5 s with a smoothstep, so
   the cloth never jerks; the gusts themselves are slow (0.13 to 0.71 Hz). It stays available under
   reduced motion, because it is something the visitor asks for, and it is off by default.
+- **Wind controls** (`<wind-controls>`). They show under the actions while the breeze is on: a
+  slider from gentle to strong, and a dial seen from above with the garment in the middle and its
+  front marked at the bottom. The arrow points where the wind goes, and the words under it say it
+  ("To the left"). The dial is a `slider` to keyboards and screen readers: arrows turn it 15
+  degrees, Page Up and Down 45. It is fixed to the garment, not the camera, so it doesn't spin with
+  Spin.
+- **No swipe for a gust.** Tried and left out: a quick swipe on the background is also how people
+  flick the camera around. Waiting to tell them apart would make every orbit start late, and not
+  waiting turns the garment away from the gust.
 - **Toggles keep their label.** Spin and Breeze show their state with `aria-pressed` (filled when
   on) and Spin's icon, never by changing their text, so the row never reflows.
 - **Loading pill.** "Loading NeDO…" in the middle of the stage, but only when a load takes more
