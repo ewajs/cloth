@@ -54,7 +54,7 @@ at Jolt's frame rate. It is MIT, so the possible commercial build can use it.
   Everything runs in WebGPU compute shaders on three's own GPU device: one submit per frame.
 - **Thread directions** come from the mesh's uvs (`cornerUvs` in `src/engines/veil/convert.ts`,
   with the back seam's corners moved up by one turn), so warp and weft can differ.
-- **Pins and attachments.** The garments' pins (strap tops, the tops' shoulder seams, the jeans'
+- **Pins and attachments.** The garments' pins (strap tops, the tops' shoulder seams, the skirt's band, the jeans'
   waistband) are fixed; long-range attachments keep each vertex within its rest distance of the
   pins: tight for wovens, 10% slack for knits.
 - **Contacts.** Colliders (the floor, the form's capsules) and the cloth itself: point against

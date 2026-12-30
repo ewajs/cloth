@@ -40,7 +40,7 @@ src/
     jolt/            Jolt: tiny factory + lazily loaded WASM module and soft body engine
   garments/          the kinds of garment and what each is offered in (garments.ts), parametric
                      garment mesh builders (slip.ts for nightgowns, top.ts for the tops, pants.ts
-                     for jeans, sharing meshBuilder.ts), the
+                     for jeans, skirt.ts for the skirt, sharing meshBuilder.ts), the
                      styles and sizes the panel offers, and the
                      try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
@@ -222,7 +222,7 @@ sides in below it. Only Jolt needs the even spacing: the showcase passes the eng
 `capabilities.evenEdges` to `buildGarment`, and NeDO keeps the angle spacing, which gives the
 shirt collar finer columns and crisper points. Jolt's self-collision keeps long sleeves off the
 body, which is why this waited for it. Tops on the hanger frame closer (focus 1.42 m, 2.5 m away).
-Jeans stay on the legs form.
+Jeans and the skirt stay on the legs form.
 
 Switching garments picks the display with `switchGarment` in state.ts: from a kind's default display
 the new kind starts on its own default (a nightgown on the hanger becomes a tee on the form); from
@@ -230,7 +230,7 @@ another display it stays there if the new kind is offered on it (a tee on the ha
 shirt on the hanger, or a nightgown on the hanger), and `withGarment` settles the rest. The Display
 row lists what the garment is offered on in one order, Hanger before Dress form (`DISPLAY_ORDER`).
 
-**The legs form, for trousers.** A garment kind with `form: 'legs'` is shown on a lower-body form
+**The legs form, for trousers and the skirt.** A garment kind with `form: 'legs'` is shown on a lower-body form
 (`legsForm` and `createLegsForm` in dressForm.ts, `display=legs`). Its pelvis is the dress form's own
 capsule levels from just above the waist to the crotch, so its waist and hips are the dress form's
 in every size and try-on body. Each leg is a stack of vertical capsules along a tapered profile
@@ -240,6 +240,23 @@ out of the hip, to the ankles. The legs stand a little apart: from the crotch do
 fully at the thigh and half as much at the ankle. They are drawn with the same `formRings` as the
 torso, around an axis that follows each leg (`FormRingOptions.axis`), and stand on two thin rods
 on a base. Framed tall like the maxi (focus 0.62 m, 3.1 m away).
+
+**The skirt (`garments/skirt.ts`).** `buildSkirt(frame, params)` builds a near-circle skirt to just
+below the knee on the same `pantsFrame`, because the legs form already has the waist and hips a skirt
+is sized by, and legs inside it are what it swings around:
+
+- **The band:** three rings, 3.6 cm tall, just below the natural waist, shaped as the jeans' seat.
+  All of it is pinned, so it stays a clean band (and can turn with the form once pins can move).
+- **The skirt** starts as it is cut, not as it hangs. Straight lines run out from the band's bottom
+  ring, spread evenly around, down a cone. A full circle would be a flat ring; a cut 0.9 of a circle
+  is a cone sloping asin(0.9) from the vertical. So every edge starts at its cut length and nothing
+  starts folded or crossed. The skirt falls from there and the engine makes the folds. A 1 cm wave in the
+  cone seeds broad, uneven ones.
+- **Columns double** 14 cm down (56 to 112), as the hem is about five times the waist: edges run
+  from 1.2 cm at the waist to under 4 cm at the hem. About 2,500 vertices.
+- **Prints lie on the flat cut** (`GarmentMesh.cut`, meters on the piece of fabric) instead of
+  counting turns around, which would make them five times larger at the hem than at the waist. There
+  is no seam: the print covers the full circle.
 
 **The jeans (`garments/pants.ts`).** `buildPants(frame, params)` builds one welded manifold mesh
 around the legs form (`pantsFrame` in dressForm.ts: the form of the jeans' size to follow, the form
@@ -378,7 +395,7 @@ the bust's ratio to size S from the bust up and the hips' from the hips down, ea
 waist's ratio in between (smoothstep), and the shoulders follow the bust. A unit test measures the
 result: the form's girth at each level matches the entered measurements. The recommended size is
 the smallest whose chart bust and hips cover the body; a garment kind sized as a bottom
-(`sizing: 'bottom'`, jeans) uses the waist and hips instead, since the bust doesn't reach it
+(`sizing: 'bottom'`, jeans and the skirt) uses the waist and hips instead, since the bust doesn't reach it
 (`SizingRule`), and on the legs form the bust changes nothing. The garment is never shown smaller than
 that (`withBody` in state.ts), because a slip smaller than the form starts out inside it, which no
 engine recovers from gracefully. A unit test checks that the recommended size clears the form in

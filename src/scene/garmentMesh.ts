@@ -43,6 +43,7 @@ export function createGarmentMesh(
   geometry.setAttribute('fromHem', new THREE.BufferAttribute(garment.fromHem, 1));
   geometry.setAttribute('upTurns', new THREE.BufferAttribute(garment.upTurns, 1));
   geometry.setAttribute('turnScale', new THREE.BufferAttribute(garment.turnScale, 1));
+  if (garment.cut) geometry.setAttribute('cut', new THREE.BufferAttribute(garment.cut, 2));
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 
@@ -134,7 +135,7 @@ export function applyLook(
       ? fitColor(fitTo)
       : print === 'none'
         ? null
-        : mix(colors.base, colors.dot, printMask(print));
+        : mix(colors.base, colors.dot, printMask(print, mesh.geometry.hasAttribute('cut')));
     const piled = pile ? pileShade(base ?? colors.base) : base;
     // Denim's twill and slubs, not on the fit map.
     const shaded = twill ? twillShade(piled ?? colors.base) : piled;

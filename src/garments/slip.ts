@@ -105,6 +105,13 @@ export interface GarmentMesh {
    * keeps its size from the body onto the sleeves, and `upTurns` counts the body's turns too.
    */
   readonly turnScale: Float32Array;
+  /**
+   * Where each vertex lies in the flat piece of fabric the garment is cut from, `[x, y]` in meters,
+   * for a garment that opens flat (a circle skirt). Prints then lie on the fabric as it is printed,
+   * the same size everywhere, instead of following the turns around, which would stretch them three
+   * or four times from the waist to the hem. None on the rest.
+   */
+  readonly cut?: Float32Array;
   readonly pinned: Uint32Array;
   /**
    * Height of the rib bands at the hem and the cuffs, meters (`fromHem` below it is rib), shaded

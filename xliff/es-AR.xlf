@@ -784,6 +784,10 @@
   <source>Gentle</source>
   <target>Suave</target>
   <note from="lit-localize">Weakest end of the wind strength slider</note>
+<trans-unit id="sb752d4a376d67498">
+  <source>Skirt</source>
+  <target>Pollera</target>
+  <note from="lit-localize">Kind of garment: a flared circle skirt; in Argentina, pollera</note>
 </trans-unit>
 </body>
 </file>
