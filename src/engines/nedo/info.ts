@@ -10,6 +10,9 @@ export const NEDO_INFO: EngineInfo = {
     evenEdges: false,
     // Clean up to 3.3 rad/s; at 4.9 the skirt tears through the form (docs/engines.md).
     maxTurnSpeed: 2.5,
+    // Clean at the walk's own pace (1.02 rad/s), skirt and jeans. See docs/engines.md, "A form that
+    // walks".
+    maxStrideSpeed: 1.05,
   },
   homepage: 'https://github.com/zhojyu/nedo',
   license: {

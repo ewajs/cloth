@@ -14,6 +14,9 @@ export const JOLT_INFO: EngineInfo = {
     // Colliders become kinematic bodies and pins are written per substep. Faster than this the
     // skirt's folds pass through each other (docs/engines.md, "A form that moves").
     maxTurnSpeed: 1.25,
+    // The walk's own pace (1.02 rad/s) is clean at 60 Hz; at 1.5 times it the jeans tear at the
+    // crotch (edges 5 times their length). See docs/engines.md, "A form that walks".
+    maxStrideSpeed: 1.05,
   },
   homepage: 'https://github.com/jrouwe/JoltPhysics.js',
   license: {

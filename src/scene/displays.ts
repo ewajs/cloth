@@ -18,13 +18,17 @@ import {
   createDressForm,
   createLegsForm,
   dressForm,
+  flexLegsForm,
   formArms,
   FORM_ANCHOR,
+  legsBones,
   legsForm,
+  legsJoints,
   LEGS_BASE_TOP,
   pantsFrame,
   topFrame,
 } from './dressForm';
+import { TRUNK, type Rig } from './formRig';
 
 /** What a garment is shown on: the hanger, the dress form (with or without arms), the legs form. */
 export type DisplayId = 'hanger' | 'form' | 'legs';
@@ -48,6 +52,8 @@ export interface Display {
   readonly turning?: THREE.Object3D;
   /** Colliders besides the floor. */
   readonly colliders: readonly ColliderSpec[];
+  /** How the form bends, if it can (the legs form walks): see `flexPoint`. */
+  readonly rig?: Rig;
   /** Point the camera orbits around. */
   readonly focus: Vec3;
   /** How far the camera starts from the focus, meters: enough to see the longest style whole. */
@@ -187,10 +193,17 @@ export function createDisplays(
 function legsDisplay(girth: number, body?: Body): Display {
   const form = legsForm(girth, body);
   const base: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: LEGS_BASE_TOP };
+  const object = createLegsForm(form, girth, body);
+  const joints = legsJoints(girth, body);
   return {
     id: 'legs',
-    object: createLegsForm(form, girth, body),
+    object,
     colliders: [...form, base],
+    rig: {
+      joints,
+      bones: [...legsBones(form.length), TRUNK],
+      draw: (limbs) => flexLegsForm(object, limbs, joints),
+    },
     focus: LEGS_FOCUS,
     distance: LEGS_DISTANCE,
     buildGarment: (garment, _style, hints) => {

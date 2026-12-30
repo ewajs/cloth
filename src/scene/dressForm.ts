@@ -4,6 +4,7 @@ import { SIZE_S_BODY, type Body } from '../garments/body';
 import { shoulderScale } from '../garments/sizes';
 import type { PantsFrame } from '../garments/pants';
 import type { TopFrame } from '../garments/top';
+import { TRUNK, flexPoint, type Bone, type Joints, type Limbs } from './formRig';
 import { formRings, type FormRingOptions, type FormRings } from './formSurface';
 
 /** Height of the shoulder line (center of the shoulder capsule), meters above the floor. */
@@ -247,6 +248,7 @@ export function createDressForm(
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.03, 32), metal);
   collar.position.y = TORSO_BOTTOM - 0.012;
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.022, 64), metal);
+  base.name = BASE_NAME;
   base.position.y = 0.011;
   group.add(pole, collar, base);
 
@@ -291,6 +293,9 @@ const LEG_PROFILE: readonly (readonly [y: number, out: number, radius: number])[
  * display adds it as a plane collider), so their extra length stacks there instead of hanging.
  */
 export const LEGS_BASE_TOP = 0.022;
+
+/** The name of a drawn form's round base: it stays flat on the floor when the form leans. */
+export const BASE_NAME = 'base';
 
 /** Height of the ankles (where the legs end) and of the hip joints, meters. */
 const ANKLE_Y = LEG_PROFILE[LEG_PROFILE.length - 1][0];
@@ -404,6 +409,119 @@ const LEG: FormRingOptions = {
   reach: 0.15,
 };
 
+/** Where in `LEG_PROFILE` the hip joint and the knee are: what is between them is the thigh. */
+const HIP_AT = 1;
+const KNEE_AT = 6;
+/** Half the height over which the drawn leg blends from one bone to the next at a joint, meters. */
+const JOINT_BLEND = 0.05;
+/** How high the rod a walking form hangs from goes: out of any frame, meters. */
+const HANG_TOP = 4;
+/** Radius of the stand's rods, meters. */
+const ROD_RADIUS = 0.008;
+
+/** The legs form's joints (see `legsForm`, with the same `girth` or `body`), standing at x = 0. */
+export function legsJoints(girth = 1, body?: Body): Joints {
+  const hips = hipsGrowth(girth, body);
+  const at = (index: number, side: number): Vec3 => {
+    const [y, out] = LEG_PROFILE[index];
+    return [side * out * legGrowth(hips, y), y, 0];
+  };
+  return {
+    hips: [at(HIP_AT, 1), at(HIP_AT, -1)],
+    knees: [at(KNEE_AT, 1), at(KNEE_AT, -1)],
+    hipY: LEG_PROFILE[HIP_AT][0],
+    chestY: SHOULDER_Y - 0.1,
+  };
+}
+
+/**
+ * Which bone each of `legsForm`'s `capsules` (how many it has) belongs to, in its order: the pelvis and the top of each
+ * leg (inside it, above the hip joint) are the trunk, then a thigh down to the knee, then a shin.
+ */
+export function legsBones(capsules: number): Bone[] {
+  const pelvisCount = capsules - 2 * (LEG_PROFILE.length - 1);
+  const leg = (side: 0 | 1): Bone[] =>
+    LEG_PROFILE.slice(1).map((_, i) =>
+      i < HIP_AT ? TRUNK : { part: i < KNEE_AT ? 'thigh' : 'shin', side },
+    );
+  return [...Array.from({ length: pelvisCount }, () => TRUNK), ...leg(0), ...leg(1)];
+}
+
+/** Smoothstep of `t` clamped to 0..1. */
+function smooth(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
+
+/** A drawn part that bends: its mesh, where its vertices are on the standing form, and its side. */
+interface Bendable {
+  readonly mesh: THREE.Mesh;
+  readonly rest: Float32Array;
+  /** The leg's side, or `null` for the pelvis (all trunk). */
+  readonly side: 0 | 1 | null;
+}
+
+/**
+ * Bends the drawn legs form (from `createLegsForm`) by `limbs`, the way `flexPoint` moves its
+ * capsules: the pelvis twists with the trunk, and each leg's surface follows its thigh and shin,
+ * blending from one bone to the next over `JOINT_BLEND` either side of the hip joint and the knee,
+ * so the surface stays in one piece there. As the form leaves its stand (`limbs.float`), the rods
+ * under its ankles sink into the base and a rod from above comes down to its waist: a walking form
+ * hangs, its legs free, rather than sliding its feet on the base.
+ */
+export function flexLegsForm(group: THREE.Group, limbs: Limbs, joints: Joints): void {
+  const parts = group.userData.bendable as Bendable[] | undefined;
+  if (!parts) return;
+  const hipY = joints.hips[0][1];
+  const kneeY = joints.knees[0][1];
+  for (const { mesh, rest, side } of parts) {
+    const position = mesh.geometry.getAttribute('position');
+    const out = position.array as Float32Array;
+    for (let i = 0; i < rest.length; i += 3) {
+      const p: Vec3 = [rest[i], rest[i + 1], rest[i + 2]];
+      let q = p;
+      if (side === null) q = flexPoint(p, TRUNK, limbs, joints);
+      else {
+        // 0 above the joint, 1 below it.
+        const thigh = smooth((hipY + JOINT_BLEND - p[1]) / (2 * JOINT_BLEND));
+        const shin = smooth((kneeY + JOINT_BLEND - p[1]) / (2 * JOINT_BLEND));
+        q = [0, 0, 0];
+        const add = (weight: number, bone: Bone) => {
+          if (weight === 0) return;
+          const b = flexPoint(p, bone, limbs, joints);
+          q = [q[0] + weight * b[0], q[1] + weight * b[1], q[2] + weight * b[2]];
+        };
+        add(1 - thigh, TRUNK);
+        add(thigh * (1 - shin), { part: 'thigh', side });
+        add(thigh * shin, { part: 'shin', side });
+      }
+      out[i] = q[0];
+      out[i + 1] = q[1];
+      out[i + 2] = q[2];
+    }
+    position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
+  }
+  const standing = Math.max(0, 1 - limbs.float);
+  for (const rod of group.children.filter((o) => o.name === 'rod')) {
+    rod.visible = standing > 0;
+    rod.scale.y = Math.max(standing, 1e-3);
+    rod.position.y = (standing * ANKLE_Y) / 2;
+  }
+  const hanger = group.getObjectByName('hang');
+  if (hanger) {
+    const length = HANG_TOP - PELVIS_TOP;
+    hanger.visible = limbs.float > 0;
+    hanger.scale.y = Math.max(limbs.float, 1e-3);
+    hanger.position.set(
+      flexPoint([0, PELVIS_TOP, 0], TRUNK, limbs, joints)[0],
+      HANG_TOP - (limbs.float * length) / 2,
+      0,
+    );
+  }
+}
+
 /**
  * The visual legs form: a smooth pelvis and two smooth legs in the dress form's jersey, fitted just
  * inside `colliders` (from `legsForm`, with the same `girth` or `body`), standing on a round base on
@@ -417,6 +535,7 @@ export function createLegsForm(colliders: readonly Capsule[], girth = 1, body?: 
   const pelvisMesh = new THREE.Mesh(torsoGeometry(formRings(pelvis, pelvisRings(pelvis))), jersey);
   pelvisMesh.name = 'pelvis';
   group.add(pelvisMesh);
+  const bendable: Bendable[] = [{ mesh: pelvisMesh, rest: restOf(pelvisMesh), side: null }];
   const hips = hipsGrowth(girth, body);
   [1, -1].forEach((side, k) => {
     const start = legStart + k * (LEG_PROFILE.length - 1);
@@ -425,20 +544,40 @@ export function createLegsForm(colliders: readonly Capsule[], girth = 1, body?: 
     const legMesh = new THREE.Mesh(torsoGeometry(formRings(leg, { ...LEG, axis })), jersey);
     legMesh.name = 'leg';
     group.add(legMesh);
+    bendable.push({ mesh: legMesh, rest: restOf(legMesh), side: k === 0 ? 0 : 1 });
     // A rod from under the ankle down to the base.
     const [x] = axis(ANKLE_Y);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, ANKLE_Y, 16), metal);
+    const rod = new THREE.Mesh(
+      new THREE.CylinderGeometry(ROD_RADIUS, ROD_RADIUS, ANKLE_Y, 16),
+      metal,
+    );
+    rod.name = 'rod';
     rod.position.set(x, ANKLE_Y / 2, 0);
     group.add(rod);
   });
+  // What a walking form hangs from (see `flexLegsForm`): hidden while it stands.
+  const hang = new THREE.Mesh(
+    new THREE.CylinderGeometry(ROD_RADIUS, ROD_RADIUS, HANG_TOP - PELVIS_TOP, 16),
+    metal,
+  );
+  hang.name = 'hang';
+  hang.visible = false;
+  group.add(hang);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, LEGS_BASE_TOP, 64), metal);
+  base.name = BASE_NAME;
   base.position.y = LEGS_BASE_TOP / 2;
   group.add(base);
+  group.userData.bendable = bendable;
   group.traverse((o) => {
     o.castShadow = true;
     o.receiveShadow = true;
   });
   return group;
+}
+
+/** A copy of where a mesh's vertices are now. */
+function restOf(mesh: THREE.Mesh): Float32Array {
+  return Float32Array.from(mesh.geometry.getAttribute('position').array);
 }
 
 /** Drawn arm radii, meters: at the shoulder, the elbow (upper arm, forearm) and the wrist. */

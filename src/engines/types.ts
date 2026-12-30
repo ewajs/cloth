@@ -76,6 +76,13 @@ export interface EngineInfo {
      * nothing, and the panel says the form stands still on this engine.
      */
     readonly maxTurnSpeed: number;
+    /**
+     * How fast a walking form's thigh may swing, rad/s, before the cloth between and around its
+     * legs is passed through or tangles (measured: docs/engines.md, "A form that walks"). The walk
+     * runs slower for an engine that takes less than its own pace; 0 means the engine can't have a
+     * form walk at a pace worth watching, and the panel says so.
+     */
+    readonly maxStrideSpeed: number;
   };
   /** Project page, linked from the credits. */
   readonly homepage: string;
