@@ -259,6 +259,43 @@ for (const engine of ENGINES) {
  */
 const MAX_JEANS_CROSSINGS = 5;
 
+// The skirt falls from the flat cone it is cut as: it must gather around the legs without
+// stretching, hang to about the knee from a waistband that stays put, keep outside the form, and not
+// fold through itself.
+for (const engine of ENGINES) {
+  for (const [query, label] of [
+    ['fabric=satin', 'satin'],
+    ['fabric=chiffon', 'chiffon'],
+    ['fabric=cotton', 'cotton'],
+    ['fabric=jersey', 'jersey'],
+    ['fabric=velvet', 'velvet'],
+    ['size=xs', 'size xs'],
+    ['size=xl', 'size xl'],
+    ['size=xl&body=100-80-112', 'a 100-80-112 try-on form'],
+  ] as const) {
+    test(`${engine}, the skirt in ${label}: settles sanely, from the waist`, async ({ page }) => {
+      const cloth = await expectSettlesSanely(
+        page,
+        engine,
+        `garment=skirt&${query}`,
+        `${engine} skirt ${label}`,
+      );
+      const heights = Array.from(cloth).filter((_, i) => i % 3 === 1);
+      expect(Math.max(...heights), 'the waistband (m), held at the waist').toBeGreaterThan(1.09);
+      const hem = Math.min(...heights);
+      expect(hem, 'the hem (m), about the knee').toBeGreaterThan(0.38);
+      expect(hem).toBeLessThan(0.5);
+      const reading = await readCloth(page);
+      const crossing = crossingEdges(new Float32Array(cloth), new Uint32Array(reading.triangles!));
+      console.log(`${engine} skirt ${label}: ${crossing} crossing edges`);
+      expect(crossing, 'edges through the cloth itself').toBeLessThan(MAX_SKIRT_CROSSINGS);
+    });
+  }
+}
+
+/** Edges allowed to pass through the skirt itself after settling (a pinched fold or two). */
+const MAX_SKIRT_CROSSINGS = 40;
+
 // The breeze pushes the cloth into the dress form: it must still stay outside it, and sane.
 for (const engine of ENGINES) {
   test(`${engine} on the form in the breeze: stays outside the form`, async ({ page }) => {

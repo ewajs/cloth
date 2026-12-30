@@ -730,6 +730,10 @@
 <trans-unit id="sc3147ab2dc8f2d7f">
   <source>Compare engines</source>
   <target>Comparar motores</target>
+<trans-unit id="sb752d4a376d67498">
+  <source>Skirt</source>
+  <target>Pollera</target>
+  <note from="lit-localize">Kind of garment: a flared circle skirt; in Argentina, pollera</note>
 </trans-unit>
 </body>
 </file>

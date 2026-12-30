@@ -3,6 +3,7 @@ import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
 import { flatLayerGap, type FormKind, type GarmentId } from '../garments/garments';
 import { buildPants, DEFAULT_JEANS, gradePants } from '../garments/pants';
+import { buildSkirt } from '../garments/skirt';
 import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import {
@@ -65,7 +66,7 @@ export interface BuildHints {
   readonly evenEdges?: boolean;
   /**
    * A top's pattern before grading, when it isn't its kind's default (the fitted tee, see
-   * `TEE_STYLES`). Ignored for nightgowns and jeans.
+   * `TEE_STYLES`). Ignored for the rest.
    */
   readonly top?: TopParams;
 }
@@ -151,7 +152,7 @@ export function gradeTop(top: TopParams, girth: number): TopParams {
 }
 
 /** Each top's default pattern, before grading (the tee's other style comes in `BuildHints.top`). */
-const TOPS: Record<Exclude<GarmentId, 'nightgown' | 'jeans'>, TopParams> = {
+const TOPS: Record<Exclude<GarmentId, 'nightgown' | 'jeans' | 'skirt'>, TopParams> = {
   tee: DEFAULT_TEE,
   hoodie: DEFAULT_HOODIE,
   shirt: DEFAULT_SHIRT,
@@ -161,7 +162,7 @@ const TOPS: Record<Exclude<GarmentId, 'nightgown' | 'jeans'>, TopParams> = {
  * The hanger and a form, with the form and every garment graded by `girth` (see `SIZES`). With a
  * `body` (the try-on), the form takes its shape instead, and the garments keep `girth`. `form` is
  * which form (see `FormKind`): the dress form, with its A-pose arms for tops (see `formArms`), as
- * nightgowns go on the armless one, or the legs form for jeans (`legsForm`).
+ * nightgowns go on the armless one, or the legs form for jeans and the skirt (`legsForm`).
  */
 export function createDisplays(
   girth = 1,
@@ -174,7 +175,7 @@ export function createDisplays(
   ];
 }
 
-/** The legs form, for jeans. */
+/** The legs form, for jeans and the skirt. */
 function legsDisplay(girth: number, body?: Body): Display {
   const form = legsForm(girth, body);
   const base: ColliderSpec = { type: 'plane', normal: [0, 1, 0], offset: LEGS_BASE_TOP };
@@ -185,6 +186,8 @@ function legsDisplay(girth: number, body?: Body): Display {
     focus: LEGS_FOCUS,
     distance: LEGS_DISTANCE,
     buildGarment: (garment) => {
+      // The skirt's waist follows the form of its size, so it needs no grading of its own.
+      if (garment === 'skirt') return buildSkirt(pantsFrame(girth, body));
       if (garment !== 'jeans') throw new Error(`${garment} is not shown on the legs form`);
       return buildPants(pantsFrame(girth, body), gradePants(DEFAULT_JEANS, girth));
     },
@@ -208,7 +211,8 @@ function hangerDisplay(girth: number, tops: boolean): Display {
     distance: tops ? HANGER_TOP_DISTANCE : 3.1,
     buildGarment: (garment, style, hints) => {
       if (garment === 'nightgown') return buildSlip(hangerAnchor, gradeStyle(style, girth));
-      if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
+      if (garment === 'jeans' || garment === 'skirt')
+        throw new Error(`${garment} is only shown on the legs form`);
       // Nothing to clear inside it: no colliders to push the flatter cut back out to the form.
       // The collar is still laid over the form's shoulders, though, as it is shaped on the form.
       const formFrame = topFrame(girth);
@@ -298,7 +302,8 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
     distance: arms ? ARMS_DISTANCE : 3.5,
     // Rounder around the body than on the hanger, so the tube clears the bust and hips.
     buildGarment: (garment, style, hints) => {
-      if (garment === 'jeans') throw new Error('jeans are shown on the legs form');
+      if (garment === 'jeans' || garment === 'skirt')
+        throw new Error(`${garment} is only shown on the legs form`);
       return garment !== 'nightgown'
         ? buildTop(topFrame(girth, body), {
             ...gradeTop(hints?.top ?? TOPS[garment], girth),
