@@ -74,7 +74,7 @@ export interface ClothDebugApi {
    * (`maxTurnSpeed`), to find what an engine takes; `null` goes back to the demo's.
    */
   motionSpeed(speed: number | null): void;
-  /** Seconds into the clip being recorded, or `null` while none is (waiting to start included). */
+  /** Seconds into the clip being recorded, or `null` while none is (waiting to start, or keeping frames before it, included). */
   clipElapsed(): number | null;
 }
 

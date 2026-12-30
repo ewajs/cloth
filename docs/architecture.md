@@ -270,7 +270,7 @@ What the rest does while the form moves, simplest first:
 | Fit map | measures against a form standing still, so it and a motion turn each other off; on a form stopped mid-turn it measures against the form where it stands |
 | Comparing engines, sizes, fabrics | every form makes the same move; one on an engine that can't move stands still |
 | Reset | puts the cloth back at rest on the form where it stands (the garment is built again there) |
-| Save photo, Record clip | capture what is on stage; for a clip the motion runs a whole number of cycles in its 8 s (a little slower: five walk cycles instead of 5.7, one turn instead of 1.3), so the clip still loops. The pace eases there first (`FormMotion.loop`, `steady`), the cloth gets 1.5 s at it (`CLIP_LEAD_SECONDS`), then recording starts; afterwards the pace eases back. A standing form is recorded at once |
+| Save photo, Record clip | capture what is on stage; for a clip the motion runs a whole number of cycles in its 8 s (a little slower: five walk cycles instead of 5.7, one turn instead of 1.3), so the clip still loops. The pace eases there first (`FormMotion.loop`, `steady`), the cloth gets a second at it (`CLIP_LEAD_SECONDS`), then recording starts; afterwards the pace eases back. The cloth doesn't repeat as the form does, so the clip's last half second fades into frames kept from just before its start (`CLIP_FADE_SECONDS`, `ClipRecorder.keep`), the camera already on its turn. A standing form is recorded at once |
 | Spin | still orbits the camera, on top of the form's own turn |
 | Reduced motion | a `?motion=` link opens with the form still; pressing Sway starts it, as it was asked for |
 

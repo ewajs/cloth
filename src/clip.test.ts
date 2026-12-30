@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CLIP_SECONDS, clipExtension, clipMimeType, clipSize, clipTurn } from './clip';
+import {
+  CLIP_FADE_SECONDS,
+  CLIP_SECONDS,
+  clipExtension,
+  clipFade,
+  clipMimeType,
+  clipSize,
+  clipTurn,
+} from './clip';
 
 describe('clipMimeType', () => {
   it('prefers MP4, then WebM', () => {
@@ -34,5 +42,21 @@ describe('clipTurn', () => {
     expect(clipTurn(0)).toBe(0);
     expect(clipTurn(CLIP_SECONDS / 4)).toBeCloseTo(Math.PI / 2);
     expect(clipTurn(CLIP_SECONDS)).toBeCloseTo(2 * Math.PI);
+  });
+});
+
+describe('clipFade', () => {
+  it('shows only the live frame until the fade starts', () => {
+    expect(clipFade(0, CLIP_FADE_SECONDS)).toBe(0);
+    expect(clipFade(CLIP_SECONDS - CLIP_FADE_SECONDS, CLIP_FADE_SECONDS)).toBe(0);
+  });
+
+  it('ends on the frame kept from before the start, getting there steadily', () => {
+    expect(clipFade(CLIP_SECONDS - CLIP_FADE_SECONDS / 2, CLIP_FADE_SECONDS)).toBeCloseTo(0.5);
+    expect(clipFade(CLIP_SECONDS, CLIP_FADE_SECONDS)).toBe(1);
+  });
+
+  it('never fades a clip without a fade (a standing form)', () => {
+    expect(clipFade(CLIP_SECONDS, 0)).toBe(0);
   });
 });
