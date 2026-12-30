@@ -22,6 +22,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
+| C15 | Recorded clips loop while the form sways or walks | C8, C9 | done: the motion eases to a pace of whole cycles in the clip, the cloth settles in it, then recording starts |
 
 ## Veil
 

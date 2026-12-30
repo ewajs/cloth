@@ -19,6 +19,12 @@ export function clipTurn(t: number): number {
   return (2 * Math.PI * t) / CLIP_SECONDS;
 }
 
+/**
+ * How long a form in motion keeps its clip's pace before recording starts, seconds (see
+ * `FormMotion.loop`): the cloth settles into the new rhythm, so the last frame meets the first.
+ */
+export const CLIP_LEAD_SECONDS = 1.5;
+
 /** Frames per second of the video; renders in between are skipped by the stream. */
 const CLIP_FPS = 30;
 /** Height cap of the video, pixels (1080 × 1350 is the usual portrait for social posts). */

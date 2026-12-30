@@ -390,7 +390,11 @@ command, then gives focus back to the button. If both fail, the button says "Not
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
 otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera turns
 once around the garment at a steady speed, front, side, back and front again, so the last frame runs
-into the first and the clip loops seamlessly (the studio turns with it, see above). The camera's
+into the first and the clip loops seamlessly (the studio turns with it, see above). A form that
+sways or walks keeps moving in the clip, at a pace that fits whole cycles in the 8 s (the walk
+five, a little slower than its own; the sway one), so its legs and the cloth also end where they
+began. The button shows "Recording… 8 s" for the two or so seconds the form takes to ease into
+that pace and the cloth to settle in it, before the count starts; the usual pace eases back after. The camera's
 angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. The clip
 owns the camera while it records: orbiting by hand is off, and so are the controls that would move
 the camera or swap the stage (engine, Compare, Display, Size), disabled as they are while an engine

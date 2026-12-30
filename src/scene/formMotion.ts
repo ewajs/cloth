@@ -139,11 +139,15 @@ export class FormMotion {
    */
   speed: number | null = null;
   /**
-   * While a clip is recorded: how long it lasts, seconds. The motion then runs a whole number of
-   * cycles in that time (a little slower than it would), so the clip's last frame leads back into
-   * its first. `null` otherwise.
+   * For a clip (see `steady`): how long it lasts, seconds. The motion then runs a whole number of
+   * cycles in that time, a little slower than it would (the walk five cycles in 8 s instead of
+   * 5.7, the turn one instead of 1.3), so the clip's last frame leads back into its first. The
+   * clock eases to that pace and back, as it does to an engine's limit. `null` otherwise.
    */
   loop: number | null = null;
+  /** Whether each motion is off, or fully on at the pace asked of it (see `steady`). */
+  #turnSteady = true;
+  #walkSteady = true;
   /** The walk's own clock, seconds, and how far it is from standing (0) to the full walk (1). */
   #walkPhase = 0;
   #walkGate = 0;
@@ -161,16 +165,20 @@ export class FormMotion {
     // A renderer's first frame can report a time just before its start: never run backwards.
     const seconds = Math.max(0, dt);
     const step = seconds / EASE_SECONDS;
+    // Lands on the target itself (not a rounding error away), so `steady` can tell.
     const toward = (value: number, target: number) =>
-      value + Math.min(step, Math.max(-step, target - value));
+      Math.abs(target - value) <= step ? target : value + Math.sign(target - value) * step;
+    const turnPace = this.#looped(Math.min(1, limits.turn / TURN_PEAK_SPEED), TURN_SECONDS);
+    const walkPace = this.#looped(Math.min(1, limits.stride / WALK_PEAK_SPEED), WALK_SECONDS);
     this.#gate = toward(this.#gate, motion === 'turn' ? 1 : 0);
-    this.#pace = toward(this.#pace, Math.min(1, limits.turn / TURN_PEAK_SPEED));
-    this.#phase +=
-      seconds * (this.speed ?? this.#looped(this.#pace, TURN_SECONDS)) * motionRate(this.#gate);
+    this.#pace = toward(this.#pace, turnPace);
+    this.#phase += seconds * (this.speed ?? this.#pace) * motionRate(this.#gate);
     this.#walkGate = toward(this.#walkGate, motion === 'walk' ? 1 : 0);
-    this.#walkPace = toward(this.#walkPace, Math.min(1, limits.stride / WALK_PEAK_SPEED));
-    if (this.#walkGate > 0)
-      this.#walkPhase += seconds * (this.speed ?? this.#looped(this.#walkPace, WALK_SECONDS));
+    this.#walkPace = toward(this.#walkPace, walkPace);
+    if (this.#walkGate > 0) this.#walkPhase += seconds * (this.speed ?? this.#walkPace);
+    this.#turnSteady = this.#gate === 0 || (this.#gate === 1 && this.#pace === turnPace);
+    this.#walkSteady =
+      this.#walkGate === 0 || (this.#walkGate === 1 && this.#walkPace === walkPace);
     return this.pose;
   }
 
@@ -189,6 +197,15 @@ export class FormMotion {
     const turn = turnPose(this.#phase);
     if (this.#walkGate === 0) return turn;
     return { ...turn, limbs: scaleLimbs(walkLimbs(this.#walkPhase), motionRate(this.#walkGate)) };
+  }
+
+  /**
+   * Whether the motion repeats exactly from here on, as a looping clip needs: a form standing
+   * still, or one fully in its motion with the clock at its pace (not easing in or out, nor
+   * between two paces).
+   */
+  get steady(): boolean {
+    return this.#turnSteady && this.#walkSteady;
   }
 
   /** Whether the form is moving (or still easing to a stop). */
