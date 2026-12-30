@@ -10,21 +10,21 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | # | Item | Needs from Veil | State |
 | --- | --- | --- | --- |
 | C1 | Compare two fabrics side by side: same garment, same breeze | - | done (#129) |
-| C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done |
+| C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done (#133) |
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done (#131) |
-| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | done |
+| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | done (#141) |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: it was built passing through itself | - | done: 0-5 crossings at rest on Veil and NeDO, 12 on Jolt's form. Flaws: from behind the hood lies open with a square bottom; Veil's hanger drops to 77 fps; Jolt's hanger went from 30 to 60 crossings |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt |
 | C9 | A form that walks | V2, C8 | done for nightgowns, the skirt and the jeans on all three engines (Walk, `?motion=walk`), clean at its own pace. Not yet: tops (the form with arms has no legs). Flaws: NeDO drops to 30 fps walking in jeans; the jeans' hems sweep the base; a nightgown's cloth starts again when Walk swaps its form |
 | C10 | Layers: an open robe over the slip | - | done on Veil (`?robe`, a Robe row): over the slip and the long V-neck, on the form; nothing passes through at rest, in the breeze, in Sway or after a pull. Jolt and NeDO say why they don't offer it. Flaws: it takes the nightgown's color, so in ivory the two blend together (a color of its own would fix it); the other styles are wider than it and don't offer it; XL over the long V-neck runs at 92 fps; satin puckers behind the neck; a hard pull stretches the pulled edge to 4.8× while held |
-| C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
+| C11 | An embed view: only the garment, no panel (`?embed`) | - | done (#139), with its code one tap away (C16); not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
 | C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | fixed for every top, in every size. Left: the shirt's collar against its panels over the front of the shoulders (4-8 edges, from 12-14) |
-| C16 | Copy the code to embed what is on show (an `<iframe>` with `?embed` and the look) | C11 | done: an Embed button next to Link; leaves out the engine, comparisons and the fit map. An embed running NeDO (`engine=nedo` added by hand) shows its non-commercial note in a small line at the bottom corner |
-| C15 | Recorded clips loop while the form sways or walks | C8, C9 | done: the motion eases to a pace of whole cycles in the clip, the cloth settles in it, then recording starts; the cloth doesn't repeat (24 mm mean off its first frame on Veil's walking skirt), so the last half second fades into the frames before the start |
+| C15 | Recorded clips loop while the form sways or walks | C8, C9 | done: the motion eases to a pace of whole cycles in the clip, the cloth settles in it, then recording starts; the cloth doesn't repeat (24 mm mean off its first frame on Veil's walking skirt), so the last half second fades into the frames before the start (#150). Flaws: mid-fade the hem shows a faint double edge; looked at only for the walking skirt on Veil, not the sway, NeDO, Jolt or a phone |
+| C16 | Copy the code to embed what is on show (an `<iframe>` with `?embed` and the look) | C11 | done: an Embed button next to Link; leaves out the engine, comparisons and the fit map. An embed running NeDO (`engine=nedo` added by hand) shows its non-commercial note in a small line at the bottom corner (#154). Flaws: on desktop the button wraps to its own line; the note going away after a fallback to Jolt is unit tested only |
 
 ## Veil
 
