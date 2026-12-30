@@ -1,7 +1,7 @@
 import { expect, expectEngineRunning, panel, test } from './fixtures';
 
 test('a slow engine load shows a loading pill until it is ready', async ({ page }) => {
-  await page.route('**/*.nedw', async (route) => {
+  await page.route('**/VeilEngine-*.js', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
@@ -31,7 +31,7 @@ test('"What am I looking at?" explains the demo', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'What am I looking at?' }).click();
   const dialog = panel(page).locator('about-dialog').getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Two engines, one garment');
+  await expect(dialog).toContainText('Three engines, one garment');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });

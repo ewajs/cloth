@@ -104,7 +104,17 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 - **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
   body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
   seam rule needs another look.
-- **The shirt collar** keeps 1–4 crossings.
+- **The maxi on the dress form never comes to rest** in satin or chiffon. Its hem keeps swinging in
+  place, its folds opening and closing: 3.6–4.7 cm/s on average and about 14 cm/s at the hem, the
+  same 30 s after load (Jolt slows to 0.5 cm/s by then, NeDO to 0.01 by 14 s). It doesn't touch the
+  floor, fps stays at 120, and turning untangling off doesn't help. Every other setup measured
+  settles by 14 s: 0.3–1.2 cm/s for the cotton maxi, the long V, slip, chemise, babydoll, tee and
+  hoodie on the form, the jeans, and the slip and the maxi on the hanger, the slip also after a hard
+  pull (M1 Pro, Dec 29, 2026).
+- **Pulled hard and held**, the slip bunches up and the solver takes 45 ms per frame (28 fps); it
+  recovers once let go.
+- **Heaps on the floor**: unpinned cloth crumpled on itself never comes to rest in Veil's own demo.
+  Our garments are pinned, so none falls in a heap.
 - **Denim** reads a little limp: one bending pass per substep can't make fine meshes stiffer than
   about 3e-5 N·m.
 - **Presets were tuned by eye** on one machine (M1 Pro), and Veil has not been tried on a phone yet.

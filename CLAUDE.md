@@ -119,14 +119,38 @@ XPBD) and drop NeDO, whose pretrained weights are non-commercial only.
   and it passes local e2e; otherwise close it with a short reason. Never merge changes to workflow
   permissions or secrets, unagreed dependencies or non-permissive licenses.
 
-## Verification status (Dec 14, 2026)
+## Shared Mac GPU
+
+The Veil session (`~/Repos/misc/veil`) and Cloth's own workers share one GPU on this Mac. Parallel
+runs skew fps and stall each other, so take the lock before any Playwright, browser or GPU run
+(owner, Dec 29, 2026; the same rule is in Veil's CLAUDE.md). It is a directory, because `mkdir` is
+atomic:
+
+    (
+      L=/private/tmp/claude-501/mac-gpu.lock
+      mkdir -p "$(dirname "$L")"
+      until mkdir "$L" 2>/dev/null; do sleep 15; done
+      trap 'rm -rf "$L"' EXIT
+      trap 'exit 130' INT TERM HUP
+      echo "<session> <what> $(date +%FT%T)" > "$L/holder"
+      caffeinate -dimsu npm run test:e2e
+    )
+
+- Set the trap only after `mkdir` succeeds; otherwise a waiter that is stopped removes someone
+  else's lock.
+- Hold it for one run, not for hours.
+- After 30 minutes, read `holder` and message that session. Break the lock only if that session is
+  gone or says it is done, never on age alone: a full e2e can take that long on a busy machine.
+- Ports: Cloth uses 5391 (dev) and 4417 (e2e preview), Veil 5491 and 4517.
+
+## Verification status (Dec 29, 2026)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 346 unit tests, build) passes in CI; the full local
-  e2e (135 tests, both projects) passed on `main` (6dafe23, Dec 13, 2026) on an M1 Pro in Chrome
-  159. Per PR only the specs covering the change run; the full suite runs on `main` every few
-  merges.
+- `npm run check` (format, i18n, lint, types, 472 unit tests, build) passes; in the full local e2e
+  on the Veil branch (Dec 29, 2026, M1 Pro, both projects) 213 of 215 tests passed, and the other
+  two, stale expectations in the `polish` spec, pass since they were corrected. Per PR only the
+  specs covering the change run; the full suite runs on `main` every few merges.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
   - NeDO drape fixed: straps no longer over-stretched; real time at 120 fps instead of 26 at half
@@ -204,9 +228,10 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - a second tee style, Fitted (`?garment=tee&style=fitted`): set-in shoulders and a body tapered
     to the waist, next to the oversized default, on the form and the hanger, in both engines.
 - Known gaps:
-  - Veil (the default) has not been tried on a real phone, Safari or Firefox yet; its presets were
-    tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's junction and
-    the shirt collar 1–4 (docs/engines.md);
+  - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
+    presets were tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's
+    junction; the satin or chiffon maxi on the dress form keeps swinging at the hem and never comes to
+    rest (docs/engines.md);
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or
