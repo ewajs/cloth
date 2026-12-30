@@ -346,7 +346,12 @@ back's) and is lofted around the arm: every loop vertex slides along the arm's a
 its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
 and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
 the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
-out, so the cloth never starts inside the form. `TopFrame` (from `topFrame` in dressForm.ts) is what
+out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
+sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
+the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each
+other at the underarms, depending on the size. The armholes also deepen with the size, as the
+shoulders widen (`gradeTop`); at one depth, XL's sides started against the arms. The oversized tee
+still starts with such crossings from size S up. `TopFrame` (from `topFrame` in dressForm.ts) is what
 the builder needs of the form: shoulder line and span, the arm's joint, direction and radius, and the
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps

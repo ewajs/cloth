@@ -69,12 +69,14 @@ export class MeshBuilder {
 
   /**
    * Moves every vertex but `keep` out of each capsule to `clearance` from its surface, along the
-   * line from the capsule's axis (a few passes, for vertices near two capsules).
+   * line from the capsule's axis (a few passes, for vertices near two capsules). `extra` adds
+   * to each vertex's clearance, for a layer that must start inside another.
    */
   pushOut(
     capsules: readonly { readonly a: Vec3; readonly b: Vec3; readonly radius: number }[],
     clearance: number,
     keep: ReadonlySet<number>,
+    extra: (vertex: number) => number = () => 0,
   ): void {
     const count = this.#positions.length / 3;
     for (let pass = 0; pass < PUSH_PASSES; pass++) {
@@ -85,7 +87,7 @@ export class MeshBuilder {
           const axis = closestOnSegment(p, c.a, c.b);
           const away = sub(p, axis);
           const distance = length(away);
-          const wanted = c.radius + clearance;
+          const wanted = c.radius + clearance + extra(i);
           if (distance >= wanted || distance === 0) continue;
           p = add(axis, scale(away, wanted / distance));
         }
