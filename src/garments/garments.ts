@@ -4,9 +4,9 @@ import type { GarmentRules } from '../state';
 
 /**
  * Which form a garment goes on, besides the hanger: the armless dress form (nightgowns), the dress
- * form with its A-pose arms (tops: sleeves hang around them), or the legs form (jeans, the skirt).
+ * form with its A-pose arms (tops: sleeves hang around them), the legs form (jeans, the skirt), or, to walk in a nightgown, the dress form on legs (`walker`).
  */
-export type FormKind = 'torso' | 'arms' | 'legs';
+export type FormKind = 'torso' | 'arms' | 'legs' | 'walker';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
 export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans' | 'skirt';
@@ -34,6 +34,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     prints: PRINTS,
     styleKey: 'style',
     form: 'torso',
+    walks: true,
   },
   // A crew-neck tee with short sleeves, oversized or fitted (`TEE_STYLES`), on the form with arms,
   // or on the hanger.
@@ -72,6 +73,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['denim'],
     prints: ['none', 'stripes'],
     form: 'legs',
+    walks: true,
     sizing: 'bottom',
     colors: ['indigo', 'midnight', 'dusty-blue', 'ivory'],
   },
@@ -85,6 +87,7 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['satin', 'chiffon', 'cotton', 'jersey', 'velvet'],
     prints: PRINTS,
     form: 'legs',
+    walks: true,
     sizing: 'bottom',
     colors: ['wine', 'midnight', 'indigo', 'dusty-blue', 'sage', 'champagne', 'blush', 'ivory'],
   },

@@ -17,7 +17,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt |
-| C9 | A form that walks | V2, C8 | the legs form walks on all three engines (Walk, `?motion=walk`: the skirt and the jeans), clean at its own pace. Next: legs under the dress form, for nightgowns. Flaws: NeDO drops to 30 fps walking in jeans; the jeans' hems sweep the base |
+| C9 | A form that walks | V2, C8 | done for nightgowns, the skirt and the jeans on all three engines (Walk, `?motion=walk`), clean at its own pace. Not yet: tops (the form with arms has no legs). Flaws: NeDO drops to 30 fps walking in jeans; the jeans' hems sweep the base; a nightgown's cloth starts again when Walk swaps its form |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |

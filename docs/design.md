@@ -515,13 +515,14 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   off, with the reason on a line under the buttons ("The form can't move on … yet"). Like the breeze it
   stays available under reduced motion, but never starts by itself there: a `?motion=turn` link
   opens with the form still. In Spanish: Vaivén.
-- **Walk.** Beside Sway, on the legs form (the skirt and the jeans): the form walks on the spot at
+- **Walk.** Beside Sway, for nightgowns, the skirt and the jeans: the form walks on the spot at
   a calm runway pace, a step with each leg every 1.4 s, and the garment moves with its legs
   (docs/architecture.md, "A form that walks"). One motion at a time: pressing one turns the other
   off, and the form walks wherever its turn left it. While it walks it hangs from a rod from
   above, its ankle rods sunk into the base, so its legs are free rather than sliding on the
-  base. Turned off, it eases back to standing. Garments with no legs under them don't show the
-  button; an engine that can't walk a form keeps it, off, with the reason under the row. Same
+  base. Turned off, it eases back to standing. A nightgown's dress form gets legs to walk and hangs the same way (its pole
+  would be in their way), so turning Walk on or off there swaps the form and the cloth starts
+  again. Tops have no legs under them and don't show the button; an engine that can't walk a form keeps it, off, with the reason under the row. Same
   rule under reduced motion as Sway. In Spanish: Caminar.
 - **Toggles keep their label.** Spin, Breeze and Sway show their state with `aria-pressed` (filled when
   on) and Spin's icon, never by changing their text, so the row never reflows.

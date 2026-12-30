@@ -592,7 +592,7 @@ takes less walks slower, the whole cycle stretched.
 
 ### How fast each engine can walk (Dec 30, 2026)
 
-Each row is 8 s of walking and the stop, on the legs form, M1 Pro, Chrome, pixel ratio 1, measured
+Each row is 8 s of walking and the stop, on the legs form (nightgowns on the dress form on legs), M1 Pro, Chrome, pixel ratio 1, measured
 as for the turn (the deepest vertex inside a collider against the form as it stood on the frame
 the cloth was read; the worst edge against its rest length; edges crossing another part of the
 cloth). Run it again with
@@ -604,12 +604,19 @@ cloth). Run it again with
 | Veil | jeans | 1.02 rad/s | 0 mm | 1.48 | 0 | 116 | 0 crossings, 0.3 cm/s |
 | Veil | skirt, satin | 1.53 rad/s | 0 mm | 1.17 | 0 | 116 | 0 crossings, 0.4 cm/s |
 | Veil | jeans | 1.53 rad/s | 0 mm | 1.73 | 0 | 116 | 0 crossings, 0.2 cm/s |
+| Veil | slip, satin (dress form on legs) | 1.02 rad/s | 0 mm | 1.09 | 0 | 116 | 0 crossings, 0.6 cm/s |
+| Veil | maxi, satin | 1.02 rad/s | 0 mm | 1.12 | 0 | 113 | 0 crossings, 0.6 cm/s |
 | NeDO | skirt, satin | 1.02 rad/s | 0 mm | 1.05 | 0 | 67 | 0 crossings, 0.0 cm/s |
 | NeDO | jeans | 1.02 rad/s | 0 mm | 1.43 | 0 | 30 | 0 crossings, 0.0 cm/s |
 | NeDO | skirt, satin | 1.53 rad/s | 0 mm | 1.06 | 0 | 39 | 0 crossings, 0.0 cm/s |
 | NeDO | jeans | 1.53 rad/s | 1.0 mm | 1.85 | 0 | 22 | 0 crossings, 0.0 cm/s |
+| NeDO | slip, satin | 1.02 rad/s | 0 mm | 1.13 | 0 | 61 | 0 crossings, 0.0 cm/s |
+| NeDO | maxi, satin | 1.02 rad/s | 0 mm | 1.27 | 0 | 34 | 0 crossings, 0.1 cm/s |
+| Jolt | skirt, satin | 1.02 rad/s | 0 mm | 1.25 | 6, as standing | 94 | 6 crossings, 1.3 cm/s |
 | Jolt | skirt, satin | 0.60 rad/s | 0 mm | 1.21 | 0 | 104 | 0 crossings, 0.7 cm/s |
 | Jolt | jeans | 0.60 rad/s | 0 mm | 1.37 | 0 | 98 | 0 crossings, 0.2 cm/s |
+| Jolt | slip, satin | 1.02 rad/s | 0 mm | 1.14 | 0 | 94 | 0 crossings, 1.4 cm/s |
+| Jolt | maxi, satin | 1.02 rad/s | 0 mm | 1.18 | 0 | 78 | 0 crossings, 2.6 cm/s |
 
 Jolt across speeds, in node at 60 frames per second (the real solver, no GPU; the skirt has 4
 crossing edges standing still there):
@@ -624,6 +631,10 @@ crossing edges standing still there):
 | jeans | 1.02 rad/s | 0 mm | 1.59 | 0 | 0 crossings, 0.4 cm/s |
 | jeans | 1.53 rad/s | 12 mm | 5.4 | 179 | torn: edges 4.1×, 51 crossings |
 | jeans | 2.04 rad/s | 12 mm | 10× | 337 | torn: edges 4.8×, 30 crossings |
+| slip, satin (dress form on legs) | 1.02 rad/s | 0 mm | 1.16 | 0 | 0 crossings, 0.5 cm/s |
+| slip, satin | 2.04 rad/s | 0 mm | 1.42 | 0 | 0 crossings, 0.5 cm/s |
+| maxi, satin | 1.02 rad/s | 0 mm | 1.24 | 0 | 0 crossings, 2.1 cm/s |
+| maxi, satin | 2.04 rad/s | 0.9 mm | 1.41 | 0 | 0 crossings, 1.9 cm/s |
 
 The jeans' worst edge (1.4 to 1.5) is at the crotch and the seat, where the two legs pull the
 cloth apart; it goes back to its length at rest (1.03 to 1.23 after). Nothing passed into a leg
@@ -642,4 +653,4 @@ What sets the speeds:
 
 Known gaps: NeDO drops to 30 fps walking in jeans (its step cost grows with the contacts), under
 the 40 where its cloth starts to run in slow motion. The jeans' hems, which rest on the base,
-sweep over it as the legs swing. Only the legs form walks: the dress form has no legs.
+sweep over it as the legs swing. Tops don't walk: the form with arms has no legs.

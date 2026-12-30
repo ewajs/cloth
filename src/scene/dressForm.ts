@@ -230,7 +230,9 @@ export function createDressForm(
   const { jersey, wood, metal } = formMaterials();
 
   const rings = formRings(colliders, TORSO);
-  group.add(new THREE.Mesh(torsoGeometry(rings), jersey));
+  const torso = new THREE.Mesh(torsoGeometry(rings), jersey);
+  torso.name = 'torso';
+  group.add(torso);
 
   const neckTop = rings.radii[rings.radii.length - 1];
   const capRadius = Math.max(...neckTop) + 0.004;
@@ -247,6 +249,7 @@ export function createDressForm(
   pole.position.y = TORSO_BOTTOM / 2;
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.03, 32), metal);
   collar.position.y = TORSO_BOTTOM - 0.012;
+  pole.name = collar.name = 'stand';
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.022, 64), metal);
   base.name = BASE_NAME;
   base.position.y = 0.011;
@@ -511,12 +514,14 @@ export function flexLegsForm(group: THREE.Group, limbs: Limbs, joints: Joints): 
   }
   const hanger = group.getObjectByName('hang');
   if (hanger) {
-    const length = HANG_TOP - PELVIS_TOP;
-    hanger.visible = limbs.float > 0;
-    hanger.scale.y = Math.max(limbs.float, 1e-3);
+    // A form that only ever hangs (the dress form on legs) keeps its rod whole.
+    const down = hanger.userData.always ? 1 : limbs.float;
+    const from = hanger.userData.from as number;
+    hanger.visible = down > 0;
+    hanger.scale.y = Math.max(down, 1e-3);
     hanger.position.set(
-      flexPoint([0, PELVIS_TOP, 0], TRUNK, limbs, joints)[0],
-      HANG_TOP - (limbs.float * length) / 2,
+      flexPoint([0, from, 0], TRUNK, limbs, joints)[0],
+      HANG_TOP - (down * (HANG_TOP - from)) / 2,
       0,
     );
   }
@@ -561,12 +566,69 @@ export function createLegsForm(colliders: readonly Capsule[], girth = 1, body?: 
     metal,
   );
   hang.name = 'hang';
+  hang.userData.from = PELVIS_TOP;
   hang.visible = false;
   group.add(hang);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, LEGS_BASE_TOP, 64), metal);
   base.name = BASE_NAME;
   base.position.y = LEGS_BASE_TOP / 2;
   group.add(base);
+  group.userData.bendable = bendable;
+  group.traverse((o) => {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  return group;
+}
+
+/**
+ * The dress form on legs, to walk in a nightgown: the dress form's capsules, then the legs form's
+ * two legs (`LEG_PROFILE`), which start inside its hips. Same sizes and bodies as both. Its bones
+ * are `legsBones`: the torso is all trunk.
+ */
+export function walkerForm(girth = 1, body?: Body): readonly Capsule[] {
+  const hips = hipsGrowth(girth, body);
+  return [...dressForm(girth, body), ...[1, -1].flatMap((side) => legCapsules(side, hips))];
+}
+
+/**
+ * The visual dress form on legs (see `walkerForm`, with the same `girth` or `body`): the dress
+ * form's torso and neck cap, two smooth legs under it, and no stand. It hangs from a rod from
+ * above, over its base, since it is only ever shown walking. Bends with `flexLegsForm`.
+ */
+export function createWalkerForm(
+  colliders: readonly Capsule[],
+  girth = 1,
+  body?: Body,
+): THREE.Group {
+  const legStart = colliders.length - 2 * (LEG_PROFILE.length - 1);
+  const group = createDressForm(colliders.slice(0, legStart));
+  for (const part of group.children.filter((o) => o.name === 'stand')) group.remove(part);
+  const { jersey, metal } = formMaterials();
+  const torso = group.children.find((o) => o.name === 'torso') as THREE.Mesh;
+  const bendable: Bendable[] = [{ mesh: torso, rest: restOf(torso), side: null }];
+  const hips = hipsGrowth(girth, body);
+  [1, -1].forEach((side, k) => {
+    const start = legStart + k * (LEG_PROFILE.length - 1);
+    const leg = colliders.slice(start, start + LEG_PROFILE.length - 1);
+    const legMesh = new THREE.Mesh(
+      torsoGeometry(formRings(leg, { ...LEG, axis: legAxis(side, hips) })),
+      jersey,
+    );
+    legMesh.name = 'leg';
+    group.add(legMesh);
+    bendable.push({ mesh: legMesh, rest: restOf(legMesh), side: k === 0 ? 0 : 1 });
+  });
+  const from = TORSO_TOP + 0.03;
+  const hang = new THREE.Mesh(
+    new THREE.CylinderGeometry(ROD_RADIUS, ROD_RADIUS, HANG_TOP - from, 16),
+    metal,
+  );
+  hang.name = 'hang';
+  hang.userData.from = from;
+  hang.userData.always = true;
+  hang.position.y = (HANG_TOP + from) / 2;
+  group.add(hang);
   group.userData.bendable = bendable;
   group.traverse((o) => {
     o.castShadow = true;

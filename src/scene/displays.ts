@@ -17,6 +17,7 @@ import {
   armColliders,
   createDressForm,
   createLegsForm,
+  createWalkerForm,
   dressForm,
   flexLegsForm,
   formArms,
@@ -27,6 +28,7 @@ import {
   LEGS_BASE_TOP,
   pantsFrame,
   topFrame,
+  walkerForm,
 } from './dressForm';
 import { TRUNK, type Rig } from './formRig';
 
@@ -183,7 +185,11 @@ export function createDisplays(
 ): readonly Display[] {
   return [
     hangerDisplay(girth, form === 'arms'),
-    form === 'legs' ? legsDisplay(girth, body) : formDisplay(girth, body, form === 'arms'),
+    form === 'legs'
+      ? legsDisplay(girth, body)
+      : form === 'walker'
+        ? walkerDisplay(girth, body)
+        : formDisplay(girth, body, form === 'arms'),
   ];
 }
 
@@ -307,6 +313,33 @@ export function hangOnBar(mesh: GarmentMesh, top: (x: number) => number): Garmen
     p[i + 2] += HANG_POINT[2] - z;
   }
   return { ...mesh, positions: p };
+}
+
+/** Framing of the dress form on legs: its middle, and the distance that keeps it whole. */
+const WALKER_FOCUS: Vec3 = [0, 0.86, 0];
+const WALKER_DISTANCE = 3.9;
+
+/**
+ * The dress form on legs, for a nightgown to walk in: the dress form's display with two legs under
+ * it and a rig, hanging over its base. Garments are built exactly as for the dress form: the legs
+ * start inside its hips, well inside any skirt.
+ */
+function walkerDisplay(girth: number, body?: Body): Display {
+  const form = walkerForm(girth, body);
+  const object = createWalkerForm(form, girth, body);
+  const joints = legsJoints(girth, body);
+  return {
+    ...formDisplay(girth, body, false),
+    object,
+    colliders: form,
+    rig: {
+      joints,
+      bones: legsBones(form.length),
+      draw: (limbs) => flexLegsForm(object, limbs, joints),
+    },
+    focus: WALKER_FOCUS,
+    distance: WALKER_DISTANCE,
+  };
 }
 
 /** The dress form, with its A-pose arms for tops (`arms`). */

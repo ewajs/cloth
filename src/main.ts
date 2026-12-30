@@ -220,8 +220,13 @@ async function main(): Promise<void> {
     print: s.print,
     color: colorHex(s.color),
   });
+  /** The form a state's garment is on: to walk, a nightgown's dress form is the one on legs. */
+  const formOf = (s: AppState): FormKind => {
+    const { form } = garmentById(s.garment);
+    return form === 'torso' && s.motion === 'walk' ? 'walker' : form;
+  };
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body, garmentById(s.garment).form).find((d) => d.id === s.display)!;
+    cache(s.size, s.body, formOf(s)).find((d) => d.id === s.display)!;
   /** The engine shown when the default is too slow or fails here, if it runs here. */
   const slowFallback = ENGINES.find((f) => f.info.id === FALLBACK && f.isSupported(ctx)) ?? null;
   const store = localStore();
