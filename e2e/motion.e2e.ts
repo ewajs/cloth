@@ -351,7 +351,10 @@ test('a clip recorded while the form walks loops: the legs and the cloth end whe
       `one frame to the next at most: ${mm(measured.step)}; a cycle later: ${mm(measured.cycle)}`,
   );
   await page.screenshot({ path: `${SHOTS}/veil-clip-walking.png` });
-  expect((await downloading).suggestedFilename()).toMatch(/^skirt-.*\.(mp4|webm)$/);
+  const clip = await downloading;
+  expect(clip.suggestedFilename()).toMatch(/^skirt-.*\.(mp4|webm)$/);
+  // Kept next to the screenshots, to look at its join.
+  await clip.saveAs(`${SHOTS}/veil-clip-walking.${clip.suggestedFilename().split('.').pop()}`);
 
   expect(bend(before), 'the form was walking before the clip').toBeGreaterThan(0.05);
   expect(measured.samples, 'a sample per video frame').toBeGreaterThan(
