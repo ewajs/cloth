@@ -108,6 +108,23 @@ export interface TopParams {
    * knife edge; and the collar's two front ends part by it up the stand. None (0) if unset.
    */
   readonly layerGap?: number;
+  /**
+   * Open down the front (a robe): the columns that would end on the front neckline are left out,
+   * from the shoulders to the hem, so each front edge falls from the side of the neck. Not with a
+   * hood or a collar, which close the neckline.
+   */
+  readonly openFront?: boolean;
+  /**
+   * How far the cloth starts above the shoulders and arms, meters: more leaves room for a garment
+   * worn underneath. None is `CLEARANCE`.
+   */
+  readonly clearance?: number;
+  /**
+   * How square the panels turn over the shoulders: their depth follows a superellipse of this
+   * exponent (2 is a quarter ellipse, more is squarer), which bulges over a layer underneath. None
+   * eases in as `PANEL_CURVE` does, closer to the form.
+   */
+  readonly panelRound?: number;
 }
 
 /**
@@ -314,7 +331,7 @@ export interface TopFrame {
   readonly armRadius: number;
   /**
    * Everything the top must start clear of (the form's capsules, arms included): wherever the
-   * shape above comes closer than `CLEARANCE`, it is pushed out.
+   * shape above comes closer than the clearance, it is pushed out.
    */
   readonly colliders: readonly { readonly a: Vec3; readonly b: Vec3; readonly radius: number }[];
   /**
@@ -339,13 +356,55 @@ function drapeWave(drape: DrapeParams | undefined, v: number): number {
   return full * smooth(Math.min(1, (v - drape.from) / DRAPE_EASE));
 }
 
-/** How far the cloth starts above the shoulders and arms, meters. */
+/** How far the cloth starts above the shoulders and arms by default, meters. */
 const CLEARANCE = 0.006;
 /**
  * How fast the panels curve in over the shoulders: their depth eases from the body's to the seam's
  * as `t^PANEL_CURVE` (t = 0 at the armpits, 1 at the seam), so they stay upright, then turn in.
  */
 const PANEL_CURVE = 2.5;
+
+/**
+ * Where a panel's rows go, from the armpits (row 0) to the seam: `up` is how far up the panel, and
+ * `inward` how far its depth has come in from the body's to the seam's, both 0 to 1.
+ */
+type PanelProfile = readonly { readonly up: number; readonly inward: number }[];
+
+/** Rows evenly spaced in height, turning in as `PANEL_CURVE` says. */
+function easedProfile(rows: number): PanelProfile {
+  return range(0, rows).map((p) => ({ up: p / rows, inward: (p / rows) ** PANEL_CURVE }));
+}
+
+/**
+ * Rows along a superellipse of exponent `round`, about `spacing` apart on a panel `rise` high and
+ * `depth` deep (meters). They are spaced along the curve: evenly in height, the last row would span
+ * the whole top of the shoulder, 8-11 cm of the robe.
+ */
+function squareProfile(round: number, rise: number, depth: number, spacing: number): PanelProfile {
+  const at = (s: number) => ({
+    up: Math.sin((Math.PI / 2) * s) ** (2 / round),
+    inward: 1 - Math.max(0, Math.cos((Math.PI / 2) * s)) ** (2 / round),
+  });
+  const samples = range(0, PROFILE_SAMPLES).map((i) => at(i / PROFILE_SAMPLES));
+  const along = [0];
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1], samples[i]];
+    along.push(along[i - 1] + Math.hypot((b.up - a.up) * rise, (b.inward - a.inward) * depth));
+  }
+  const total = along[PROFILE_SAMPLES];
+  const rows = Math.max(2, Math.round(total / spacing));
+  return range(0, rows).map((p) => {
+    if (p === rows) return { up: 1, inward: 1 };
+    let i = 0;
+    while (along[i + 1] < (total * p) / rows) i++;
+    const f = ((total * p) / rows - along[i]) / (along[i + 1] - along[i]);
+    const [a, b] = [samples[i], samples[i + 1]];
+    return { up: lerp(a.up, b.up, f), inward: lerp(a.inward, b.inward, f) };
+  });
+}
+
+/** Points `squareProfile` measures its curve with. */
+const PROFILE_SAMPLES = 512;
 
 /**
  * Builds a top around `frame`. `pinReach` is how far out (|x|, meters) the shoulder seams are
@@ -359,8 +418,11 @@ export function buildTop(
 ): GarmentMesh {
   const n = params.columns;
   if (n % 4 !== 0) throw new Error('columns must be a multiple of 4');
+  if (params.openFront && (params.hood || params.collar))
+    throw new Error('an open front has no neckline to sew a hood or a collar to');
   const out = new MeshBuilder();
   const parts: GarmentPart[] = [{ name: 'body', start: 0 }];
+  const clearance = params.clearance ?? CLEARANCE;
 
   const shoulderLine = frame.shoulderY + frame.shoulderRadius;
   const armpitY = shoulderLine - params.armpitDepth;
@@ -377,7 +439,7 @@ export function buildTop(
     const [dx, dy] = [frame.armDirection[0], frame.armDirection[1]];
     const along = (ax - frame.armJoint[0]) / dx;
     const onArm = along >= 0 ? frame.armJoint[1] + dy * along + frame.armRadius / dx : -Infinity;
-    return Math.max(onShoulder, onArm, frame.shoulderY) + CLEARANCE;
+    return Math.max(onShoulder, onArm, frame.shoulderY) + clearance;
   };
 
   // Only a flat cut folds at its sides; a round one has no layers to keep apart.
@@ -392,6 +454,12 @@ export function buildTop(
   const h = angles ? armholeSpan(angles, params.armholeColumns, n) : params.armholeColumns;
   const arcFractions = (a: number, b: number) =>
     angles ? arcFractionsAt(a, b, angles) : ringArcFractions(a, b, n);
+  const edgeX = params.chestHalfWidth * Math.cos(theta(h));
+  /** Where column j's panel meets the shoulder line, along x. */
+  const topX = (j: number) => params.chestHalfWidth * Math.cos(theta(j)) * (shoulderPointX / edgeX);
+  /** Whether column j is left out: the opening of an open front. */
+  const isOpen = (j: number) =>
+    params.openFront === true && Math.sin(theta(j)) > 0 && Math.abs(topX(j)) < params.neckHalfWidth;
   const ringAt = (v: number) => {
     const shaping = params.waistShaping * Math.sin(Math.PI * v);
     const a = lerp(params.chestHalfWidth, params.hemHalfWidth, v) * (1 - shaping);
@@ -414,6 +482,7 @@ export function buildTop(
     const wave = drapeWave(params.drape, v);
     body.push(
       Array.from({ length: n }, (_, j) => {
+        if (isOpen(j)) return NO_VERTEX;
         const swell = 1 + wave * Math.cos((params.drape?.waves ?? 0) * theta(j));
         return out.add(
           [
@@ -430,6 +499,7 @@ export function buildTop(
   const bodyIndex = (r: number, j: number) => body[r][((j % n) + n) % n];
   for (let r = 0; r < bodyRows; r++) {
     for (let j = 0; j < n; j++) {
+      if (isOpen(j) || isOpen((j + 1) % n)) continue;
       out.quad(
         bodyIndex(r, j),
         bodyIndex(r, j + 1),
@@ -442,13 +512,16 @@ export function buildTop(
 
   // 2. Panels, from the armpit ring (row 0) up to the shoulder seams (row `rows`).
   parts.push({ name: 'panels', start: out.vertexCount });
-  const panelRows = Math.max(2, Math.round((shoulderLine - armpitY) / params.rowSpacing));
+  const rise = shoulderLine - armpitY;
+  const profile = params.panelRound
+    ? squareProfile(params.panelRound, rise, params.chestHalfDepth, params.rowSpacing)
+    : easedProfile(Math.max(2, Math.round(rise / params.rowSpacing)));
+  const panelRows = profile.length - 1;
   const front = range(h, n / 2 - h);
   const back = range(n / 2 + h, n - h);
-  const edgeX = params.chestHalfWidth * Math.cos(theta(h));
   /** Where column j's panel ends at the top: on the shoulder seam, or on the neckline. */
   const topOf = (j: number): { point: Vec3; seam: boolean } => {
-    const x = params.chestHalfWidth * Math.cos(theta(j)) * (shoulderPointX / edgeX);
+    const x = topX(j);
     const isFront = Math.sin(theta(j)) > 0;
     const neck = params.neckHalfWidth;
     if (Math.abs(x) >= neck) return { point: [x, seamY(x), 0], seam: true };
@@ -458,7 +531,8 @@ export function buildTop(
     return { point: [x, seamY(neck) - drop * u, reach * u], seam: false };
   };
   const panel = new Map<number, number[]>(); // column -> vertex per row
-  for (const j of [...front, ...back]) {
+  const cutColumns = [...front, ...back].filter((j) => !isOpen(j));
+  for (const j of cutColumns) {
     const base = out.position(bodyIndex(0, j));
     const { point: top, seam } = topOf(j);
     const isFront = Math.sin(theta(j)) > 0;
@@ -468,8 +542,8 @@ export function buildTop(
         rows.push(panel.get(n - j)![p]); // the shoulder seam: the front's vertex
         continue;
       }
-      const t = p / panelRows;
-      const z = lerp(base[2], top[2], t ** PANEL_CURVE);
+      const { up: t, inward } = profile[p];
+      const z = lerp(base[2], top[2], inward);
       rows.push(
         out.add([lerp(base[0], top[0], t), lerp(base[1], top[1], t), z], aroundAt(chestArc[j]), [
           j / n,
@@ -481,6 +555,7 @@ export function buildTop(
   }
   for (const columns of [front, back]) {
     for (let c = 0; c + 1 < columns.length; c++) {
+      if (isOpen(columns[c]) || isOpen(columns[c + 1])) continue;
       const [left, right] = [panel.get(columns[c])!, panel.get(columns[c + 1])!];
       for (let p = 0; p < panelRows; p++) {
         // Upward rows: the body's order (row index grows downward) runs top to bottom here.
@@ -525,6 +600,7 @@ export function buildTop(
   }
   // The shoulder seams, where they rest on the shoulder capsule.
   for (const j of front) {
+    if (isOpen(j)) continue;
     const top = panel.get(j)![panelRows];
     const [x] = out.position(top);
     if (topOf(j).seam && Math.abs(x) <= pinReach) pinned.push(top);
@@ -573,7 +649,7 @@ export function buildTop(
 
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
   // under the arms), push it out; the pinned seam rests where it is.
-  out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
+  out.pushOut(frame.colliders, clearance, new Set(pinned));
   // The hood lies on the outside of the back, from its second row on: the first leaves the neckline,
   // whose seam it shares. Built inside the back panel, as its plain shape is, it stayed there: a
   // solver can't tell which side of the panel it belongs on.
@@ -586,9 +662,9 @@ export function buildTop(
   // A little more than the gap: the hanger lifts the top onto its bar afterwards, by an amount
   // that varies with x, which closes a few of these gaps by a fraction of a millimetre.
   if (foldGap > 0) {
-    const clearance = foldGap * HANGER_LIFT_MARGIN;
-    keepSleevesOutside(out, body, sleeveRings, clearance);
-    out.clearOf(parts[2].start, clearance);
+    const gap = foldGap * HANGER_LIFT_MARGIN;
+    keepSleevesOutside(out, body, sleeveRings, gap);
+    out.clearOf(parts[2].start, gap);
   }
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
@@ -644,7 +720,7 @@ function keepSleevesOutside(
 ): void {
   // The body's half-width on each side, row by row from the armpit down.
   const rows = body.map((row) => {
-    const points = row.map((i) => out.position(i));
+    const points = row.filter((i) => i !== NO_VERTEX).map((i) => out.position(i));
     return {
       y: points[0][1],
       right: Math.max(...points.map((p) => p[0])),
@@ -680,6 +756,9 @@ function keepSleevesOutside(
     }
   }
 }
+
+/** Stands for the vertices an open front leaves out of the body's rings. */
+const NO_VERTEX = -1;
 
 /** How much more than the layer gap the parts after the panels are cleared by (see `clearOf`). */
 const HANGER_LIFT_MARGIN = 1.2;

@@ -416,6 +416,15 @@ a curved shirttail hem and a turned-down collar.
   (`fromHem`): a stitch line down each edge of the band and pearly round buttons `spacing` apart,
   from `lowest` up to just under the collar. They stay off the sleeves, the collar and the fit map.
 
+**The robe** (`garments/robe.ts`, `DEFAULT_ROBE`) is the same builder again, cut to be worn open over
+the slip; it isn't offered in the panel yet (backlog C10). `TopParams.openFront` leaves out the columns that would end
+on the front neckline, from the shoulders to the hem, so each front edge falls from the side of the
+neck. To start outside the slip, its rings are wider than the slip's at every height, it rests
+1.2 cm above the shoulders instead of 6 mm (`clearance`), and its panels turn squarely over them
+(`panelRound`) to pass over the straps. Low armholes (30 cm) leave the slip, the robe and its sleeve
+room beside the arm in every size. About 2,900 vertices at size S; `robe.test.ts` checks that the
+two garments start at least a contact thickness apart and cross nowhere.
+
 **Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
 per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
 (`HOOD_STIFFNESS`) a quarter of the way from the neckline, so it folds back at the neck but its shell
