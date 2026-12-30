@@ -63,6 +63,7 @@ describe('readState', () => {
       teeStyle: 'oversized',
       size: 's',
       fabric: 'satin',
+      robe: null,
       print: 'none',
       color: 'ivory',
       compare: null,
@@ -89,6 +90,7 @@ describe('readState', () => {
       teeStyle: 'oversized',
       size: 'xl',
       fabric: 'lace',
+      robe: null,
       print: 'floral',
       color: 'blush',
       compare: 'engines',
@@ -111,6 +113,7 @@ describe('readState', () => {
     expect(readState('?fabric=dots', OPTIONS)).toMatchObject({ fabric: 'satin', print: 'dots' });
     expect(readState('?fabric=gingham', OPTIONS)).toMatchObject({
       fabric: 'cotton',
+      robe: null,
       print: 'gingham',
     });
   });
@@ -330,6 +333,42 @@ describe('comparing fabrics', () => {
     const state = readState('?compare=lace', OPTIONS);
     expect(withGarment({ ...state, compare: null }, OPTIONS).versusFabric).toBeNull();
     expect(withGarment({ ...state, compare: 'sizes' }, OPTIONS).versusFabric).toBeNull();
+  });
+});
+
+describe('the robe', () => {
+  const read = (search: string) => readState(search, OPTIONS);
+
+  it('is read by its fabric, satin when it names none, and written after the fabric', () => {
+    expect(read('?display=form&robe=velvet').robe).toBe('velvet');
+    expect(read('?robe').robe).toBe('satin');
+    const worn = { ...read('?display=form&fabric=modal&color=blush'), robe: 'cotton' as const };
+    const search = stateToSearch(worn, OPTIONS);
+    expect(search).toBe('?display=form&fabric=modal&robe=cotton&color=blush');
+    expect(read(search)).toEqual(worn);
+  });
+
+  it('opens on the form, unless the link names the hanger, where it is not worn', () => {
+    expect(read('?robe=velvet')).toMatchObject({ display: 'form', robe: 'velvet' });
+    expect(read('?robe=velvet&display=hanger')).toMatchObject({ display: 'hanger', robe: null });
+  });
+
+  it('is ignored in a fabric it is not made in, and the link opens as without it', () => {
+    expect(read('?robe=chiffon')).toEqual(read(''));
+  });
+
+  it('comes off where it is not offered: other styles, other garments, and comparing', () => {
+    const worn = read('?robe&style=long-v');
+    expect(worn).toMatchObject({ robe: 'satin', style: 'long-v' });
+    const settle = (change: object) => withGarment({ ...worn, ...change }, OPTIONS).robe;
+    expect(settle({})).toBe('satin');
+    expect(settle({ style: 'babydoll' })).toBeNull();
+    expect(settle({ garment: TOP })).toBeNull();
+    expect(settle({ display: 'hanger' })).toBeNull();
+    expect(settle({ compare: 'sizes' })).toBeNull();
+    expect(settle({ compare: 'engines' })).toBeNull();
+    expect(settle({ motion: 'walk' })).toBeNull();
+    expect(settle({ motion: 'turn' })).toBe('satin');
   });
 });
 

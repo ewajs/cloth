@@ -59,6 +59,8 @@ export interface ClothDebugApi {
   positions(): number[] | null;
   /** Comparing sizes, the twin cloth's latest positions, in the same space, or `null`. */
   twinPositions(): number[] | null;
+  /** The robe's latest positions, rest positions and triangles, or `null` while none is worn. */
+  robe(): { positions: number[] | null; rest: number[]; triangles: number[] } | null;
   /** Rest positions the garment was built with, flat `[x, y, z, ...]`. */
   restPositions(): number[] | null;
   triangles(): number[] | null;
@@ -110,6 +112,16 @@ export function installDebugApi(
     twinPositions: () => {
       const p = snap()?.twinPositions;
       return p ? Array.from(p) : null;
+    },
+    robe: () => {
+      const r = snap()?.robe;
+      return r
+        ? {
+            positions: r.positions && Array.from(r.positions),
+            rest: Array.from(r.spec.positions),
+            triangles: Array.from(r.spec.triangles),
+          }
+        : null;
     },
     restPositions: () => {
       const s = snap();

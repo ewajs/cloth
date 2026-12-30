@@ -23,7 +23,13 @@ function fakeEngine(id: string): ClothEngine {
   return {
     info: {
       id,
-      capabilities: { selfCollision: false, evenEdges: true, maxTurnSpeed: 0, maxStrideSpeed: 0 },
+      capabilities: {
+        selfCollision: false,
+        layers: false,
+        evenEdges: true,
+        maxTurnSpeed: 0,
+        maxStrideSpeed: 0,
+      },
     } as ClothEngine['info'],
     addCloth: vi.fn(() => ({ id: 1 })),
     removeCloth: vi.fn(),
@@ -208,6 +214,55 @@ describe('Showcase', () => {
     showcase.setLook(look);
     expect(fabrics()).toEqual(['satin', 'satin']);
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the robe on over the garment, on an engine that keeps the two apart', async () => {
+    const { showcase, finishCompile } = setup();
+    const form = createDisplays(1, undefined, 'robe')[1];
+    const plain = fakeEngine('plain');
+    const { info } = plain;
+    const layered: ClothEngine = {
+      ...fakeEngine('layered'),
+      info: { ...info, id: 'layered', capabilities: { ...info.capabilities, layers: true } },
+    };
+    let id = 0;
+    const plainAdd = vi.spyOn(plain, 'addCloth');
+    const add = vi.spyOn(layered, 'addCloth').mockImplementation(() => ({ id: ++id }));
+    const reset = vi.spyOn(layered, 'reset');
+    const remove = vi.spyOn(layered, 'removeCloth');
+    const load = async (engine: ClothEngine) => {
+      const loading = showcase.useEngine(fakeFactory(engine), form);
+      await tick();
+      finishCompile();
+      await loading;
+    };
+    const look: GarmentLook = {
+      garment: 'nightgown',
+      style: 'slip',
+      teeStyle: 'oversized',
+      fabric: 'satin',
+      robe: 'velvet',
+      color: '#ffffff',
+      print: 'dots',
+    };
+    showcase.setLook(look);
+    await load(plain);
+    expect(plainAdd).toHaveBeenCalledTimes(1);
+    expect(showcase.snapshot()?.robe).toBeNull();
+
+    await load(layered);
+    expect(add.mock.calls.map(([spec]) => spec.fabric)).toEqual(['satin', 'velvet']);
+    const robe = showcase.snapshot()?.robe?.spec;
+    expect(robe?.contact).toBeCloseTo(0.008);
+    expect(showcase.snapshot()?.spec.contact).toBeUndefined();
+    expect(showcase.grabTargets()).toHaveLength(2);
+    showcase.reset();
+    expect(reset.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]]);
+
+    showcase.setLook({ ...look, robe: undefined });
+    expect(remove.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]]);
+    expect(showcase.snapshot()?.robe).toBeNull();
+    expect(showcase.grabTargets()).toHaveLength(1);
   });
 
   it('hands the stage wind to the engine, and says calm once', async () => {

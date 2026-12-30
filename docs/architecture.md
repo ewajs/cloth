@@ -466,6 +466,35 @@ a curved shirttail hem and a turned-down collar.
   (`fromHem`): a stitch line down each edge of the band and pearly round buttons `spacing` apart,
   from `lowest` up to just under the collar. They stay off the sleeves, the collar and the fit map.
 
+**The robe** (`garments/robe.ts`, `DEFAULT_ROBE`) is the same builder again, cut to be worn open over
+a nightgown (`?robe=velvet`, or `?robe` for satin; satin, velvet or cotton). `TopParams.openFront`
+leaves out the columns that would end on the front neckline, from the shoulders to the hem, so each
+front edge falls from the side of the neck.
+
+- **Where it is offered:** over the slip and the long V-neck (`takesRobe`); the other styles are
+  wider than it and would start through it. Only on the form (it hangs from shoulders and arms), not
+  while comparing, which would put four garments on one engine, and not while walking, as the form
+  that walks has no arms: `withGarment` takes it off. Picking it in the panel brings the form and
+  stops both. The form is the one with arms, framed as nightgowns are
+  (`FormKind` `'robe'`). It takes the nightgown's color, plain.
+- **Two cloths, one engine:** the garment and the robe are two `addCloth` calls, each with its own
+  fabric. Only an engine with `capabilities.layers` gets the second one: Veil, whose
+  self-collision also covers the other cloths in its world. Jolt's pass and NeDO aren't set up for
+  two garments on one body, so there the row stays with its fabrics disabled and says why, and the
+  nightgown is shown alone; the pick comes back with Veil.
+- **Starting apart:** a solver keeps two layers on the sides they start on. The robe's rings are
+  wider than the nightgown's at every height, its panels turn squarely over the shoulders
+  (`panelRound`) to pass over the straps, and low armholes (31 cm) leave the nightgown, the robe and
+  its sleeve room beside the arm. `robe.test.ts` checks every size, chiffon's finer mesh and three
+  try-on bodies: a contact thickness apart at least, crossing nowhere.
+- **Staying apart:** contact is vertex against triangle, and between two vertices 3 cm apart the
+  robe cuts 2 to 4 mm inside the curve of a shoulder, so at the fabrics' own 3 mm the straps came
+  through (21 to 31 crossing edges). `ClothSpec.contact` asks for more room for this cloth: 8 mm up
+  to S, growing to 12 mm at XL, where the straps' pinned ends stand further out from the shoulder.
+  The robe starts twice that above the shoulders (`robeCut`) and settles onto the straps.
+
+About 2,900 vertices at size S and 3,400 at most.
+
 **Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
 per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
 (`HOOD_STIFFNESS`) a quarter of the way from the neckline, so it folds back at the neck but its shell
@@ -580,7 +609,8 @@ it to `engines/nedo/weightsModuleStub.ts` so none of that reaches the bundle.
 
 Engines receive an engine-neutral description and own everything engine-specific:
 
-- **Input:** welded simulation mesh (positions + triangles), pinned vertex indices, a fabric preset id.
+- **Input:** welded simulation mesh (positions + triangles), pinned vertex indices, a fabric preset id
+  and, for a garment worn over another, the room to keep from it (`contact`).
 - **Colliders:** plane, sphere and capsule; `addCollider` returns a handle to move it by.
 - **Interaction:** grab a surface point and drag it; release.
 - **Stepping:** `step(frameDt)`; each engine picks its own substeps.

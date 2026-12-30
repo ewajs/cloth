@@ -11,7 +11,7 @@ import {
 } from './deviceLoss';
 import { embedCode, isEmbed, letPageScroll } from './embed';
 import { ENGINES, defaultEngine } from './engines/registry';
-import type { EngineContext, EngineFactory } from './engines/types';
+import type { EngineContext, EngineFactory, FabricId } from './engines/types';
 import { COLORS, colorHex } from './fabrics';
 import { getLocale, initLocale, setLocale } from './i18n';
 import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from './garments/body';
@@ -226,16 +226,10 @@ async function main(): Promise<void> {
     teeStyle: s.teeStyle,
     fabric: s.fabric,
     twinFabric: s.versusFabric ?? undefined,
+    robe: s.robe ?? undefined,
     print: s.print,
     color: colorHex(s.color),
   });
-  /** The form a state's garment is on: to walk, a nightgown's dress form is the one on legs. */
-  const formOf = (s: AppState): FormKind => {
-    const { form } = garmentById(s.garment);
-    return form === 'torso' && s.motion === 'walk' ? 'walker' : form;
-  };
-  const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body, formOf(s)).find((d) => d.id === s.display)!;
   /** The engine shown when the default is too slow or fails here, if it runs here. */
   const slowFallback = ENGINES.find((f) => f.info.id === FALLBACK && f.isSupported(ctx)) ?? null;
   const store = localStore();
@@ -246,12 +240,33 @@ async function main(): Promise<void> {
   /** The engine to start when the visitor asked for none: the best supported, unless too slow. */
   const automaticEngine = (): EngineFactory | null =>
     defaultTooSlow ? slowFallback : defaultEngine(ctx);
-  const factoryOf = (s: AppState): EngineFactory | null => {
-    const asked = ENGINES.find((f) => f.info.id === s.engine);
-    if (asked?.isSupported(ctx)) return asked;
-    if (asked) log.warn('engine', `${asked.info.name} is not supported here; using the default`);
-    return automaticEngine();
+  const askedEngine = (s: AppState) => ENGINES.find((f) => f.info.id === s.engine);
+  const engineOf = (s: AppState): EngineFactory | null => {
+    const asked = askedEngine(s);
+    return asked?.isSupported(ctx) ? asked : automaticEngine();
   };
+  /** `engineOf`, for starting it: says so when it isn't the engine asked for. */
+  const factoryOf = (s: AppState): EngineFactory | null => {
+    const factory = engineOf(s);
+    const asked = askedEngine(s);
+    if (asked && asked !== factory)
+      log.warn('engine', `${asked.info.name} is not supported here; using the default`);
+    return factory;
+  };
+  /** Whether the robe is on: picked, and in an engine that keeps two garments apart. */
+  const wearsRobe = (s: AppState): boolean =>
+    s.robe !== null && engineOf(s)?.info.capabilities.layers === true;
+  /**
+   * The form a state's garment is on: under the robe, the one with arms; to walk, a nightgown's
+   * dress form is the one on legs (the two never meet, see `withGarment`).
+   */
+  const formOf = (s: AppState): FormKind => {
+    if (wearsRobe(s)) return 'robe';
+    const { form } = garmentById(s.garment);
+    return form === 'torso' && s.motion === 'walk' ? 'walker' : form;
+  };
+  const displayOf = (s: AppState, cache = displaysFor): Display =>
+    cache(s.size, s.body, formOf(s)).find((d) => d.id === s.display)!;
 
   const showcase = new Showcase(
     ctx,
@@ -360,6 +375,7 @@ async function main(): Promise<void> {
     panel.fit = s.fit;
     panel.motion = s.motion;
     panel.fabric = s.fabric;
+    panel.robe = s.robe;
     panel.print = s.print;
     panel.color = s.color;
     panel.compare = s.compare;
@@ -531,7 +547,8 @@ async function main(): Promise<void> {
     const start = performance.now();
     log.debug('engine', `loading ${factory.info.name}`);
     try {
-      await showcase.useEngine(factory);
+      // The robe comes off where it can't be worn, and with it the form's arms.
+      await showcase.useEngine(factory, displayOf(state));
       log.debug(
         'engine',
         `${factory.info.name} ready in ${Math.round(performance.now() - start)} ms`,
@@ -685,6 +702,7 @@ async function main(): Promise<void> {
           size: prev.size,
           body: prev.body,
           fabric: prev.fabric,
+          robe: prev.robe,
           print: prev.print,
           compare: prev.compare,
           versusFabric: prev.versusFabric,
@@ -788,6 +806,7 @@ async function main(): Promise<void> {
     const reloads =
       patch.engine !== undefined ||
       next.display !== state.display ||
+      next.robe !== state.robe ||
       patch.size !== undefined ||
       patch.body !== undefined ||
       patch.compare !== undefined ||
@@ -822,6 +841,12 @@ async function main(): Promise<void> {
     change(body ? { body, display: 'form', size: recommendSize(body, sizing) } : { body: null });
   });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
+  // The robe is worn on the form with arms, which has no legs to walk on, with the stage to itself.
+  panel.addEventListener('robe-change', (e) => {
+    const robe = detail<FabricId | null>(e);
+    const motion = state.motion === 'walk' ? null : state.motion;
+    change(robe ? { robe, display: 'form', compare: null, motion } : { robe });
+  });
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
   panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e), fit: false }));

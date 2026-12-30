@@ -33,6 +33,7 @@ import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { comparedSize, recommendSize, type Body } from '../garments/body';
 import type { CompareMode } from '../state';
 import { GARMENTS, garmentById, type GarmentId } from '../garments/garments';
+import { ROBE_FABRICS, takesRobe } from '../garments/robe';
 import { STYLES, TEE_STYLES, type StyleId, type TeeStyleId } from '../garments/styles';
 import type { ThemePreference } from '../theme';
 import type { EngineOption } from './engine-picker';
@@ -81,6 +82,9 @@ export type LinkStatus = 'idle' | 'copied' | 'failed';
  */
 const LOCALE_NAMES: Record<Locale, string> = { en: 'English', 'es-AR': 'Español' };
 
+/** The robe row's chip for no robe. */
+const NO_ROBE = 'none';
+
 /** How far the panel slides in when the page opens (from the right, or up from the bottom). */
 const ENTER_OFFSET_PX = 24;
 /** How far the body rises as it fades in when swapping between the garment and the settings. */
@@ -99,7 +103,7 @@ const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
 
 /**
  * The floating control panel. Play comes first: a header (title, settings gear, collapse) over the
- * garment's controls (garment, display, style, size and try-on, fabric, print, color, reset, spin, breeze,
+ * garment's controls (garment, display, style, robe, size and try-on, fabric, print, color, reset, spin, breeze,
  * shuffle, sharing and credits). The gear swaps them for the technical settings (engine with
  * NeDO's license note, comparing engines, language, theme, frame rate). It only reports what the
  * visitor picked; `main.ts` decides what to do with it. Each part is its own component in this
@@ -107,7 +111,7 @@ const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
  *
  * Events (all `CustomEvent`, bubbling): `engine-change` (detail: engine id), `garment-change`
  * (detail: GarmentId), `display-change`
- * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
+ * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `robe-change` (detail: FabricId | null), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
  * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle` (detail: MotionId, the one pressed), `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `copy-embed`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
@@ -139,6 +143,7 @@ export class ClothPanel extends LitElement {
     fit: { attribute: false },
     motion: { attribute: false },
     fabric: { attribute: false },
+    robe: { attribute: false },
     print: { attribute: false },
     color: { attribute: false },
     loading: { attribute: false },
@@ -189,6 +194,8 @@ export class ClothPanel extends LitElement {
   /** How the form is moving, or `null` while it stands still. */
   declare motion: MotionId | null;
   declare fabric: FabricId;
+  /** The fabric of the robe over the nightgown, or `null` for none. */
+  declare robe: FabricId | null;
   declare print: PrintId;
   declare color: ColorChoice;
   declare loading: boolean;
@@ -229,6 +236,7 @@ export class ClothPanel extends LitElement {
     this.fit = false;
     this.motion = null;
     this.fabric = 'satin';
+    this.robe = null;
     this.print = 'none';
     this.color = COLORS[0].id;
     this.loading = false;
@@ -378,6 +386,7 @@ export class ClothPanel extends LitElement {
             ></chip-group>`
           : nothing
       }
+      ${takesRobe(this.garment, this.garmentStyle) ? this.#robePicker() : nothing}
       <chip-group
         label=${msg('Size', { desc: 'Clothing size (XS to XL); in Argentina, talle' })}
         .options=${sizes}
@@ -505,6 +514,30 @@ export class ClothPanel extends LitElement {
         </div>
       </footer>
     `;
+  }
+
+  /**
+   * The open robe over the nightgown, by its fabric. An engine that can't keep two garments apart
+   * (`capabilities.layers`) keeps the row, with none on and the reason under it.
+   */
+  #robePicker() {
+    const engine = this.engines.find((e) => e.info.id === this.engineId)?.info;
+    const unavailable =
+      engine && !engine.capabilities.layers
+        ? msg(str`The robe needs Veil: ${engine.name} can't keep two garments apart yet`)
+        : undefined;
+    const options = [
+      { id: NO_ROBE, label: msg('None', { desc: 'Robe option: no robe over the nightgown' }) },
+      ...ROBE_FABRICS.map((id) => ({ id, label: fabricLabel(id), unavailable })),
+    ];
+    return html`<chip-group
+      label=${msg('Robe', { desc: 'Label of the row that puts an open robe over the nightgown' })}
+      .options=${options}
+      .value=${unavailable ? NO_ROBE : (this.robe ?? NO_ROBE)}
+      ?disabled=${this.#busy}
+      @pick=${(e: CustomEvent<string>) =>
+        this.#emit('robe-change', e.detail === NO_ROBE ? null : e.detail)}
+    ></chip-group>`;
   }
 
   /** The wind controls open under the actions, which may be past the panel's edge: show them. */

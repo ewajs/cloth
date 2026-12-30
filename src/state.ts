@@ -17,6 +17,7 @@ import {
   type SizingRule,
 } from './garments/body';
 import type { GarmentId } from './garments/garments';
+import { ROBE_FABRICS, takesRobe } from './garments/robe';
 import type { SizeId } from './garments/sizes';
 import type { StyleId, TeeStyleId } from './garments/styles';
 import { DEFAULT_WIND, WIND_LIMITS, type Wind } from './scene/breeze';
@@ -56,6 +57,12 @@ export interface AppState {
    */
   readonly body: Body | null;
   readonly fabric: FabricId;
+  /**
+   * The fabric of the open robe over the nightgown (`?robe=velvet`), or `null` for none. Only over
+   * the styles it fits, on the form, and not while comparing or walking (see `withGarment`). It stays picked on
+   * an engine that can't keep two garments apart, which shows the nightgown alone.
+   */
+  readonly robe: FabricId | null;
   /** A print on the fabric, or `none`. */
   readonly print: PrintId;
   /** A swatch id, or a custom `#rrggbb` (written in the URL without `#`: `?color=c45a3b`). */
@@ -138,6 +145,8 @@ const BREEZE_PARAM = 'breeze';
 const HEADING_PARAM = 'wind';
 /** URL switch for the fit map. */
 const FIT_PARAM = 'fit';
+/** URL parameter for the robe: its fabric, or alone for the default one. */
+const ROBE_PARAM = 'robe';
 /** URL parameter for the form's motion. */
 const MOTION_PARAM = 'motion';
 
@@ -169,6 +178,7 @@ export function defaultState(options: StateOptions): AppState {
     size: options.sizes[0],
     body: null,
     fabric: garment.fabrics[0],
+    robe: null,
     print: garment.prints[0],
     color: colorsOf(garment, options)[0],
     compare: null,
@@ -206,18 +216,25 @@ export function readState(search: string, options: StateOptions): AppState {
   // A fabric to compare with, even one this garment isn't offered in (`withGarment` settles that).
   const versusFabric = FABRICS.find((f) => f.id === compared)?.id ?? null;
   // Before prints had their own row they were fabrics: keep those links opening the same look.
+  const robeParam = params.get(ROBE_PARAM);
+  const robe = robeParam === '' ? ROBE_FABRICS[0] : ROBE_FABRICS.find((id) => id === robeParam);
   const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
   return withGarment(
     withBody(
       {
         engine: options.engines.find((id) => id === engine) ?? null,
         garment: garment.id,
-        display: pick('display', garment.displays, garment.displays[0]),
+        // The robe is worn on the form, so a link to it that names no display means that one.
+        display:
+          robe && !params.has('display') && garment.displays.includes('form')
+            ? 'form'
+            : pick('display', garment.displays, garment.displays[0]),
         // One `style` parameter for both: their ids differ, so it fills whichever it names.
         style: pick('style', options.styles, defaults.style),
         teeStyle: pick('style', options.teeStyles, defaults.teeStyle),
         size: pick('size', options.sizes, defaults.size),
         fabric: legacy?.fabric ?? pick('fabric', garment.fabrics, garment.fabrics[0]),
+        robe: robe ?? null,
         print:
           params.has('print') || !legacy
             ? pick('print', garment.prints, garment.prints[0])
@@ -256,6 +273,9 @@ export function readState(search: string, options: StateOptions): AppState {
  * offered in becomes the garment's first (switching to jeans brings indigo denim; a custom color
  * stays). The fit map needs the dress
  * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it).
+ * The robe needs the form too, a style it fits over and a stage to itself, so it comes off without
+ * them (comparing would put four garments on one engine). It also comes off to walk: the form that
+ * walks has no arms for its sleeves.
  * Comparing fabrics, the right one is always another fabric the garment is offered in: if it isn't
  * (anymore), the one that moves most differently takes its place, and a garment made in a single
  * fabric turns comparing off. Apply after every change.
@@ -275,9 +295,14 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
   const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;
+  const robe =
+    takesRobe(rules.id, state.style) && display === 'form' && motion !== 'walk' && compare === null
+      ? state.robe
+      : null;
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&
+    robe === state.robe &&
     print === state.print &&
     color === state.color &&
     fit === state.fit &&
@@ -290,6 +315,7 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
         garment: rules.id,
         display,
         fabric,
+        robe,
         print,
         color,
         fit,
@@ -383,6 +409,7 @@ export function stateToSearch(
     // Comparing fabrics, the link names both, even the garment's default one.
     const named = key === 'fabric' && state.compare === 'fabrics';
     if (named || state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
+    if (key === 'fabric' && state.robe) parts.push(`${ROBE_PARAM}=${state.robe}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
   if (state.compare === 'engines')

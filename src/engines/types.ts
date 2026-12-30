@@ -38,6 +38,11 @@ export interface ClothSpec {
    * from the rest shape (Jolt), which goes wrong on skewed cells.
    */
   readonly shearEdges?: Uint32Array;
+  /**
+   * How far to keep the cloth from others and from itself, meters, where the fabric's own contact
+   * thickness isn't enough (a robe over a slip). A hint for engines with `capabilities.layers`.
+   */
+  readonly contact?: number;
 }
 
 export type ColliderSpec =
@@ -56,6 +61,11 @@ export interface EngineInfo {
   readonly capabilities: {
     /** Whether the cloth collides with itself (front panel vs back panel). */
     readonly selfCollision: boolean;
+    /**
+     * Whether two cloths in the engine keep each other out, each in its own fabric, so one garment
+     * can be worn over another (the robe over a slip). The panel offers the robe only where it is.
+     */
+    readonly layers: boolean;
     /**
      * Whether the engine needs evenly sized edges: slivers (a few millimetres next to centimetres)
      * make Jolt's stretch spike, while NeDO handles them and keeps sharper detail where columns
