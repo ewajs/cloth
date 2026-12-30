@@ -1,3 +1,4 @@
+import { crossingPairs } from '../test/selfIntersection';
 import { readCloth, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, panel, test } from './fixtures';
 
@@ -28,3 +29,29 @@ test('the breeze reaches Veil as moving air and sways the slip', async ({ page }
   console.log(`veil hanger breeze: centroid moved ${(sway * 100).toFixed(1)} cm`);
   expect(sway).toBeGreaterThan(0.05);
 });
+
+for (const [query, label] of [
+  ['robe', 'the slip'],
+  ['robe=velvet&style=long-v&size=xl', 'the long V-neck in size xl'],
+] as const) {
+  test(`Veil keeps the robe off ${label}`, async ({ page }) => {
+    await page.goto(`./?engine=veil&${query}&debug`);
+    await expectEngineRunning(page, 'veil');
+    await page.waitForTimeout(8000);
+    const under = await readCloth(page);
+    const robe = await page.evaluate(() => window.cloth!.robe());
+    expect(robe, 'the robe is worn').not.toBeNull();
+    expect(stretch(robe!.positions!, robe!.rest, robe!.triangles).max).toBeLessThan(1.5);
+    // Both garments as one mesh, the robe's vertices last: which edges cross the other garment?
+    const first = under.positions!.length / 3;
+    const triangles = new Uint32Array([
+      ...under.triangles!,
+      ...robe!.triangles.map((v) => v + first),
+    ]);
+    const positions = new Float32Array([...under.positions!, ...robe!.positions!]);
+    const between = crossingPairs(positions, triangles).filter(
+      ({ a, t }) => a < first !== triangles[t] < first,
+    );
+    expect(between).toEqual([]);
+  });
+}
