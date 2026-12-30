@@ -719,6 +719,18 @@
   <source>A game physics engine on the processor: quick, and runs everywhere.</source>
   <target>Un motor de física de videojuegos en el procesador: rápido, y funciona en todos lados.</target>
 </trans-unit>
+<trans-unit id="seb2d8194160c7548">
+  <source>Two fabrics at once: the picked one on the left, another on the right</source>
+  <target>Dos telas a la vez: la que elegiste a la izquierda, otra a la derecha</target>
+</trans-unit>
+<trans-unit id="s73b7e552caa3a24a">
+  <source>Compare fabrics</source>
+  <target>Comparar telas</target>
+</trans-unit>
+<trans-unit id="s398fbbe6acfc5720">
+  <source>This garment comes in one fabric only</source>
+  <target>Esta prenda viene en una sola tela</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

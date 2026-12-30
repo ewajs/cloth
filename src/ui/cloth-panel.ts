@@ -97,7 +97,7 @@ const TAP_SLOP_PX = 8;
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with).
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -116,6 +116,7 @@ export class ClothPanel extends LitElement {
     compare: { attribute: false },
     canCompare: { attribute: false },
     versusId: { attribute: false },
+    versusFabric: { attribute: false },
     garment: { attribute: false },
     garmentStyle: { attribute: false },
     teeStyle: { attribute: false },
@@ -152,6 +153,8 @@ export class ClothPanel extends LitElement {
   declare canCompare: boolean;
   /** The engine on the right while comparing engines, or `null`. */
   declare versusId: string | null;
+  /** The fabric on the right while comparing fabrics, or `null`. */
+  declare versusFabric: FabricId | null;
   /** The kind of garment; it decides the styles, fabrics and prints offered. */
   declare garment: GarmentId;
   /** Not `style`: that name is the element's CSS declaration. */
@@ -194,6 +197,7 @@ export class ClothPanel extends LitElement {
     this.compare = null;
     this.canCompare = false;
     this.versusId = null;
+    this.versusFabric = null;
     this.garment = GARMENTS[0].id;
     this.garmentStyle = STYLES[0].id;
     this.teeStyle = TEE_STYLES[0].id;
@@ -472,8 +476,51 @@ export class ClothPanel extends LitElement {
   }
 
   /**
+   * Comparing fabrics: the garment in the picked fabric beside the same one in another, on one
+   * engine, and which other one, among those the garment is made in.
+   */
+  #compareFabrics() {
+    const others = garmentById(this.garment).fabrics.filter((id) => id !== this.fabric);
+    const unavailable = others.length === 0;
+    const comparing = this.compare === 'fabrics';
+    return html`<button
+        class="btn compare"
+        aria-pressed=${comparing}
+        aria-disabled=${unavailable || this.#busy ? 'true' : nothing}
+        aria-describedby=${unavailable ? 'compare-fabrics-note' : nothing}
+        title=${
+          unavailable
+            ? nothing
+            : msg('Two fabrics at once: the picked one on the left, another on the right')
+        }
+        @click=${() => {
+          if (!unavailable && !this.#busy) this.#emit('compare-fabrics-toggle', null);
+        }}
+      >
+        ${icon(Columns2)} ${msg('Compare fabrics')}
+      </button>
+      ${
+        unavailable
+          ? html`<p class="note compare-note" id="compare-fabrics-note">
+              ${msg('This garment comes in one fabric only')}
+            </p>`
+          : nothing
+      }
+      ${
+        comparing && others.length > 1
+          ? html`<chip-group
+              label=${msg('Compare with')}
+              .options=${others.map((id) => ({ id, label: fabricLabel(id) }))}
+              .value=${this.versusFabric}
+              @pick=${(e: CustomEvent<string>) => this.#emit('versus-fabric-change', e.detail)}
+            ></chip-group>`
+          : nothing
+      }`;
+  }
+
+  /**
    * The settings behind the gear: the engine (with NeDO's license note), comparing engines (and with which),
-   * language, theme and the frame rate. The demo starts on the best engine this device runs, so
+   * comparing fabrics, language, theme and the frame rate. The demo starts on the best engine this device runs, so
    * nobody has to come here to see it at its best.
    */
   #renderSettings() {
@@ -513,7 +560,7 @@ export class ClothPanel extends LitElement {
               ${msg('Comparing needs two engines, and Veil and NeDO need WebGPU')}
             </p>`
       }
-      ${this.#versusPicker()}
+      ${this.#versusPicker()} ${this.#compareFabrics()}
       <chip-group
         label=${msg('Language')}
         .options=${locales}

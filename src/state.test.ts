@@ -62,6 +62,7 @@ describe('readState', () => {
       color: 'ivory',
       compare: null,
       versus: null,
+      versusFabric: null,
       fit: false,
       body: null,
     });
@@ -84,6 +85,7 @@ describe('readState', () => {
       color: 'blush',
       compare: 'engines',
       versus: null,
+      versusFabric: null,
       fit: true,
       body: null,
     });
@@ -177,6 +179,59 @@ describe('stateToSearch', () => {
     const state = { ...defaultState(OPTIONS), color: '#c45a3b' } as const;
     expect(stateToSearch(state, OPTIONS)).toBe('?color=c45a3b');
     expect(readState(stateToSearch(state, OPTIONS), OPTIONS)).toEqual(state);
+  });
+});
+
+describe('comparing fabrics', () => {
+  const compared = (search: string) => {
+    const { fabric, compare, versusFabric } = readState(search, OPTIONS);
+    return { fabric, compare, versusFabric };
+  };
+
+  it('names both fabrics in the link, even the default one, and reads them back', () => {
+    const state = withGarment(
+      { ...defaultState(OPTIONS), compare: 'fabrics', versusFabric: 'lace' },
+      OPTIONS,
+    );
+    expect(stateToSearch(state, OPTIONS)).toBe('?fabric=satin&compare=lace');
+    expect(readState('?fabric=satin&compare=lace', OPTIONS)).toEqual(state);
+  });
+
+  it('starts with the fabric that moves most differently', () => {
+    expect(compared('?compare=fabrics')).toEqual({
+      fabric: 'satin',
+      compare: 'fabrics',
+      versusFabric: 'cotton',
+    });
+  });
+
+  it('never compares a fabric with itself, or with one the garment is not made in', () => {
+    expect(compared('?fabric=cotton&compare=cotton').versusFabric).toBe('modal');
+    expect(compared(`?garment=${TOP}&compare=lace`)).toEqual({
+      fabric: 'cotton',
+      compare: 'fabrics',
+      versusFabric: 'modal',
+    });
+  });
+
+  it('picks another right one when the left becomes it', () => {
+    const state = readState('?fabric=satin&compare=cotton', OPTIONS);
+    expect(withGarment({ ...state, fabric: 'cotton' }, OPTIONS).versusFabric).toBe('modal');
+    expect(withGarment({ ...state, fabric: 'lace' }, OPTIONS).versusFabric).toBe('cotton');
+  });
+
+  it('turns off for a garment made in a single fabric', () => {
+    expect(compared(`?garment=${BOTTOM}&compare=fabrics`)).toEqual({
+      fabric: 'cotton',
+      compare: null,
+      versusFabric: null,
+    });
+  });
+
+  it('forgets the right fabric when comparing stops or changes', () => {
+    const state = readState('?compare=lace', OPTIONS);
+    expect(withGarment({ ...state, compare: null }, OPTIONS).versusFabric).toBeNull();
+    expect(withGarment({ ...state, compare: 'sizes' }, OPTIONS).versusFabric).toBeNull();
   });
 });
 
