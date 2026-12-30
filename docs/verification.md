@@ -518,6 +518,37 @@ edge, at the middle of the front neckline, about 3.2 s into the turn, over 2.2 t
 0.5-0.8 s in 4 of 6 runs. In the worst frame of one run, the neckline has ridden about 11 cm up around
 the neck, the dress is twisted and the straps stand out in loops.
 
+The hoodie and the satin shirt after the recut (#151), Cloth `ca6a39b`, Veil `96c250e`, two runs each:
+
+- the hoodie's worst edge is 1.42 / 1.42 on the form (12 crossings at rest) and 1.40 / 1.43 on the
+  hanger (4 crossings), at 120 fps;
+- the shirt in the breeze crosses itself by at most 46 / 34 edges for a moment, none at the end, and its
+  lowest second is 113 / 120 fps.
+
+### Veil 61d6d4e (Dec 30, 2026)
+
+On a turning form, a chiffon nightgown in the breeze slid round the neck and rode up. More friction on
+the cloth made it worse (at friction 4, 171 degrees of lag and a worst edge of 6.57), which pointed at
+the form's surface: Veil took a capsule's motion from its axis, so the torso's horizontal capsules looked
+still at the front and back. `61d6d4e` counts the turn at each point of the surface. Measured as `6437f1b`, the same solver code. Cloth `ca6a39b`, M1 Pro, Chrome, two runs per version unless noted, 7 s of motion. Lag is
+the most the front neckline (for the skirt, the hem) turned away from the form.
+
+| Scene | `96c250e` | `6437f1b` |
+| --- | --- | --- |
+| Chiffon maxi, strongest breeze: lag, degrees | 73 / 77 | 48 / 48 |
+| its neckline up, cm; worst edge | 6.9; 1.84 / 7.3; 1.96 | 1.1; 1.47 / 1.2; 1.45 |
+| Chiffon maxi, default breeze: lag; up; worst edge | 72; 6.2; 1.67 / 73; 6.3; 1.66 | 39; 0.5; 1.33 / 36; -0.3; 1.37 |
+| Chiffon slip, strongest breeze (one run): lag; up; worst edge | 88; 9.4; 1.67 | 46; 0.6; 1.35 |
+| Satin slip, no breeze: lag; worst edge | 52; 1.27 / 51; 1.27 | 41; 1.19 / 40; 1.18 |
+| Satin skirt, no breeze: lag; worst edge | 24; 1.16 / 24; 1.16 | 24; 1.14 / 23; 1.14 |
+| Satin skirt, default breeze: lag; worst edge | 39; 1.43 / 41; 1.40 | 33; 1.28 / 31; 1.22 |
+
+The median was 120 fps in every scene. Frames looked at for the maxi, the satin slip, the skirt turning
+and walking, and the robe over the slip: the skirt still flares and swings, and no bodice sticks in odd
+folds. Left to watch: the satin skirt in the default breeze had 31 crossings for a moment in one run, none
+in the other; the satin slip shows a deep, narrow fold down the back by the stand in the breeze; and the
+neckline still lags 35-50 degrees.
+
 ## By hand, in a real browser
 
 - **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English
@@ -770,6 +801,10 @@ and Jolt's hoodie from 5 to 10. Looked at from the front and the side: the tee k
 the shirt's collar steps out a little at the shoulders on the form. The chiffon skirt was looked at
 walking on Veil too: no bands, 120 fps.
 
+The tops' 78 `physics` specs passed on the three engines, in two runs: 45 on the recut itself (Veil
+`e60d7bf`), and the other 33 later, on Veil `96c250e`, with the robe's color and a hood with evenly spaced
+columns (#156, not merged) on top. So 6 of the 33, the hoodie in fleece and in jersey, are of that hood.
+
 ### The robe (Dec 30)
 
 On Veil `e60d7bf`, 10 s after load, M1 Pro, pixel ratio 2, one run each; fps over 3 s in quarter-second windows,
@@ -791,6 +826,8 @@ median and lowest:
 No garment crossed itself in any of these. Pulling the robe's front 46 cm to the side opened it, moved the slip 7 cm
 and crossed nothing between them; the robe crossed itself in 2 edges, and its pulled edge reached 4.8×
 its length. Five seconds after letting go it was back as before. Looked at from the front, side and
-back: it reads as an open robe over a nightgown, least clearly in ivory, where both are the same
-color. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
-screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL. Not verified: a real phone.
+back: it reads as an open robe over a nightgown, least clearly in ivory, where both were the same
+color. Since then the robe takes indigo or ivory, whichever contrasts more: looked at from the front in satin over
+the ivory and the midnight slip, and in velvet over the wine long V-neck, and the two garments read apart in
+all three. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
+screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL, and passes on Veil `96c250e` too. Not verified: a real phone.
