@@ -113,6 +113,8 @@ export interface GarmentMesh {
    */
   readonly cut?: Float32Array;
   readonly pinned: Uint32Array;
+  /** How far solvers should keep it from other garments (see `ClothSpec.contact`); the robe's. */
+  readonly contact?: number;
   /**
    * Height of the rib bands at the hem and the cuffs, meters (`fromHem` below it is rib), shaded
    * with fine ridges; none on most garments.
