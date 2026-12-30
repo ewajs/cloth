@@ -476,7 +476,7 @@ front edge falls from the side of the neck.
   while comparing, which would put four garments on one engine, and not while walking, as the form
   that walks has no arms: `withGarment` takes it off. Picking it in the panel brings the form and
   stops both. The form is the one with arms, framed as nightgowns are
-  (`FormKind` `'robe'`). It takes the nightgown's color, plain.
+  (`FormKind` `'robe'`). It is plain, in indigo or ivory, whichever contrasts more with the nightgown (`robeColor`).
 - **Two cloths, one engine:** the garment and the robe are two `addCloth` calls, each with its own
   fabric. Only an engine with `capabilities.layers` gets the second one: Veil, whose
   self-collision also covers the other cloths in its world. Jolt's pass and NeDO aren't set up for

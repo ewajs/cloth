@@ -801,6 +801,10 @@ and Jolt's hoodie from 5 to 10. Looked at from the front and the side: the tee k
 the shirt's collar steps out a little at the shoulders on the form. The chiffon skirt was looked at
 walking on Veil too: no bands, 120 fps.
 
+The tops' 78 `physics` specs passed on the three engines, in two runs: 45 on the recut itself (Veil
+`e60d7bf`), and the other 33 later, on Veil `96c250e`, with the robe's color and a hood with evenly spaced
+columns (#156, not merged) on top. So 6 of the 33, the hoodie in fleece and in jersey, are of that hood.
+
 ### The robe (Dec 30)
 
 On Veil `e60d7bf`, 10 s after load, M1 Pro, pixel ratio 2, one run each; fps over 3 s in quarter-second windows,
@@ -822,6 +826,8 @@ median and lowest:
 No garment crossed itself in any of these. Pulling the robe's front 46 cm to the side opened it, moved the slip 7 cm
 and crossed nothing between them; the robe crossed itself in 2 edges, and its pulled edge reached 4.8×
 its length. Five seconds after letting go it was back as before. Looked at from the front, side and
-back: it reads as an open robe over a nightgown, least clearly in ivory, where both are the same
-color. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
-screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL. Not verified: a real phone.
+back: it reads as an open robe over a nightgown, least clearly in ivory, where both were the same
+color. Since then the robe takes indigo or ivory, whichever contrasts more: looked at from the front in satin over
+the ivory and the midnight slip, and in velvet over the wine long V-neck, and the two garments read apart in
+all three. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
+screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL, and passes on Veil `96c250e` too. Not verified: a real phone.
