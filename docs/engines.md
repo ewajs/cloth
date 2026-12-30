@@ -486,8 +486,9 @@ What the cloth hangs on can move while it runs: `moveCollider(handle, spec)` for
 `movePins(cloth, positions)` for each cloth's pinned vertices (one point per entry of
 `ClothSpec.pinned`, in that order), both called every frame before `step`. Within that step the
 colliders and pins travel from where they were to where they were sent, a little each substep, so
-the cloth is pushed and carried instead of finding a collider inside it. An engine that can't says
-so (`capabilities.motion`) and takes both calls as nothing.
+the cloth is pushed and carried instead of finding a collider inside it. Each engine says how fast
+the form may turn on it (`capabilities.maxTurnSpeed`, rad/s; measured below); one that can't move
+things says 0 and takes both calls as nothing.
 
 - **Jolt.** A collider is a static body until it first moves, then a kinematic one: before a
   frame's substeps it gets the velocity that takes it to its new pose by the last of them
@@ -500,7 +501,7 @@ so (`capabilities.motion`) and takes both calls as nothing.
   `kinematicInterpolation` on, which blends both across a frame's substeps and sweeps contacts
   along the collider's path.
 - **Veil.** `updateCollider` already moves colliders this way; pins can't move yet (V2 in
-  [backlog.md](backlog.md)), so `capabilities.motion` is false and the form stands still.
+  [backlog.md](backlog.md)), so its `maxTurnSpeed` is 0 and the form stands still.
 
 A capsule is given by its two ends, which don't say how it has turned about its own axis. Jolt and
 NeDO need a rotation, so the adapters build it up frame by frame as the shortest turn from the
@@ -508,4 +509,59 @@ capsule's last direction to its new one (`src/engines/colliderPose.ts`). From th
 instead, the shortest turn flips once the capsule points the other way, half a turn in one frame.
 What is lost is spin about the capsule's own axis: a leg turning in place drags the cloth a little
 less than it would.
+
+### How fast each engine can turn (Dec 30, 2026)
+
+The motion (`src/scene/formMotion.ts`): 270 degrees round and back, the speed following a sine, so
+it peaks half way; plus a 2 degree lean. Each row is one and a quarter cycles of it and the stop, at
+a peak speed set by hand (`window.cloth.motionSpeed`), on the satin skirt on the legs form (about
+2,500 vertices, the whole waistband pinned), M1 Pro, Chrome, pixel ratio 1. "In the form" is the
+deepest vertex inside a collider, against the form as it stood on the frame the cloth was read.
+Crossings are edges through another part of the cloth; the skirt at rest has 0 on NeDO and 0 to
+12 on Jolt (folds at the waistband). Run it again with
+`MOTION_SWEEP=<engine> npx playwright test motion -g sweep`.
+
+| Engine | Peak turn | In the form | Worst edge | Crossings, turning | Fps, turning | After 7 s at rest |
+| --- | --- | --- | --- | --- | --- | --- |
+| NeDO | 1.65 rad/s | 0 mm | 1.10 | 0 | 41 | 0 crossings, 0.1 cm/s |
+| NeDO | 2.47 rad/s | 0 mm | 1.20 | 0 | 29 to 42 | 0 crossings, 0.1 cm/s |
+| NeDO | 3.3 rad/s | 0 mm | 1.29 | 0 | 27 | 0 crossings, 0.5 cm/s |
+| NeDO | 4.9 rad/s | 29 mm | 12× | 341 | 18 | torn: edges 6.8×, 180 crossings |
+| Jolt | 1.65 rad/s | 0 mm | 1.24 | 10 | 118 | 0 crossings, 0.6 cm/s |
+| Jolt | 2.47 rad/s | 0 mm | 1.29 | 16 | 118 | 0 crossings, 1.1 cm/s |
+| Jolt | 3.3 rad/s | 2.5 mm | 1.43 | 43 | 115 | 0 crossings, 1.2 cm/s |
+
+Jolt's own pass against self-crossing runs once per frame, so it does worse at 60 Hz than on this
+120 Hz display. The same turn in node at 60 frames per second (the real solver, no GPU):
+
+| Jolt at 60 fps | Peak turn | In the form | Worst edge | Crossings, turning | After 5 s at rest |
+| --- | --- | --- | --- | --- | --- |
+| skirt, satin | 1.23 rad/s | 0 mm | 1.33 | 24 | 0 crossings, 1.1 cm/s |
+| skirt, satin | 1.65 rad/s | 1.1 mm | 1.31 | 117 | 96 crossings stay |
+| skirt, satin | 2.47 rad/s | 3.3 mm | 1.59 | 113 | 0 crossings, 1.9 cm/s |
+| skirt, satin | 3.3 rad/s | 5.0 mm | 1.94 | 758 | 17 crossings, 2.1 mm in the form |
+| maxi, satin | 1.65 rad/s | 0 mm | 1.61 | 0 | 0 crossings, 5 cm/s (still swinging) |
+| maxi, satin | 2.06 rad/s | 4.5 mm | 1.81 | 133 | 0 crossings |
+| slip, satin | 1.65 rad/s | 0 mm | 1.72 | 0 | 0 crossings |
+| slip, satin | 3.3 rad/s | 0.8 mm | 2.67 | 12 | 0 crossings |
+| tee, jersey | 1.65 rad/s | 0.7 mm | 1.55 | none new | 0 mm |
+| jeans, denim | 1.65 to 6.6 rad/s | 0 mm | 1.34 to 1.56 | 0 | 0 crossings |
+
+What sets the speeds:
+
+- **The turn peaks at 2.47 rad/s** (`TURN_SECONDS` 6): where the skirt lifts and flares on NeDO.
+  At 1.65 it only swirls.
+- **NeDO: `maxTurnSpeed` 2.5.** Clean at 3.3, torn at 4.9 (and it doesn't recover), so the full
+  turn runs with a third in hand. Turning costs it frames: 85 to 100 fps standing, 29 to 42 turning
+  here. Under 40 fps its three substeps a frame no longer keep up, so the cloth runs in slow
+  motion while the form keeps time, which makes the turn harder on it than its number says.
+- **Jolt: `maxTurnSpeed` 1.25.** From 1.65 up its skirt's folds pass through each other at 60 Hz
+  and some stay crossed; the maxi crosses from 2.06. At 1.25 the whole motion runs at half speed
+  (a 12 s cycle): the skirt swirls into deep folds and doesn't flare. Its cost doesn't change
+  (115 to 120 fps).
+- The stage turns no faster than the slowest engine on it, so compared engines stay together.
+
+Coming to rest: NeDO is still within 7 s of the stop (0.1 to 0.5 cm/s mean vertex speed). Jolt's
+satin keeps a slow swing for longer, as it does after a pull (0.6 to 1.2 cm/s on the skirt, 3.5 to
+5 cm/s on the long maxi after 5 to 7 s).
 

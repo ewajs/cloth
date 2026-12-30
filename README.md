@@ -2,7 +2,7 @@
 
 A generic nightgown, a T-shirt, a hoodie, a button-up shirt, a pair of jeans and a flared skirt simulated as real cloth, live in the browser, with a switch
 between cloth engines: drag it, change the style, fabric, print and color, put it on a hanger, a dress form or a legs form in sizes
-XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, set the wind's strength and direction, and compare how each engine drapes it, one at a time or side by side.
+XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, set the wind's strength and direction, make the form turn so the skirt flares, and compare how each engine drapes it, one at a time or side by side.
 Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
 

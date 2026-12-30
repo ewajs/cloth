@@ -16,7 +16,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
-| C8 | A form that turns and sways, with the garment following | V2 | in progress: `moveCollider` and `movePins` work on NeDO and Jolt; the motion itself and Veil (needs V2) next |
+| C8 | A form that turns and sways, with the garment following | V2 | done on NeDO and Jolt (Sway, `?motion=turn`); Veil next, now that V2 is in. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt; the form's base tilts with its lean |
 | C9 | A form that walks | V2, C8 | waiting |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |

@@ -27,8 +27,14 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
 - **No WebGPU**: start on Jolt automatically; Veil and NeDO stay visible as unsupported, with how
   to see them.
 - **Engine switch is live**: the cloth restarts from rest in the new engine.
-- **Hanger first, dress form second** (both done). Spin orbits the camera; no moving colliders. The
+- **Hanger first, dress form second** (both done). Spin orbits the camera. The
   studio (backdrop, lights, hanger arm) turns with the camera, like a turntable under fixed lights.
+- **A form that moves** (C8, Dec 30, 2026): Sway turns the dress form or the legs form back and
+  forth, with its colliders and the garment's pins (`moveCollider`, `movePins`). The turn is as fast as
+  makes a skirt flare (2.47 rad/s at its peak); each engine says how fast it takes it cleanly
+  (`maxTurnSpeed`, measured in docs/engines.md) and a slower one runs the whole motion slower. Stopped, the form stays where it is; a new
+  garment or engine is built where the form stands, so nothing jumps to a pose. The hanger doesn't
+  move. Details: docs/architecture.md, "A form that moves".
 - **Hosting**: GitHub Pages, deployed from `main` by GitHub Actions. No backend.
 
 ### Agreed on Dec 12, 2026 (first browser run, before the overnight session)

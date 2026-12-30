@@ -22,7 +22,7 @@ the non-commercial engine (NeDO) entirely.
 ```
 src/
   main.ts            bootstrap: renderer, camera controls, applies state changes, render loop
-  state.ts           AppState (engine, garment, display, style, size, body, fabric, print, color, fit) and its URL form; pure
+  state.ts           AppState (engine, garment, display, style, size, body, fabric, print, color, fit, motion) and its URL form; pure
   embed.ts           ?embed: the view for iframes, and letting the page around it scroll
   log.ts             the only way to the console: `[area] message`, debug only with ?debug
   debug.ts           ?debug: diagnostics overlay and the window.cloth API for browser tests
@@ -196,6 +196,40 @@ slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate, g
 a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
+
+**A form that moves (`scene/formMotion.ts`, Sway in the panel, `?motion=turn`).** The dress form
+and the legs form can turn and sway with the garment following; the hanger stays on its arm.
+
+- `turnPose(phase)` is a pure function of the motion's clock: the form turns 270 degrees and back
+  every 6 s, its speed following a sine (still at both ends, 2.47 rad/s at its peak), leaning 2
+  degrees to each side twice per cycle. A `FormPose` is a rigid move from rest: `yaw` about the form's vertical axis and
+  `lean` to its side, pivoting where the axis meets the floor.
+- `FormMotion` runs that clock: it eases up to speed over 1.5 s when the motion goes on and eases
+  to a stop when it goes off, so the cloth is never jerked. Stopped, the form stays where it is;
+  going on again continues from there. The clock runs slower for an engine that can't take the
+  turn's peak (`maxTurnSpeed`: NeDO takes it whole, Jolt at half speed; docs/engines.md), the
+  slowest engine on stage setting it for all. `main.ts` owns the one `FormMotion`, as it owns the one
+  `Breeze`, and hands its pose to every showcase before each step.
+- `Showcase.setPose(pose)` applies it three ways, all the same move (`posePoint`; a unit test
+  checks it against three's own matrix): the drawn form (`rotation.set(0, yaw, lean, 'YXZ')`),
+  every collider (`engine.moveCollider`) and the garment's pins (`engine.movePins`). A twin's form
+  makes the same move about its own axis.
+- Everything else is built where the form stands: a new garment, an engine's colliders after a
+  switch, the fit map's body. So nothing ever has to jump to a pose, and engines need no
+  "teleport". A showcase whose engine can't move (`capabilities.maxTurnSpeed` of 0) keeps the pose it has and
+  remembers the one asked for; the next engine that can starts there.
+
+What the rest does while the form moves, simplest first:
+
+| | |
+| --- | --- |
+| Pulling the cloth | works as ever: the pointer's target is in the stage's space |
+| Fit map | measures against a form standing still, so it and Sway turn each other off; on a form stopped mid-turn it measures against the form where it stands |
+| Comparing engines, sizes, fabrics | every form makes the same move; one on an engine that can't move stands still |
+| Reset | puts the cloth back at rest on the form where it stands (the garment is built again there) |
+| Save photo, Record clip | capture what is on stage; a clip of a moving form no longer loops seamlessly |
+| Spin | still orbits the camera, on top of the form's own turn |
+| Reduced motion | a `?motion=` link opens with the form still; pressing Sway starts it, as it was asked for |
 
 **Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
 vertical (`formArms` in dressForm.ts; a garment kind asks for them with `form: 'arms'`). Each arm
@@ -501,7 +535,7 @@ Engines receive an engine-neutral description and own everything engine-specific
   physics system's gravity).
 - **Motion:** `moveCollider(handle, spec)` and `movePins(cloth, positions)`, every frame before
   `step`, move what the cloth hangs on; the engine blends the move across its substeps
-  (docs/engines.md, "A form that moves"). `capabilities.motion` says whether an engine can.
+  (docs/engines.md, "A form that moves"). `capabilities.maxTurnSpeed` says how fast a form may turn on an engine, 0 if it can't move one.
 - **Output:** `addCloth(spec, mesh)` binds the render mesh rather than returning a positions array,
   so GPU engines can copy buffer to buffer (NeDO) while CPU engines write the vertex array (Jolt).
 - **Info:** backend (`webgpu` / `wasm` / `js`), required browser feature, capabilities
