@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, openSettings, panel, test, type Page } from './fixtures';
 
 // A phone in Chrome: Pixel 7's screen, touch and user agent (not its browser type: the project's
 // real Chrome stays, so WebGPU is the same as on desktop).
@@ -69,4 +69,41 @@ test('one finger on the cloth pulls it', async ({ page }) => {
   }
   expect(moved).toBeGreaterThan(0.05);
   await expectEngineRunning(page, 'veil');
+});
+
+test('comparing folds the sheet, so both garments show, and keeps the right one at hand', async ({
+  page,
+}) => {
+  await page.goto('./?debug');
+  await expectEngineRunning(page, 'veil');
+  await openSettings(page);
+  const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await button('Compare fabrics').tap();
+  await expect(panel(page)).toHaveAttribute('collapsed', '');
+  const tags = page.locator('stage-overlay .tag');
+  await expect(tags).toHaveText(['Satin', 'Denim']);
+
+  // The right fabric changes from the folded sheet, which stays folded, and low on the screen.
+  await button('Chiffon').tap();
+  await expect(tags).toHaveText(['Satin', 'Chiffon']);
+  await expect(page).toHaveURL(/fabric=satin&compare=chiffon/);
+  await expect(panel(page)).toHaveAttribute('collapsed', '');
+  const sheet = (await panel(page).boundingBox())!;
+  expect(sheet.y).toBeGreaterThan(page.viewportSize()!.height * 0.75);
+
+  await button('Stop comparing').tap();
+  await expect(tags).toHaveCount(0);
+  await expect(button('Stop comparing')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/compare/);
+});
+
+test('the wind stays at hand over the folded sheet', async ({ page }) => {
+  await page.goto('./?breeze&debug');
+  await expectEngineRunning(page, 'veil');
+  await expect(panel(page)).toHaveAttribute('collapsed', '');
+  const dial = panel(page).getByRole('slider', { name: 'Wind direction' });
+  const box = (await dial.boundingBox())!;
+  await page.touchscreen.tap(box.x + 4, box.y + box.height / 2);
+  await expect(dial).toHaveAttribute('aria-valuetext', 'To the left');
+  await expect(page).toHaveURL(/wind=180/);
 });

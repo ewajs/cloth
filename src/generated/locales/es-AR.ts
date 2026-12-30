@@ -94,6 +94,7 @@
 's7a9583a33f1b5680': `Colorea la prenda según qué tan cerca del cuerpo queda`,
 's7aa70bb3771911e3': `Cintura`,
 's7bd3e70c3bce5d31': `sin autocolisión`,
+'s7c7fc2144f752069': `Dejar de comparar`,
 's7ecfdb36b4b6fce8': `Créditos y licencias`,
 's7f326a142e856656': `Modelo`,
 's80b71fc6f43c5ce1': `Holgado`,

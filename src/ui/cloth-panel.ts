@@ -86,6 +86,12 @@ const VIEW_SHIFT_PX = 6;
 const SWIPE_PX = 24;
 /** A press that moves less than this (px) is a tap. */
 const TAP_SLOP_PX = 8;
+/** The event that turns each kind of comparison on or off. */
+const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
+  engines: 'compare-toggle',
+  sizes: 'compare-sizes-toggle',
+  fabrics: 'compare-fabrics-toggle',
+};
 
 /**
  * The floating control panel. Play comes first: a header (title, settings gear, collapse) over the
@@ -281,6 +287,7 @@ export class ClothPanel extends LitElement {
           ${icon(ChevronDown)}
         </button>
       </header>
+      ${this.collapsed ? this.#foldedBars() : nothing}
       <div class="body" id="body">
         <div class="inner" ?inert=${this.collapsed}>
           <div class="controls">
@@ -465,21 +472,61 @@ export class ClothPanel extends LitElement {
   }
 
   /**
-   * While comparing engines, which one is on the right: any other engine this browser runs.
+   * While comparing engines or fabrics, what stands on the right: any other engine this browser
+   * runs, or any other fabric the garment is made in. Nothing when there is no choice to make.
    */
   #versusPicker() {
-    if (this.compare !== 'engines' || this.versusId === null) return nothing;
-    const others = this.engines
-      .filter((e) => e.supported && e.info.id !== this.engineId)
-      .map((e) => ({ id: e.info.id, label: e.info.name }));
+    const engines = this.compare === 'engines';
+    if (!engines && this.compare !== 'fabrics') return nothing;
+    const others = engines
+      ? this.engines
+          .filter((e) => e.supported && e.info.id !== this.engineId)
+          .map((e) => ({ id: e.info.id, label: e.info.name }))
+      : garmentById(this.garment)
+          .fabrics.filter((id) => id !== this.fabric)
+          .map((id) => ({ id, label: fabricLabel(id) }));
     if (others.length < 2) return nothing;
     return html`<chip-group
       label=${msg('Compare with')}
       .options=${others}
-      .value=${this.versusId}
-      ?disabled=${this.#busy}
-      @pick=${(e: CustomEvent<string>) => this.#emit('versus-change', e.detail)}
+      .value=${engines ? this.versusId : this.versusFabric}
+      ?disabled=${engines && this.#busy}
+      @pick=${(e: CustomEvent<string>) =>
+        this.#emit(engines ? 'versus-change' : 'versus-fabric-change', e.detail)}
     ></chip-group>`;
+  }
+
+  /**
+   * On phones, what the folded sheet keeps at hand, since the open one covers the garment: the wind
+   * while it blows, and the comparison.
+   */
+  #foldedBars() {
+    return html`${
+      this.breezing
+        ? html`<div class="folded-bar"><wind-controls .wind=${this.wind}></wind-controls></div>`
+        : nothing
+    }
+    ${this.#compareBar()}`;
+  }
+
+  /**
+   * On phones, over the folded sheet while comparing: what is on the right, to change it with both
+   * garments in view, and a way to stop.
+   */
+  #compareBar() {
+    if (this.compare === null) return nothing;
+    return html`<div class="folded-bar compare-bar">
+      ${this.#versusPicker()}
+      <button
+        class="btn"
+        aria-disabled=${this.#busy ? 'true' : nothing}
+        @click=${() => {
+          if (!this.#busy) this.#emit(COMPARE_TOGGLES[this.compare!], null);
+        }}
+      >
+        ${icon(X)} ${msg('Stop comparing')}
+      </button>
+    </div>`;
   }
 
   /**
@@ -513,16 +560,7 @@ export class ClothPanel extends LitElement {
             </p>`
           : nothing
       }
-      ${
-        comparing && others.length > 1
-          ? html`<chip-group
-              label=${msg('Compare with')}
-              .options=${others.map((id) => ({ id, label: fabricLabel(id) }))}
-              .value=${this.versusFabric}
-              @pick=${(e: CustomEvent<string>) => this.#emit('versus-fabric-change', e.detail)}
-            ></chip-group>`
-          : nothing
-      }`;
+      ${comparing ? this.#versusPicker() : nothing}`;
   }
 
   /**
@@ -567,7 +605,7 @@ export class ClothPanel extends LitElement {
               ${msg('Comparing needs two engines, and Veil and NeDO need WebGPU')}
             </p>`
       }
-      ${this.#versusPicker()} ${this.#compareFabrics()}
+      ${this.compare === 'engines' ? this.#versusPicker() : nothing} ${this.#compareFabrics()}
       <chip-group
         label=${msg('Language')}
         .options=${locales}
@@ -600,6 +638,11 @@ export class ClothPanel extends LitElement {
 
   /** Set when "Use the standard form" is clicked: it disappears, so focus goes to "Try it on". */
   #refocusTryOn = false;
+
+  protected override willUpdate(changed: Map<string, unknown>): void {
+    // On a phone the open sheet covers the garments: a comparison folds it, to show both at once.
+    if (changed.has('compare') && this.compare !== null && isPhone()) this.collapsed = true;
+  }
 
   protected override updated(changed: Map<string, unknown>): void {
     if (this.#refocusTryOn && changed.has('body') && this.body === null) {
@@ -817,7 +860,8 @@ export class ClothPanel extends LitElement {
           background-color var(--duration-slow) var(--ease-out),
           border-color var(--duration-slow) var(--ease-out);
       }
-      .handle {
+      .handle,
+      .folded-bar {
         display: none;
       }
       /* Phones: a bottom sheet. Folded, only the header row shows (the garment, settings, open). */
@@ -849,6 +893,25 @@ export class ClothPanel extends LitElement {
           border-radius: var(--r-pill);
           background: var(--line-strong);
           transform: translateX(-50%);
+        }
+        /* One row whatever the number of fabrics: the chips scroll sideways, Stop stays put. */
+        .folded-bar {
+          display: block;
+          padding: 0 var(--sp-4) var(--sp-3);
+        }
+        .compare-bar {
+          display: flex;
+          align-items: end;
+          gap: var(--sp-3);
+        }
+        .compare-bar chip-group {
+          --chips-wrap: nowrap;
+          --chips-overflow: auto;
+          flex: 1;
+          min-width: 0;
+        }
+        .compare-bar .btn {
+          flex: none;
         }
         /* The folded row is narrow: the garment only. */
         .engine-name {

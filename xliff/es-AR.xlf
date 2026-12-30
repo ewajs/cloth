@@ -785,6 +785,10 @@
   <target>Suave</target>
   <note from="lit-localize">Weakest end of the wind strength slider</note>
 </trans-unit>
+<trans-unit id="s7c7fc2144f752069">
+  <source>Stop comparing</source>
+  <target>Dejar de comparar</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
