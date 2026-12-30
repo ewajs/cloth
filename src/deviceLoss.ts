@@ -61,3 +61,20 @@ export function leaveLossNote(storage: Pick<Storage, 'setItem'>, note: LossNote)
 export function reloadMode(previous: LossNote | null, now: number): 'webgpu' | 'webgl' {
   return previous !== null && now - previous.at <= AGAIN_WITHIN_MS ? 'webgl' : 'webgpu';
 }
+
+/**
+ * `sessionStorage`, or an empty stand-in that forgets on reload where reading it throws: an iframe
+ * on another site, when the browser blocks third-party storage.
+ */
+export function sessionStore(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  try {
+    return window.sessionStorage;
+  } catch {
+    const values = new Map<string, string>();
+    return {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => void values.set(key, value),
+      removeItem: (key) => void values.delete(key),
+    };
+  }
+}

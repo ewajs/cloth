@@ -74,6 +74,27 @@ project is strict: without a WebGPU adapter it fails instead of falling back. Th
 project removes WebGPU from the page and expects the demo to start on Jolt. Every test fails on an
 unexpected console error or warning; a test that expects one declares it with `allowConsole`.
 
+## Embedding a garment
+
+`?embed` shows only the garment in its studio, with no panel, for an iframe on another page. It takes
+the same parameters as any link: set a garment up in the demo, copy its link and add `embed`.
+
+```html
+<iframe
+  src="https://ezequielwajs.com/cloth/?embed&garment=skirt&fabric=cotton&print=gingham&color=sage&breeze"
+  title="A gingham skirt you can move, in 3D"
+  style="width: 100%; height: 560px; border: 0"
+  loading="lazy"
+></iframe>
+```
+
+- Visitors pull the cloth and drag sideways to turn around it. A finger moving up or down beside the
+  cloth, and the mouse wheel, scroll your page; pinch to zoom (on a trackpad too).
+- Leave `engine` out, so each device gets the best one it can run: without WebGPU that is Jolt.
+- Light or dark follows the visitor's system.
+- The panel's note on NeDO's weights isn't shown here: they are for non-commercial research use only,
+  so don't embed `engine=nedo` on a commercial page.
+
 ## Credits
 
 - NeDO: Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin, Anka He Chen (NVIDIA and Dalian University of Technology).

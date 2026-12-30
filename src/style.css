@@ -21,6 +21,15 @@ body {
   touch-action: none;
 }
 
+/* The embed view (`?embed`, src/embed.ts): no panel, so the stage is the whole page. */
+:root[data-embed] {
+  --stage-free: 100vw;
+}
+
+:root[data-embed] cloth-panel {
+  display: none;
+}
+
 /* Centered in the stage left of the panel, and wrapping before it would reach the panel. */
 #status {
   position: fixed;

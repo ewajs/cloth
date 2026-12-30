@@ -1,3 +1,4 @@
+import { EMBED_PARAM } from './embed';
 import { contrastingFabric } from './contrast';
 import type { FabricId } from './engines/types';
 import {
@@ -314,9 +315,14 @@ export function withBody(state: AppState, options?: StateOptions): AppState {
 
 /**
  * Writes the state as a query string, leaving out defaults so links stay short. Returns `''` when
- * everything is default. `debug` keeps the `?debug` switch in the URL.
+ * everything is default. `debug` and `embed` keep those switches (`?debug`, `?embed`) in the URL.
  */
-export function stateToSearch(state: AppState, options: StateOptions, debug = false): string {
+export function stateToSearch(
+  state: AppState,
+  options: StateOptions,
+  debug = false,
+  embed = false,
+): string {
   // A garment's own first display, fabric, print and color are its defaults (`?garment=tee` is
   // jersey).
   const rules = rulesOf(state.garment, options);
@@ -353,6 +359,7 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
     if (heading !== DEFAULT_WIND.heading) parts.push(`${HEADING_PARAM}=${heading}`);
   }
   if (state.fit) parts.push(FIT_PARAM);
+  if (embed) parts.push(EMBED_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;
 }

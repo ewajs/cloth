@@ -173,6 +173,7 @@ describe('stateToSearch', () => {
 
   it('keeps the debug switch', () => {
     expect(stateToSearch(defaultState(OPTIONS), OPTIONS, true)).toBe('?debug');
+    expect(stateToSearch(defaultState(OPTIONS), OPTIONS, true, true)).toBe('?embed&debug');
   });
 
   it('round-trips through readState', () => {
