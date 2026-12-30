@@ -86,6 +86,10 @@ export class ClothGrabber {
 
   private readonly onMove = (e: PointerEvent): void => {
     if (!this.active || e.pointerId !== this.active.pointerId) return;
+    // A drag always has something pressed: a mouse button, or a finger or pen touching (which count
+    // as one). A move with nothing pressed isn't part of it: in browser tests, the computer's real
+    // cursor sends one mid-drag, from wherever it is, and it would yank the cloth there.
+    if (e.buttons === 0) return;
     this.setRay(e);
     if (this.raycaster.ray.intersectPlane(this.dragPlane, this.hit)) {
       this.active.target.engine.moveGrab(toLocal(this.hit, this.active.target));
