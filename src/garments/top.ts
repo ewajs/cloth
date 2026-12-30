@@ -57,6 +57,8 @@ export interface TopParams {
   readonly armpitDepth: number;
   /** How far past the arm's joint (along x) the shoulder seam ends, meters. */
   readonly shoulderPointOut: number;
+  /** Whether the shoulders are dropped (an oversized tee): larger sizes then get deeper armholes. */
+  readonly dropped?: boolean;
   /** Neckline half-width at the shoulder seams, meters. */
   readonly neckHalfWidth: number;
   /** How far the neckline dips below the shoulder seams, in front and at the back, meters. */
@@ -211,6 +213,7 @@ export const DEFAULT_TEE: TopParams = {
   waistShaping: 0,
   armpitDepth: 0.26,
   shoulderPointOut: 0.045,
+  dropped: true,
   neckHalfWidth: 0.075,
   neckDropFront: 0.07,
   neckDropBack: 0.02,
@@ -239,6 +242,7 @@ export const FITTED_TEE: TopParams = {
   waistShaping: 0.12,
   armpitDepth: 0.21,
   shoulderPointOut: 0.025,
+  dropped: false,
   sleeveRadius: 0.065,
   drape: { waves: 6, slack: 0.1, from: 0.1 },
 };
@@ -257,6 +261,7 @@ export const DEFAULT_HOODIE: TopParams = {
   waistShaping: 0.03,
   armpitDepth: 0.22,
   shoulderPointOut: 0.025, // set in, not dropped like the tee's
+  dropped: false,
   neckHalfWidth: 0.056,
   neckDropFront: 0.07,
   sleeveLength: 0.33,
@@ -287,6 +292,7 @@ export const DEFAULT_SHIRT: TopParams = {
   waistShaping: 0.06,
   armpitDepth: 0.21,
   shoulderPointOut: 0.025, // set in, not dropped like the tee's
+  dropped: false,
   neckHalfWidth: 0.06,
   neckDropFront: 0.04,
   neckDropBack: 0.015,
@@ -328,16 +334,28 @@ export interface TopFrame {
 
 /** How far below `DrapeParams.from` the drape's waves reach full depth (armpits 0, hem 1). */
 const DRAPE_EASE = 0.25;
+/**
+ * How much lower the waves start at the sides, in the same units, and from where on they do: how far
+ * towards the side a column is (0 at the front and back centers, 1 at the side seams). The fold on
+ * the side seam swells outwards, and higher up it passed through the sleeve hanging in front of it.
+ */
+const DRAPE_SIDE_DELAY = 0.1;
+const DRAPE_SIDE_FROM = 0.6;
+const DRAPE_SIDE_TO = 0.9;
 
 /**
- * The drape's wave at `v` (0 at the armpits, 1 at the hem), as a fraction of the ring's radius:
- * sized so the full rings are `slack` longer (a ring with k waves of relative amplitude w is about
- * 1 + (k w)^2 / 4 times as long), easing in over `DRAPE_EASE` from `from`.
+ * The drape's wave at `v` (0 at the armpits, 1 at the hem) and `side` (0 at the front and back
+ * centers, 1 at the side seams), as a fraction of the ring's radius: sized so the full rings are
+ * `slack` longer (a ring with k waves of relative amplitude w is about 1 + (k w)^2 / 4 times as
+ * long), easing in over `DRAPE_EASE` from `from`.
  */
-function drapeWave(drape: DrapeParams | undefined, v: number): number {
-  if (!drape || v <= drape.from) return 0;
+function drapeWave(drape: DrapeParams | undefined, v: number, side: number): number {
+  if (!drape) return 0;
+  const sideways = (side - DRAPE_SIDE_FROM) / (DRAPE_SIDE_TO - DRAPE_SIDE_FROM);
+  const from = drape.from + DRAPE_SIDE_DELAY * smooth(Math.min(1, Math.max(0, sideways)));
+  if (v <= from) return 0;
   const full = (2 * Math.sqrt(drape.slack)) / drape.waves;
-  return full * smooth(Math.min(1, (v - drape.from) / DRAPE_EASE));
+  return full * smooth(Math.min(1, (v - from) / DRAPE_EASE));
 }
 
 /** How far the cloth starts above the shoulders and arms, meters. */
@@ -412,9 +430,9 @@ export function buildTop(
     const { a: width, b: depth } = ringAt(v);
     const [a, b] = [width * gather, depth * gather];
     const arc = arcFractions(a, b);
-    const wave = drapeWave(params.drape, v);
     body.push(
       Array.from({ length: n }, (_, j) => {
+        const wave = drapeWave(params.drape, v, Math.abs(Math.cos(theta(j))));
         const swell = 1 + wave * Math.cos((params.drape?.waves ?? 0) * theta(j));
         return out.add(
           [
@@ -555,11 +573,12 @@ export function buildTop(
     parts.push({ name: 'collar', start: out.vertexCount });
     // A flat cut's shoulder seams are sharp ridges, higher and flatter than the form's shoulders
     // the collar is shaped on: the fall over each seam lies on its ridge, instead of dipping under.
+    const lift = params.layerGap ?? 0;
     const ridge =
-      foldGap > 0
+      lift > 0
         ? {
             seams: new Set([a, b].map((j) => panel.get(j)![panelRows])),
-            height: (x: number) => seamY(x) + foldGap * HANGER_LIFT_MARGIN,
+            height: (x: number) => seamY(x) + lift * HANGER_LIFT_MARGIN,
           }
         : undefined;
     buildCollar(
