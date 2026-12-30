@@ -457,6 +457,15 @@ make it sway about 40% less than Jolt for the same push (docs/engines.md). It is
 rather than making it flap: real wind pushes harder on faces turned into it (aerodynamic drag),
 which NeDO cannot take as input and which we would have to add per vertex in Jolt; Veil does it.
 
+**The wind the visitor sets** (`Wind`: strength and heading, in `AppState` with the `breeze` switch)
+scales and turns that same breeze: strength multiplies the push and the air speed alike, 1 being the
+breeze as it always was, and heading is where it blows toward, in degrees from above (0 to the right
+of a viewer at the front, 90 away from them, 180 left, 270 toward them). The gusts and the wander
+stay. A new wind eases in over about 0.4 s, turning the short way, so dragging the dial never jerks
+the cloth. The URL names it while it blows: `?breeze`, `?breeze=1.5&wind=90`. Strength runs from 0.4
+to 1.5 (`WIND_LIMITS`); the top was measured, see verification.md. Changing the wind skips `change()`
+in `main.ts`: it neither drops a held cloth nor waits for a load or a clip.
+
 ### Jolt
 
 `jolt-physics/wasm` (single-threaded) with its `.wasm` imported as a Vite `?url` asset, so the 2 MB
@@ -479,11 +488,14 @@ it to `engines/nedo/weightsModuleStub.ts` so none of that reaches the bundle.
 Engines receive an engine-neutral description and own everything engine-specific:
 
 - **Input:** welded simulation mesh (positions + triangles), pinned vertex indices, a fabric preset id.
-- **Colliders:** static plane, sphere and capsule.
+- **Colliders:** plane, sphere and capsule; `addCollider` returns a handle to move it by.
 - **Interaction:** grab a surface point and drag it; release.
 - **Stepping:** `step(frameDt)`; each engine picks its own substeps.
 - **Wind:** `setWind(acceleration)`, a uniform push added to gravity (NeDO `setGravity`, Jolt the
   physics system's gravity).
+- **Motion:** `moveCollider(handle, spec)` and `movePins(cloth, positions)`, every frame before
+  `step`, move what the cloth hangs on; the engine blends the move across its substeps
+  (docs/engines.md, "A form that moves"). `capabilities.motion` says whether an engine can.
 - **Output:** `addCloth(spec, mesh)` binds the render mesh rather than returning a positions array,
   so GPU engines can copy buffer to buffer (NeDO) while CPU engines write the vertex array (Jolt).
 - **Info:** backend (`webgpu` / `wasm` / `js`), required browser feature, capabilities

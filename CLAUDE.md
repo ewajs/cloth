@@ -174,6 +174,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     dusty blue;
   - the dress form frames every style whole;
   - a Breeze toggle (wind as a push added to gravity in both engines);
+  - wind you control: strength (0.4 to 1.5 times the breeze) and a direction dial, in the link;
+  - compare two fabrics side by side on one engine (`?compare=denim`);
   - Save photo (4:5 product shot) and Copy link;
   - sizes XS to XL (dress form and garment graded together);
   - compare both engines side by side (`?compare`);
@@ -239,8 +241,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
     presets were tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's
-    junction; the satin or chiffon maxi on the dress form keeps swinging at the hem and never comes to
-    rest (docs/engines.md);
+    junction; the satin shirt drops
+    to 26-60 fps for moments in the breeze (docs/engines.md);
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or

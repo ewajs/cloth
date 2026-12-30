@@ -28,6 +28,7 @@ console error or warning, a page error, or an HTTP error.
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
 | `opening`     | On all three engines the first garment drops in, a gust moves it and it comes to rest; a press before the gust calls it off; nothing plays under reduced motion |
+| `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
@@ -150,6 +151,28 @@ satin 96, form chiffon 92, hanger maxi lace 82, hanger cotton 116 (before: hange
 satin 93). The cloth now comes to rest, so the GPU does less contact work per substep.
 
 To measure on another device, open `?debug` and read the overlay (fps, pixel ratio, step time).
+
+### How strong the wind may get (Dec 30, 2026)
+
+Strengths from 1 to 4 times the breeze on an M1 Pro, on the slip (satin), the maxi (chiffon), the
+shirt (chiffon, XS), the tee (jersey) and the hoodie on the hanger, and the chiffon maxi on the form.
+Worst of about 5 s each, against the physics specs' limits: 250 crossings beyond the cut, an edge at
+2 times its length, 10 mm inside the form. NeDO never crossed and nothing went inside the form.
+Measured before chiffon got its finer mesh on Veil (#134).
+
+| Strength | Veil crossings | Veil edge | Jolt crossings | Jolt edge | NeDO edge |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 14 | 1.36 | 13 | 1.55 | 1.19 |
+| 1.5, four directions (NeDO: one) | 242 | 1.56 | 56 | 1.75 | 1.20 |
+| 2 | 359 | 1.39 | 34 | 1.61 | 1.30 |
+| 3, four directions | 397 | 1.68 | 79 | 2.26 | 1.33 |
+| 4 | 238 | 1.70 | 78 | 2.05 | 1.55 |
+
+Veil's crossings are short tangles: a fold of the slip goes through itself and comes out within about
+4 s. At 2 and 3 the slip spent 10 and 7 of 36 readings over 100 crossings, and it shows; at 1.5 none
+in 36 with a steady wind, though a change of wind can still start a brief one (235 and 242, inside the
+limit). So the slider stops at 1.5 (`WIND_LIMITS` in `src/scene/breeze.ts`). A higher top looks
+livelier, and is that one number away once Veil keeps the slip apart in it.
 
 ### Jolt with self-collision (Dec 13)
 
@@ -574,3 +597,20 @@ Looked at from the front, the side and the back in satin, cotton, chiffon, velve
 folds from the hips to the hem on all three. Veil flares the most, NeDO hangs narrower. Known flaws:
 chiffon shows stepped bands where its folds overlap (backlog C13), and Jolt's fold edges are
 slightly scalloped.
+
+### Finer chiffon on Veil (Dec 30)
+
+M1 Pro, Chrome, pixel ratio 2, other work running. fps (GPU ms), still / in the breeze; each figure is
+one 2.5 s reading, and where a setup ran twice both are given. The same setup's GPU time varied
+between 2.0 and 3.6 ms from run to run, so only the large differences mean anything.
+
+| Mesh | Maxi, hanger | Skirt |
+| --- | --- | --- |
+| 1× (2,332 / 2,520 vertices) | 120 (2.4-3.1) / 120 (2.5-2.8) | 120 (2.4-3.6) / 120 (2.6-4.0) |
+| 1.25× | 119-120 (4.3-5.1) / 120 (4.7-5.2) | 118 (6.6) / 100 (4.4) |
+| **1.35×** (4,132 / 4,484) | 120 (5.4-5.6) / 102-120 (3.6-4.4) | 118 (4.1) / 108 (5.8) |
+| 1.5× | 78-95 (8.6-8.7) / 79 (6.5-7.8) | 75 (4.7) / 87 (5.1) |
+| 2× (9,210 / 9,632) | 24 (38) / 23 (40) | 23 (40) / 24 (40) |
+
+No crossing edges at 1.35×, and the worst edge is 1.12-1.15. The maxi hangs and blows in soft folds
+where it was broad flat panels. Not measured on a phone.

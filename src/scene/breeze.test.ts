@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BREEZE_AIR_SPEED, BREEZE_MAX, BREEZE_STRENGTH, Breeze, airAt, breezeAt } from './breeze';
+import {
+  BREEZE_AIR_SPEED,
+  BREEZE_MAX,
+  BREEZE_STRENGTH,
+  Breeze,
+  DEFAULT_WIND,
+  airAt,
+  breezeAt,
+} from './breeze';
 
 const samples = Array.from({ length: 2000 }, (_, i) => breezeAt(i * 0.05));
 const strength = ([x, , z]: readonly number[]) => Math.hypot(x, z);
@@ -29,6 +37,17 @@ describe('breezeAt', () => {
     expect(mean).toBeLessThan(BREEZE_STRENGTH * 1.15);
   });
 
+  it('scales with the strength and turns with the heading, same gusts', () => {
+    const [x, , z] = breezeAt(7);
+    const twice = breezeAt(7, { ...DEFAULT_WIND, strength: 2 });
+    expect(twice[0]).toBeCloseTo(2 * x, 9);
+    expect(twice[2]).toBeCloseTo(2 * z, 9);
+    // A quarter turn: what went right now goes away from the viewer.
+    const turned = breezeAt(7, { strength: 1, heading: DEFAULT_WIND.heading + 90 });
+    expect(turned[0]).toBeCloseTo(z, 9);
+    expect(turned[2]).toBeCloseTo(-x, 9);
+  });
+
   it('is deterministic', () => {
     expect(breezeAt(12.3)).toEqual(breezeAt(12.3));
   });
@@ -54,6 +73,31 @@ describe('Breeze', () => {
     const full = run(breeze, 2);
     expect(strength(full)).toBeGreaterThan(early * 10);
     expect(strength(full)).toBeCloseTo(strength(breezeAt(2 + 1 / 60)), 6);
+  });
+
+  it('eases to a new wind while blowing, turning the short way', () => {
+    const breeze = new Breeze();
+    breeze.wind = { strength: 1, heading: 350 };
+    breeze.on = true;
+    run(breeze, 2);
+    breeze.wind = { strength: 2, heading: 10 };
+    const speeds: number[] = [];
+    for (let i = 0; i < 180; i++) {
+      breeze.advance(1 / 60);
+      const [x, , z] = breeze.air.velocity;
+      expect(x).toBeGreaterThan(0); // through 0 degrees, never the long way around
+      speeds.push(Math.hypot(x, z));
+    }
+    expect(speeds[0]).toBeLessThan(1.1 * BREEZE_AIR_SPEED); // no jerk
+    expect(speeds.at(-1)).toBeCloseTo(2 * BREEZE_AIR_SPEED, 2);
+  });
+
+  it('starts right at the wind set while it was calm', () => {
+    const breeze = new Breeze();
+    breeze.wind = { strength: 1.5, heading: 180 };
+    breeze.on = true;
+    run(breeze, 2);
+    expect(strength(breeze.air.velocity)).toBeCloseTo(1.5 * BREEZE_AIR_SPEED, 6);
   });
 
   it('dies down to calm when turned off', () => {

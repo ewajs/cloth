@@ -508,6 +508,7 @@ export class Showcase {
   ): Garment {
     const garment = display.buildGarment(this.garment, styleById(this.style).params, {
       evenEdges: engine.info.capabilities.evenEdges,
+      detail: engine.info.capabilities.meshDetail?.[fabric],
       top: this.garment === 'tee' ? teeStyleById(this.teeStyle).params : undefined,
     });
     if (shift !== 0) {
