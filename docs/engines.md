@@ -111,8 +111,10 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 - **The satin shirt in the breeze** briefly crosses itself: up to 38-103 edges, none at the end of
   14 s. On Veil `1629991` (the code of `96c250e`) it runs at 120 fps with a lowest second of 107-120;
   on `b7d7254` it fell to 26 for moments (docs/verification.md, "Veil 96c250e").
-- **A chiffon maxi on a turning form in the strongest breeze** is dragged up: its neckline rides about
-  11 cm up around the neck and the straps stand out in loops (docs/backlog.md, V6).
+- **On a turning form the dress lags the straps**: a chiffon maxi's neckline by up to 48 degrees in the
+  strongest breeze, a satin slip's by about 40 with none. Until Veil `61d6d4e` it lagged far more and
+  the chiffon rode up around the neck: a capsule turning about the vertical looked still to Veil where
+  its axis stood still, so friction there held the dress back (docs/verification.md, "Veil 61d6d4e").
 - **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
   fps; 36–42 ms and 24 fps before `b7d7254`). It recovers once let go.
 - **Heaps on the floor**: unpinned cloth crumpled on itself still doesn't come to rest in Veil's own
