@@ -13,7 +13,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C2 | Wind you control: strength, direction, a gust | - | in progress |
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | in progress |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2, C3 |
-| C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | ready |
+| C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | waiting; the engine interface can be prepared |

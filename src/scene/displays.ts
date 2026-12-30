@@ -3,8 +3,8 @@ import type { ColliderSpec, Vec3 } from '../engines/types';
 import type { Body } from '../garments/body';
 import { flatLayerGap, type FormKind, type GarmentId } from '../garments/garments';
 import { buildPants, DEFAULT_JEANS, gradePants } from '../garments/pants';
-import { buildSkirt } from '../garments/skirt';
-import { buildSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
+import { buildSkirt, DEFAULT_SKIRT, refineSkirt } from '../garments/skirt';
+import { buildSlip, refineSlip, type GarmentMesh, type SlipParams } from '../garments/slip';
 import { shoulderScale } from '../garments/sizes';
 import {
   buildTop,
@@ -64,6 +64,12 @@ export interface Display {
 export interface BuildHints {
   /** Space columns evenly, with no slivers (`EngineInfo.capabilities.evenEdges`). Default true. */
   readonly evenEdges?: boolean;
+  /**
+   * How many times finer than usual to build the mesh along each side (see
+   * `EngineInfo.capabilities.meshDetail`). For the nightgowns and the skirt; tops and jeans keep
+   * their usual mesh. Default 1.
+   */
+  readonly detail?: number;
   /**
    * A top's pattern before grading, when it isn't its kind's default (the fitted tee, see
    * `TEE_STYLES`). Ignored for the rest.
@@ -185,9 +191,10 @@ function legsDisplay(girth: number, body?: Body): Display {
     colliders: [...form, base],
     focus: LEGS_FOCUS,
     distance: LEGS_DISTANCE,
-    buildGarment: (garment) => {
+    buildGarment: (garment, _style, hints) => {
       // The skirt's waist follows the form of its size, so it needs no grading of its own.
-      if (garment === 'skirt') return buildSkirt(pantsFrame(girth, body));
+      if (garment === 'skirt')
+        return buildSkirt(pantsFrame(girth, body), refineSkirt(DEFAULT_SKIRT, hints?.detail));
       if (garment !== 'jeans') throw new Error(`${garment} is not shown on the legs form`);
       return buildPants(pantsFrame(girth, body), gradePants(DEFAULT_JEANS, girth));
     },
@@ -210,7 +217,8 @@ function hangerDisplay(girth: number, tops: boolean): Display {
     focus: tops ? HANGER_TOP_FOCUS : [0, 1.2, 0],
     distance: tops ? HANGER_TOP_DISTANCE : 3.1,
     buildGarment: (garment, style, hints) => {
-      if (garment === 'nightgown') return buildSlip(hangerAnchor, gradeStyle(style, girth));
+      if (garment === 'nightgown')
+        return buildSlip(hangerAnchor, refineSlip(gradeStyle(style, girth), hints?.detail));
       if (garment === 'jeans' || garment === 'skirt')
         throw new Error(`${garment} is only shown on the legs form`);
       // Nothing to clear inside it: no colliders to push the flatter cut back out to the form.
@@ -311,14 +319,17 @@ function formDisplay(girth: number, body: Body | undefined, arms: boolean): Disp
           })
         : buildSlip(
             FORM_ANCHOR,
-            gradeStyle(
-              {
-                ...style,
-                topHalfWidth: FORM_TOP_HALF_WIDTH,
-                topHalfDepth: FORM_TOP_HALF_DEPTH,
-                hemHalfDepth: style.hemHalfDepth + 0.1,
-              },
-              girth,
+            refineSlip(
+              gradeStyle(
+                {
+                  ...style,
+                  topHalfWidth: FORM_TOP_HALF_WIDTH,
+                  topHalfDepth: FORM_TOP_HALF_DEPTH,
+                  hemHalfDepth: style.hemHalfDepth + 0.1,
+                },
+                girth,
+              ),
+              hints?.detail,
             ),
           );
     },

@@ -62,6 +62,12 @@ export interface EngineInfo {
      * crowd (a shirt collar on the hanger). Builders space columns evenly when this is true.
      */
     readonly evenEdges: boolean;
+    /**
+     * Fabrics to give this engine on a finer mesh, and how many times finer along each side (2 is
+     * four times the vertices), where the engine is fast enough and the fabric's folds are smaller
+     * than the usual mesh can show. None: every fabric on the usual mesh.
+     */
+    readonly meshDetail?: Partial<Record<FabricId, number>>;
   };
   /** Project page, linked from the credits. */
   readonly homepage: string;
