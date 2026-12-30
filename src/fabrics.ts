@@ -208,6 +208,19 @@ export function colorHex(color: ColorChoice): string {
   return isCustomColor(color) ? color : colorById(color).hex;
 }
 
+/** How much two `#rrggbb` colors contrast in lightness, from 1 (none) to 21 (WCAG's ratio). */
+export function contrast(a: string, b: string): number {
+  const luminance = (hex: string): number => {
+    const [red, green, blue] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /**
  * Reads a custom color as the URL writes it (`c45a3b`, without `#` so it needs no escaping) or as
  * a color input gives it (`#C45A3B`). Returns `null` for anything else.

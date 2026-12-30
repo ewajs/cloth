@@ -12,6 +12,7 @@ import type {
   Vec3,
 } from './engines/types';
 import type { GarmentId } from './garments/garments';
+import { robeColor } from './garments/robe';
 import type { GarmentMesh } from './garments/slip';
 import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
 import { isForm, type Display } from './scene/displays';
@@ -157,7 +158,8 @@ export interface GarmentLook {
   /**
    * The fabric of the robe worn over the garment; none if unset. It is put on where it can be: on
    * the form for it (`Display.buildRobe`), in an engine that keeps two cloths apart
-   * (`capabilities.layers`). It takes the garment's color, plain.
+   * (`capabilities.layers`). It is plain, in a color that
+   * contrasts with the garment's (`robeColor`).
    */
   readonly robe?: FabricId;
   readonly print: PrintId;
@@ -565,7 +567,13 @@ export class Showcase {
         this.fitTo(colliders.twin),
       );
     if (l.robe)
-      applyLook(l.robe.mesh, l.robe.spec.fabric, this.color, 'none', this.fitTo(colliders.display));
+      applyLook(
+        l.robe.mesh,
+        l.robe.spec.fabric,
+        robeColor(this.color),
+        'none',
+        this.fitTo(colliders.display),
+      );
   }
 
   /** The body the fit map measures against, or `null` when it is off or there is no body. */
@@ -722,7 +730,9 @@ export class Showcase {
   private addRobe(engine: ClothEngine): Garment | null {
     if (!this.robe || !engine.info.capabilities.layers) return null;
     const mesh = this.display.buildRobe?.();
-    return mesh ? this.addMesh(engine, this.display, mesh, this.robe, 'none', 0) : null;
+    return mesh
+      ? this.addMesh(engine, this.display, mesh, this.robe, robeColor(this.color), 'none', 0)
+      : null;
   }
 
   /** Builds the garment for `display` in `fabric` and adds it to `engine`, `shift` m along +x. */
@@ -737,7 +747,7 @@ export class Showcase {
       detail: engine.info.capabilities.meshDetail?.[fabric],
       top: this.garment === 'tee' ? teeStyleById(this.teeStyle).params : undefined,
     });
-    return this.addMesh(engine, display, garment, fabric, this.print, shift);
+    return this.addMesh(engine, display, garment, fabric, this.color, this.print, shift);
   }
 
   /** Adds a built garment to `engine`, on `display` where it stands now, `shift` m along +x. */
@@ -746,6 +756,7 @@ export class Showcase {
     display: Display,
     garment: GarmentMesh,
     fabric: FabricId,
+    color: string,
     print: PrintId,
     shift: number,
   ): Garment {
@@ -762,7 +773,7 @@ export class Showcase {
     posePoints(garment.positions, pose, shift, garment.positions);
     const posed = this.posedColliders();
     const colliders = shift === 0 ? posed.display : posed.twin;
-    const mesh = createGarmentMesh(garment, fabric, this.color, print, this.fitTo(colliders));
+    const mesh = createGarmentMesh(garment, fabric, color, print, this.fitTo(colliders));
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,

@@ -7,7 +7,8 @@ import { createDisplays } from '../scene/displays';
 import { topFrame } from '../scene/dressForm';
 import { recommendSize, type Body } from './body';
 import { closestOnSegment, closestOnTriangle, length, sub } from './meshBuilder';
-import { DEFAULT_ROBE, takesRobe } from './robe';
+import { COLORS, contrast } from '../fabrics';
+import { DEFAULT_ROBE, robeColor, takesRobe } from './robe';
 import { SIZES, sizeById } from './sizes';
 import type { GarmentMesh } from './slip';
 import { STYLES, styleById, type StyleId } from './styles';
@@ -157,6 +158,15 @@ describe.each(SIZES)('the robe over the slip in size $label', ({ girth }) => {
     expect([...robe.fromHem, ...robe.upTurns, ...robe.turnScale].every(Number.isFinite)).toBe(true);
     expect(Math.min(...robe.fromHem)).toBeGreaterThanOrEqual(0);
   });
+});
+
+it('contrasts with the nightgown: deep over a light one, light over a dark one', () => {
+  const [ivory, indigo] = ['#efe7dc', '#2f3e5c'];
+  expect(robeColor(ivory)).toBe(indigo);
+  for (const dark of ['#000000', '#25242b', '#6e2a3a', indigo]) expect(robeColor(dark)).toBe(ivory);
+  for (const { hex } of COLORS) expect(contrast(robeColor(hex), hex), hex).toBeGreaterThan(4);
+  // A custom color about halfway between the two is the hardest.
+  expect(contrast(robeColor('#808080'), '#808080')).toBeGreaterThan(2.9);
 });
 
 it('goes over the slip and the long V-neck only', () => {

@@ -272,6 +272,18 @@ describe('Showcase', () => {
 
     await load(layered);
     expect(add.mock.calls.map(([spec]) => spec.fabric)).toEqual(['satin', 'velvet']);
+    // In a color that contrasts with the garment's, and again when that one changes.
+    const robeHex = () => {
+      const { material } = add.mock.calls[1][1] as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.MeshPhysicalNodeMaterial
+      >;
+      return `#${material.color.getHexString()}`;
+    };
+    expect(robeHex()).toBe('#2f3e5c');
+    showcase.setLook({ ...look, color: '#25242b' });
+    expect(robeHex()).toBe('#efe7dc');
+    showcase.setLook(look);
     const robe = showcase.snapshot()?.robe?.spec;
     expect(robe?.contact).toBeCloseTo(0.008);
     expect(showcase.snapshot()?.spec.contact).toBeUndefined();
