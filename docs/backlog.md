@@ -14,7 +14,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done (#131) |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | done |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
-| C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
+| C6 | The hoodie's hood seam: it was built passing through itself | - | done: 0-5 crossings at rest on Veil and NeDO, 12 on Jolt's form. Flaws: from behind the hood lies open with a square bottom; Veil's hanger drops to 77 fps; Jolt's hanger went from 30 to 60 crossings |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt; the form's base tilts with its lean |
 | C9 | A form that walks | V2, C8 | waiting |
