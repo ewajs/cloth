@@ -19,7 +19,6 @@ import { printColor, printMask, type PrintId } from './print';
 import { jeansShade, twillShade } from './denim';
 import { placketShade } from './placket';
 import { ribShade } from './rib';
-import { makeSheer, passesOf, undoSheer } from './sheer';
 import { closeUp, gauzeCover } from './weave';
 
 /**
@@ -95,7 +94,8 @@ export function applyLook(
         : look.sheer !== undefined
           ? 'sheer'
           : 'none';
-  if (pattern !== material.userData.pattern) {
+  const seeThrough = pattern !== 'none';
+  if (pattern !== material.userData.pattern || material.opacityNode === null) {
     const { mask } = dissolveOf(mesh);
     material.userData.pattern = pattern;
     const fabricOpacity =
@@ -107,21 +107,16 @@ export function applyLook(
           ? null
           : laceOpacity(look.trim);
     const opacity = fabricOpacity ? fabricOpacity.mul(mask) : mask;
-    // What is cut away entirely, depth and all: lace holes and scallops, dissolve cells. An opaque
-    // fabric only has the dissolve's cells to cut.
-    const cut = fabricOpacity ? CUT_SEE_THROUGH : CUT_OPAQUE;
-    if (pattern === 'sheer') makeSheer(mesh, opacity, cut);
-    else {
-      undoSheer(mesh);
-      // Lace is blended; three draws a double-sided transparent mesh back faces first, so the far
-      // side of the garment shows through the near side.
-      material.transparent = fabricOpacity !== null;
-      material.opacityNode = opacity;
-      material.alphaTest = cut;
-    }
+    material.opacityNode = opacity;
+    // See-through fabric is blended; three draws a double-sided transparent mesh back faces first,
+    // so the far side of the garment shows through the near side. alphaTest drops what is cut away
+    // entirely (lace holes and scallops, dissolve cells: no depth writes). Opaque fabrics' alphaTest
+    // only cuts the dissolve's cells.
+    material.transparent = seeThrough;
+    material.alphaTest = seeThrough ? ALPHA_TEST_SEE_THROUGH : ALPHA_TEST_OPAQUE;
     // The shadow pass builds its own material and ignores opacityNode and alphaTest, so what is cut
     // away would still cast a solid shadow (lace as solid cloth, a garment mid-dissolve whole).
-    material.maskShadowNode = opacity.greaterThan(cut);
+    material.maskShadowNode = opacity.greaterThan(material.alphaTest);
     material.needsUpdate = true;
   }
   // A print colors the fabric through uniforms, so a new color never rebuilds the shader.
@@ -185,9 +180,9 @@ export function applyLook(
 }
 
 /** Opacity below which a see-through fabric is cut away (lace holes, scallops). */
-const CUT_SEE_THROUGH = 0.02;
+const ALPHA_TEST_SEE_THROUGH = 0.02;
 /** Opacity below which an opaque fabric is cut away (only the dissolve goes below 1). */
-const CUT_OPAQUE = 0.5;
+const ALPHA_TEST_OPAQUE = 0.5;
 
 /** The fabric and print colors a printed garment's shader reads. */
 interface PrintColors {
@@ -245,8 +240,7 @@ export function setGarmentFade(mesh: THREE.Mesh, fade: number): void {
  */
 export function disposeMesh(mesh: THREE.Mesh): void {
   mesh.removeFromParent();
-  const materials = [mesh, ...passesOf(mesh)].map((m) => m.material as THREE.Material);
-  for (const resource of [mesh.geometry, ...materials]) {
+  for (const resource of [mesh.geometry, mesh.material as THREE.Material]) {
     try {
       resource.dispose();
     } catch (err) {

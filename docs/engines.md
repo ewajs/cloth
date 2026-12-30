@@ -105,9 +105,9 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 
 ### Gaps
 
-- **The hoodie's hood from behind:** since it is built outside the back panel (docs/verification.md),
-  it lies open with a square, winged bottom, and the hoodie runs slower (form 107 fps, hanger 77;
-  before 121 and 100). Its worst edge at rest is 1.41 (before 1.17).
+- **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
+  body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
+  seam rule needs another look.
 - **The satin shirt in the breeze** has moments of 10–32 ms of GPU time, when fps drops as low as 26:
   16 of 42 one-second readings (median 88 fps). Before Veil `b7d7254` it was 9 of 42 (median 118 fps).
 - **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
@@ -577,3 +577,69 @@ Coming to rest: Veil and NeDO are still within 7 s of the stop (0.1 to 0.5 cm/s 
 satin keeps a slow swing for longer, as it does after a pull (0.6 to 1.2 cm/s on the skirt, 3.5 to
 5 cm/s on the long maxi after 5 to 7 s).
 
+
+## A form that walks
+
+Walk (`?motion=walk`, docs/architecture.md, "A form that walks") bends the legs form at its hips
+and knees. To an engine it is the same two calls as the turn, `moveCollider` for each of the 31
+capsules and `movePins` for the waistband, every frame before `step`; nothing new was needed from
+any of them. What is new for the cloth: two legs passing each other inside a skirt, and trousers
+whose legs are pulled apart, front and back, twice a cycle.
+
+How fast: `capabilities.maxStrideSpeed`, the fastest a thigh may swing, rad/s. The walk's own pace
+(a cycle of 1.4 s, thighs swinging 13 degrees either side) peaks at 1.02 rad/s; an engine that
+takes less walks slower, the whole cycle stretched.
+
+### How fast each engine can walk (Dec 30, 2026)
+
+Each row is 8 s of walking and the stop, on the legs form, M1 Pro, Chrome, pixel ratio 1, measured
+as for the turn (the deepest vertex inside a collider against the form as it stood on the frame
+the cloth was read; the worst edge against its rest length; edges crossing another part of the
+cloth). Run it again with
+`MOTION_KIND=walk MOTION_SWEEP=<engine> npx playwright test e2e/motion.e2e.ts -g sweep`.
+
+| Engine | Garment | Thigh peak | In the form | Worst edge | Crossings | Fps, walking | After 7 s at rest |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Veil | skirt, satin | 1.02 rad/s | 0 mm | 1.14 | 0 | 116 | 0 crossings, 0.4 cm/s |
+| Veil | jeans | 1.02 rad/s | 0 mm | 1.48 | 0 | 116 | 0 crossings, 0.3 cm/s |
+| Veil | skirt, satin | 1.53 rad/s | 0 mm | 1.17 | 0 | 116 | 0 crossings, 0.4 cm/s |
+| Veil | jeans | 1.53 rad/s | 0 mm | 1.73 | 0 | 116 | 0 crossings, 0.2 cm/s |
+| NeDO | skirt, satin | 1.02 rad/s | 0 mm | 1.05 | 0 | 67 | 0 crossings, 0.0 cm/s |
+| NeDO | jeans | 1.02 rad/s | 0 mm | 1.43 | 0 | 30 | 0 crossings, 0.0 cm/s |
+| NeDO | skirt, satin | 1.53 rad/s | 0 mm | 1.06 | 0 | 39 | 0 crossings, 0.0 cm/s |
+| NeDO | jeans | 1.53 rad/s | 1.0 mm | 1.85 | 0 | 22 | 0 crossings, 0.0 cm/s |
+| Jolt | skirt, satin | 0.60 rad/s | 0 mm | 1.21 | 0 | 104 | 0 crossings, 0.7 cm/s |
+| Jolt | jeans | 0.60 rad/s | 0 mm | 1.37 | 0 | 98 | 0 crossings, 0.2 cm/s |
+
+Jolt across speeds, in node at 60 frames per second (the real solver, no GPU; the skirt has 4
+crossing edges standing still there):
+
+| Jolt at 60 fps | Thigh peak | In the form | Worst edge | Crossings, walking | After 5 s at rest |
+| --- | --- | --- | --- | --- | --- |
+| skirt, satin | 0.61 rad/s | 0.5 mm | 1.30 | 34 | 4 crossings, 0.6 cm/s |
+| skirt, satin | 1.02 rad/s | 0.4 mm | 1.43 | 4 | 4 crossings, 1.3 cm/s |
+| skirt, satin | 1.53 rad/s | 0.9 mm | 1.37 | 208 | 0 crossings, 0.9 cm/s |
+| skirt, satin | 2.04 rad/s | 1.0 mm | 1.45 | 280 | 0 crossings, 1.0 cm/s |
+| jeans | 0.61 rad/s | 0 mm | 1.39 | 0 | 0 crossings, 0.3 cm/s |
+| jeans | 1.02 rad/s | 0 mm | 1.59 | 0 | 0 crossings, 0.4 cm/s |
+| jeans | 1.53 rad/s | 12 mm | 5.4 | 179 | torn: edges 4.1×, 51 crossings |
+| jeans | 2.04 rad/s | 12 mm | 10× | 337 | torn: edges 4.8×, 30 crossings |
+
+The jeans' worst edge (1.4 to 1.5) is at the crotch and the seat, where the two legs pull the
+cloth apart; it goes back to its length at rest (1.03 to 1.23 after). Nothing passed into a leg
+and no fold crossed another on any engine, the thighs' scissoring included.
+
+What sets the speeds:
+
+- **The walk peaks at 1.02 rad/s**: a calm pace, about 86 steps a minute, chosen for how it reads
+  rather than for what the engines take.
+- **All three: `maxStrideSpeed` 1.05**, the walk's own pace. Veil and NeDO are clean at it on
+  both garments, and still at one and a half times it (the jeans' worst edge grows to 1.7 to 1.9,
+  and NeDO falls to 22 fps). Jolt is clean at it too, and at one and a half times it
+  its jeans tear at the crotch and its skirt folds through itself while walking (208 crossing
+  edges, gone at rest), so its limit is real: the walk must not get faster without measuring
+  again.
+
+Known gaps: NeDO drops to 30 fps walking in jeans (its step cost grows with the contacts), under
+the 40 where its cloth starts to run in slow motion. The jeans' hems, which rest on the base,
+sweep over it as the legs swing. Only the legs form walks: the dress form has no legs.

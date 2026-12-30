@@ -35,6 +35,12 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
   (`maxTurnSpeed`, measured in docs/engines.md) and a slower one runs the whole motion slower. Stopped, the form stays where it is; a new
   garment or engine is built where the form stands, so nothing jumps to a pose. The hanger doesn't
   move. Details: docs/architecture.md, "A form that moves".
+- **A form that walks** (C9, Dec 30, 2026): Walk, beside Sway, walks the legs form on the spot
+  (`?motion=walk`, the skirt and the jeans): thighs swing, knees bend, pelvis and chest turn
+  against each other (`scene/formRig.ts`). Walking, the form hangs from a rod from above rather
+  than sliding its feet on the base. A garment is always built on a standing form, which then
+  eases back into its walk. The dress form has no legs yet, so nightgowns and tops don't walk.
+  Details: docs/architecture.md, "A form that walks".
 - **Hosting**: GitHub Pages, deployed from `main` by GitHub Actions. No backend.
 
 ### Agreed on Dec 12, 2026 (first browser run, before the overnight session)
@@ -256,8 +262,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - fabric presets were tuned by eye on one machine;
   - for NeDO and Jolt the breeze is uniform: it sways and billows, it doesn't flap (Veil takes it as
     moving air);
-  - chiffon lights only its nearest layer, so far folds and prints don't show through
-    (docs/design.md);
+  - chiffon can show dark dashes inside sharp edge-on folds (see verification.md);
   - Jolt's self-collision is vertex against vertex, an edge thick: folds are a little soft, a very
     fast drag can still push a layer through, and the chemise's slit flaps start out crossed; on
     Jolt the hoodie's worst edge reaches about 1.75× (the e2e bound is 2×);

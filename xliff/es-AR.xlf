@@ -807,6 +807,19 @@
   <target>Vaivén</target>
   <note from="lit-localize">Button: makes the dress form turn back and forth</note>
 </trans-unit>
+<trans-unit id="sa524ff347df98ef3">
+  <source>The form walks on the spot, and the garment moves with its legs</source>
+  <target>El maniquí camina en el lugar y la prenda se mueve con sus piernas</target>
+</trans-unit>
+<trans-unit id="sc668e4e639dcca15">
+  <source>The form can't walk on <x id="0" equiv-text="${engine.name}"/> yet</source>
+  <target>El maniquí todavía no camina con <x id="0" equiv-text="${engine.name}"/></target>
+</trans-unit>
+<trans-unit id="s8904bd022d8e7e10">
+  <source>Walk</source>
+  <target>Caminar</target>
+  <note from="lit-localize">Button: makes the form walk on the spot</note>
+</trans-unit>
 </body>
 </file>
 </xliff>
