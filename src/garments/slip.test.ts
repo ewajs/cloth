@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateClothMesh } from 'nedo-web-sim';
-import { buildSlip, DEFAULT_SLIP } from './slip';
+import { buildSlip, DEFAULT_SLIP, refineSlip } from './slip';
 import { STYLES } from './styles';
 
 describe('buildSlip', () => {
@@ -160,5 +160,21 @@ describe('upTurns', () => {
     const body = (DEFAULT_SLIP.rows + 1) * DEFAULT_SLIP.columns;
     const top = Math.max(...mesh.upTurns.subarray(0, body));
     expect(Math.max(...mesh.upTurns)).toBeGreaterThan(top);
+  });
+});
+
+describe('refineSlip', () => {
+  it.each(STYLES)('builds a valid, finer $id of the same size', ({ params }) => {
+    const usual = buildSlip([0, 1.75, 0], params);
+    const fine = buildSlip([0, 1.75, 0], refineSlip(params, 1.35));
+    expect(validateClothMesh(fine.positions, fine.triangles).issues).toEqual([]);
+    const ratio = fine.positions.length / usual.positions.length;
+    expect(ratio).toBeGreaterThan(1.6);
+    expect(ratio).toBeLessThan(2);
+    const reach = (p: Float32Array, k: number) => Math.max(...p.filter((_, i) => i % 3 === k));
+    for (const k of [0, 1, 2]) {
+      expect(reach(fine.positions, k)).toBeCloseTo(reach(usual.positions, k), 2);
+    }
+    expect(fine.pinned.length).toBeGreaterThanOrEqual(usual.pinned.length);
   });
 });

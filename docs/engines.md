@@ -62,6 +62,10 @@ at Jolt's frame rate. It is MIT, so the possible commercial build can use it.
   thickness, never under 3 mm). An untangling pass pushes an edge that pierces a nearby triangle
   back out, except right at seams (an edge end within two edges of the triangle's corners), where
   parts are sewn together.
+- **Finer chiffon.** The bending floor (`bendComplianceFloor`, below) makes a coarse mesh stiffer than its
+  fabric, chiffon most of all (55-98×). So Veil asks for chiffon nightgowns and skirts on a mesh 1.35 times finer
+  along each side (`capabilities.meshDetail`), which cuts the extra stiffness by 1.35³, about 2.5
+  times. The other engines, and the chiffon shirt, keep the usual mesh.
 - **Structured parts** (collars, cuffs, hoods, the jeans' waistband) bend stiffer by the garment's
   own factors and keep their sewn curvature as their rest shape; the rest of the garment rests flat.
 - **A bending floor.** No fabric bends softer than the mesh can show: bending stiffness is at

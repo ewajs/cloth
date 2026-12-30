@@ -63,6 +63,12 @@ export interface EngineInfo {
      */
     readonly evenEdges: boolean;
     /**
+     * Fabrics to give this engine on a finer mesh, and how many times finer along each side (2 is
+     * four times the vertices), where the engine is fast enough and the fabric's folds are smaller
+     * than the usual mesh can show. None: every fabric on the usual mesh.
+     */
+    readonly meshDetail?: Partial<Record<FabricId, number>>;
+    /**
      * Whether what the cloth hangs on can move while it runs: `moveCollider` and `movePins` every
      * frame, with the cloth following. Where it is false both are accepted and do nothing, and the
      * panel says the form stands still on this engine.

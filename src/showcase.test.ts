@@ -81,6 +81,26 @@ function setup() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('Showcase', () => {
+  it('gives an engine its finer mesh in the fabrics it asks one for, and only those', async () => {
+    const { showcase, vertices, verticesOf, finishCompile } = setup();
+    const { info, ...engine } = fakeEngine('fine');
+    const capabilities = { ...info.capabilities, meshDetail: { chiffon: 1.35 } };
+    const loading = showcase.useEngine(fakeFactory({ ...engine, info: { ...info, capabilities } }));
+    await tick();
+    finishCompile();
+    await loading;
+    expect(vertices()).toBe(verticesOf('slip'));
+    showcase.setLook({
+      garment: 'nightgown',
+      style: 'slip',
+      teeStyle: 'oversized',
+      fabric: 'chiffon',
+      color: '#ffffff',
+      print: 'none',
+    });
+    expect(vertices()).toBeGreaterThan(1.6 * verticesOf('slip'));
+  });
+
   it('ends up with a style picked while the new engine was compiling', async () => {
     const { showcase, vertices, verticesOf, finishCompile } = setup();
     const loading = showcase.useEngine(fakeFactory(fakeEngine('a')));
