@@ -19,6 +19,28 @@ export function clipTurn(t: number): number {
   return (2 * Math.PI * t) / CLIP_SECONDS;
 }
 
+/**
+ * How long a form in motion keeps its clip's pace before recording starts, seconds (see
+ * `FormMotion.loop`): the cloth settles into the new rhythm, so the last frame meets the first.
+ */
+export const CLIP_LEAD_SECONDS = 1;
+
+/**
+ * How long the end of a clip of a moving form fades into the frames from just before its start,
+ * seconds. The form repeats exactly, but the cloth on it never quite does (its folds sit a few
+ * centimeters off a cycle later), so without the fade the folds would pop where the clip loops.
+ */
+export const CLIP_FADE_SECONDS = 0.5;
+
+/**
+ * How much of the frame kept from `CLIP_SECONDS` earlier shows over the frame `t` seconds into a
+ * clip that fades for `fade` seconds: none until the fade starts, all of it at the clip's end.
+ */
+export function clipFade(t: number, fade: number): number {
+  if (fade <= 0) return 0;
+  return Math.min(1, Math.max(0, (t - (CLIP_SECONDS - fade)) / fade));
+}
+
 /** Frames per second of the video; renders in between are skipped by the stream. */
 const CLIP_FPS = 30;
 /** Height cap of the video, pixels (1080 × 1350 is the usual portrait for social posts). */
@@ -74,10 +96,13 @@ export class ClipRecorder {
   readonly #recorder: MediaRecorder;
   readonly #chunks: Blob[] = [];
   readonly #done: Promise<Blob>;
+  #started = false;
+  /** Frames from before the clip's start, oldest first, for the fade at its end (see `keep`). */
+  readonly #kept: { t: number; frame: HTMLCanvasElement }[] = [];
 
   /**
-   * Starts recording. `aspect` is the crop's width / height around the center of the source
-   * (`null` keeps the whole frame, e.g. for two garments side by side).
+   * Gets ready to record; `start` begins. `aspect` is the crop's width / height around the center
+   * of the source (`null` keeps the whole frame, e.g. for two garments side by side).
    */
   constructor(source: HTMLCanvasElement, aspect: number | null, mimeType: string) {
     this.#source = source;
@@ -90,7 +115,6 @@ export class ClipRecorder {
     const context = this.#frame.getContext('2d');
     if (!context) throw new Error('no 2D canvas');
     this.#context = context;
-    this.capture();
     this.#recorder = new MediaRecorder(this.#frame.captureStream(CLIP_FPS), {
       mimeType,
       videoBitsPerSecond: CLIP_BITRATE,
@@ -102,16 +126,60 @@ export class ClipRecorder {
       );
       this.#recorder.addEventListener('error', () => reject(new Error('the recorder failed')));
     });
+  }
+
+  /** Starts recording from the frame just rendered (so the first frame is a real one). */
+  start(): void {
+    if (this.#started) return;
+    this.#started = true;
+    this.capture();
     this.#recorder.start();
+  }
+
+  /** Whether `start` was called. */
+  get started(): boolean {
+    return this.#started;
+  }
+
+  /**
+   * Keeps the frame just rendered, `t` seconds into the clip (negative: before its start), to fade
+   * into at the clip's end (see `capture`). At most one per video frame is kept.
+   */
+  keep(t: number): void {
+    const last = this.#kept.at(-1);
+    if (last && t - last.t < 1 / CLIP_FPS) return;
+    const frame = document.createElement('canvas');
+    frame.width = this.#frame.width;
+    frame.height = this.#frame.height;
+    const context = frame.getContext('2d');
+    if (!context) return;
+    this.#draw(context);
+    this.#kept.push({ t, frame });
   }
 
   /**
    * Copies the frame just rendered. Call it in the same task as the render, like the photo: the
    * browser may discard a WebGPU canvas's contents once it presents them.
+   *
+   * With `fade` and frames kept from before the start, the frame kept `CLIP_SECONDS` before `t`
+   * (seconds into the clip) is drawn over it, as far as `clipFade` says: the clip ends on the
+   * frame just before its first.
    */
-  capture(): void {
+  capture(t = 0, fade = 0): void {
+    this.#draw(this.#context);
+    const alpha = clipFade(t, fade);
+    if (alpha <= 0 || this.#kept.length === 0) return;
+    const at = t - CLIP_SECONDS;
+    const kept = this.#kept.reduce((a, b) => (Math.abs(b.t - at) < Math.abs(a.t - at) ? b : a));
+    this.#context.globalAlpha = alpha;
+    this.#context.drawImage(kept.frame, 0, 0);
+    this.#context.globalAlpha = 1;
+  }
+
+  /** Draws the source's crop into `context`, at the video's size. */
+  #draw(context: CanvasRenderingContext2D): void {
     const crop = this.#crop();
-    this.#context.drawImage(
+    context.drawImage(
       this.#source,
       crop.x,
       crop.y,

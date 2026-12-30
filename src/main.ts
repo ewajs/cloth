@@ -18,7 +18,15 @@ import { bodyToParam, comparedSize, recommendSize, sameBody, type Body } from '.
 import { DEFAULT_SIZE, SIZES, sizeById, type SizeId } from './garments/sizes';
 import { GARMENTS, garmentById, type FormKind } from './garments/garments';
 import { STYLES, TEE_STYLES } from './garments/styles';
-import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
+import {
+  CLIP_FADE_SECONDS,
+  CLIP_LEAD_SECONDS,
+  CLIP_SECONDS,
+  ClipRecorder,
+  clipExtension,
+  clipMimeType,
+  clipTurn,
+} from './clip';
 import { ClothGrabber } from './interaction/grabber';
 import { dropsIn, GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
@@ -297,7 +305,24 @@ async function main(): Promise<void> {
    * hand is off. `wasSpinning` is what Spin goes back to afterwards (a press during the clip
    * changes it).
    */
-  let clip: { recorder: ClipRecorder; elapsed: number; wasSpinning: boolean } | null = null;
+  /**
+   * The clip being recorded. `elapsed` starts at `-fade` for a moving form: the camera is already
+   * on its turn and those frames are kept, for the clip's end to fade into (`CLIP_FADE_SECONDS`).
+   */
+  let clip: {
+    recorder: ClipRecorder;
+    elapsed: number;
+    fade: number;
+    wasSpinning: boolean;
+  } | null = null;
+  /**
+   * A clip asked for while the form moves waits here, seconds still to go: the motion takes the
+   * clip's pace (`FormMotion.loop`) and the cloth settles into it before recording starts. `null`
+   * when no clip is waiting.
+   */
+  let clipLead: number | null = null;
+  /** Whether the clip waiting in `clipLead` is of a moving form, whose end fades into its start. */
+  let clipFades = false;
   /** The stage's one breeze: every showcase gets the same push each frame. */
   const breeze = new Breeze();
   /** The stage's one motion: every form that can move makes the same move each frame. */
@@ -842,7 +867,7 @@ async function main(): Promise<void> {
   const clipType = clipMimeType();
   panel.canRecord = clipType !== null;
   let clipRequested = false;
-  panel.addEventListener('record-clip', () => (clipRequested = clip === null));
+  panel.addEventListener('record-clip', () => (clipRequested = clip === null && clipLead === null));
   // A random look; the fit map would hide it, so it goes off.
   panel.addEventListener('shuffle', () => change({ ...shuffleLook(state), fit: false }));
   // The wind touches neither the garment nor the camera, so it never waits for a load or a clip,
@@ -981,6 +1006,7 @@ async function main(): Promise<void> {
       () => partner,
       () => controls.getDistance(),
       formMotion,
+      () => (clip && clip.elapsed >= 0 ? clip.elapsed : null),
     );
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
@@ -1022,13 +1048,18 @@ async function main(): Promise<void> {
     else clip.recorder.resume();
   });
 
-  /** Starts a clip from the frame just rendered (so its first frame is a real one). */
-  function startClip(mimeType: string): void {
+  /**
+   * Starts a clip from the frame just rendered (so its first frame is a real one), or, with
+   * `fade`, that many seconds from now, keeping the frames until then.
+   */
+  function startClip(mimeType: string, fade: number): void {
     try {
       const recorder = new ClipRecorder(canvas, state.compare ? null : PHOTO_ASPECT, mimeType);
-      clip = { recorder, elapsed: 0, wasSpinning: controls.autoRotate };
+      if (fade === 0) recorder.start();
+      clip = { recorder, elapsed: -fade, fade, wasSpinning: controls.autoRotate };
     } catch (err) {
       log.error('share', 'could not start recording', err);
+      panel.recording = null;
       return;
     }
     // The clip drives the camera: no auto-rotate (its speed depends on the frame rate) and no
@@ -1047,13 +1078,15 @@ async function main(): Promise<void> {
     orbitOffset.subVectors(studio.camera.position, controls.target);
     orbitOffset.applyAxisAngle(up, clipTurn(clip.elapsed) - before);
     studio.camera.position.copy(controls.target).add(orbitOffset);
-    panel.recording = Math.max(1, Math.ceil(CLIP_SECONDS - clip.elapsed));
+    panel.recording = Math.max(1, Math.ceil(CLIP_SECONDS - Math.max(0, clip.elapsed)));
   }
 
   /** Records the frame just rendered; after a full turn, saves the clip. */
   function captureClip(mimeType: string): void {
     if (!clip) return;
-    clip.recorder.capture();
+    if (clip.elapsed < 0) clip.recorder.keep(clip.elapsed);
+    else if (!clip.recorder.started) clip.recorder.start();
+    else clip.recorder.capture(clip.elapsed, clip.fade);
     if (clip.elapsed < CLIP_SECONDS) return;
     const { recorder, wasSpinning } = clip;
     clip = null;
@@ -1130,8 +1163,8 @@ async function main(): Promise<void> {
     // Before the step: colliders and pins travel to the new pose across its substeps.
     // No faster than the slowest engine on stage takes, so compared forms keep turning together.
     const slowest = (speeds: number[]) => Math.min(...speeds.filter((speed) => speed > 0));
-    // While a clip records, the motion fits whole cycles in it, so the clip loops.
-    formMotion.loop = clip ? CLIP_SECONDS : null;
+    // For a clip, the motion fits whole cycles in it, so the clip loops.
+    formMotion.loop = clip || clipLead !== null ? CLIP_SECONDS : null;
     const pose = formMotion.advance(dt, state.motion, {
       turn: slowest(showcases().map((s) => s.maxTurnSpeed)),
       stride: slowest(showcases().map((s) => s.maxStrideSpeed)),
@@ -1149,7 +1182,17 @@ async function main(): Promise<void> {
     if (clipType) captureClip(clipType);
     if (clipRequested && clipType) {
       clipRequested = false;
-      startClip(clipType);
+      // A standing form is recorded at once; one in motion first settles into the clip's pace.
+      clipLead = formMotion.moving ? CLIP_LEAD_SECONDS : 0;
+      clipFades = formMotion.moving;
+      panel.recording = CLIP_SECONDS;
+    }
+    if (clipLead !== null && clipType && formMotion.steady) {
+      clipLead -= dt;
+      if (clipLead <= 0) {
+        clipLead = null;
+        startClip(clipType, clipFades ? CLIP_FADE_SECONDS : 0);
+      }
     }
     if (photoRequested) {
       photoRequested = false;

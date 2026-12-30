@@ -709,9 +709,18 @@ legs striding under the slip, a knee pushing the maxi forward, the form hanging 
 The e2e spec checks that Walk brings that form from the hanger and that turning it off brings the
 pole back, the button in Spanish, and on the phone sheet.
 
-Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
-recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
+Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); the
 drawn hip with nothing over it, which every garment on the legs form covers.
+
+A clip recorded while the form walks (Dec 30, 2026, M1 Pro, Veil, the satin skirt): the e2e spec
+records one and samples the form and the cloth at the video's 30 fps. The joints at the last frame
+are 0.029 rad from the first (one frame's swing, as they should be); the cloth is 24–28 mm (mean
+vertex, 115–127 mm worst) from where it was at the first frame, against 3 mm between one frame and
+the next, and 10–13 mm a whole cycle later: it doesn't repeat, and in the video the folds popped at
+the loop. With the last half second faded into the frames from just before the start, the clip's
+first and last frames extracted from the MP4 show the same folds (PSNR 31 dB); a frame mid-fade
+shows a faint double edge at the hem. Not looked at: a clip of the swaying form, on NeDO or Jolt,
+or on a phone. A front frame of the swaying form shows its base flat on the floor.
 
 ### Tops that start outside themselves (Dec 30)
 
