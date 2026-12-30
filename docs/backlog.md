@@ -27,9 +27,9 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 
 | # | Item | Why Cloth needs it |
 | --- | --- | --- |
-| V1 | Cloth touching itself always comes to rest | the satin and chiffon maxi swing forever on the form; heaps jiggle |
+| V1 | Cloth touching itself always comes to rest | partly done (Veil `b7d7254`): the maxi settles; a heap on the floor still doesn't |
 | V2 | Pins that move every frame, like colliders do | C8, C9 |
-| V3 | Steady cost under load | a slip in a hard pull drops to 28 fps on the M1 Pro; a heap to 34 fps on the iPhone 15 Pro |
+| V3 | Steady cost under load | a slip in a hard pull drops to about 50 fps on the M1 Pro, the satin shirt in the breeze to 26-60 for moments; a heap to 34 fps on the iPhone 15 Pro |
 | V4 | Stiffer bending for one cloth | denim hangs limp |
 | V5 | Two cloths resting on each other | C10 |
 
