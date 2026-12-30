@@ -5,10 +5,12 @@ import {
   type ClothEngine,
   type ClothHandle,
   type ClothSpec,
+  type ColliderHandle,
   type ColliderSpec,
   type FabricId,
   type Vec3,
 } from '../types';
+import { colliderPose, multiply, rotationBetween, type Quat } from '../colliderPose';
 import { JOLT_INFO } from './info';
 import {
   SELF_COLLISION,
@@ -95,6 +97,23 @@ interface JoltCloth {
   readonly positions: Float32Array;
   /** Keeps the cloth from passing through itself, or null when that's off. */
   readonly selfCollision: SelfCollision | null;
+  /** Where the pins are going (`movePins`), until they get there; null while they stand still. */
+  pinTargets: Float32Array | null;
+}
+
+/** A collider's body, and what `moveCollider` needs to move it. */
+interface JoltCollider {
+  readonly id: Jolt.BodyID;
+  /** Whether the body has been made kinematic: it is static until it first moves. */
+  kinematic: boolean;
+  /** Pose it was last sent to: its center, its capsule's direction, and its rotation. */
+  center: Vec3;
+  direction: Vec3;
+  rotation: Quat;
+  /** Whether that pose is still ahead of the body (no substep has run since). */
+  pending: boolean;
+  /** Whether the body still carries the velocity of its last move. */
+  moving: boolean;
 }
 
 interface Grab {
@@ -138,7 +157,7 @@ class JoltEngine implements ClothEngine {
   private readonly jolt: Jolt.JoltInterface;
   private readonly bodies: Jolt.BodyInterface;
   private readonly cloths = new Map<number, JoltCloth>();
-  private readonly colliders: Jolt.BodyID[] = [];
+  private readonly colliders: JoltCollider[] = [];
   private nextId = 0;
   private grabbed: Grab | null = null;
   private accumulator = 0;
@@ -178,6 +197,7 @@ class JoltEngine implements ClothEngine {
       selfCollision: this.selfCollide
         ? new SelfCollision(spec.positions, spec.triangles, this.selfCollide)
         : null,
+      pinTargets: null,
     };
     this.seedFolds(cloth);
     this.sync(cloth);
@@ -194,27 +214,65 @@ class JoltEngine implements ClothEngine {
     this.cloths.delete(handle.id);
   }
 
-  addCollider(spec: ColliderSpec): void {
+  addCollider(spec: ColliderSpec): ColliderHandle {
     const J = this.J;
-    const { shape, center, rotation } = this.colliderShape(spec);
+    const { center, direction } = colliderPose(spec);
+    const rotation = rotationBetween([0, 1, 0], direction);
     const position = new J.RVec3(...center);
     const quat = new J.Quat(...rotation);
     const settings = new J.BodyCreationSettings(
-      shape,
+      this.colliderShape(spec),
       position,
       quat,
       J.EMotionType_Static,
       LAYER_STATIC,
     );
-    this.colliders.push(this.bodies.CreateAndAddBody(settings, J.EActivation_DontActivate));
+    // Static until `moveCollider` first moves it, so a form that never moves costs nothing more.
+    settings.mAllowDynamicOrKinematic = spec.type !== 'plane';
+    // The body's own id: the one `CreateAndAddBody` returns is a temporary the next call reuses.
+    const id = this.bodies.CreateBody(settings).GetID();
+    this.bodies.AddBody(id, J.EActivation_DontActivate);
     J.destroy(settings);
     J.destroy(position);
     J.destroy(quat);
+    this.colliders.push({
+      id,
+      kinematic: false,
+      center,
+      direction,
+      rotation,
+      pending: false,
+      moving: false,
+    });
+    return { id: this.colliders.length - 1 };
+  }
+
+  moveCollider(handle: ColliderHandle, spec: ColliderSpec): void {
+    const collider = this.colliders.at(handle.id);
+    if (!collider || spec.type === 'plane') return; // the floor stays where it is
+    const { center, direction } = colliderPose(spec);
+    // Turn from the last direction, not from the rest one: the shortest turn between two frames is
+    // the turn the form made, while from rest it flips once the capsule points the other way.
+    collider.rotation = multiply(rotationBetween(collider.direction, direction), collider.rotation);
+    collider.center = center;
+    collider.direction = direction;
+    collider.pending = true;
+  }
+
+  movePins(handle: ClothHandle, positions: Float32Array): void {
+    const cloth = this.cloths.get(handle.id);
+    if (!cloth) return;
+    if (positions.length !== 3 * cloth.spec.pinned.length)
+      throw new Error('movePins: one position per pinned vertex');
+    cloth.pinTargets = positions.slice();
   }
 
   step(frameDt: number): void {
     this.accumulator = Math.min(this.accumulator + frameDt, MAX_SUBSTEPS * FIXED_DT);
-    while (this.accumulator >= FIXED_DT) {
+    const substeps = Math.floor(this.accumulator / FIXED_DT);
+    if (substeps > 0) this.driveColliders(substeps * FIXED_DT);
+    for (let left = substeps; left > 0; left--) {
+      this.drivePins(left);
       this.applyGrab();
       this.jolt.Step(FIXED_DT, 1);
       if (this.selfEverySubstep) this.collideSelf();
@@ -222,6 +280,59 @@ class JoltEngine implements ClothEngine {
     }
     if (!this.selfEverySubstep) this.collideSelf();
     for (const cloth of this.cloths.values()) this.sync(cloth);
+  }
+
+  /**
+   * Sends every collider that was moved on its way: as a kinematic body it gets the velocity that
+   * takes it to its new pose in `seconds` (this frame's substeps), so Jolt moves it a little each
+   * substep and the cloth's contacts see a surface in motion (friction drags the cloth along). One
+   * that has arrived is stopped, or it would keep that velocity.
+   */
+  private driveColliders(seconds: number): void {
+    const J = this.J;
+    for (const collider of this.colliders) {
+      if (!collider.pending) {
+        if (collider.moving) {
+          const zero = new J.Vec3(0, 0, 0);
+          this.bodies.SetLinearAndAngularVelocity(collider.id, zero, zero);
+          J.destroy(zero);
+          collider.moving = false;
+        }
+        continue;
+      }
+      if (!collider.kinematic) {
+        this.bodies.SetMotionType(collider.id, J.EMotionType_Kinematic, J.EActivation_Activate);
+        collider.kinematic = true;
+      }
+      const position = new J.RVec3(...collider.center);
+      const rotation = new J.Quat(...collider.rotation);
+      this.bodies.MoveKinematic(collider.id, position, rotation, seconds);
+      J.destroy(position);
+      J.destroy(rotation);
+      collider.pending = false;
+      collider.moving = true;
+    }
+  }
+
+  /**
+   * Moves each cloth's pins a step towards where `movePins` sent them, arriving on the frame's last
+   * substep (`substepsLeft` counts this one). Pinned vertices have no mass, so Jolt leaves them
+   * where they are put, and its long-range attachments measure from wherever that is.
+   */
+  private drivePins(substepsLeft: number): void {
+    for (const cloth of this.cloths.values()) {
+      const targets = cloth.pinTargets;
+      if (!targets) continue;
+      const { base, layout } = this.vertexMemory(cloth);
+      const heap = this.J.HEAPF32;
+      const pinned = cloth.spec.pinned;
+      for (let k = 0; k < pinned.length; k++) {
+        const at = (base + pinned[k] * layout.stride + layout.position) >> 2;
+        for (let axis = 0; axis < 3; axis++)
+          heap[at + axis] += (targets[3 * k + axis] - heap[at + axis]) / substepsLeft;
+      }
+      if (substepsLeft === 1) cloth.pinTargets = null;
+    }
   }
 
   setWind([x, y, z]: Vec3): void {
@@ -275,13 +386,14 @@ class JoltEngine implements ClothEngine {
     // Recreating the body is the simplest exact reset: rest pose, zero velocity, original masses.
     this.destroyBody(cloth.body);
     cloth.body = this.createBody(cloth.spec);
+    cloth.pinTargets = null;
     this.seedFolds(cloth);
     this.sync(cloth);
   }
 
   dispose(): void {
     for (const id of [...this.cloths.keys()]) this.removeCloth({ id });
-    for (const id of this.colliders) {
+    for (const { id } of this.colliders) {
       this.bodies.RemoveBody(id);
       this.bodies.DestroyBody(id);
     }
@@ -289,12 +401,8 @@ class JoltEngine implements ClothEngine {
     this.J.destroy(this.jolt);
   }
 
-  /** Jolt shape, position and rotation (x, y, z, w) for a collider. Capsules run along Jolt's Y. */
-  private colliderShape(spec: ColliderSpec): {
-    shape: Jolt.Shape;
-    center: Vec3;
-    rotation: [number, number, number, number];
-  } {
+  /** Jolt shape for a collider, around its own center. Capsules run along Jolt's Y. */
+  private colliderShape(spec: ColliderSpec): Jolt.Shape {
     const J = this.J;
     switch (spec.type) {
       case 'plane': {
@@ -303,24 +411,14 @@ class JoltEngine implements ClothEngine {
         const shape = new J.PlaneShape(plane, undefined, 50);
         J.destroy(normal);
         J.destroy(plane);
-        return { shape, center: [0, 0, 0], rotation: [0, 0, 0, 1] };
+        return shape;
       }
       case 'sphere':
-        return {
-          shape: new J.SphereShape(spec.radius),
-          center: spec.center,
-          rotation: [0, 0, 0, 1],
-        };
+        return new J.SphereShape(spec.radius);
       case 'capsule': {
         const [a, b] = [spec.a, spec.b];
-        const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-        const len = Math.hypot(...d);
-        const center: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-        return {
-          shape: new J.CapsuleShape(len / 2, spec.radius),
-          center,
-          rotation: rotationFromY(len > 0 ? [d[0] / len, d[1] / len, d[2] / len] : [0, 1, 0]),
-        };
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        return new J.CapsuleShape(len / 2, spec.radius);
       }
     }
   }
@@ -532,16 +630,6 @@ function invMassOffset(
   vertex.mInvMass = saved;
   if (offset < 0) throw new Error('Jolt soft body vertex: mInvMass not found');
   return offset;
-}
-
-/** Shortest rotation (x, y, z, w) taking +Y onto the unit vector `to`. */
-function rotationFromY(to: Vec3): [number, number, number, number] {
-  const [x, y, z] = to;
-  if (y < -0.999999) return [1, 0, 0, 0]; // opposite: half turn about X
-  // q = (cross(Y, to), 1 + dot(Y, to)), normalized; cross(Y, to) = (z, 0, -x).
-  const w = 1 + y;
-  const n = Math.hypot(z, x, w);
-  return [z / n, 0, -x / n, w / n];
 }
 
 /**

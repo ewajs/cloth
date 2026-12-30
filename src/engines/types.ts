@@ -68,6 +68,12 @@ export interface EngineInfo {
      * than the usual mesh can show. None: every fabric on the usual mesh.
      */
     readonly meshDetail?: Partial<Record<FabricId, number>>;
+    /**
+     * Whether what the cloth hangs on can move while it runs: `moveCollider` and `movePins` every
+     * frame, with the cloth following. Where it is false both are accepted and do nothing, and the
+     * panel says the form stands still on this engine.
+     */
+    readonly motion: boolean;
   };
   /** Project page, linked from the credits. */
   readonly homepage: string;
@@ -77,6 +83,11 @@ export interface EngineInfo {
     readonly weights?: string;
     readonly commercialUse: boolean;
   };
+}
+
+/** Opaque handle to a collider inside an engine. */
+export interface ColliderHandle {
+  readonly id: number;
 }
 
 /** Opaque handle to a cloth inside an engine. */
@@ -96,7 +107,22 @@ export interface ClothEngine {
   addCloth(spec: ClothSpec, mesh: THREE.Mesh): ClothHandle;
   /** Removes a cloth and unbinds its mesh (the caller owns and disposes the mesh). */
   removeCloth(cloth: ClothHandle): void;
-  addCollider(spec: ColliderSpec): void;
+  addCollider(spec: ColliderSpec): ColliderHandle;
+  /**
+   * Moves a collider to `spec`'s pose: the same shape and radius it was added with, somewhere else.
+   * Call it before `step`, every frame while it moves; within that step the collider travels from
+   * where it was to here, blended across the engine's substeps, so the cloth is pushed and dragged
+   * along instead of finding the collider inside it. Does nothing where `capabilities.motion` is
+   * false.
+   */
+  moveCollider(collider: ColliderHandle, spec: ColliderSpec): void;
+  /**
+   * Moves a cloth's pinned vertices: `positions` is `[x0, y0, z0, ...]`, one point per entry of
+   * `ClothSpec.pinned`, in that order. Call it before `step`, as `moveCollider`; the pins travel
+   * there across the substeps and the cloth follows. `reset` puts them back where the cloth was
+   * built. Does nothing where `capabilities.motion` is false.
+   */
+  movePins(cloth: ClothHandle, positions: Float32Array): void;
   /** Advances by one render frame; the engine picks its own substeps. Also syncs bound meshes. */
   step(frameDt: number): void;
   /**
