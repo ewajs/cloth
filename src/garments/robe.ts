@@ -1,4 +1,5 @@
 import type { FabricId } from '../engines/types';
+import { colorHex, contrast, type ColorId } from '../fabrics';
 import type { GarmentId } from './garments';
 import type { StyleId } from './styles';
 import { DEFAULT_TEE, type TopParams } from './top';
@@ -12,6 +13,18 @@ const ROBE_STYLES: readonly StyleId[] = ['slip', 'long-v'];
 /** Whether the robe can be worn over this garment (`style` is the nightgown's). */
 export function takesRobe(garment: GarmentId, style: StyleId): boolean {
   return garment === 'nightgown' && ROBE_STYLES.includes(style);
+}
+
+/** The robe's two colors: one deep, which goes with every light swatch, and one light. */
+const ROBE_COLORS: readonly ColorId[] = ['indigo', 'ivory'];
+
+/**
+ * The robe's color over a nightgown of this color (`#rrggbb` both): the one of its two that
+ * contrasts more, so the two garments never blend together.
+ */
+export function robeColor(nightgown: string): string {
+  const [deep, light] = ROBE_COLORS.map(colorHex);
+  return contrast(deep, nightgown) >= contrast(light, nightgown) ? deep : light;
 }
 
 /**
