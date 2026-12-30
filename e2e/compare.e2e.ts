@@ -153,7 +153,9 @@ test('Compare fabrics starts with the most different one, and follows what is pi
 
   // Picking the right one on the left moves the right one on. A print goes on both.
   await closeSettings(page);
-  await button('Cotton').click();
+  // The robe comes in cotton too: this is the garment's.
+  const fabrics = page.locator('cloth-panel').getByRole('group', { name: 'Fabric', exact: true });
+  await fabrics.getByRole('button', { name: 'Cotton', exact: true }).click();
   await expectFabrics(page, 'veil', 'Cotton', 'Chiffon');
   await button('Dots').click();
   await expect(page).toHaveURL(/fabric=cotton&print=dots&compare=chiffon/);

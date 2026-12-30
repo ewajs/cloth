@@ -27,6 +27,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C16 | Copy the code to embed what is on show (an `<iframe>` with `?embed` and the look) | C11 | done: an Embed button next to Link; leaves out the engine, comparisons and the fit map. An embed running NeDO (`engine=nedo` added by hand) shows its non-commercial note in a small line at the bottom corner (#154). Flaws: on desktop the button wraps to its own line; the note going away after a fallback to Jolt is unit tested only |
 | C17 | A skirt blown back through the dress form's pole | - | done on Veil and Jolt: the pole is a collider. Left: NeDO, where a chiffon maxi's hem gets past it and stays caught, so NeDO isn't given the pole and its skirts still blow through it; at the largest sizes the widest edges of the mesh may still show a sliver of pole. Turning was only compared on Veil |
 | C18 | Thin pale lines along some fold edges of the satin skirts | - | seen on the live page at 1400x900, Veil: `?garment=skirt&motion=walk` (wine) and `?garment=skirt&print=gingham&color=sage&motion=turn`, about 5 s in, and faintly on the satin slip in the breeze. Not looked into |
+| C19 | The chiffon shirt, size XS, on the hanger in the breeze (Veil): its worst edge passes the test's limit now and then | - | 2.41 against 2 in one run of four with the pole, none of three on main before it; the hanger's colliders are the same in both, so it is probably not the pole. Limit left alone |
 
 ## Veil
 
