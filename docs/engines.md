@@ -108,8 +108,11 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 - **The hoodie's hood from behind:** since it is built outside the back panel (docs/verification.md),
   it lies open with a square, winged bottom, and the hoodie runs slower (form 107 fps, hanger 77;
   before 121 and 100). Its worst edge at rest is 1.41 (before 1.17).
-- **The satin shirt in the breeze** has moments of 10–32 ms of GPU time, when fps drops as low as 26:
-  16 of 42 one-second readings (median 88 fps). Before Veil `b7d7254` it was 9 of 42 (median 118 fps).
+- **The satin shirt in the breeze** briefly crosses itself: up to 38-103 edges, none at the end of
+  14 s. On Veil `1629991` (the code of `96c250e`) it runs at 120 fps with a lowest second of 107-120;
+  on `b7d7254` it fell to 26 for moments (docs/verification.md, "Veil 96c250e").
+- **A chiffon maxi on a turning form in the strongest breeze** is dragged up: its neckline rides about
+  11 cm up around the neck and the straps stand out in loops (docs/backlog.md, V6).
 - **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
   fps; 36–42 ms and 24 fps before `b7d7254`). It recovers once let go.
 - **Heaps on the floor**: unpinned cloth crumpled on itself still doesn't come to rest in Veil's own
@@ -123,7 +126,7 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 ### Measured
 
 At pixel ratio 2 on the M1 Pro, Veil alone runs at 110–120 fps with 1.8–6.4 ms of GPU time per frame
-on the maxi, the slip, the shirts and the jeans; the exceptions are the hoodie (about 100 fps) and the satin shirt in the breeze (see Gaps). It passes every
+on the maxi, the slip, the shirts and the jeans; with older pins the hoodie (about 100 fps) and the satin shirt in the breeze fell below it (see docs/verification.md, "Veil 96c250e"). It passes every
 physics check in `e2e/physics.e2e.ts` (no sinking into colliders, mean stretch under 3%, settling after
 a drag and in the breeze).
 

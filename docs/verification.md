@@ -484,13 +484,39 @@ So NeDO's and Jolt's physics ran on `86e17c7` except for the hoodie and chiffon.
 **The one that failed** is a new test, left out of the suite for now: Veil's chiffon maxi on the
 turning form in the strongest breeze. Its worst edge reached 2.23 times its length at rest, against a
 limit of 2.2. Nothing went into the form, and it ran at 116 fps or more. The cause is unknown
-(docs/backlog.md, V6). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
+(docs/backlog.md, V6; looked into below). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
 
 Not covered by this run:
 - anything merged after `456a81c`, such as the forms that walk (#146, #147), beyond each PR's own specs;
-- the satin shirt's fps in the breeze and the slip's in a hard pull on Veil `e60d7bf`: the figures in
-  docs/engines.md are from `b7d7254`;
+- the slip's fps in a hard pull on Veil `e60d7bf`: the figures in docs/engines.md are from `b7d7254`;
 - Veil's atomic adds, and its limit on substeps when the GPU is slow, on an iPhone.
+
+### Veil 96c250e (Dec 30, 2026)
+
+Veil `96c250e` pushes a cloth that is stuck in a tangle clear of it. Measured as `1629991`, the same
+code before its docs, against the pin before it. Cloth `456a81c`, so the hoodie and the shirt are from
+before the tops were recut (#151). M1 Pro, Chrome, pixel ratio 2, two runs per version (run 1 / run 2).
+Crossings are edges through the cloth beyond those in its cut; fps is frames counted each second.
+
+| Scene | `e60d7bf` | `1629991` |
+| --- | --- | --- |
+| Hoodie, form, at 20 s: worst edge | 1.46 / 1.42 | 1.41 / 1.44 |
+| Hoodie, hanger, at 20 s: worst edge | 1.39 / 1.36 | 1.38 / 1.43 |
+| its crossings, median (most) | 5 (11) / 5 (11) | 4 (5) / 5 (15) |
+| Satin skirt, default breeze: worst edge; most crossings | 1.19; 1 / 1.15; 1 | 1.16; 0 / 1.18; 0 |
+| Satin skirt, turning, no breeze: the same | 1.14; 1 / 1.14; 0 | 1.15; 0 / 1.17; 0 |
+| Satin shirt, 10 s after a hard pull: crossings | 0 / 0 | 0 / 0 |
+| Satin shirt, breeze: crossings, median (most) | 9 (49) / 0 (38) | 9 (38) / 7 (103) |
+| its lowest second, fps | 101 / 103 | 120 / 107 |
+| Chiffon maxi, turning, strongest breeze: worst edge | 2.12 / 2.40 | 2.45 / 2.19 |
+
+Nothing is clearly worse. The median was 120 fps in every scene. The hoodie never fell under 119, so
+the 107 fps (form) and 77 fps (hanger) measured earlier were not reproduced.
+
+The chiffon maxi does the same on `fdb2fb6` (2.44 / 2.37), so no pin caused it. It is always the same
+edge, at the middle of the front neckline, about 3.2 s into the turn, over 2.2 times its length for
+0.5-0.8 s in 4 of 6 runs. In the worst frame of one run, the neckline has ridden about 11 cm up around
+the neck, the dress is twisted and the straps stand out in loops.
 
 ## By hand, in a real browser
 
