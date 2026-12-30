@@ -31,6 +31,7 @@ src/
   i18n.ts            UI language (en, es-AR): browser language or the visitor's stored choice
   generated/         lit-localize output (locale codes, es-AR strings); never edit by hand
   fabrics.ts         fabric looks (render side), color swatches and custom colors
+  opening.ts         the first seconds: when the garment drops in, how it falls, when the gust comes
   share.ts           Save photo and Copy link helpers (crop, file name, download, clipboard)
   clip.ts            Record clip: the camera's turn, and MediaRecorder over a cropped copy of the canvas
   engines/           (how each engine works and is tuned: docs/engines.md)

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ClothEngine, EngineContext, EngineFactory } from './engines/types';
 import { styleById } from './garments/styles';
 import { createDisplays } from './scene/displays';
-import { Showcase } from './showcase';
+import { DROP_HEIGHT } from './opening';
+import { Showcase, type GarmentLook } from './showcase';
 
 /** A promise the test settles by hand. */
 function deferred() {
@@ -228,6 +229,40 @@ describe('Showcase', () => {
     const calls = setWind.mock.calls.length;
     showcase.step(1 / 60, [0, 0, 0]);
     expect(setWind.mock.calls.length).toBe(calls); // nothing more to say once calm
+  });
+
+  it('drops the first garment into place when asked, with the engine waiting, and only that one', async () => {
+    const { showcase, finishCompile } = setup();
+    const engine = fakeEngine('a');
+    const step = vi.spyOn(engine, 'step');
+    const reset = vi.spyOn(engine, 'reset');
+    const meshes = vi.spyOn(engine, 'addCloth');
+    const height = () => meshes.mock.lastCall![1].position.y;
+    showcase.dropNext();
+    const loading = showcase.useEngine(fakeFactory(engine));
+    await tick();
+    finishCompile();
+    await loading;
+
+    expect(height()).toBe(DROP_HEIGHT);
+    showcase.step(1 / 60);
+    expect(step).not.toHaveBeenCalled();
+    for (let i = 0; i < 60; i++) showcase.step(1 / 60);
+    expect(height()).toBe(0);
+    expect(step).toHaveBeenCalled();
+
+    // Another look simply appears in its place.
+    const look = { garment: 'nightgown', teeStyle: 'oversized', print: 'none', color: '#ffffff' };
+    showcase.setLook({ ...look, style: 'babydoll', fabric: 'satin' } as GarmentLook);
+    expect(height()).toBe(0);
+
+    // Reset puts a garment still falling where it belongs.
+    showcase.dropNext();
+    showcase.setLook({ ...look, style: 'slip', fabric: 'satin' } as GarmentLook);
+    expect(height()).toBe(DROP_HEIGHT);
+    showcase.reset();
+    expect(height()).toBe(0);
+    expect(reset).toHaveBeenCalled();
   });
 });
 
