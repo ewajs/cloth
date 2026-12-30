@@ -74,6 +74,44 @@ the subject, everything else is quiet. Values live in code as named constants (s
   cotton, satin and chiffon for the shirt, plain, striped or gingham; denim (matte, a dry low sheen)
   for the jeans, plain or striped; satin, chiffon, cotton, jersey and velvet for the skirt, in any
   print and swatch, wine first (ivory on the ivory form hid its folds).
+- **Weaves up close** (`src/scene/weave.ts`; each fabric's `weave` and `hem` in `fabrics.ts`). Zoom
+  in and every fabric shows what it is made of, computed in the shader like lace and prints:
+
+  | Fabric | Structure | Threads per turn |
+  | --- | --- | --- |
+  | Satin, lace trim | long threads up the cloth, tied down every few rows in a staggered order | 1900 |
+  | Chiffon | open plain weave: the gaps between threads are more see-through | 1400 |
+  | Modal | very fine knit, quiet | 1250 |
+  | Cotton | plain weave, each thread over one and under one | 1500 |
+  | Velvet | cut pile: fine noise | 1500 |
+  | Jersey | stockinette knit: columns of little Vs | 900 |
+  | Fleece | brushed fuzz: noise with clumps | 1300 |
+  | Denim | plain weave yarns under the twill's ribs | 1300 |
+  | Lace | none: its threads are the opacity mask | |
+
+  - Threads are coarser than real ones (a satin has several times more), so that they can be seen
+    at the closest zoom.
+  - Each structure changes two things: the color a little (1 on average, so nothing darkens as the
+    camera leaves) and the **normal**, which leans with the thread's round surface. The second is
+    what makes it read as thread: satin's threads lean only sideways, so its highlight spreads
+    across them, as real satin's does.
+  - They follow the cloth, on the coordinates prints use (`around`, `upTurns`), an even whole number
+    per turn so the weave meets at the back. Pile and fuzz use noise on the rest pose instead.
+    The skirt's threads run straight across the flat piece it is cut from, like its prints, so
+    they keep their size down to its wide hem and cross the folds on the bias.
+  - **Fading:** a structure shows fully at 5 pixels per thread and is gone at 2.4, so it never
+    shimmers, and from the default distance the garment looks as it did before. The pixel's size on
+    the cloth comes from the distance, the lens and the angle. `fwidth` would be simpler, but it is
+    constant over a triangle, so the fade showed the mesh.
+  - Noise is the dearest part, so it is only computed where it shows.
+- **Seams and hems** (`sewingRelief`, same file): a crease down each side seam, under the arms,
+  around the armholes and along the top of a rib band, and a row of stitches (2.2 mm long, 0.8 mm
+  apart) along hems and cuffs: two rows 6 mm apart on jersey, as a tee's double needle leaves, one on
+  chiffon, modal, cotton and velvet, none on the others. They fade out between 0.3 and 0.8 mm per pixel.
+  Jeans draw their own (below). The fit map shows none of this, so its colors match its legend.
+- **Zoom:** the camera gets as close as 0.45 m from the point it turns around, and zooming goes to
+  the pointer or the pinch, so any part can be looked at. That point stays within 1.2 m of the
+  middle of the stage, so the garment can't be lost.
 - **Twill** (denim's, `src/scene/denim.ts`):
   - **Ribs:** fine diagonal ribs 3 mm apart, where the weft (35% toward white) shows between the
     warp threads, drawn on the rest pose so they stay on the cloth. They show only up close (they
@@ -400,7 +438,7 @@ becomes a **bottom sheet**:
   status messages move to the top of the screen.
 
 **Touch on the stage.** One finger on the cloth pulls it, and one finger elsewhere orbits. Two
-fingers zoom and pan (OrbitControls' defaults). A finger picks the nearest vertex within 5 cm of
+fingers zoom (to where they pinch) and pan. A finger picks the nearest vertex within 5 cm of
 its ray (3 cm for a mouse), because a fingertip covers more of the screen. A second finger during
 a pull drops the cloth, so a pinch that started on the cloth does not end up dragging it.
 

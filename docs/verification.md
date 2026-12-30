@@ -16,7 +16,7 @@ console error or warning, a page error, or an HTTP error.
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); starts on Veil; the engines listed Veil, NeDO, Jolt and switched live; credits, with Veil's MIT license |
-| `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the settings gear swaps the panel and focus follows |
+| `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; zooming in to every kind of weave; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
 | `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, the jeans and the skirt in theirs, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
@@ -33,6 +33,23 @@ console error or warning, a page error, or an HTTP error.
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
 ## Frame rate
+
+### Close-ups (Dec 30, 2026)
+
+The weaves, seams and hems (docs/design.md), against the site before them. M1 Pro, Chrome, 1400 ×
+900, pixel ratio 2 unless noted (adaptive resolution lowered it), one 3 s sample each while other
+work ran on the machine, so read them as about ±10%. "Close" is zoomed in all the way, where the
+cloth fills the screen; the camera couldn't get there before.
+
+| Look | Engine | Before | After | After, close |
+| --- | --- | --- | --- | --- |
+| Slip, satin, form | Veil / NeDO / Jolt | 120 / 93 / 120 | 120 / 89 / 120 | 120 / 73 / 120 |
+| Tee, jersey | Veil / NeDO / Jolt | 120 / 81 / 120 | 120 / 80 / 120 | 98 / 61 / 120 |
+| Slip, velvet, form | Veil / NeDO | 120 / 50 (ratio 1.5) | 120 / 54 (ratio 1.5) | 93 / 70 (ratio 1.5) |
+| Hoodie, fleece | Veil / NeDO | 97 / 80 | 97 / 74 | 53 / 64 (ratio 1.5) |
+
+Every fabric was looked at up close, light, on Jolt (fleece and velvet on Veil too), and the default
+view of six looks before and after, light and dark: no visible difference from there.
 
 ### Every engine, Veil the default (Dec 14, 2026)
 

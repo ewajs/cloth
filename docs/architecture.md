@@ -45,7 +45,8 @@ src/
                      styles and sizes the panel offers, and the
                      try-on body (body.ts: measurements, recommended size)
   scene/             studio (backdrop, lights, themes), displays (hanger on an arm, dress form
-                     drawn smooth inside its capsule colliders, legs form), garment mesh, lace, print, denim, fit map and dissolve shaders
+                     drawn smooth inside its capsule colliders, legs form), garment mesh, lace, print, denim, weave (threads, seams
+                     and hems up close), fit map and dissolve shaders
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)
