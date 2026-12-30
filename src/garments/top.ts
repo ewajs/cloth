@@ -186,10 +186,7 @@ export interface HoodParams {
   readonly bendRadius: number;
   /**
    * How far the hood already leans back where it leaves the neckline, radians from upright: the
-   * arch starts part way round, so the hood rises less around the neck before lying back. With
-   * `rise` it carries the hood's front edges over the shoulder seams' high points: lower or leaning
-   * further, they pass through them (with an 8 cm arch, rise 4.5-5 cm and tilt 0-0.2 clear them in
-   * every size).
+   * arch starts part way round, so the hood rises less around the neck before lying back.
    */
   readonly tilt: number;
 }
@@ -260,14 +257,7 @@ export const DEFAULT_HOODIE: TopParams = {
   neckDropFront: 0.07,
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
-  hood: {
-    halfWidth: 0.125,
-    halfDepth: 0.05,
-    length: 0.41,
-    rise: 0.045,
-    bendRadius: 0.08,
-    tilt: 0.1,
-  },
+  hood: { halfWidth: 0.125, halfDepth: 0.05, length: 0.36, rise: 0, bendRadius: 0.095, tilt: 0.9 },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
   drape: undefined, // the rib waistband gathers it instead
 };
@@ -532,7 +522,6 @@ export function buildTop(
 
   // 4. The hood, sewn to the neckline: the front panel's top from the seam on one side of the neck
   // to the other, then the back's (whose ends are the front's seam vertices).
-  let hoodRow = 0; // vertices in one row of the hood: the neckline's, the front one twice
   if (params.hood) {
     const neckFront = front.filter((j) => !topOf(j).seam);
     const [a, b] = [neckFront[0] - 1, neckFront[neckFront.length - 1] + 1];
@@ -542,7 +531,6 @@ export function buildTop(
     const start = n / 4 - a;
     parts.push({ name: 'hood', start: out.vertexCount });
     buildHood(out, [...neck.slice(start), ...neck.slice(0, start)], params.hood, params.rowSpacing);
-    hoodRow = neck.length + 1;
   }
   // 5. The collar, sewn to the same neckline.
   if (params.collar) {
@@ -574,12 +562,6 @@ export function buildTop(
   // Wherever the shape comes closer to the form than the clearance (over the rounded shoulders,
   // under the arms), push it out; the pinned seam rests where it is.
   out.pushOut(frame.colliders, CLEARANCE, new Set(pinned));
-  // The hood lies on the outside of the back, from its second row on: the first leaves the neckline,
-  // whose seam it shares. Built inside the back panel, as its plain shape is, it stayed there: a
-  // solver can't tell which side of the panel it belongs on.
-  const hoodPart = parts.find((part) => part.name === 'hood');
-  if (hoodPart)
-    out.layBehind(hoodPart.start, hoodPart.start + hoodRow, params.layerGap ?? 0, HOOD_LAY_REACH);
   // A flat cut's sleeves, hood and collar start a layer gap clear of the body and the panels (the
   // underarm, the hood on the back, the collar on the shoulders): a solver exempts the cloth's own
   // pairs that start within its contact thickness, and those could pass through each other.
@@ -1101,8 +1083,6 @@ const HOOD_STIFFNESS = 8;
 const HOOD_STIFF_RAMP = 0.25;
 /** Rows over which the hood leaves the neckline's own shape for its ellipse. */
 const HOOD_BLEND_ROWS = 3;
-/** How far to the sides a hood lying on the back feels for it, meters (see `layBehind`). */
-const HOOD_LAY_REACH = 0.02;
 
 /** A sleeve vertex's u: its place around the sleeve, 0 to 1. */
 function i0(angle: number): number {

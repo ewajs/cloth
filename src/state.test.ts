@@ -150,6 +150,12 @@ describe('stateToSearch', () => {
     expect(readState('?display=form&motion=cartwheel', OPTIONS).motion).toBeNull();
     expect(readState('?display=hanger&motion=turn', OPTIONS).motion).toBeNull();
     expect(readState('?motion=turn', OPTIONS).motion).toBeNull();
+    // Only the legs form walks.
+    const walking = readState(`?garment=${BOTTOM}&motion=walk`, OPTIONS);
+    expect(walking.motion).toBe('walk');
+    expect(stateToSearch(walking, OPTIONS)).toContain('motion=walk');
+    expect(readState('?display=form&motion=walk', OPTIONS).motion).toBeNull();
+    expect(readState(`?garment=${TOP}&motion=walk`, OPTIONS).motion).toBeNull();
     // The fit map measures against a form standing still.
     expect(readState('?display=form&fit&motion=turn', OPTIONS)).toMatchObject({
       fit: false,

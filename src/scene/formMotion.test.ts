@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   EASE_SECONDS,
   FormMotion,
+  HIP_FORWARD,
+  HIP_SWING,
+  KNEE_BEND,
+  WALK_PEAK_SPEED,
+  WALK_SECONDS,
+  walkLimbs,
   REST_POSE,
   SWAY_ANGLE,
   TURN_ANGLE,
@@ -73,13 +79,13 @@ describe('FormMotion', () => {
 
   it('stands still until it is turned on', () => {
     const motion = new FormMotion();
-    for (let i = 0; i < 60; i++) expect(motion.advance(frame, false)).toEqual(REST_POSE);
+    for (let i = 0; i < 60; i++) expect(motion.advance(frame, null)).toEqual(REST_POSE);
     expect(motion.moving).toBe(false);
   });
 
   it('ignores a frame that reports a time before the last one', () => {
     const motion = new FormMotion();
-    expect(motion.advance(-0.004, false)).toEqual(REST_POSE);
+    expect(motion.advance(-0.004, null)).toEqual(REST_POSE);
     expect(motion.moving).toBe(false);
   });
 
@@ -90,7 +96,7 @@ describe('FormMotion', () => {
     let worstJump = 0;
     const run = (seconds: number, on: boolean) => {
       for (let i = 0; i < seconds * 60; i++) {
-        const yaw = motion.advance(frame, on).yaw;
+        const yaw = motion.advance(frame, on ? 'turn' : null).yaw;
         const speed = (yaw - last) / frame;
         worstJump = Math.max(worstJump, Math.abs(speed - lastSpeed));
         [last, lastSpeed] = [yaw, speed];
@@ -108,12 +114,12 @@ describe('FormMotion', () => {
 
   it('stays where it stopped, and goes on from there', () => {
     const motion = new FormMotion();
-    for (let i = 0; i < 180; i++) motion.advance(frame, true);
-    for (let i = 0; i < 120; i++) motion.advance(frame, false);
+    for (let i = 0; i < 180; i++) motion.advance(frame, 'turn');
+    for (let i = 0; i < 120; i++) motion.advance(frame, null);
     const stopped = motion.pose;
     expect(stopped.yaw).toBeGreaterThan(0.5);
-    expect(motion.advance(frame, false)).toEqual(stopped);
-    expect(motion.advance(frame, true).yaw).toBeCloseTo(stopped.yaw, 3);
+    expect(motion.advance(frame, null)).toEqual(stopped);
+    expect(motion.advance(frame, 'turn').yaw).toBeCloseTo(stopped.yaw, 3);
   });
 
   it('turns no faster than the engines take, keeping the same shape', () => {
@@ -121,7 +127,7 @@ describe('FormMotion', () => {
       const motion = new FormMotion();
       let [last, most] = [0, 0];
       for (let i = 0; i < 20 * 60; i++) {
-        const yaw = motion.advance(frame, true, limit).yaw;
+        const yaw = motion.advance(frame, 'turn', { turn: limit, stride: Infinity }).yaw;
         most = Math.max(most, Math.abs(yaw - last) / frame);
         last = yaw;
       }
@@ -139,7 +145,10 @@ describe('FormMotion', () => {
     let worstJump = 0;
     for (let i = 0; i < 6 * 60; i++) {
       // Two seconds in, an engine that takes a third of the speed comes on stage.
-      const yaw = motion.advance(frame, true, i < 120 ? Infinity : TURN_PEAK_SPEED / 3).yaw;
+      const yaw = motion.advance(frame, 'turn', {
+        turn: i < 120 ? Infinity : TURN_PEAK_SPEED / 3,
+        stride: Infinity,
+      }).yaw;
       const speed = (yaw - last) / frame;
       worstJump = Math.max(worstJump, Math.abs(speed - lastSpeed));
       [last, lastSpeed] = [yaw, speed];
@@ -151,8 +160,8 @@ describe('FormMotion', () => {
     const [slow, fast] = [new FormMotion(), new FormMotion()];
     fast.speed = 2;
     for (let i = 0; i < 120; i++) {
-      slow.advance(frame, true);
-      fast.advance(frame, true);
+      slow.advance(frame, 'turn');
+      fast.advance(frame, 'turn');
     }
     expect(fast.pose.yaw).toBeGreaterThan(slow.pose.yaw);
   });
@@ -210,5 +219,118 @@ describe('poseCollider and posePoints', () => {
     const out = posePoints(new Float32Array([1, 1, 0, 0, 1, 1]), pose);
     expect(out[2]).toBeCloseTo(-1, 6);
     expect(out[3]).toBeCloseTo(1, 6);
+  });
+});
+
+describe('walkLimbs', () => {
+  const at = (t: number) => walkLimbs(t);
+
+  it('repeats, the second half mirroring the first with the sides swapped', () => {
+    for (const t of [0.1, 0.4, 0.9]) {
+      const [a, b, c] = [at(t), at(t + WALK_SECONDS / 2), at(t + 3 * WALK_SECONDS)];
+      expect(c.hip[0]).toBeCloseTo(a.hip[0], 9);
+      expect(c.knee[1]).toBeCloseTo(a.knee[1], 9);
+      expect(b.hip[0]).toBeCloseTo(a.hip[1], 9);
+      expect(b.hip[1]).toBeCloseTo(a.hip[0], 9);
+      expect(b.knee[0]).toBeCloseTo(a.knee[1], 9);
+      expect(b.pelvisTurn).toBeCloseTo(-a.pelvisTurn, 9);
+      expect(b.sway).toBeCloseTo(-a.sway, 9);
+    }
+  });
+
+  it('swings each thigh within its range, never faster than its peak', () => {
+    const dt = 1e-3;
+    for (let t = 0; t < WALK_SECONDS; t += 0.01) {
+      expect(Math.abs(at(t).hip[0] - HIP_FORWARD)).toBeLessThanOrEqual(HIP_SWING + 1e-9);
+      const speed = (at(t + dt).hip[0] - at(t - dt).hip[0]) / (2 * dt);
+      expect(Math.abs(speed)).toBeLessThanOrEqual(WALK_PEAK_SPEED + 1e-6);
+    }
+  });
+
+  it('bends a knee only while its leg comes forward, the other one straight', () => {
+    for (let t = 0; t < WALK_SECONDS; t += 0.01) {
+      const { knee } = at(t);
+      expect(Math.min(...knee)).toBe(0);
+      expect(Math.max(...knee)).toBeLessThanOrEqual(KNEE_BEND + 1e-9);
+      expect(knee[0]).toBeGreaterThanOrEqual(0);
+    }
+    // Side 0's knee is most bent as its thigh passes under the hip, going forward.
+    expect(at(0).knee[0]).toBeCloseTo(KNEE_BEND, 9);
+    expect(at(1e-3).hip[0]).toBeGreaterThan(at(0).hip[0]);
+  });
+
+  it('turns the chest against the pelvis, and the arms against the legs', () => {
+    const quarter = at(WALK_SECONDS / 4);
+    expect(Math.sign(quarter.chestTurn)).toBe(-Math.sign(quarter.pelvisTurn));
+    expect(Math.sign(quarter.arm[0])).toBe(-Math.sign(quarter.hip[0] - HIP_FORWARD));
+  });
+});
+
+describe('FormMotion, walking', () => {
+  const frame = 1 / 60;
+
+  it('eases from standing into the walk and back to standing, with no jump', () => {
+    const motion = new FormMotion();
+    let last = motion.pose.limbs;
+    let worst = 0;
+    const run = (seconds: number, on: boolean) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        const { limbs } = motion.advance(frame, on ? 'walk' : null);
+        worst = Math.max(
+          worst,
+          Math.abs(limbs.knee[0] - last.knee[0]),
+          Math.abs(limbs.hip[0] - last.hip[0]),
+        );
+        last = limbs;
+      }
+    };
+    run(3, true);
+    expect(Math.max(...last.knee, ...last.hip.map(Math.abs))).toBeGreaterThan(0.05);
+    expect(last.float).toBe(1);
+    run(EASE_SECONDS + 0.1, false);
+    expect(motion.pose.limbs).toBe(REST_POSE.limbs);
+    expect(motion.moving).toBe(false);
+    // A knee at full pace moves about 2.5 rad/s: 0.042 rad a frame.
+    expect(worst).toBeLessThan(0.05);
+  });
+
+  it('walks slower for an engine that takes less, and keeps where the form has turned to', () => {
+    const [fast, slow] = [new FormMotion(), new FormMotion()];
+    for (let i = 0; i < 120; i++) fast.advance(frame, 'turn');
+    let turned = 0;
+    let [a, b] = [0, 0];
+    let [lastP, lastQ] = [0, 0];
+    for (let i = 0; i < 600; i++) {
+      const p = fast.advance(frame, 'walk').limbs.hip[0];
+      const q = slow.advance(frame, 'walk', { turn: Infinity, stride: WALK_PEAK_SPEED / 2 }).limbs
+        .hip[0];
+      if (i === 200) turned = fast.pose.yaw;
+      if (i > 200) {
+        // Count the times each thigh passes its middle: twice a cycle.
+        if (Math.sign(p - HIP_FORWARD) !== Math.sign(lastP - HIP_FORWARD)) a++;
+        if (Math.sign(q - HIP_FORWARD) !== Math.sign(lastQ - HIP_FORWARD)) b++;
+      }
+      [lastP, lastQ] = [p, q];
+    }
+    expect(a).toBeGreaterThanOrEqual(2 * b - 1);
+    expect(a).toBeLessThanOrEqual(2 * b + 1);
+    // The turn eased to a stop where it was, and the walk goes on from there.
+    expect(turned).toBeGreaterThan(0.1);
+    expect(fast.pose.yaw).toBe(turned);
+  });
+
+  it('runs a whole number of cycles in a clip, so it loops', () => {
+    for (const kind of ['turn', 'walk'] as const) {
+      const motion = new FormMotion();
+      for (let i = 0; i < 180; i++) motion.advance(frame, kind);
+      motion.loop = 8;
+      const start = motion.pose;
+      for (let i = 0; i < 8 * 60; i++) motion.advance(frame, kind);
+      const end = motion.pose;
+      expect(end.yaw).toBeCloseTo(start.yaw, 6);
+      expect(end.lean).toBeCloseTo(start.lean, 6);
+      expect(end.limbs.hip[0]).toBeCloseTo(start.limbs.hip[0], 6);
+      expect(end.limbs.knee[1]).toBeCloseTo(start.limbs.knee[1], 6);
+    }
   });
 });

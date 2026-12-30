@@ -31,7 +31,7 @@ console error or warning, a page error, or an HTTP error.
 | `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `embed`       | In an iframe on another page: no panel, the link's setup, an untouched address; the wheel, and a finger beside the cloth, scroll the page; a finger on the cloth pulls it and doesn't |
-| `motion` | Sway: the form turns with the garment on all three engines (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; a speed sweep with `MOTION_SWEEP` |
+| `motion` | Sway: the form turns with the garment on all three engines (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; Walk: the legs form walks with the skirt on all three engines (the same measures, seen from the front and the side), is offered on the legs form only, one motion at a time, and a new garment starts on a standing form; a speed sweep with `MOTION_SWEEP` (`MOTION_KIND=walk` for the walk) |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
 ## Frame rate
@@ -559,9 +559,12 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
 
 ## Known visual gaps
 
-- **Chiffon's far layers.** Where layers overlap only the nearest one is lit, so the folds and the
-  print of the garment's far side don't show through the near side; they only make it denser.
-- **Lace's folds** still blend in triangle order. Its pattern hides it.
+- **Chiffon in sharp folds.** Where a fold turns edge-on, the sheer fabric can show short dark
+  dashes along the mesh rows: the cloth buckles at mesh resolution inside the fold, which opaque
+  fabrics hide. Two fixes were tried and dropped. No self-shadowing changed nothing. No depth
+  writes made the side seams worse, because overlapping layers then blend in draw order. A real
+  fix needs order-independent transparency.
+
 
 ## Not verified yet
 
@@ -594,43 +597,8 @@ other work running on the machine (NeDO's fps is likely lower for it):
 
 Looked at from the front, the side and the back in satin, cotton, chiffon, velvet and jersey: broad
 folds from the hips to the hem on all three. Veil flares the most, NeDO hangs narrower. Known flaws:
-Jolt's fold edges are slightly scalloped. (Chiffon also showed stepped bands where its folds overlap;
-fixed the same day, below.)
-
-### The hood's seam (Dec 30)
-
-The hoodie was built passing through itself: 124-146 hood crossings on the form (the hood started
-inside the back panel) and 26-34 on the hanger (its first row, at the neckline). Now it is built with
-none. At rest, in fleece and size S, 19 s after load (M1 Pro, pixel ratio 2, one run each, other work on the
-machine):
-
-| | Hood crossings, before → after | Worst edge | fps |
-| --- | --- | --- | --- |
-| Veil, form | 77 → 4 | 1.17 → 1.41 | 121 → 107 |
-| Veil, hanger | 39 → 5 | 1.17 → 1.33 | 100 → 77 |
-| NeDO, form | 128 → 0 | 1.06 → 1.07 | 70 → 60 |
-| NeDO, hanger | 20 → 0 | 1.05 → 1.05 | 80 → 73 |
-| Jolt, form | 157 → 12 | 1.17 → 1.16 | 120 → 120 |
-| Jolt, hanger | 30 → 60 | 1.17 → 1.25 | 120 → 120 |
-
-From the front the hood now frames the neck on all three engines; before, it hardly showed. From behind
-it lies more open, with a square, winged bottom on Veil and NeDO, and stands higher on Jolt. A
-narrower crown and a narrower face opening were tried (four builds, Veil and Jolt) and didn't
-improve that. Jolt's hanger got worse, not better: its self-collision works vertex against vertex.
-
-### Chiffon without bands (Dec 30)
-
-Before and after side by side on Veil, at pixel ratio 2 on the M1 Pro: the skirt, the slip on the form
-and the maxi on the hanger, from the front and the side. The stepped bands and the dark dashes in sharp
-folds are gone, folds read denser and smooth, and lace and lace trim look as before. Two versions were
-dropped on the way: a depth bias left dark specks along edge-on folds, and lace drawn this way lost its
-pattern where layers overlap. Frame rates didn't change (frames counted over 2 s, 7 s after load):
-
-| Chiffon on Veil | Before (fps) | After (fps) |
-| --- | --- | --- |
-| Skirt | 112 | 115 |
-| Slip, form | 121 | 120 |
-| Maxi, hanger | 120 | 120 |
+chiffon shows stepped bands where its folds overlap (backlog C13), and Jolt's fold edges are
+slightly scalloped.
 
 ### Finer chiffon on Veil (Dec 30)
 
@@ -661,3 +629,20 @@ other off, Reset on a turned form, a `?motion=` link under reduced motion, Spani
 
 Not verified: the motion on a real phone; comparing engines, sizes or fabrics while the forms move
 (covered by unit tests of `Showcase` only); a clip recorded while the form moves.
+
+### A form that walks (Dec 30)
+
+`e2e/motion.e2e.ts`, Veil, NeDO and Jolt, the satin skirt on the legs form: the form walks (Walk),
+seen from the front and from the side, nothing goes into the form, no edge over 2.2 times its
+length, it stands straight again when stopped and the cloth comes to rest. The jeans the same way
+in the sweep. Numbers: docs/engines.md, "How fast each engine can walk". Mid-stride screenshots
+looked at from the front and the side, skirt and jeans: thighs and shins in one piece at hip and
+knee, the legs striding inside the skirt, the jeans' legs following theirs, the form hanging from
+its rod with the ankle rods gone. Unit tests cover the geometry: joints stay closed, bones move
+rigidly, neighbouring capsules keep sharing their ends through the walk, the knees never come
+closer sideways than they stand, no ankle reaches the base, and the drawn leg has no step along
+its surface.
+
+Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
+recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
+drawn hip with nothing over it, which every garment on the legs form covers.

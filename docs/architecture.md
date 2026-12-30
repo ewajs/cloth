@@ -220,15 +220,48 @@ and the legs form can turn and sway with the garment following; the hanger stays
   "teleport". A showcase whose engine can't move (`capabilities.maxTurnSpeed` of 0; none today) keeps the pose it has and
   remembers the one asked for; the next engine that can starts there.
 
+**A form that walks (`scene/formRig.ts`, Walk in the panel, `?motion=walk`).** The legs form
+walks on the spot, for the skirt and the jeans.
+
+- A pose also has `limbs` (`Limbs`): each thigh swung at its hip, each knee bent, the pelvis and
+  the chest turned against each other, the hips swayed over the standing leg, the arms swung
+  (for forms that get arms later). `walkLimbs(phase)` is a pure function of the walk's clock: one
+  cycle, a step with each leg, every 1.4 s, the second half the first with the sides swapped.
+- `flexPoint(p, bone, limbs, joints)` says where a point of a bone goes: a shin bends at the knee
+  and then goes with its thigh, a thigh swings at the hip and goes with the pelvis, the trunk
+  twists between pelvis and chest. A point at a joint lands in the same place for both bones that
+  meet there, so joints never open. The legs form's capsules each belong to one bone
+  (`legsBones`): the pelvis and the top of each leg, inside it, are the trunk; from the hip joint
+  to the knee the thigh; below it the shin. Limbs bend first, then the whole form makes its rigid
+  move (`posePoint`), so a form can stop mid-turn and walk there.
+- The drawn form bends with them (`flexLegsForm`): the pelvis by the trunk's twist, and each leg's
+  surface by a blend of trunk, thigh and shin over 5 cm either side of the hip joint and the knee,
+  so the surface stays in one piece there. Its vertices are moved on the CPU (about 12,000 a
+  frame) and its normals rebuilt.
+- **The stand.** A form walking on the spot can't stand on rods under its ankles, and feet sliding
+  on a base look wrong. So as the walk eases in (`limbs.float`), the two rods sink into the base
+  and a rod comes down from above to the waist: the form hangs, clearly, its legs free. The base
+  stays on the floor (the jeans' hems still rest on it).
+- Unlike the turn, the walk doesn't stop where it is: turned off, the limbs ease back to standing
+  over 1.5 s while the legs keep their rhythm, so a form never freezes mid-stride.
+- **A garment is always built on a standing form.** It can be turned with the form (a rigid
+  move), not bent with it. So before a garment is built or reset, `Showcase` straightens the form
+  where it stands, gives the engine one short step to bring its colliders there (with the garment
+  that is leaving), builds, and then eases the limbs back into the walk over a second (`supple`).
+  No leg is ever swept through a new garment.
+- How fast: `capabilities.maxStrideSpeed`, the fastest a thigh may swing on an engine, rad/s
+  (docs/engines.md, "A form that walks"). The walk's clock runs slower for an engine that takes
+  less; 0 turns Walk off there, with the reason under the buttons.
+
 What the rest does while the form moves, simplest first:
 
 | | |
 | --- | --- |
 | Pulling the cloth | works as ever: the pointer's target is in the stage's space |
-| Fit map | measures against a form standing still, so it and Sway turn each other off; on a form stopped mid-turn it measures against the form where it stands |
+| Fit map | measures against a form standing still, so it and a motion turn each other off; on a form stopped mid-turn it measures against the form where it stands |
 | Comparing engines, sizes, fabrics | every form makes the same move; one on an engine that can't move stands still |
 | Reset | puts the cloth back at rest on the form where it stands (the garment is built again there) |
-| Save photo, Record clip | capture what is on stage; a clip of a moving form no longer loops seamlessly |
+| Save photo, Record clip | capture what is on stage; while a clip records, the motion runs a whole number of cycles in its 8 s (a little slower), so the clip still loops |
 | Spin | still orbits the camera, on top of the form's own turn |
 | Reduced motion | a `?motion=` link opens with the form still; pressing Sway starts it, as it was asked for |
 
@@ -372,8 +405,8 @@ frame.
 **The hoodie** is the same builder with `DEFAULT_HOODIE`: longer and roomier, long sleeves narrowing
 to the cuff, and a hood (`TopParams.hood`, `buildHood`). The hood is a bag sewn to the neckline:
 each neckline vertex rises into a column of the hood, around an axis that arches back over the neck
-and would then go down the back. It first rises 4.5 cm (`rise`), so its front edges pass over the
-shoulder seams' high points; it used to lean back right away, and they passed through them. The cross-section opens from the neckline to an ellipse and flattens again
+and would then go down the back. The arch starts already leaning back (`tilt`), so the hood rises
+little around the neck. The cross-section opens from the neckline to an ellipse and flattens again
 towards the crown, where each column is welded to its mirror (the crown seam). The two columns at
 the front center are the edges of the face opening: they part right above the chin, framing the
 neck in a V, and close again towards the crown (`HOOD_FACE`). Without the parting they rose
@@ -381,9 +414,7 @@ together from the chin and the hood stood around the neck like a funnel collar. 
 on the back the opening narrows again (`HOOD_FACE_LYING`): its two side panels fold over it and show
 only a slit of the lining from behind, as a hood pushed back does; opened as wide all along, the hood
 lay on the back as a flat loop showing its whole lining, like a cape collar. The hood starts
-outside the back panel (`MeshBuilder.layBehind`), and gravity lays it on the back. Its plain shape
-starts up to 3.4 cm inside the panel, and it stayed there: a solver can't tell which side it belongs on.
-As built, the hood crosses nothing, in every size, on the form and on the hanger (`top.test.ts`).
+clear of the body and the back panel, and gravity lays it on the back.
 
 **The shirt** is the same builder with `DEFAULT_SHIRT`: woven, so it has no rib (its cuffs are
 narrowed bands, `rib.ribbed: false`, and its hem is not gathered, `rib.hem: false`), long sleeves,

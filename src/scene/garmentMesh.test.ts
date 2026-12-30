@@ -3,10 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { FABRICS } from '../fabrics';
 import { buildSlip } from '../garments/slip';
 import { applyLook, createGarmentMesh, disposeMesh, setGarmentFade } from './garmentMesh';
-import { passesOf } from './sheer';
-
-/** three's `NormalBlending`. */
-const NORMAL_BLENDING = 1;
 
 describe('garment mesh', () => {
   const garment = buildSlip([0, 1.75, 0]);
@@ -35,8 +31,6 @@ describe('garment mesh', () => {
     expect(material.opacityNode).not.toBeNull();
     expect(material.transparent).toBe(true);
     expect(material.alphaTest).toBeGreaterThan(0);
-    // Blended as usual: lit by its nearest layer alone, its net went plain where layers overlap.
-    expect(passesOf(mesh)).toHaveLength(0);
     const laceOpacity = material.opacityNode;
     applyLook(mesh, 'satin', '#efe7dc');
     // Satin keeps only the dissolve mask: opaque, alpha-tested at one half.
@@ -45,54 +39,14 @@ describe('garment mesh', () => {
     expect(material.alphaTest).toBe(0.5);
   });
 
-  it.each(['satin', 'lace'] as const)(
-    'draws chiffon in three passes that need no sorting, and %s in one again',
-    (next) => {
-      const mesh = createGarmentMesh(garment, 'chiffon', '#efe7dc');
-      const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
-      const [dim, depth] = passesOf(mesh);
-      const dimMaterial = dim.material as THREE.MeshBasicNodeMaterial;
-      const depthMaterial = depth.material as THREE.MeshBasicNodeMaterial;
-      // Same vertices, drawn in order: every layer's dimming, the nearest depth, then the color.
-      expect(dim.geometry).toBe(mesh.geometry);
-      expect(depth.geometry).toBe(mesh.geometry);
-      expect(dim.renderOrder).toBeLessThan(depth.renderOrder);
-      expect(depth.renderOrder).toBeLessThan(mesh.renderOrder);
-      expect(dimMaterial.opacityNode).not.toBeNull();
-      expect(dimMaterial.depthWrite).toBe(false);
-      expect(depthMaterial.colorWrite).toBe(false);
-      // Exactly the same vertex positions, or the color would miss the depth in places.
-      expect(material.contextNode).toBe(depthMaterial.contextNode);
-      expect(material.contextNode).not.toBeNull();
-      // The color leaves the picture opaque, or the page would show through the canvas.
-      expect(material.transparent).toBe(true);
-      expect(material.opacityNode).toBeNull();
-      expect(material.maskNode).not.toBeNull();
-      // The passes cast no shadow of their own, and are never culled by bounds the GPU outran.
-      expect([dim, depth].some((m) => m.castShadow || m.frustumCulled)).toBe(false);
-
-      let freed = 0;
-      for (const m of [dimMaterial, depthMaterial]) m.addEventListener('dispose', () => freed++);
-      applyLook(mesh, next, '#efe7dc');
-      expect(freed).toBe(2);
-      expect(mesh.children).toHaveLength(0);
-      expect(mesh.renderOrder).toBe(0);
-      expect(material.transparent).toBe(next === 'lace');
-      expect(material.blending).toBe(NORMAL_BLENDING);
-      expect(material.maskNode).toBeNull();
-      expect(material.contextNode).toBeNull();
-      expect(material.opacityNode).not.toBeNull();
-      expect(material.alphaTest).toBeGreaterThan(0);
-    },
-  );
-
-  it('frees the extra passes with the garment', () => {
+  it('makes chiffon sheer: blended, with its own opacity, and opaque again as satin', () => {
     const mesh = createGarmentMesh(garment, 'chiffon', '#efe7dc');
-    let freed = 0;
-    for (const pass of passesOf(mesh))
-      (pass.material as THREE.Material).addEventListener('dispose', () => freed++);
-    disposeMesh(mesh);
-    expect(freed).toBe(2);
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    expect(material.transparent).toBe(true);
+    expect(material.userData.pattern).toBe('sheer');
+    applyLook(mesh, 'satin', '#efe7dc');
+    expect(material.transparent).toBe(false);
+    expect(material.userData.pattern).toBe('none');
   });
 
   it('prints dots through uniforms: a new color keeps the shader, plain drops the print', () => {

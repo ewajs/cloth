@@ -23,7 +23,7 @@ import { ClothGrabber } from './interaction/grabber';
 import { dropsIn, GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
-import { FormMotion } from './scene/formMotion';
+import { FormMotion, type MotionId } from './scene/formMotion';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
 import {
   createDisplays,
@@ -808,13 +808,14 @@ async function main(): Promise<void> {
     change(state.fit ? { fit: false } : { fit: true, display: 'form', motion: null }),
   );
   // Only a form moves, so asking for it from the hanger brings the form (and the fit map goes off).
-  panel.addEventListener('motion-toggle', () =>
+  panel.addEventListener('motion-toggle', (e) => {
+    const motion = detail<MotionId>(e);
     change(
-      state.motion
+      state.motion === motion
         ? { motion: null }
-        : { motion: 'turn', fit: false, display: isForm(state.display) ? state.display : 'form' },
-    ),
-  );
+        : { motion, fit: false, display: isForm(state.display) ? state.display : 'form' },
+    );
+  });
   let linkCopiedTimer = 0;
   panel.addEventListener('copy-link', () => {
     // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
@@ -1123,12 +1124,15 @@ async function main(): Promise<void> {
     const air = breeze.air;
     // Before the step: colliders and pins travel to the new pose across its substeps.
     // No faster than the slowest engine on stage takes, so compared forms keep turning together.
-    const turnSpeeds = showcases()
-      .map((s) => s.maxTurnSpeed)
-      .filter((speed) => speed > 0);
-    const pose = formMotion.advance(dt, state.motion !== null, Math.min(...turnSpeeds));
+    const slowest = (speeds: number[]) => Math.min(...speeds.filter((speed) => speed > 0));
+    // While a clip records, the motion fits whole cycles in it, so the clip loops.
+    formMotion.loop = clip ? CLIP_SECONDS : null;
+    const pose = formMotion.advance(dt, state.motion, {
+      turn: slowest(showcases().map((s) => s.maxTurnSpeed)),
+      stride: slowest(showcases().map((s) => s.maxStrideSpeed)),
+    });
     for (const s of showcases()) {
-      s.setPose(pose);
+      s.setPose(pose, dt);
       s.step(dt, wind, air);
     }
     turnForClip(dt);
