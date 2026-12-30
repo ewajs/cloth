@@ -29,7 +29,8 @@ const ENTER_OFFSET_PX = 8;
  *   the pointer, and stays until acted on or closed.
  *
  * Properties: `loading` (the name of the engine loading, or null), `tags` (engine names over the
- * stage, left to right), `notice` (or null). Methods: `offerDragHint()`, `placeTags(points)`.
+ * stage, left to right), `notice` (or null), `quiet` (only the loading pill, for the embed view).
+ * Methods: `offerDragHint()`, `placeTags(points)`.
  * Events: `notice-action` (its button), `notice-dismiss` (its close button).
  */
 export class StageOverlay extends LitElement {
@@ -39,11 +40,13 @@ export class StageOverlay extends LitElement {
     showHint: { state: true },
     tags: { attribute: false },
     notice: { attribute: false },
+    quiet: { attribute: false },
   };
 
   declare loading: string | null;
   declare notice: StageNotice | null;
   declare tags: readonly string[];
+  declare quiet: boolean;
   declare showLoading: boolean;
   declare showHint: boolean;
 
@@ -57,6 +60,7 @@ export class StageOverlay extends LitElement {
     this.showHint = false;
     this.tags = [];
     this.notice = null;
+    this.quiet = false;
     updateWhenLocaleChanges(this);
   }
 
@@ -72,7 +76,7 @@ export class StageOverlay extends LitElement {
 
   /** Shows the drag hint if this device has not seen it yet. */
   offerDragHint(): void {
-    if (readStorage(HINT_SEEN_KEY) !== null) return;
+    if (this.quiet || readStorage(HINT_SEEN_KEY) !== null) return;
     writeStorage(HINT_SEEN_KEY, '1');
     this.showHint = true;
     const dismiss = () => void this.#dismissHint();
@@ -128,9 +132,9 @@ export class StageOverlay extends LitElement {
             </div>`
           : nothing
       }
-      ${this.tags.map((name) => html`<div class="pill tag">${name}</div>`)}
+      ${(this.quiet ? [] : this.tags).map((name) => html`<div class="pill tag">${name}</div>`)}
       ${
-        this.notice
+        this.notice && !this.quiet
           ? html`<div class="pill notice" role="status">
               <span>${this.notice.text}</span>
               <button class="btn act" @click=${() => this.#emit('notice-action')}>

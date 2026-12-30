@@ -84,7 +84,18 @@ export class ChipGroup extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('value') || changed.has('options')) this.#placePill(this.#placed);
+    if (changed.has('value') || changed.has('options')) {
+      this.#placePill(this.#placed);
+      this.#reveal();
+    }
+  }
+
+  /** Brings the picked chip into view in a row that scrolls; does nothing in one that wraps. */
+  #reveal(): void {
+    const row = this.renderRoot.querySelector<HTMLElement>('.chips');
+    const chip = this.renderRoot.querySelector<HTMLElement>('.chip[aria-pressed="true"]');
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
   }
 
   #pick(id: string): void {
@@ -139,7 +150,10 @@ export class ChipGroup extends LitElement {
       .chips {
         position: relative;
         display: flex;
-        flex-wrap: wrap;
+        /* A host may ask for one row that scrolls sideways (the phone's compare bar). */
+        flex-wrap: var(--chips-wrap, wrap);
+        overflow-x: var(--chips-overflow, visible);
+        scrollbar-width: none;
         gap: var(--sp-1);
       }
       .pill {
@@ -152,6 +166,7 @@ export class ChipGroup extends LitElement {
       }
       .chip {
         position: relative;
+        flex: none;
         height: var(--control-h);
         padding: 0 var(--sp-3);
         border: none;

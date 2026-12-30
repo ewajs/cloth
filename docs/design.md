@@ -427,6 +427,11 @@ says why in view.
 Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel
 becomes a **bottom sheet**:
 
+- **Comparing** (engines, sizes or fabrics) folds the sheet, so both garments show at once. A bar
+  over the folded row keeps "Compare with" at hand, its chips scrolling sideways, and "Stop
+  comparing". Opening the sheet puts them back in the settings.
+- **The breeze** keeps its strength and dial over the folded row too, for the same reason: the open
+  sheet covers the garment they move.
 - **Folded** (the default on phones, so the garment fills the screen), it is one row: the title
   with the garment under it ("Slip · Satin"; the engine and "loading…" while one loads), the gear
   and an open chevron. A drag handle on top says it moves. The gear also opens the sheet.

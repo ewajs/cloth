@@ -2,7 +2,14 @@ import { msg, str } from '@lit/localize';
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { installDebugApi, startDebugOverlay } from './debug';
-import { WEBGL_ONLY_KEY, leaveLossNote, reloadMode, takeLossNote } from './deviceLoss';
+import {
+  WEBGL_ONLY_KEY,
+  leaveLossNote,
+  reloadMode,
+  sessionStore,
+  takeLossNote,
+} from './deviceLoss';
+import { isEmbed, letPageScroll } from './embed';
 import { ENGINES, defaultEngine } from './engines/registry';
 import type { EngineContext, EngineFactory } from './engines/types';
 import { COLORS, colorHex } from './fabrics';
@@ -114,18 +121,23 @@ function localizeDocument(): void {
 
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
+  /** Only the garment and its studio, for an iframe (see `embed.ts`): the page's CSS hides the panel. */
+  const embed = isEmbed(location.search);
+  document.documentElement.toggleAttribute('data-embed', embed);
+  overlay.quiet = embed;
   // Read before the first `show`, which rewrites the URL with the state's parameters only.
   const frameDelayMs = debug
     ? Number(new URLSearchParams(location.search).get(FRAME_DELAY_PARAM)) || 0
     : 0;
   const diagnostics = debug ? startDebugOverlay() : null;
   setDebugLogging(debug);
+  const session = sessionStore();
   /** Set when this page is a reload after the GPU device was lost (see `deviceLoss.ts`). */
-  const lastLoss = takeLossNote(sessionStorage);
+  const lastLoss = takeLossNote(session);
   // Read before the first `show`, like the frame delay.
   const openingSearch = location.search;
   /** WebGPU is off for this tab: the device was lost again right after a reload for a loss. */
-  const webglOnly = sessionStorage.getItem(WEBGL_ONLY_KEY) === '1';
+  const webglOnly = session.getItem(WEBGL_ONLY_KEY) === '1';
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
   panel.themePreference = theme.preference;
@@ -292,6 +304,7 @@ async function main(): Promise<void> {
     () => showcases().flatMap((s) => s.grabTargets()),
     () => clip === null,
   );
+  if (embed) letPageScroll(canvas, () => grabber.dragging);
   const firstDisplay = displayOf(state);
   controls.target.set(...firstDisplay.focus);
   controls.cursor.set(...firstDisplay.focus);
@@ -326,7 +339,8 @@ async function main(): Promise<void> {
     panel.wind = s.wind;
     breeze.on = s.breeze;
     breeze.wind = s.wind;
-    writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
+    // An embed's address is its host page's business, and nothing in it changes the state.
+    if (!embed) writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
   /** The URL waiting for its turn, while writes are held back (see `URL_WRITE_INTERVAL_MS`). */
@@ -584,9 +598,12 @@ async function main(): Promise<void> {
     setViewShift(view.shift);
   });
 
-  /** Share of the screen's width the panel covers on the right (none on phones: it is a sheet). */
+  /**
+   * Share of the screen's width the panel covers on the right: none on phones, where it is a sheet,
+   * or embedded, where it is hidden.
+   */
   function panelCoverage(): number {
-    if (isPhone()) return 0;
+    if (embed || isPhone()) return 0;
     return Math.max(0, 1 - panel.getBoundingClientRect().left / window.innerWidth);
   }
 
@@ -885,14 +902,15 @@ async function main(): Promise<void> {
       // The engine that was starting, if the reload swaps it for the CPU one.
       const failed = engineStarting && engineStarting !== cpu ? engineStarting : null;
       if (cpu && (failed || mode === 'webgl')) state = { ...state, engine: cpu.info.id };
-      if (mode === 'webgl') sessionStorage.setItem(WEBGL_ONLY_KEY, '1');
-      leaveLossNote(sessionStorage, {
+      if (mode === 'webgl') session.setItem(WEBGL_ONLY_KEY, '1');
+      leaveLossNote(session, {
         at: now,
         failed: failed?.info.name ?? null,
         webgl: mode === 'webgl',
         reason,
       });
-      history.replaceState(null, '', `${location.pathname}${stateToSearch(state, options, debug)}`);
+      const search = stateToSearch(state, options, debug, embed);
+      history.replaceState(null, '', `${location.pathname}${search}`);
       location.reload();
     });
   }
@@ -927,7 +945,9 @@ async function main(): Promise<void> {
       if (watching) breeze.gust(GUST_DELAY_S);
       if (state.compare === 'engines') await startPartner();
       showTags();
-      if (lastLoss && showcase.engine && !deviceLost) {
+      // An embed says something only when it has nothing to show, not which engine stood in.
+      if (embed && showcase.engine) status.textContent = '';
+      else if (lastLoss && showcase.engine && !deviceLost) {
         const running = showcase.engine.info.name;
         if (lastLoss.webgl) {
           status.textContent = msg(

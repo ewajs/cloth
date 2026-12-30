@@ -790,6 +790,10 @@
   <target>Suave</target>
   <note from="lit-localize">Weakest end of the wind strength slider</note>
 </trans-unit>
+<trans-unit id="s7c7fc2144f752069">
+  <source>Stop comparing</source>
+  <target>Dejar de comparar</target>
+</trans-unit>
 <trans-unit id="s4b9967f43a9b5bdf">
   <source>The form turns back and forth, and the garment follows</source>
   <target>El maniquí gira de un lado al otro y la prenda lo sigue</target>
