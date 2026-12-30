@@ -4,12 +4,12 @@ import type { GarmentRules } from '../state';
 
 /**
  * Which form a garment goes on, besides the hanger: the armless dress form (nightgowns), the dress
- * form with its A-pose arms (tops: sleeves hang around them), or the legs form (jeans).
+ * form with its A-pose arms (tops: sleeves hang around them), or the legs form (jeans, the skirt).
  */
 export type FormKind = 'torso' | 'arms' | 'legs';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
-export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans';
+export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans' | 'skirt';
 
 /**
  * A kind of garment and what it can be shown on and made of (see `GarmentRules`). Each kind offers
@@ -74,6 +74,19 @@ export const GARMENTS: readonly GarmentKind[] = [
     form: 'legs',
     sizing: 'bottom',
     colors: ['indigo', 'midnight', 'dusty-blue', 'ivory'],
+  },
+  // A flared, near-circle skirt on a waistband, to just below the knee, on the legs form: its waist
+  // and hips are what the skirt is sized by, and its legs fill the skirt the way a wearer's do. In
+  // the fabrics circle skirts are made in, light to heavy, and any print. Every swatch, wine first:
+  // ivory on the ivory form hid the folds.
+  {
+    id: 'skirt',
+    displays: ['legs'],
+    fabrics: ['satin', 'chiffon', 'cotton', 'jersey', 'velvet'],
+    prints: PRINTS,
+    form: 'legs',
+    sizing: 'bottom',
+    colors: ['wine', 'midnight', 'indigo', 'dusty-blue', 'sage', 'champagne', 'blush', 'ivory'],
   },
 ];
 

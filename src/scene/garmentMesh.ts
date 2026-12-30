@@ -44,6 +44,7 @@ export function createGarmentMesh(
   geometry.setAttribute('fromHem', new THREE.BufferAttribute(garment.fromHem, 1));
   geometry.setAttribute('upTurns', new THREE.BufferAttribute(garment.upTurns, 1));
   geometry.setAttribute('turnScale', new THREE.BufferAttribute(garment.turnScale, 1));
+  if (garment.cut) geometry.setAttribute('cut', new THREE.BufferAttribute(garment.cut, 2));
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 
@@ -75,6 +76,8 @@ export function applyLook(
   fitTo: readonly ColliderSpec[] | null = null,
 ): void {
   const look = fabricById(fabric);
+  // Prints and threads run on the flat cut of a garment that has one (the skirt).
+  const flatCut = mesh.geometry.hasAttribute('cut');
   const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
   material.color.set(color);
   material.roughness = look.roughness;
@@ -98,7 +101,7 @@ export function applyLook(
     const fabricOpacity =
       pattern === 'sheer'
         ? sheerOpacity(look.sheer ?? 1)
-            .mul(look.weave ? gauzeCover(look.weave) : 1)
+            .mul(look.weave ? gauzeCover(look.weave, flatCut) : 1)
             .min(1)
         : pattern === 'none'
           ? null
@@ -145,7 +148,7 @@ export function applyLook(
       ? fitColor(fitTo)
       : print === 'none'
         ? null
-        : mix(colors.base, colors.dot, printMask(print));
+        : mix(colors.base, colors.dot, printMask(print, flatCut));
     const piled = pile ? pileShade(base ?? colors.base) : base;
     // Denim's twill and slubs, not on the fit map.
     const shaded = twill ? twillShade(piled ?? colors.base) : piled;
@@ -169,7 +172,7 @@ export function applyLook(
     const sewing = pants
       ? null
       : { hem: ribHeight === undefined ? look.hem : undefined, ribHeight };
-    const detail = weave ? closeUp(weave, sewing, look.trim) : null;
+    const detail = weave ? closeUp(weave, { sewing, solidAbove: look.trim, flatCut }) : null;
     material.colorNode = detail ? detail.shade(sewn ?? colors.base) : sewn;
     material.normalNode = detail ? detail.normal : null;
     material.needsUpdate = true;

@@ -110,14 +110,57 @@ function visibility(cell: number): Float {
   return smoothstep(CELL_PIXELS_GONE, CELL_PIXELS_FULL, float(cell).div(pixelOnCloth()));
 }
 
-/** Turns around the garment (in the body's turns, see `GarmentMesh.turnScale`) and up it. */
-function clothTurns(): Node<'vec2'> {
+/** Where a pixel lies on the cloth, for its threads. */
+interface ClothPlace {
+  /** Across and up the threads, in turns of the body (see `GarmentMesh.turnScale`, `upTurns`). */
+  readonly turns: Node<'vec2'>;
+  /** How `turns` changes along the screen's x and y; only the direction matters. */
+  readonly acrossSlope: Node<'vec2'>;
+  readonly upSlope: Node<'vec2'>;
+  /** How far around the garment is at this height, meters. */
+  readonly girth: Float;
+}
+
+/** Slopes are taken in thousandths, so products of per-pixel changes stay inside a float's range. */
+const SLOPE_SCALE = 1000;
+
+/** A place counted around the body and up from the hem. */
+function aroundTheBody(): ClothPlace {
   const around = attribute<'vec2'>('around', 'vec2');
+  const turnScale = attribute<'float'>('turnScale', 'float');
   const turn = atan(around.y, around.x)
     .div(2 * Math.PI)
     .add(0.5)
-    .mul(attribute<'float'>('turnScale', 'float'));
-  return vec2(turn, attribute<'float'>('upTurns', 'float'));
+    .mul(turnScale);
+  return {
+    turns: vec2(turn, attribute<'float'>('upTurns', 'float')),
+    // The angle's own slope, not the wrapped turn's: it doesn't jump at the back.
+    acrossSlope: screenSlope(around.y)
+      .mul(around.x)
+      .sub(screenSlope(around.x).mul(around.y))
+      .mul(SLOPE_SCALE),
+    upSlope: slopeUpTheGarment(),
+    girth: turnScale.mul(NOMINAL_TURN),
+  };
+}
+
+/**
+ * A place on the flat piece the garment is cut from (see `GarmentMesh.cut`), where threads run
+ * straight. Counting around a flared skirt instead would stretch them several times at its hem.
+ */
+function onTheCut(): ClothPlace {
+  const cut = attribute<'vec2'>('cut', 'vec2');
+  return {
+    turns: cut.div(NOMINAL_TURN),
+    acrossSlope: screenSlope(cut.x).mul(SLOPE_SCALE),
+    upSlope: screenSlope(cut.y).mul(SLOPE_SCALE),
+    girth: length(cut).mul(2 * Math.PI),
+  };
+}
+
+/** How the height above the hem changes along the screen's x and y. */
+function slopeUpTheGarment(): Node<'vec2'> {
+  return screenSlope(attribute<'float'>('upTurns', 'float')).mul(SLOPE_SCALE);
 }
 
 /** How a pixel's neighbors change a value along the screen's x and y. */
@@ -142,16 +185,17 @@ function growth(slope: Node<'vec2'>): Node<'vec3'> {
   return g.div(length(g).max(1e-9));
 }
 
-/** The normal of the cloth leaning by `tilt`, for a material's `normalNode`. */
-function tiltedNormal(tilt: Node<'vec2'>): Node<'vec3'> {
-  const around = attribute<'vec2'>('around', 'vec2');
-  // The angle's own slope, not the angle's wrapped value's: it doesn't jump at the back.
-  const turnSlope = screenSlope(around.y)
-    .mul(around.x)
-    .sub(screenSlope(around.x).mul(around.y))
-    .mul(1000);
-  const upSlope = screenSlope(attribute<'float'>('upTurns', 'float')).mul(1000);
-  return normalView.sub(growth(turnSlope).mul(tilt.x)).sub(growth(upSlope).mul(tilt.y)).normalize();
+/** The normal of the cloth leaning by a weave's and a seam's tilt, for a material's `normalNode`. */
+function tiltedNormal(
+  place: ClothPlace,
+  weave: Node<'vec2'>,
+  sewing: Node<'vec2'> | null,
+): Node<'vec3'> {
+  const threads = normalView
+    .sub(growth(place.acrossSlope).mul(weave.x))
+    .sub(growth(place.upSlope).mul(weave.y));
+  // Hems run around the garment whichever way its threads do.
+  return (sewing ? threads.sub(growth(slopeUpTheGarment()).mul(sewing.y)) : threads).normalize();
 }
 
 /** Plain weave: every thread goes over one and under one, like a tiny basket (cotton poplin). */
@@ -254,9 +298,9 @@ function fibers(perMeter: number, clumps: number, shade: number, shown: Float): 
 const FIBER_CONTRAST = 1.4;
 
 /** The relief of a fabric's structure, faded where it would be too fine to draw. */
-function weaveRelief(weave: Weave): Relief {
+function weaveRelief(weave: Weave, place: ClothPlace): Relief {
   const cell = NOMINAL_TURN / weave.perTurn;
-  const cells = clothTurns().mul(weave.perTurn);
+  const cells = place.turns.mul(weave.perTurn);
   // Where a sleeve joins the body its height starts again from the cuff, so one row of triangles
   // squeezes many cells together: leave that row plain.
   const squeezed = smoothstep(0.6, 0.9, fwidth(cells.y));
@@ -311,13 +355,12 @@ function metersFrom(value: Float, perMeter: Float): Float {
  * How the garment is sewn: stitches along the hems, creases down the side seams, under the arms,
  * around the armholes and along the top of a rib band.
  */
-function sewingRelief(sewing: Sewing): Relief {
+function sewingRelief(sewing: Sewing, { girth }: ClothPlace): Relief {
   const pixel = pixelOnCloth();
   const shown = smoothstep(SEWING_GONE, SEWING_FULL, pixel);
   const up = attribute<'float'>('fromHem', 'float');
   const around = attribute<'vec2'>('around', 'vec2');
   const turnScale = attribute<'float'>('turnScale', 'float');
-  const girth = turnScale.mul(NOMINAL_TURN);
   const onSleeve = step(turnScale, 0.97);
 
   // Side seams at both sides of the body; on a sleeve only the one under the arm (angle pi).
@@ -370,19 +413,28 @@ export interface CloseUp {
   readonly normal: Node<'vec3'>;
 }
 
-/**
- * Builds the close-up detail for a fabric, `sewing` unless the garment draws its own seams (jeans).
- * `solidAbove` (meters from the hem) leaves out a band that
- * isn't this fabric: a lace trim.
- */
-export function closeUp(weave: Weave, sewing: Sewing | null, solidAbove?: number): CloseUp {
-  const cloth = weaveRelief(weave);
-  const sewn = sewing ? sewingRelief(sewing) : null;
+/** What `closeUp` needs to know about the garment. */
+export interface CloseUpOptions {
+  /** How it is sewn, or `null` when it draws its own seams (jeans). */
+  readonly sewing: Sewing | null;
+  /** Leaves out a band at the hem, up to this many meters, that isn't this fabric: a lace trim. */
+  readonly solidAbove?: number;
+  /** Whether the garment has a flat cut for its threads to run on (`GarmentMesh.cut`). */
+  readonly flatCut: boolean;
+}
+
+/** Builds the close-up detail for a fabric. */
+export function closeUp(weave: Weave, { sewing, solidAbove, flatCut }: CloseUpOptions): CloseUp {
+  const place = flatCut ? onTheCut() : aroundTheBody();
+  const cloth = weaveRelief(weave, place);
+  const sewn = sewing ? sewingRelief(sewing, place) : null;
   const here =
     solidAbove === undefined ? float(1) : step(solidAbove, attribute<'float'>('fromHem', 'float'));
   const tone = mix(float(1), sewn ? cloth.tone.mul(sewn.tone) : cloth.tone, here);
-  const tilt = (sewn ? cloth.tilt.add(sewn.tilt) : cloth.tilt).mul(here);
-  return { shade: (base) => base.mul(tone), normal: tiltedNormal(tilt) };
+  return {
+    shade: (base) => base.mul(tone),
+    normal: tiltedNormal(place, cloth.tilt.mul(here), sewn ? sewn.tilt.mul(here) : null),
+  };
 }
 
 /** Half a gauze thread's width, in cells: the rest of the cell is open. */
@@ -392,8 +444,9 @@ const GAUZE_THREAD = 0.31;
  * How much of a sheer weave's opacity is at this point: more on its threads, little in the holes
  * between them, 1 on average.
  */
-export function gauzeCover(weave: Weave): Float {
-  const at = abs(fract(clothTurns().mul(weave.perTurn)).sub(0.5));
+export function gauzeCover(weave: Weave, flatCut: boolean): Float {
+  const place = flatCut ? onTheCut() : aroundTheBody();
+  const at = abs(fract(place.turns.mul(weave.perTurn)).sub(0.5));
   const thread = (distance: Float) =>
     float(1).sub(smoothstep(GAUZE_THREAD - 0.08, GAUZE_THREAD + 0.08, distance));
   const covered = max(thread(at.x), thread(at.y));
