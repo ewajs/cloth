@@ -2,9 +2,25 @@
 
 A generic nightgown, a T-shirt, a hoodie, a button-up shirt, a pair of jeans and a flared skirt simulated as real cloth, live in the browser, with a switch
 between cloth engines: drag it, change the style, fabric, print and color, put it on a hanger, a dress form or a legs form in sizes
-XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, set the wind's strength and direction, make the form turn so the skirt flares, and compare how each engine drapes it, one at a time or side by side.
-Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
+XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, set the wind's strength and direction, make the form turn so the skirt flares or walk in place, put an open robe over the slip, and compare how each engine drapes it, one at a time or side by side.
+Save a product photo, record a looping clip, copy a link to the exact setup, or copy the code to embed it in your own page. Light and dark, English and Spanish,
 desktop and phone.
+
+Things to try:
+
+- [A maxi on a form that walks](https://ezequielwajs.com/cloth/?display=form&style=maxi&motion=walk):
+  Walk, on nightgowns, the skirt and the jeans.
+- [An open robe over the slip](https://ezequielwajs.com/cloth/?robe&color=wine): two
+  garments, one on the other (Veil only).
+- [A gingham skirt on a form that turns](https://ezequielwajs.com/cloth/?garment=skirt&print=gingham&color=sage&motion=turn):
+  Sway, so the skirt flares.
+- [Satin next to chiffon](https://ezequielwajs.com/cloth/?display=form&compare=chiffon): two
+  fabrics side by side in the same breeze.
+- [A walking skirt to record](https://ezequielwajs.com/cloth/?garment=skirt&motion=walk): press
+  Clip for an 8 s video that loops, the form's steps included.
+- [The same skirt as an embed](https://ezequielwajs.com/cloth/?garment=skirt&fabric=cotton&print=gingham&color=sage&breeze&embed):
+  press Embed on any look to copy the code that puts it on your own page (see
+  [Embedding a garment](#embedding-a-garment)).
 
 Live demo: https://ezequielwajs.com/cloth/ (deployed from `main` by GitHub Actions). Use the https
 address: browsers only offer WebGPU on secure pages, so over plain http Veil and NeDO are unavailable.

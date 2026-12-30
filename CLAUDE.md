@@ -164,11 +164,13 @@ atomic:
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 639 unit tests, build) passes.
+- `npm run check` (format, i18n, lint, types, 719 unit tests, build) passes.
 - Every e2e spec ran on `main` on Dec 30, 2026 (M1 Pro, both projects), in chunks over two commits
   (which ran where: docs/verification.md, "The full run"). All passed but one new test: on Veil, a
   chiffon maxi on a turning form in the strongest breeze stretched an edge to 2.23× against a limit
-  of 2.2× (backlog V6). Later changes, such as the forms that walk, ran only their own specs.
+  of 2.2× (backlog V6). Later changes (the forms that walk, looping clips, the tops' underarms, the
+  robe, Veil `96c250e`, the embed code) ran only their own specs, each before `main` was merged
+  into its branch.
 - Per PR only the specs covering the change run; the full suite runs on `main` every few merges.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
@@ -251,7 +253,23 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - close-ups: every fabric shows its weave, knit, pile or fuzz, with seams and hem stitches, and the
     camera zooms to 0.45 m at the pointer (`src/scene/weave.ts`);
   - an opening: the first garment drops into place, settles and catches one gust (`src/opening.ts`;
-    not under `?debug`, reduced motion, comparisons, the fit map or a moving form).
+    not under `?debug`, reduced motion, comparisons, the fit map or a moving form);
+  - Veil, our own XPBD solver, is the default engine on WebGPU (#126), now at `96c250e` (#153): the
+    maxi comes to rest and a cloth stuck in a tangle is pushed clear; chiffon gets a finer mesh on
+    it (#134);
+  - a flared skirt on the legs form (`?garment=skirt`, #130);
+  - a form that moves, on all three engines: Sway turns and leans it (`?motion=turn`, #132, #140,
+    #142) and Walk makes it walk in place (`?motion=walk`, #146, #147) under the skirt, the jeans
+    and the nightgowns, which get a dress form on legs; each engine has its own top speed;
+  - recorded clips loop while the form sways or walks (#150): whole cycles in the 8 s, and the
+    last half second fades into the frames before the start, since the cloth doesn't repeat;
+  - an embed view (`?embed`, #139) and an Embed button that copies its `<iframe>` with the look on
+    show (#154); an embed running NeDO shows its non-commercial note;
+  - phones show both garments while comparing (#137);
+  - the hoodie's hood no longer passes through the garment (#145), chiffon's overlapping folds show
+    no stepped bands (#143), and tops start with their sleeves outside their body in every size
+    (#151);
+  - an open robe over the slip or the long V-neck, on Veil only (`?robe`, #152).
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
     presets were tuned by eye on the M1 Pro; a chiffon maxi rides up the neck when the
@@ -273,6 +291,15 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     under the arm
     (so the hoodie offers only plain and stripes);
   - jeans: the legs form shows a small ledge under the pelvis from the side (the jeans cover it);
+  - a moving form: NeDO drops to 29–42 fps while it turns and to 30 walking in jeans; Jolt turns at
+    half speed and doesn't flare the skirt; tops don't walk (the form with arms has no legs); a
+    nightgown's cloth starts again when Walk swaps its form; comparisons while the form moves are
+    covered by unit tests only;
+  - a looping clip was looked at only for the walking skirt on Veil; mid-fade the hem shows a faint
+    double edge;
+  - the robe is on Veil only, and takes the nightgown's color;
+  - the Embed button wraps to its own line on desktop; the embed's NeDO note going away after a
+    fallback to Jolt is unit tested only;
 - Pages is live at https://ezequielwajs.com/cloth/ (custom domain), deployed from `main`. Plain
   http is not redirected, and WebGPU needs https; enforcing HTTPS is a repo setting for the owner.
 
