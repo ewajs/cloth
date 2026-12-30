@@ -24,7 +24,7 @@ console error or warning, a page error, or an HTTP error.
 | `recovery`    | Veil (and NeDO) failing at startup falls back to Jolt; NeDO failing on a switch keeps Jolt; Veil failing after its GPU buffers exist still falls back to Jolt; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
-| `compare`     | Two engines side by side from a link (`?compare`, `?compare=jolt`) and from the button; "Compare with" picks the right one; picking the left one; choices reach both; dragging the right cloth; turning it off |
+| `compare`     | Two engines side by side from a link (`?compare`, `?compare=jolt`) and from the button; "Compare with" picks the right one; picking the left one; choices reach both; dragging the right cloth; turning it off. Two fabrics on one engine from a link (Veil, Jolt) and from the button; following a new fabric, print, size, garment and body; off for the jeans, with the reason |
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
@@ -106,6 +106,23 @@ Comparing (pixel ratio 2 unless noted, after 12 s):
 | sizes, two NeDO worlds (not shipped) | NeDO × 2 | 30, at pixel ratio 1.25, in slow motion |
 | sizes, one world (shipped) | NeDO | 55 (pixel ratio 1) to 74 |
 | sizes | Jolt | 120 (step 5 ms for both cloths) |
+
+How each fabric sways on Veil (slip, size S, hanger, default breeze, 9 s after a 1.5 s ramp, Dec 30),
+the basis for the ranking in `src/contrast.ts`: how far the centroid ranges, and the mean vertex speed.
+
+| Fabric | Range, cm | Speed, cm/s |
+| --- | --- | --- |
+| denim | 12.6 | 9.0 |
+| velvet | 18.4 | 11.3 |
+| lace | 19.6 | 13.3 |
+| cotton | 20.2 | 12.2 |
+| jersey | 21.7 | 12.1 |
+| chiffon | 21.7 | 13.6 |
+| lace trim | 21.8 | 14.0 |
+| satin | 21.9 | 13.7 |
+| modal | 22.3 | 12.8 |
+
+Only denim and velvet stand clearly apart; the rest are ranked by how softly they fold.
 
 Comparing both engines side by side (pixel ratio 2): form 85 fps, hanger 60, chiffon on the form
 69. That is the same as NeDO alone: Jolt runs on the CPU while NeDO uses the GPU.

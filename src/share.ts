@@ -7,13 +7,14 @@ export const PHOTO_PIXEL_RATIO = 2;
 
 /**
  * A descriptive file name for a photo or clip of the current setup, e.g.
- * `nightgown-maxi-satin-wine.png`, `nightgown-slip-cotton-gingham-sage.mp4` or
- * `tee-fitted-jersey-dots-sage.png` (the style only for garments that have styles).
+ * `nightgown-maxi-satin-wine.png`, `nightgown-slip-cotton-gingham-sage.mp4`,
+ * `tee-fitted-jersey-dots-sage.png` (the style only for garments that have styles) or, comparing
+ * fabrics, `nightgown-slip-satin-vs-denim-ivory.png`.
  */
 export function photoFileName(
   state: Pick<
     AppState,
-    'garment' | 'style' | 'teeStyle' | 'fabric' | 'print' | 'color' | 'compare'
+    'garment' | 'style' | 'teeStyle' | 'fabric' | 'print' | 'color' | 'compare' | 'versusFabric'
   >,
   extension = 'png',
 ): string {
@@ -23,7 +24,8 @@ export function photoFileName(
   const compare =
     state.compare === 'engines' ? '-compare' : state.compare === 'sizes' ? '-sizes' : '';
   const color = state.color.replace('#', '');
-  return `${garment}-${state.fabric}${print}-${color}${compare}.${extension}`;
+  const versus = state.compare === 'fabrics' ? `-vs-${state.versusFabric}` : '';
+  return `${garment}-${state.fabric}${versus}${print}-${color}${compare}.${extension}`;
 }
 
 /** Photo shape, width / height: a portrait 4:5, the usual product-photo crop. */

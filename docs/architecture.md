@@ -408,8 +408,24 @@ copied there. The pair is framed, tagged and grabbed like two compared engines. 
 could not keep up: NeDO needs 120 solver steps per simulated second, one world takes most of this
 GPU, and two dropped to 30 fps in 75% slow motion; one world with both cloths runs at 55 to 75
 fps in real time. A twin coming or going reloads the engine (engines cannot remove colliders), as a
-new display does. `compare` in `AppState` is one choice, `engines`, `sizes` or `null`, and
+new display does. `compare` in `AppState` is one choice, `engines`, `sizes`, `fabrics` or `null`, and
 `withBody` turns size comparing off when no size is left to compare with.
+
+**Comparing fabrics** (`?fabric=satin&compare=velvet`) uses the same `Twin`, at the same size and on
+the same body: engines take the fabric per cloth, so one engine runs both. Garment, style, size,
+print, color, breeze and engine are shared; only `versusFabric` (the right one) differs, handed to
+the `Showcase` as the look's `twinFabric`. Changing either fabric rebuilds the garments without
+reloading the engine.
+
+- *Which fabrics*: `withGarment` keeps the right one another fabric the garment is offered in. When
+  it isn't (another garment, or the left one became it), the default takes its place. A garment made
+  in one fabric (jeans) turns comparing off.
+- *The default* is the fabric that moves most differently from the left one: `src/contrast.ts` ranks
+  each fabric by one number, from 0 (denim, holds its shape) to 1 (chiffon, floats), and picks the
+  largest gap. Satin starts against denim, denim and cotton against chiffon.
+- *Links*: a fabric id in `compare` means fabrics, and the link then always names `fabric` too.
+  `?compare=fabrics` asks for the default. Engine ids, `sizes`, a bare `?compare` and unknown values
+  mean what they always did.
 
 The breeze (`src/scene/breeze.ts`) is a pure function of time: a horizontal push that gusts on three
 incommensurate frequencies and slowly changes heading, mostly across the view and a little away.

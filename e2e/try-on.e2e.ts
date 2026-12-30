@@ -159,12 +159,12 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
 
   // Comparing engines instead takes the twin away; then off altogether.
   await openSettings(page);
-  await panel(page).getByRole('button', { name: 'Compare side by side' }).click();
+  await panel(page).getByRole('button', { name: 'Compare engines' }).click();
   await expect(page.locator('stage-overlay .tag')).toHaveText(['Veil', 'NeDO'], {
     timeout: 20_000,
   });
   expect(await twinPositions(page)).toBeNull();
-  await panel(page).getByRole('button', { name: 'Compare side by side' }).click();
+  await panel(page).getByRole('button', { name: 'Compare engines' }).click();
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
   await expect(page).not.toHaveURL(/compare/);
 });

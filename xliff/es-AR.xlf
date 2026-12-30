@@ -295,10 +295,6 @@
   <source>Could not start <x id="0" equiv-text="${other.info.name}"/> to compare.</source>
   <target>No se pudo iniciar <x id="0" equiv-text="${other.info.name}"/> para comparar.</target>
 </trans-unit>
-<trans-unit id="sab9a535de907a987">
-  <source>Compare side by side</source>
-  <target>Comparar lado a lado</target>
-</trans-unit>
 <trans-unit id="s60ffc59f3283ac08">
   <source>Put chiffon or lace on the dress form, try it in another size, and spin around it.</source>
   <target>Ponele gasa o encaje en el maniquí, probalo en otro talle y girá alrededor.</target>
@@ -718,6 +714,22 @@
 <trans-unit id="sfbbdb7d081ffab51">
   <source>A game physics engine on the processor: quick, and runs everywhere.</source>
   <target>Un motor de física de videojuegos en el procesador: rápido, y funciona en todos lados.</target>
+</trans-unit>
+<trans-unit id="seb2d8194160c7548">
+  <source>Two fabrics at once: the picked one on the left, another on the right</source>
+  <target>Dos telas a la vez: la que elegiste a la izquierda, otra a la derecha</target>
+</trans-unit>
+<trans-unit id="s73b7e552caa3a24a">
+  <source>Compare fabrics</source>
+  <target>Comparar telas</target>
+</trans-unit>
+<trans-unit id="s398fbbe6acfc5720">
+  <source>This garment comes in one fabric only</source>
+  <target>Esta prenda viene en una sola tela</target>
+</trans-unit>
+<trans-unit id="sc3147ab2dc8f2d7f">
+  <source>Compare engines</source>
+  <target>Comparar motores</target>
 </trans-unit>
 </body>
 </file>

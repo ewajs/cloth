@@ -149,6 +149,39 @@ describe('Showcase', () => {
     expect(showcase.snapshot()).toBeNull();
   });
 
+  it('dresses the twin in its own fabric, and changes it without loading the engine again', async () => {
+    const { showcase, finishCompile } = setup();
+    const engine = fakeEngine('a');
+    const added = vi.spyOn(engine, 'addCloth');
+    const create = vi.fn(() => Promise.resolve(engine));
+    const look = {
+      garment: 'nightgown',
+      style: 'slip',
+      teeStyle: 'oversized',
+      fabric: 'satin',
+      print: 'none',
+      color: '#ffffff',
+    } as const;
+    void showcase.setTwin({ display: createDisplays()[0], shift: 1 });
+    showcase.setLook({ ...look, twinFabric: 'denim' });
+    const loading = showcase.useEngine(fakeFactory(engine, create));
+    await tick();
+    finishCompile();
+    await loading;
+    const fabrics = () => added.mock.calls.map(([spec]) => spec.fabric);
+    expect(fabrics()).toEqual(['satin', 'denim']);
+
+    added.mockClear();
+    showcase.setLook({ ...look, twinFabric: 'chiffon' });
+    expect(fabrics()).toEqual(['satin', 'chiffon']);
+
+    // Without a fabric of its own, the twin wears the garment's.
+    added.mockClear();
+    showcase.setLook(look);
+    expect(fabrics()).toEqual(['satin', 'satin']);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it('hands the stage wind to the engine, and says calm once', async () => {
     const { showcase, finishCompile } = setup();
     const engine = fakeEngine('a');
