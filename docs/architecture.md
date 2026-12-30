@@ -388,7 +388,14 @@ back's) and is lofted around the arm: every loop vertex slides along the arm's a
 its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
 and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
 the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
-out, so the cloth never starts inside the form. `TopFrame` (from `topFrame` in dressForm.ts) is what
+out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
+sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
+the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each
+other at the underarms, depending on the size. The armholes also deepen with the size, as the
+shoulders widen (`gradeTop`); at one depth, XL's sides started against the arms. The oversized
+tee's body is wider still, so its armholes deepen as fast as the body widens (`TopParams.dropped`),
+and its side folds start a tenth of the body lower than the others (`DRAPE_SIDE_DELAY`): they swell
+outwards right behind the sleeves. `TopFrame` (from `topFrame` in dressForm.ts) is what
 the builder needs of the form: shoulder line and span, the arm's joint, direction and radius, and the
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
@@ -445,9 +452,10 @@ a curved shirttail hem and a turned-down collar.
   `TopFrame.collarForm`, only for this, so the collar keeps its shape from the form instead of
   dropping straight down over its stand. The fall runs straight from the
   roll to it, kept outside the stand. A flat cut's shoulder seam is a sharp ridge, higher and
-  flatter than the form's shoulder, so on the hanger the fall of the column over each seam is
+  flatter than the form's shoulder, so the fall of the column over each seam is
   lifted to lie a layer gap (and the margin) above it (`ridge`), instead of dipping under it and
-  crossing it. Extra collar columns beside each seam, lifted less and less, made the rise gradual
+  crossing it. The same lift on the form took the collar's crossings with the panels from 12-14 to
+  4-8; the rest are panel edges cutting between two collar vertices in front of the shoulders. Extra collar columns beside each seam, lifted less and less, made the rise gradual
   but let Jolt's collar ends cross at the throat (6 to 18 edges at rest), so there are none. Cut in the air, the back stood out like a shelf and the
   points stood off the chest; laid on the shirt they lie flat, and they are longer (`point` 1.3)
   so they still reach down the chest. The collar is 8× stiffer than the fabric

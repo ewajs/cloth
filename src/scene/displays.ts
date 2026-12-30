@@ -149,8 +149,10 @@ export function gradeStyle(style: SlipParams, girth: number): SlipParams {
 }
 
 /**
- * Grades a top to a size: around the body it grows with `girth`, the neckline and the sleeves with
- * the shoulders, and its length stays the same.
+ * Grades a top to a size: around the body it grows with `girth`, the neckline, the armholes and the
+ * sleeves with the shoulders, and its length stays the same. The armholes deepen because the body
+ * widens faster than the shoulders: at one depth, XL's sides started against the arms. Dropped
+ * shoulders put the wide body right behind the sleeves, so its armholes deepen as fast as it widens.
  */
 export function gradeTop(top: TopParams, girth: number): TopParams {
   const shoulders = shoulderScale(girth);
@@ -162,6 +164,7 @@ export function gradeTop(top: TopParams, girth: number): TopParams {
     hemHalfDepth: top.hemHalfDepth * girth,
     neckHalfWidth: top.neckHalfWidth * shoulders,
     sleeveRadius: top.sleeveRadius * shoulders,
+    armpitDepth: top.armpitDepth * (top.dropped ? girth : shoulders),
   };
 }
 
