@@ -3,6 +3,7 @@ import {
   createWorld,
   type ClothBody,
   type ClothMaterial,
+  type Collider,
   type GrabHandle,
   type World,
 } from 'nedo-web-sim';
@@ -12,12 +13,14 @@ import type {
   ClothEngine,
   ClothHandle,
   ClothSpec,
+  ColliderHandle,
   ColliderSpec,
   EngineContext,
   FabricId,
   Vec3,
 } from '../types';
 import { GRAVITY } from '../types';
+import { colliderPose, multiply, rotationBetween, type Quat } from '../colliderPose';
 import { NEDO_INFO } from './info';
 import { fetchNedoWeights } from './weightsSource';
 import { installCompareExchangePatch } from './webkitShaderPatch';
@@ -166,8 +169,18 @@ const SNAPSHOT_EVERY = 4;
 /** Longest frame we simulate in one go; slower frames run in slow motion instead of exploding. */
 const MAX_FRAME_DT = 1 / 30;
 
+/** A collider in NeDO's world, and the pose `moveCollider` last sent it to. */
+interface NedoCollider {
+  readonly collider: Collider;
+  /** Unit direction its capsule runs along now. */
+  direction: Vec3;
+  /** Its turn since it was added, which is what NeDO takes for a capsule. */
+  rotation: Quat;
+}
+
 interface NedoCloth {
   readonly body: ClothBody;
+  readonly pinned: Uint32Array;
   readonly binding: ThreeBinding;
   snapshot: Float32Array | null;
   reading: boolean;
@@ -187,6 +200,8 @@ export async function createNedoEngine({ renderer }: EngineContext): Promise<Clo
     maxSubsteps: MAX_SUBSTEPS,
     solverIterations: SOLVER_ITERATIONS,
     initialization: INITIAL_GUESS,
+    // Moved colliders and pins travel across a frame's substeps instead of jumping on the first.
+    kinematicInterpolation: true,
   });
   // Compile shaders now instead of stalling the first simulated frame.
   await world.warmPipelines(['cloth', 'selfContact']);
@@ -196,6 +211,7 @@ export async function createNedoEngine({ renderer }: EngineContext): Promise<Clo
 class NedoEngine implements ClothEngine {
   readonly info = NEDO_INFO;
   private readonly cloths = new Map<number, NedoCloth>();
+  private readonly colliders: NedoCollider[] = [];
   private nextId = 0;
   private grabbed: GrabHandle | null = null;
   private frame = 0;
@@ -214,7 +230,7 @@ class NedoEngine implements ClothEngine {
     });
     const binding = createThreeBinding({ renderer: this.renderer, world: this.world, body, mesh });
     const id = this.nextId++;
-    this.cloths.set(id, { body, binding, snapshot: null, reading: false });
+    this.cloths.set(id, { body, binding, pinned: spec.pinned, snapshot: null, reading: false });
     return { id };
   }
 
@@ -227,23 +243,40 @@ class NedoEngine implements ClothEngine {
     this.cloths.delete(cloth.id);
   }
 
-  addCollider(spec: ColliderSpec): void {
-    switch (spec.type) {
-      case 'plane':
-        this.world.addCollider({ type: 'plane', normal: [...spec.normal], offset: spec.offset });
-        break;
-      case 'sphere':
-        this.world.addCollider({ type: 'sphere', center: [...spec.center], radius: spec.radius });
-        break;
-      case 'capsule':
-        this.world.addCollider({
-          type: 'capsule',
-          a: [...spec.a],
-          b: [...spec.b],
-          radius: spec.radius,
-        });
-        break;
-    }
+  addCollider(spec: ColliderSpec): ColliderHandle {
+    const collider = this.world.addCollider(
+      spec.type === 'plane'
+        ? { type: 'plane', normal: [...spec.normal], offset: spec.offset }
+        : spec.type === 'sphere'
+          ? { type: 'sphere', center: [...spec.center], radius: spec.radius }
+          : { type: 'capsule', a: [...spec.a], b: [...spec.b], radius: spec.radius },
+    );
+    this.colliders.push({
+      collider,
+      direction: colliderPose(spec).direction,
+      rotation: [0, 0, 0, 1],
+    });
+    return { id: this.colliders.length - 1 };
+  }
+
+  moveCollider(handle: ColliderHandle, spec: ColliderSpec): void {
+    const c = this.colliders.at(handle.id);
+    if (!c || spec.type === 'plane') return; // the floor stays where it is
+    const { center, direction } = colliderPose(spec);
+    // NeDO poses a capsule by its midpoint and its turn since it was added. The turn is built up
+    // frame by frame: straight from the rest direction it flips once the capsule points the other
+    // way, and the cloth would see the capsule whip round.
+    c.rotation = multiply(rotationBetween(c.direction, direction), c.rotation);
+    c.direction = direction;
+    c.collider.setTransform([...center], spec.type === 'capsule' ? [...c.rotation] : undefined);
+  }
+
+  movePins(cloth: ClothHandle, positions: Float32Array): void {
+    const c = this.cloths.get(cloth.id);
+    if (!c) return;
+    if (positions.length !== 3 * c.pinned.length)
+      throw new Error('movePins: one position per pinned vertex');
+    c.body.setPinTargets(c.pinned, positions);
   }
 
   step(frameDt: number): void {

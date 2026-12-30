@@ -109,7 +109,10 @@ test('the cloth on the right can be dragged', async ({ page }) => {
 async function expectFabrics(page: Page, engine: string, left: string, right: string) {
   await expect(page.locator('stage-overlay .tag')).toHaveText([left, right]);
   await expectEngineRunning(page, engine);
-  // Same garment, same size: the same mesh in both fabrics (a new one takes a frame to read back).
+  // Same garment, same size: the same mesh in both fabrics (a new one takes a frame to read back),
+  // but for chiffon on Veil, whose mesh is finer (`capabilities.meshDetail`).
+  const finer = (fabric: string) => engine === 'veil' && fabric === 'Chiffon';
+  const expected = Math.sign(Number(finer(left)) - Number(finer(right)));
   const vertices = () =>
     page.evaluate(() => [
       window.cloth!.positions()?.length ?? 0,
@@ -118,7 +121,7 @@ async function expectFabrics(page: Page, engine: string, left: string, right: st
   await expect
     .poll(async () => {
       const [mine, twin] = await vertices();
-      return mine > 0 && mine === twin;
+      return mine > 0 && twin > 0 && Math.sign(mine - twin) === expected;
     })
     .toBe(true);
   expect(await engines(page)).toEqual([engine, null]);

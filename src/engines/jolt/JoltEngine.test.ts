@@ -7,7 +7,7 @@ import { DRESS_FORM } from '../../scene/dressForm';
 import { createDisplays } from '../../scene/displays';
 import { deepestPenetration } from '../../../test/geometry';
 import { crossingEdges } from '../../../test/selfIntersection';
-import type { ClothSpec } from '../types';
+import type { ClothSpec, ColliderSpec, Vec3 } from '../types';
 import { createJoltEngine, type JoltEngineOptions } from './JoltEngine';
 
 const ANCHOR = [0, 1.75, 0] as const;
@@ -154,6 +154,133 @@ describe('Jolt engine', () => {
     expect(await worstInWind(hoodie.shearEdges)).toBeLessThan(1.55);
     // Two 4 s simulations: about 3 s on an M1.
   }, 60_000);
+});
+
+/** `p` turned `yaw` radians about the vertical axis. */
+function turn(p: Vec3, yaw: number): Vec3 {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  return [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]];
+}
+
+function turnCollider(c: ColliderSpec, yaw: number): ColliderSpec {
+  if (c.type === 'capsule') return { ...c, a: turn(c.a, yaw), b: turn(c.b, yaw) };
+  return c.type === 'sphere' ? { ...c, center: turn(c.center, yaw) } : c;
+}
+
+describe('Jolt engine, with what the cloth hangs on moving', () => {
+  it('carries the slip along when its pins move, without stretching it', async () => {
+    const { engine, slip, cloth } = await setup();
+    run(engine, 1);
+    // A hanger carried 60 cm to the side in a second.
+    const pins = new Float32Array(3 * slip.pinned.length);
+    let worst = 0;
+    for (let frame = 1; frame <= 60; frame++) {
+      slip.pinned.forEach((v, k) => {
+        pins.set(slip.positions.subarray(3 * v, 3 * v + 3), 3 * k);
+        pins[3 * k] += 0.01 * frame;
+      });
+      engine.movePins(cloth, pins);
+      engine.step(1 / 60);
+      worst = Math.max(worst, worstEdge(engine.latestPositions(cloth)!, slip));
+    }
+    // The whole slip went with them, and is left swinging about a point 60 cm over.
+    let meanX = 0;
+    for (let frame = 0; frame < 240; frame++) {
+      engine.step(1 / 60);
+      const pos = engine.latestPositions(cloth)!;
+      for (let i = 0; i < pos.length; i += 3) meanX += pos[i] / (pos.length / 3) / 240;
+      worst = Math.max(worst, worstEdge(pos, slip));
+    }
+    expect(meanX).toBeGreaterThan(0.52);
+    expect(meanX).toBeLessThan(0.68);
+    const pos = engine.latestPositions(cloth)!;
+    slip.pinned.forEach((v, k) => {
+      for (let axis = 0; axis < 3; axis++)
+        expect(pos[3 * v + axis]).toBeCloseTo(pins[3 * k + axis], 5);
+    });
+    // The long-range attachments measure from where the pins are now, so nothing is left behind.
+    // The sudden start and the swing shear the cloth (1.68 on its softest diagonals, as a strong
+    // gust does), no more.
+    expect(worst).toBeLessThan(2);
+    engine.dispose();
+  });
+
+  it('rejects pins that do not match the cloth', async () => {
+    const { engine, cloth } = await setup();
+    expect(() => engine.movePins(cloth, new Float32Array(3))).toThrow();
+    engine.dispose();
+  });
+
+  it('pushes the cloth out of the way of a collider that moves into it', async () => {
+    const { engine, cloth } = await setup();
+    // A ball beside the hanging slip, then moved through where it hangs in half a second.
+    const ball = (x: number): ColliderSpec => ({
+      type: 'sphere',
+      center: [x, 1.2, 0],
+      radius: 0.15,
+    });
+    const handle = engine.addCollider(ball(-0.6));
+    run(engine, 1);
+    for (let frame = 1; frame <= 30; frame++) {
+      engine.moveCollider(handle, ball(-0.6 + 0.02 * frame));
+      engine.step(1 / 60);
+    }
+    run(engine, 1);
+    const pos = engine.latestPositions(cloth)!;
+    expect(
+      deepestPenetration(pos, [{ a: [0, 1.2, 0], b: [0, 1.2, 0], radius: 0.15 }]),
+    ).toBeLessThan(0.01);
+    engine.dispose();
+  });
+
+  it('turns the dress form and the slip pinned to it together', async () => {
+    const engine = createJoltEngine(await initJolt());
+    engine.addCollider({ type: 'plane', normal: [0, 1, 0], offset: 0 });
+    const handles = DRESS_FORM.map((c) => engine.addCollider(c));
+    const garment = createDisplays()[1].buildGarment('nightgown', STYLES[0].params);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(garment.positions.slice(), 3));
+    const cloth = engine.addCloth({ ...garment, fabric: 'satin' }, new THREE.Mesh(geometry));
+    run(engine, 2);
+    // Three quarters of a turn in 3 s, easing in and out, then 2 s to come to rest.
+    const pins = new Float32Array(3 * garment.pinned.length);
+    let yaw = 0;
+    let deepest = 0;
+    let worst = 0;
+    for (let frame = 1; frame <= 180; frame++) {
+      yaw = 0.75 * Math.PI * (1 - Math.cos((Math.PI * frame) / 180));
+      const turned = DRESS_FORM.map((c) => turnCollider(c, yaw));
+      turned.forEach((c, i) => engine.moveCollider(handles[i], c));
+      garment.pinned.forEach((v, k) => {
+        const rest = garment.positions.subarray(3 * v, 3 * v + 3);
+        pins.set(turn([rest[0], rest[1], rest[2]], yaw), 3 * k);
+      });
+      engine.movePins(cloth, pins);
+      engine.step(1 / 60);
+      const pos = engine.latestPositions(cloth)!;
+      deepest = Math.max(deepest, deepestPenetration(pos, turned as typeof DRESS_FORM));
+      worst = Math.max(worst, worstEdge(pos, garment));
+    }
+    expect(deepest).toBeLessThan(0.015);
+    expect(worst).toBeLessThan(2);
+    run(engine, 2);
+    const pos = engine.latestPositions(cloth)!;
+    const turned = DRESS_FORM.map((c) => turnCollider(c, yaw));
+    expect(deepestPenetration(pos, turned as typeof DRESS_FORM)).toBeLessThan(0.01);
+    expect(worstEdge(pos, garment)).toBeLessThan(1.25);
+    expect(crossingEdges(pos, garment.triangles)).toBe(0);
+    // It went round with the form: the garment's rest shape, turned, is where it hangs again.
+    let off = 0;
+    for (let i = 0; i < pos.length; i += 3) {
+      const rest = turn(
+        [garment.positions[i], garment.positions[i + 1], garment.positions[i + 2]],
+        yaw,
+      );
+      off = Math.max(off, Math.hypot(pos[i] - rest[0], pos[i + 2] - rest[2]));
+    }
+    expect(off).toBeLessThan(0.15);
+    engine.dispose();
+  }, 30_000);
 });
 
 /** The longest edge of the mesh over its rest length. */

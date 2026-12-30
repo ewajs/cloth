@@ -62,6 +62,10 @@ at Jolt's frame rate. It is MIT, so the possible commercial build can use it.
   thickness, never under 3 mm). An untangling pass pushes an edge that pierces a nearby triangle
   back out, except right at seams (an edge end within two edges of the triangle's corners), where
   parts are sewn together.
+- **Finer chiffon.** The bending floor (`bendComplianceFloor`, below) makes a coarse mesh stiffer than its
+  fabric, chiffon most of all (55-98×). So Veil asks for chiffon nightgowns and skirts on a mesh 1.35 times finer
+  along each side (`capabilities.meshDetail`), which cuts the extra stiffness by 1.35³, about 2.5
+  times. The other engines, and the chiffon shirt, keep the usual mesh.
 - **Structured parts** (collars, cuffs, hoods, the jeans' waistband) bend stiffer by the garment's
   own factors and keep their sewn curvature as their rest shape; the rest of the garment rests flat.
 - **A bending floor.** No fabric bends softer than the mesh can show: bending stiffness is at
@@ -104,29 +108,40 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 - **The hoodie's hood seam:** 30–33 edges cross a triangle near where the hood is sewn to the
   body, at rest and after a pull. They stay put and don't show from the front; the cut or Veil's
   seam rule needs another look.
-- **The maxi on the dress form never comes to rest** in satin or chiffon. Its hem keeps swinging in
-  place, its folds opening and closing: 3.5–4.7 cm/s on average 14 s after load, 14 cm/s or more at its fastest
-  points, and still 1.9–3.9 cm/s at 30 s in two runs (Jolt slows to 0.5 cm/s by then, NeDO to 0.01 by
-  14 s). Self-collision drives it: with it off, the maxi is at 0.6–0.7 cm/s. It doesn't touch the
-  floor, fps stays at 120, and neither turning untangling off nor frictionless colliders helps. Every other setup measured
-  settles by 14 s: 0.3–1.2 cm/s for the cotton maxi, the long V, slip, chemise, babydoll, tee and
-  hoodie on the form, the jeans, and the slip and the maxi on the hanger, the slip also after a hard
-  pull (M1 Pro, Dec 29, 2026).
-- **Pulled hard and held**, the slip bunches up and the solver takes 45 ms per frame (28 fps); it
-  recovers once let go.
-- **Heaps on the floor**: unpinned cloth crumpled on itself never comes to rest in Veil's own demo.
-  Our garments are pinned, so none falls in a heap.
+- **The satin shirt in the breeze** has moments of 10–32 ms of GPU time, when fps drops as low as 26:
+  16 of 42 one-second readings (median 88 fps). Before Veil `b7d7254` it was 9 of 42 (median 118 fps).
+- **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
+  fps; 36–42 ms and 24 fps before `b7d7254`). It recovers once let go.
+- **Heaps on the floor**: unpinned cloth crumpled on itself still doesn't come to rest in Veil's own
+  demo (Veil's docs/verification.md). Our garments are pinned, so none falls in a heap.
 - **Denim** reads a little limp: one bending pass per substep can't make fine meshes stiffer than
   about 3e-5 N·m.
-- **Presets were tuned by eye** on one machine (M1 Pro), and Veil has not been tried on a phone yet.
+- **Presets were tuned by eye** on one machine (M1 Pro). Veil has not been tried in Cloth on a phone
+  yet, nor have the atomic adds its shaders use since `b7d7254`.
 - Like NeDO it needs WebGPU; without it the demo starts on Jolt.
 
 ### Measured
 
-At pixel ratio 2 on the M1 Pro, Veil alone runs at 120 fps on every garment (112 for the hoodie and
-the satin shirt in the breeze), with 2.4–5.2 ms of GPU time per frame (7.1 ms for the satin shirt
-in the breeze). It passes every physics check in `e2e/physics.e2e.ts` (no sinking into colliders,
-mean stretch under 3%, settling after a drag and in the breeze).
+At pixel ratio 2 on the M1 Pro, Veil alone runs at 110–120 fps with 1.8–6.4 ms of GPU time per frame
+on the maxi, the slip, the shirts and the jeans; the exceptions are the hoodie (about 100 fps) and the satin shirt in the breeze (see Gaps). It passes every
+physics check in `e2e/physics.e2e.ts` (no sinking into colliders, mean stretch under 3%, settling after
+a drag and in the breeze).
+
+**Coming to rest** (Dec 30, 2026). A self-contact used to push its vertex and nothing pushed the other
+layer back, so contacts fed motion in: the satin and chiffon maxi swung at the hem forever. Since
+Veil `b7d7254` each contact pushes both ways. Mean vertex speed (one run each, M1 Pro):
+
+| Setup | Before (`82bc014`) | After (`b7d7254`) |
+| --- | --- | --- |
+| Satin maxi on the form, 14 s / 30 s | 40 / 29 mm/s | 7 / 6 mm/s |
+| Chiffon maxi on the form, 14 s / 30 s | 48 / 37 mm/s | 7 / 5 mm/s |
+| Slip on the hanger, 14 s | 13 mm/s | 7 mm/s |
+| Slip on the form, 14 s | 6 mm/s | 4 mm/s |
+| Jeans, 14 s | 3 mm/s | 3 mm/s |
+| Slip, 6 s after a hard pull | 32 mm/s | 15 mm/s |
+
+After three quick pulls each on the hoodie and the cotton, chiffon and satin shirts on the hanger, at
+most 2 new crossings were left 6 s later.
 
 ## NeDO (WebGPU)
 
@@ -464,3 +479,33 @@ Veil runs the same checks and passes them (see [its section](#veil-webgpu-the-de
 
 The browser tests fail if any point sinks more than 1 cm into a collider or the mean stretch passes
 3%. NeDO's worst edge is a single strap edge next to the pins, sampled mid-swing.
+
+## A form that moves
+
+What the cloth hangs on can move while it runs: `moveCollider(handle, spec)` for each collider and
+`movePins(cloth, positions)` for each cloth's pinned vertices (one point per entry of
+`ClothSpec.pinned`, in that order), both called every frame before `step`. Within that step the
+colliders and pins travel from where they were to where they were sent, a little each substep, so
+the cloth is pushed and carried instead of finding a collider inside it. An engine that can't says
+so (`capabilities.motion`) and takes both calls as nothing.
+
+- **Jolt.** A collider is a static body until it first moves, then a kinematic one: before a
+  frame's substeps it gets the velocity that takes it to its new pose by the last of them
+  (`MoveKinematic`), and it is stopped on the first frame it isn't moved. Jolt's soft-body contacts
+  see a surface in motion, so friction drags the cloth along. Pinned vertices have no mass: each
+  substep they are written a step closer to their target in Jolt's vertex array, the way a grabbed
+  patch is. The long-range attachments measure from wherever the pins are, so they follow (unit
+  tested: a slip carried 60 cm sideways in a second goes with its pins and keeps its lengths).
+- **NeDO.** `collider.setTransform` and `body.setPinTargets`, with the world's
+  `kinematicInterpolation` on, which blends both across a frame's substeps and sweeps contacts
+  along the collider's path.
+- **Veil.** `updateCollider` already moves colliders this way; pins can't move yet (V2 in
+  [backlog.md](backlog.md)), so `capabilities.motion` is false and the form stands still.
+
+A capsule is given by its two ends, which don't say how it has turned about its own axis. Jolt and
+NeDO need a rotation, so the adapters build it up frame by frame as the shortest turn from the
+capsule's last direction to its new one (`src/engines/colliderPose.ts`). From the rest direction
+instead, the shortest turn flips once the capsule points the other way, half a turn in one frame.
+What is lost is spin about the capsule's own axis: a leg turning in place drags the cloth a little
+less than it would.
+
