@@ -139,7 +139,7 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
       params.seatEase,
       smooth(Math.min(1, Math.max(0, (bandBottom - y) / SEAT_EASE_RAMP))),
     );
-    const { halfWidth, halfDepth } = section(frame.shape, y);
+    const { halfWidth, halfDepth } = formSection(frame.shape, y);
     const [a, b] = [halfWidth + ease, halfDepth + ease];
     const points = Array.from({ length: n }, (_, j): Vec3 => {
       const [c, s] = [Math.cos(theta(j)), Math.sin(theta(j))];
@@ -312,7 +312,7 @@ function legRadius(frame: PantsFrame, params: PantsParams, y: number, seamY: num
  * How wide and deep the form is at height `y`, from its middle: rays out from the vertical axis
  * every few degrees, each marched in from far outside until it meets a capsule.
  */
-function section(
+export function formSection(
   capsules: readonly Capsule[],
   y: number,
 ): { halfWidth: number; halfDepth: number } {

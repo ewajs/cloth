@@ -39,47 +39,65 @@ export const PRINTS: readonly PrintId[] = [
   'leopard',
 ];
 
-/** Where the print shows its second color (0 the fabric color, 1 the print color). */
-export function printMask(print: Exclude<PrintId, 'none'>) {
+/**
+ * Where the print shows its second color (0 the fabric color, 1 the print color). `flatCut` prints
+ * on the flat piece the garment is cut from (`GarmentMesh.cut`) instead of around the body.
+ */
+export function printMask(print: Exclude<PrintId, 'none'>, flatCut = false) {
+  const place = flatCut ? onTheCut() : aroundTheBody();
   switch (print) {
     case 'dots':
-      return dotsMask();
+      return dotsMask(place);
     case 'stripes':
-      return stripesMask();
+      return stripesMask(place);
     case 'gingham':
-      return ginghamMask();
+      return ginghamMask(place);
     case 'floral':
-      return floralMask();
+      return floralMask(place);
     case 'leopard':
-      return leopardMask();
+      return leopardMask(place);
   }
 }
 
-/** Height above the hem, in turns (see `GarmentMesh.upTurns`). */
-function turnsUp() {
-  return attribute('upTurns', 'float');
+/** Where a pixel lies on the print, in turns of the body (see the top of this file). */
+interface PrintPlace {
+  /** The position across the print: around the body, or across the flat cut. */
+  readonly across: Node<'float'>;
+  /** The position up the print. */
+  readonly up: Node<'float'>;
+  /** How far `across` goes over one screen pixel. */
+  readonly acrossPerPixel: Node<'float'>;
 }
 
 /**
- * The position around the garment, in the body's turns: 0 to 1 around the body, less around a
- * sleeve (see `GarmentMesh.turnScale`), so a print keeps its size on the sleeves.
+ * A place around the garment: 0 to 1 around the body, less around a sleeve (see
+ * `GarmentMesh.turnScale`), so a print keeps its size on the sleeves; and up from the hem (see
+ * `GarmentMesh.upTurns`).
  */
-function turnAround() {
+function aroundTheBody(): PrintPlace {
   const around = attribute('around', 'vec2');
-  return atan(around.y, around.x)
-    .div(2 * Math.PI)
-    .add(0.5)
-    .mul(attribute('turnScale', 'float'));
+  const turnScale = attribute('turnScale', 'float');
+  return {
+    across: atan(around.y, around.x)
+      .div(2 * Math.PI)
+      .add(0.5)
+      .mul(turnScale),
+    up: attribute('upTurns', 'float'),
+    // Not fwidth of the turn itself: it wraps from 1 to 0 at one side, which would read as a huge
+    // derivative there (see lace.ts).
+    acrossPerPixel: length(fwidth(around))
+      .div(2 * Math.PI)
+      .mul(turnScale),
+  };
 }
 
-/**
- * How many turns around one screen pixel spans. Not fwidth of the turn itself: it wraps from 1 to
- * 0 at one side, which would read as a huge derivative there (see lace.ts).
- */
-function turnPerPixel() {
-  return length(fwidth(attribute('around', 'vec2')))
-    .div(2 * Math.PI)
-    .mul(attribute('turnScale', 'float'));
+/** Meters of a flat cut one turn of the print takes: about the body's girth, as on the rest. */
+const CUT_METERS_PER_TURN = 1.1;
+
+/** A place on the flat piece the garment is cut from (see `GarmentMesh.cut`). */
+function onTheCut(): PrintPlace {
+  const cut = attribute('cut', 'vec2').div(CUT_METERS_PER_TURN);
+  return { across: cut.x, up: cut.y, acrossPerPixel: fwidth(cut.x) };
 }
 
 /** Dots per turn, around and up (2 to 3 cm apart). */
@@ -88,13 +106,13 @@ const DOTS_PER_TURN = 44;
 const DOT_RADIUS = 0.2;
 
 /** 1 inside a dot, 0 between dots, antialiased; rows are staggered by half a spacing. */
-function dotsMask() {
-  const turn = turnAround();
-  const grid = vec2(turn, turnsUp()).mul(DOTS_PER_TURN);
+function dotsMask(place: PrintPlace) {
+  const turn = place.across;
+  const grid = vec2(turn, place.up).mul(DOTS_PER_TURN);
   const stagger = mod(floor(grid.y), 2).mul(0.5);
   const cell = fract(vec2(grid.x.add(stagger), grid.y)).sub(0.5);
   // Antialiasing width in cell units.
-  const aa = fwidth(grid.y).add(turnPerPixel().mul(DOTS_PER_TURN)).mul(0.6);
+  const aa = fwidth(grid.y).add(place.acrossPerPixel.mul(DOTS_PER_TURN)).mul(0.6);
   return float(1).sub(
     smoothstep(float(DOT_RADIUS).sub(aa), float(DOT_RADIUS).add(aa), length(cell)),
   );
@@ -109,9 +127,9 @@ const STRIPE_WIDTH = 0.32;
  * Vertical stripes running down the garment, the classic sleepwear stripe. A whole number per turn,
  * so they meet at the back; when they shrink toward a pixel they fade to their average.
  */
-function stripesMask() {
-  const x = turnAround().mul(STRIPES_PER_TURN);
-  const aa = turnPerPixel().mul(STRIPES_PER_TURN);
+function stripesMask(place: PrintPlace) {
+  const x = place.across.mul(STRIPES_PER_TURN);
+  const aa = place.acrossPerPixel.mul(STRIPES_PER_TURN);
   // Distance from the stripe's center line, which sits in the middle of each unit of x.
   const fromCenter = abs(fract(x).sub(0.5));
   const w = aa.mul(0.6);
@@ -129,10 +147,10 @@ const CHECKS_PER_TURN = 52;
  * rest the fabric color: the three tones of a woven check. When checks shrink toward a pixel the
  * bands fade to their average, so the print never shimmers in the distance.
  */
-function ginghamMask() {
-  const across = turnAround().mul(CHECKS_PER_TURN);
-  const up = turnsUp().mul(CHECKS_PER_TURN);
-  const aaAcross = turnPerPixel().mul(CHECKS_PER_TURN);
+function ginghamMask(place: PrintPlace) {
+  const across = place.across.mul(CHECKS_PER_TURN);
+  const up = place.up.mul(CHECKS_PER_TURN);
+  const aaAcross = place.acrossPerPixel.mul(CHECKS_PER_TURN);
   const aaUp = fwidth(up);
   const vertical = band(across, aaAcross);
   const horizontal = band(up, aaUp);
@@ -178,10 +196,10 @@ function aroundId(id: Node<'vec2'>, perTurn: number) {
  * each nudged off its spot, turned and sized by a hash of its cell, so the print reads as scattered
  * rather than in rows. Each flower's eye shows the fabric color, and buds fill some of the gaps.
  */
-function floralMask() {
-  const grid = vec2(turnAround(), turnsUp()).mul(FLOWERS_PER_TURN);
+function floralMask(place: PrintPlace) {
+  const grid = vec2(place.across, place.up).mul(FLOWERS_PER_TURN);
   // Antialiasing width in cell units.
-  const aa = fwidth(grid.y).add(turnPerPixel().mul(FLOWERS_PER_TURN)).mul(0.6);
+  const aa = fwidth(grid.y).add(place.acrossPerPixel.mul(FLOWERS_PER_TURN)).mul(0.6);
   const disc = (distance: Node<'float'>, radius: Node<'float'>) =>
     float(1).sub(smoothstep(radius.sub(aa), radius.add(aa), distance));
 
@@ -257,10 +275,10 @@ const SPOT_RADIUS = 0.13;
  * nudges, sizes and turns each rosette, so no two match; they may cross into the next cell, so
  * each pixel looks at the four nearest cells and keeps the strongest.
  */
-function leopardMask() {
-  const grid = vec2(turnAround(), turnsUp()).mul(ROSETTES_PER_TURN);
+function leopardMask(place: PrintPlace) {
+  const grid = vec2(place.across, place.up).mul(ROSETTES_PER_TURN);
   // Antialiasing width in cell units.
-  const aa = fwidth(grid.y).add(turnPerPixel().mul(ROSETTES_PER_TURN)).mul(0.6);
+  const aa = fwidth(grid.y).add(place.acrossPerPixel.mul(ROSETTES_PER_TURN)).mul(0.6);
   const below = (value: Node<'float'>, edge: Node<'float'>) =>
     float(1).sub(smoothstep(edge.sub(aa), edge.add(aa), value));
 
@@ -319,7 +337,7 @@ function leopardMask() {
   }
 
   // Small, slightly oval spots on a finer grid, in about a third of its cells, outside rosettes.
-  const spots = vec2(turnAround(), turnsUp()).mul(SPOTS_PER_TURN);
+  const spots = vec2(place.across, place.up).mul(SPOTS_PER_TURN);
   const spotId = floor(spots);
   const sa = hash(spotId, [27.619, 57.583, 31415.9265]);
   const sb = hash(spotId, [91.317, 23.719, 27182.8182]);
