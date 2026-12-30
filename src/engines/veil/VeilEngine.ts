@@ -3,6 +3,7 @@ import {
   MAX_COLLIDERS,
   type GpuWorld,
   type ClothHandle as VeilCloth,
+  type ColliderHandle as VeilColliderHandle,
   type Material,
 } from '@ewajs/veil';
 import type * as THREE from 'three/webgpu';
@@ -13,6 +14,7 @@ import type {
   ClothEngine,
   ClothHandle,
   ClothSpec,
+  ColliderHandle,
   ColliderSpec,
   EngineContext,
   FabricId,
@@ -226,7 +228,7 @@ class VeilEngine implements ClothEngine {
   readonly #world: GpuWorld;
   readonly #backend: Backend;
   readonly #cloths = new Map<number, Bound>();
-  #colliders = 0;
+  readonly #colliders: VeilColliderHandle[] = [];
   #nextId = 0;
   #frame = 0;
 
@@ -288,13 +290,21 @@ class VeilEngine implements ClothEngine {
     this.#cloths.delete(handle.id);
   }
 
-  addCollider(spec: ColliderSpec): void {
+  addCollider(spec: ColliderSpec): ColliderHandle {
     // The legs form needs 32; say so plainly rather than let Veil drop one.
-    if (++this.#colliders > MAX_COLLIDERS)
+    if (this.#colliders.length >= MAX_COLLIDERS)
       throw new Error(`Veil holds at most ${MAX_COLLIDERS} colliders per world.`);
-    const collider = toVeilCollider(spec, COLLIDER_FRICTION);
-    this.#world.addCollider(collider);
+    this.#colliders.push(this.#world.addCollider(toVeilCollider(spec, COLLIDER_FRICTION)));
+    return { id: this.#colliders.length - 1 };
   }
+
+  /**
+   * Nothing moves on Veil yet: it can move colliders (`updateCollider`) but not pins, and a form
+   * turning under a garment pinned in place would wring it (`capabilities.motion` is false).
+   */
+  moveCollider(): void {}
+
+  movePins(): void {}
 
   step(frameDt: number): void {
     this.#world.step(frameDt);

@@ -13,10 +13,10 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done |
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | in progress |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2, C3 |
-| C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | ready |
+| C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
-| C8 | A form that turns and sways, with the garment following | V2 | waiting; the engine interface can be prepared |
+| C8 | A form that turns and sways, with the garment following | V2 | in progress: `moveCollider` and `movePins` work on NeDO and Jolt; the motion itself and Veil (needs V2) next |
 | C9 | A form that walks | V2, C8 | waiting |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | ready |
