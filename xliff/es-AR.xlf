@@ -820,6 +820,32 @@
   <target>Caminar</target>
   <note from="lit-localize">Button: makes the form walk on the spot</note>
 </trans-unit>
+<trans-unit id="sb14b453337bb8059">
+  <source>Copy the code to put this garment on your own page</source>
+  <target>Copiá el código para poner esta prenda en tu página</target>
+</trans-unit>
+<trans-unit id="s50647fa04535eb45">
+  <source>Embed code copied</source>
+  <target>Código para insertar copiado</target>
+</trans-unit>
+<trans-unit id="s3333cb5984d0df4b">
+  <source>Couldn't copy the embed code</source>
+  <target>No se pudo copiar el código para insertar</target>
+</trans-unit>
+<trans-unit id="sc3cfac138ed40eba">
+  <source>Copy embed code</source>
+  <target>Copiar código para insertar</target>
+</trans-unit>
+<trans-unit id="scace301a88231cce">
+  <source>Embed</source>
+  <target>Insertar</target>
+  <note from="lit-localize">Short button label: copies the code to embed this garment in a page</note>
+</trans-unit>
+<trans-unit id="s68302d5fc23333f6">
+  <source>A garment you can move, in 3D</source>
+  <target>Una prenda que podés mover, en 3D</target>
+  <note from="lit-localize">Title of the embedded demo in the copied code, read by screen readers</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

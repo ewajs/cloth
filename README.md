@@ -77,7 +77,8 @@ unexpected console error or warning; a test that expects one declares it with `a
 ## Embedding a garment
 
 `?embed` shows only the garment in its studio, with no panel, for an iframe on another page. It takes
-the same parameters as any link: set a garment up in the demo, copy its link and add `embed`.
+the same parameters as any link: set a garment up in the demo and press **Embed**, which copies
+this code for the garment on show (or copy its link and add `embed`).
 
 ```html
 <iframe

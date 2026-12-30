@@ -1,5 +1,5 @@
 import { devices, type Frame } from '@playwright/test';
-import { expect, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, test, type Page } from './fixtures';
 
 /** Opens a tall page holding the embed view in an iframe, and waits for its cloth to settle. */
 async function openHost(page: Page, query: string): Promise<Frame> {
@@ -48,6 +48,59 @@ test('shows only the garment, in the setup its link names', async ({ page }) => 
   await page.mouse.move(640, 400);
   await page.mouse.wheel(0, 200);
   await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
+});
+
+test('Embed copies an iframe of this look that shows the garment on another page', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Comparing engines and the fit map are left out of an embed, and so is the engine.
+  await page.goto('./?engine=jolt&garment=skirt&fabric=cotton&print=gingham&color=sage&breeze');
+  await expectEngineRunning(page, 'jolt');
+  const panel = page.locator('cloth-panel');
+  await panel.getByRole('button', { name: 'Copy embed code' }).click();
+  await expect(panel.getByRole('button', { name: 'Embed code copied' })).toBeVisible();
+  const code = await page.evaluate(() => navigator.clipboard.readText());
+  const src = `${new URL('./', page.url()).href}?garment=skirt&fabric=cotton&print=gingham&color=sage&breeze&embed`;
+  expect(code).toBe(
+    [
+      '<iframe',
+      `  src="${src.replaceAll('&', '&amp;')}"`,
+      '  title="A garment you can move, in 3D"',
+      '  style="width: 100%; height: 560px; border: 0"',
+      '  loading="lazy"',
+      '></iframe>',
+    ].join('\n'),
+  );
+  await expect(panel.getByRole('button', { name: 'Copy embed code' })).toBeVisible();
+
+  // The code as pasted on someone's page (with the debug switch, for this test to read the cloth).
+  const pasted = code.replace('&amp;embed"', '&amp;embed&amp;debug"');
+  expect(pasted).not.toBe(code);
+  await page.route('**/pasted.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><link rel="icon" href="data:,"><body><h1>My shop</h1>${pasted}</body>`,
+    }),
+  );
+  await page.goto('./pasted.html');
+  const frame = page.frames().find((f) => f !== page.mainFrame())!;
+  await expect
+    .poll(() => frame.evaluate(() => window.cloth?.positions()?.length ?? 0), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  expect(frame.url()).toBe(`${src}&debug`);
+  await expect(frame.locator('canvas#stage')).toBeVisible();
+  await expect(frame.locator('cloth-panel')).toBeHidden();
+  expect(await frame.evaluate(() => window.cloth!.state())).toMatchObject({
+    garment: 'skirt',
+    fabric: 'cotton',
+    print: 'gingham',
+    breeze: true,
+    engine: null,
+  });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: 'test-report/embed-pasted.png' });
 });
 
 test.describe('on a phone', () => {

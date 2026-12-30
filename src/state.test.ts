@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultState,
+  embedState,
   isDebug,
   readState,
   stateToSearch,
   switchGarment,
   withBody,
   withGarment,
+  type AppState,
   type StateOptions,
 } from './state';
 import type { GarmentId } from './garments/garments';
@@ -117,6 +119,34 @@ describe('readState', () => {
     expect(readState('?color=C45A3B', OPTIONS).color).toBe('#c45a3b');
     expect(readState('?color=%23c45a3b', OPTIONS).color).toBe('#c45a3b');
     expect(readState('?color=red', OPTIONS).color).toBe('ivory');
+  });
+});
+
+describe('embedState', () => {
+  it('keeps the garment, its look, its breeze and its motion', () => {
+    const state: AppState = {
+      ...defaultState(OPTIONS),
+      fabric: 'cotton',
+      print: 'gingham',
+      breeze: true,
+      display: 'form',
+      motion: 'turn',
+    };
+    expect(embedState(state)).toEqual(state);
+    expect(stateToSearch(embedState(state), OPTIONS, false, true)).toBe(
+      '?display=form&fabric=cotton&print=gingham&breeze&motion=turn&embed',
+    );
+  });
+
+  it('leaves out the engine, comparisons and the fit map', () => {
+    const state: AppState = {
+      ...defaultState(OPTIONS),
+      engine: 'nedo',
+      compare: 'engines',
+      fit: true,
+    };
+    expect(embedState(state)).toEqual(defaultState(OPTIONS));
+    expect(stateToSearch(embedState(state), OPTIONS, false, true)).toBe('?embed');
   });
 });
 

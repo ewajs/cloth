@@ -23,6 +23,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
 | C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | fixed for every top, in every size. Left: the shirt's collar against its panels over the front of the shoulders (4-8 edges, from 12-14) |
+| C16 | Copy the code to embed what is on show (an `<iframe>` with `?embed` and the look) | C11 | done: an Embed button next to Link; leaves out the engine, comparisons and the fit map. An embed on `engine=nedo` (added by hand) shows no non-commercial note: open |
 | C15 | Recorded clips loop while the form sways or walks | C8, C9 | done: the motion eases to a pace of whole cycles in the clip, the cloth settles in it, then recording starts; the cloth doesn't repeat (24 mm mean off its first frame on Veil's walking skirt), so the last half second fades into the frames before the start |
 
 ## Veil
