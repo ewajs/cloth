@@ -1,4 +1,5 @@
 import type { FabricId } from './engines/types';
+import type { HemStitch, Weave } from './scene/weave';
 
 /**
  * How each fabric looks. How it moves is up to each engine (see its own preset table), because
@@ -34,16 +35,65 @@ export interface Fabric {
    * indigo warp, and faint slubby streaks down the cloth (see `twillShade`).
    */
   readonly twill?: boolean;
+  /** What it is made of, drawn when the camera is close (see `closeUp`). Lace draws its own. */
+  readonly weave?: Weave;
+  /** How its hems are stitched, seen up close; none on lace, whose edge is scalloped. */
+  readonly hem?: HemStitch;
   /** How thick the cloth is, meters (what the eye sees; see `contactThickness` for solvers). */
   readonly thickness: number;
 }
 
+/** Satin's threads, also those of the satin above a lace trim. */
+const SATIN_WEAVE: Weave = { kind: 'satin', perTurn: 1900 };
+
 export const FABRICS: readonly Fabric[] = [
-  { id: 'satin', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, thickness: 0.002 },
-  { id: 'trim', roughness: 0.32, sheen: 1, sheenRoughness: 0.22, trim: 0.11, thickness: 0.002 },
-  { id: 'chiffon', roughness: 0.55, sheen: 1, sheenRoughness: 0.35, sheer: 0.62, thickness: 0.001 },
-  { id: 'modal', roughness: 0.7, sheen: 0.8, sheenRoughness: 0.5, thickness: 0.002 },
-  { id: 'cotton', roughness: 0.92, sheen: 0.5, sheenRoughness: 0.75, thickness: 0.002 },
+  {
+    id: 'satin',
+    roughness: 0.32,
+    sheen: 1,
+    sheenRoughness: 0.22,
+    thickness: 0.002,
+    weave: SATIN_WEAVE,
+    hem: { height: 0.012, rows: 1 },
+  },
+  {
+    id: 'trim',
+    roughness: 0.32,
+    sheen: 1,
+    sheenRoughness: 0.22,
+    trim: 0.11,
+    thickness: 0.002,
+    weave: SATIN_WEAVE,
+  },
+  {
+    id: 'chiffon',
+    roughness: 0.55,
+    sheen: 1,
+    sheenRoughness: 0.35,
+    sheer: 0.62,
+    thickness: 0.001,
+    weave: { kind: 'gauze', perTurn: 1400, strength: 0.7 },
+    hem: { height: 0.005, rows: 1 },
+  },
+  // Modal jersey: a finer, smoother knit than a tee's.
+  {
+    id: 'modal',
+    roughness: 0.7,
+    sheen: 0.8,
+    sheenRoughness: 0.5,
+    thickness: 0.002,
+    weave: { kind: 'knit', perTurn: 1250, strength: 0.6 },
+    hem: { height: 0.014, rows: 1 },
+  },
+  {
+    id: 'cotton',
+    roughness: 0.92,
+    sheen: 0.5,
+    sheenRoughness: 0.75,
+    thickness: 0.002,
+    weave: { kind: 'plain', perTurn: 1500 },
+    hem: { height: 0.012, rows: 1 },
+  },
   { id: 'lace', roughness: 0.6, sheen: 0.9, sheenRoughness: 0.4, lace: true, thickness: 0.002 },
   // Velvet: no gloss on the face, a soft glow at the rim where the eye runs along the pile.
   {
@@ -54,13 +104,39 @@ export const FABRICS: readonly Fabric[] = [
     sheenTint: 0.3,
     pile: true,
     thickness: 0.003,
+    weave: { kind: 'pile', perTurn: 1500 },
+    hem: { height: 0.014, rows: 1 },
   },
   // Cotton jersey (tees): a matte knit with a soft, low sheen.
-  { id: 'jersey', roughness: 0.88, sheen: 0.6, sheenRoughness: 0.7, thickness: 0.002 },
+  {
+    id: 'jersey',
+    roughness: 0.88,
+    sheen: 0.6,
+    sheenRoughness: 0.7,
+    thickness: 0.002,
+    weave: { kind: 'knit', perTurn: 900 },
+    hem: { height: 0.02, rows: 2 },
+  },
   // Fleece (hoodies): brushed and fuzzy, fully matte with a broad, soft sheen.
-  { id: 'fleece', roughness: 0.95, sheen: 0.85, sheenRoughness: 0.85, thickness: 0.004 },
+  {
+    id: 'fleece',
+    roughness: 0.95,
+    sheen: 0.85,
+    sheenRoughness: 0.85,
+    thickness: 0.004,
+    weave: { kind: 'fuzz', perTurn: 1300 },
+  },
   // Denim (jeans): a sturdy matte twill with a dry, low sheen.
-  { id: 'denim', roughness: 0.9, sheen: 0.35, sheenRoughness: 0.8, twill: true, thickness: 0.003 },
+  {
+    id: 'denim',
+    roughness: 0.9,
+    sheen: 0.35,
+    sheenRoughness: 0.8,
+    twill: true,
+    thickness: 0.003,
+    // The yarns the twill's ribs are made of.
+    weave: { kind: 'plain', perTurn: 1300, strength: 0.75 },
+  },
 ];
 
 /**

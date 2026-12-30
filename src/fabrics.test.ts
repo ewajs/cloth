@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contactThickness, fabricById, MIN_CONTACT_THICKNESS } from './fabrics';
+import { contactThickness, FABRICS, fabricById, MIN_CONTACT_THICKNESS } from './fabrics';
 import { flatLayerGap } from './garments/garments';
 
 describe('contact thickness', () => {
@@ -14,4 +14,14 @@ describe('contact thickness', () => {
     expect(flatLayerGap('tee')).toBeCloseTo(0.006);
     expect(flatLayerGap('shirt')).toBeCloseTo(0.006);
   });
+});
+
+describe('weaves', () => {
+  it.each(FABRICS.filter((f) => f.weave))(
+    "$id's threads meet at the back: an even whole number per turn",
+    ({ weave }) => {
+      // Even, because plain weave alternates over and under from one thread to the next.
+      expect(weave!.perTurn % 2).toBe(0);
+    },
+  );
 });

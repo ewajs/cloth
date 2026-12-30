@@ -19,6 +19,7 @@ import { printColor, printMask, type PrintId } from './print';
 import { jeansShade, twillShade } from './denim';
 import { placketShade } from './placket';
 import { ribShade } from './rib';
+import { closeUp, gauzeCover } from './weave';
 
 /**
  * The render mesh for a garment. It shares vertices with the simulation mesh one to one, so engines
@@ -75,6 +76,8 @@ export function applyLook(
   fitTo: readonly ColliderSpec[] | null = null,
 ): void {
   const look = fabricById(fabric);
+  // Prints and threads run on the flat cut of a garment that has one (the skirt).
+  const flatCut = mesh.geometry.hasAttribute('cut');
   const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
   material.color.set(color);
   material.roughness = look.roughness;
@@ -98,6 +101,8 @@ export function applyLook(
     const fabricOpacity =
       pattern === 'sheer'
         ? sheerOpacity(look.sheer ?? 1)
+            .mul(look.weave ? gauzeCover(look.weave, flatCut) : 1)
+            .min(1)
         : pattern === 'none'
           ? null
           : laceOpacity(look.trim);
@@ -121,21 +126,29 @@ export function applyLook(
   // The fit map's colors must match its legend, so velvet's pile shading stays off while it shows.
   const pile = look.pile === true && fitTo === null;
   const twill = look.twill === true && fitTo === null;
+  // What the fabric shows up close; not on the fit map.
+  const weave = fitTo === null ? look.weave : undefined;
   if (
     print !== material.userData.print ||
     fitTo !== material.userData.fitTo ||
     pile !== material.userData.pile ||
-    twill !== material.userData.twill
+    twill !== material.userData.twill ||
+    weave !== material.userData.weave ||
+    look.hem !== material.userData.hem ||
+    look.trim !== material.userData.trim
   ) {
     material.userData.print = print;
     material.userData.fitTo = fitTo;
     material.userData.pile = pile;
     material.userData.twill = twill;
+    material.userData.weave = weave;
+    material.userData.hem = look.hem;
+    material.userData.trim = look.trim;
     const base = fitTo
       ? fitColor(fitTo)
       : print === 'none'
         ? null
-        : mix(colors.base, colors.dot, printMask(print, mesh.geometry.hasAttribute('cut')));
+        : mix(colors.base, colors.dot, printMask(print, flatCut));
     const piled = pile ? pileShade(base ?? colors.base) : base;
     // Denim's twill and slubs, not on the fit map.
     const shaded = twill ? twillShade(piled ?? colors.base) : piled;
@@ -153,8 +166,15 @@ export function applyLook(
         : ribbed;
     // A pair of jeans' topstitching, pockets, button and rivets.
     const pants = mesh.userData.pants as PantsDetails | undefined;
-    material.colorNode =
+    const sewn =
       pants !== undefined && fitTo === null ? jeansShade(pants, buttoned ?? colors.base) : buttoned;
+    // Jeans draw their own seams (above); a rib band has a seam along its top instead of a hem.
+    const sewing = pants
+      ? null
+      : { hem: ribHeight === undefined ? look.hem : undefined, ribHeight };
+    const detail = weave ? closeUp(weave, { sewing, solidAbove: look.trim, flatCut }) : null;
+    material.colorNode = detail ? detail.shade(sewn ?? colors.base) : sewn;
+    material.normalNode = detail ? detail.normal : null;
     material.needsUpdate = true;
   }
 }

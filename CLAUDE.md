@@ -233,7 +233,9 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - the tee is a relaxed drop-shoulder cut: deep folds hang from under the arms, no swing at the
     hem;
   - a second tee style, Fitted (`?garment=tee&style=fitted`): set-in shoulders and a body tapered
-    to the waist, next to the oversized default, on the form and the hanger, in both engines.
+    to the waist, next to the oversized default, on the form and the hanger, in both engines;
+  - close-ups: every fabric shows its weave, knit, pile or fuzz, with seams and hem stitches, and the
+    camera zooms to 0.45 m at the pointer (`src/scene/weave.ts`).
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
     presets were tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's
