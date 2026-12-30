@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Ruler,
   RotateCw,
+  Footprints,
   Rotate3d,
   Thermometer,
   Video,
@@ -111,7 +112,7 @@ const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `robe-change` (detail: FabricId | null), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle` (detail: MotionId, the one pressed), `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -432,7 +433,7 @@ export class ClothPanel extends LitElement {
           ${icon(Wind)}
           ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
         </button>
-        ${this.#motionButton()}
+        ${this.#motionButtons()}
         <button
           class="btn"
           title=${msg('A random style, fabric, print and color')}
@@ -578,32 +579,59 @@ export class ClothPanel extends LitElement {
   }
 
   /**
-   * Sway: the form turns back and forth and the garment follows. An engine that can't move what the
-   * cloth hangs on (`capabilities.maxTurnSpeed` of 0) keeps the button, off, with the reason under it.
+   * The form's motions, one pressed at a time: Sway (it turns back and forth) and, on the legs
+   * form, Walk (it walks on the spot). An engine that can't do one (`capabilities.maxTurnSpeed` or
+   * `maxStrideSpeed` of 0) keeps its button, off, with the reason under them.
    */
-  #motionButton() {
+  #motionButtons() {
     const engine = this.engines.find((e) => e.info.id === this.engineId)?.info;
-    const unavailable = engine !== undefined && engine.capabilities.maxTurnSpeed === 0;
-    return html`<button
+    const cant = (speed: number | undefined) => speed === 0;
+    const cantTurn = cant(engine?.capabilities.maxTurnSpeed);
+    const walks = garmentById(this.garment).form === 'legs';
+    const cantWalk = cantTurn || cant(engine?.capabilities.maxStrideSpeed);
+    const button = (id: MotionId, unavailable: boolean, label: unknown, title: string) =>
+      html`<button
         class="btn"
-        aria-pressed=${this.motion !== null && !unavailable}
+        data-motion=${id}
+        aria-pressed=${this.motion === id && !unavailable}
         aria-disabled=${unavailable || this.#busy ? 'true' : nothing}
         aria-describedby=${unavailable ? 'motion-note' : nothing}
-        title=${unavailable ? nothing : msg('The form turns back and forth, and the garment follows')}
+        title=${unavailable ? nothing : title}
         @click=${() => {
-          if (!unavailable && !this.#busy) this.#emit('motion-toggle', null);
+          if (!unavailable && !this.#busy) this.#emit('motion-toggle', id);
         }}
       >
-        ${icon(Rotate3d)}
-        ${msg('Sway', { desc: 'Button: makes the dress form turn back and forth' })}
-      </button>
-      ${
-        unavailable
+        ${label}
+      </button>`;
+    return html`${button(
+      'turn',
+      cantTurn,
+      html`${icon(Rotate3d)}
+      ${msg('Sway', { desc: 'Button: makes the dress form turn back and forth' })}`,
+      msg('The form turns back and forth, and the garment follows'),
+    )}
+    ${
+      walks
+        ? button(
+            'walk',
+            cantWalk,
+            html`${icon(Footprints)}
+            ${msg('Walk', { desc: 'Button: makes the form walk on the spot' })}`,
+            msg('The form walks on the spot, and the garment moves with its legs'),
+          )
+        : nothing
+    }
+    ${
+      engine && cantTurn
+        ? html`<p class="note motion-note" id="motion-note">
+            ${msg(str`The form can't move on ${engine.name} yet`)}
+          </p>`
+        : engine && walks && cantWalk
           ? html`<p class="note motion-note" id="motion-note">
-              ${msg(str`The form can't move on ${engine.name} yet`)}
+              ${msg(str`The form can't walk on ${engine.name} yet`)}
             </p>`
           : nothing
-      }`;
+    }`;
   }
 
   /**

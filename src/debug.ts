@@ -1,4 +1,5 @@
 import type { ColliderSpec } from './engines/types';
+import type { FormPose } from './scene/formMotion';
 import type { Showcase, ShowcaseSnapshot } from './showcase';
 import type { AppState } from './state';
 import { failureText } from './failureText';
@@ -69,7 +70,7 @@ export interface ClothDebugApi {
   /** How far the camera is from the point it turns around, meters. */
   cameraDistance(): number;
   /** Where the form stands: its turn and lean from rest, radians, or `null` while nothing is loaded. */
-  pose(): { yaw: number; lean: number } | null;
+  pose(): FormPose | null;
   /**
    * Runs the form's motion at `speed` times the turn's own speed, whatever the engines' limits
    * (`maxTurnSpeed`), to find what an engine takes; `null` goes back to the demo's.

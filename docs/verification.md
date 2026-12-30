@@ -31,7 +31,7 @@ console error or warning, a page error, or an HTTP error.
 | `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `embed`       | In an iframe on another page: no panel, the link's setup, an untouched address; the wheel, and a finger beside the cloth, scroll the page; a finger on the cloth pulls it and doesn't |
-| `motion` | Sway: the form turns with the garment on all three engines (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; a speed sweep with `MOTION_SWEEP` |
+| `motion` | Sway: the form turns with the garment on all three engines (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; Walk: the legs form walks with the skirt on all three engines (the same measures, seen from the front and the side), is offered on the legs form only, one motion at a time, and a new garment starts on a standing form; a speed sweep with `MOTION_SWEEP` (`MOTION_KIND=walk` for the walk) |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
 ## Frame rate
@@ -661,3 +661,20 @@ other off, Reset on a turned form, a `?motion=` link under reduced motion, Spani
 
 Not verified: the motion on a real phone; comparing engines, sizes or fabrics while the forms move
 (covered by unit tests of `Showcase` only); a clip recorded while the form moves.
+
+### A form that walks (Dec 30)
+
+`e2e/motion.e2e.ts`, Veil, NeDO and Jolt, the satin skirt on the legs form: the form walks (Walk),
+seen from the front and from the side, nothing goes into the form, no edge over 2.2 times its
+length, it stands straight again when stopped and the cloth comes to rest. The jeans the same way
+in the sweep. Numbers: docs/engines.md, "How fast each engine can walk". Mid-stride screenshots
+looked at from the front and the side, skirt and jeans: thighs and shins in one piece at hip and
+knee, the legs striding inside the skirt, the jeans' legs following theirs, the form hanging from
+its rod with the ankle rods gone. Unit tests cover the geometry: joints stay closed, bones move
+rigidly, neighbouring capsules keep sharing their ends through the walk, the knees never come
+closer sideways than they stand, no ankle reaches the base, and the drawn leg has no step along
+its surface.
+
+Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
+recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
+drawn hip with nothing over it, which every garment on the legs form covers.

@@ -286,7 +286,9 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const color = isCustomColor(state.color)
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
-  const motion = display === 'hanger' ? null : state.motion;
+  // Only a form moves, and only the legs form walks.
+  const walks = display === 'legs';
+  const motion = display === 'hanger' || (state.motion === 'walk' && !walks) ? null : state.motion;
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
   const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;

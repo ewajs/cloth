@@ -1,8 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it, vi } from 'vitest';
-import type { ClothEngine, EngineContext, EngineFactory } from './engines/types';
+import type { ClothEngine, ColliderSpec, EngineContext, EngineFactory } from './engines/types';
 import { styleById } from './garments/styles';
 import { createDisplays } from './scene/displays';
+import { REST_POSE, type FormPose } from './scene/formMotion';
+import { REST_LIMBS } from './scene/formRig';
 import { DROP_HEIGHT } from './opening';
 import { Showcase, type GarmentLook } from './showcase';
 
@@ -21,7 +23,13 @@ function fakeEngine(id: string): ClothEngine {
   return {
     info: {
       id,
-      capabilities: { selfCollision: false, layers: false, evenEdges: true, maxTurnSpeed: 0 },
+      capabilities: {
+        selfCollision: false,
+        layers: false,
+        evenEdges: true,
+        maxTurnSpeed: 0,
+        maxStrideSpeed: 0,
+      },
     } as ClothEngine['info'],
     addCloth: vi.fn(() => ({ id: 1 })),
     removeCloth: vi.fn(),
@@ -324,7 +332,7 @@ describe('Showcase, with a form that moves', () => {
     color: '#ffffff',
     print: 'none',
   } as const;
-  const turned = { yaw: 1, lean: 0.02 };
+  const turned: FormPose = { yaw: 1, lean: 0.02, limbs: REST_LIMBS };
 
   /** Spies in place of the engine's methods these tests watch, with a handle per collider. */
   function spy(engine: ClothEngine) {
@@ -333,6 +341,7 @@ describe('Showcase, with a form that moves', () => {
       addCollider: vi.fn<ClothEngine['addCollider']>(() => ({ id: handles++ })),
       moveCollider: vi.fn<ClothEngine['moveCollider']>(),
       movePins: vi.fn<ClothEngine['movePins']>(),
+      step: vi.fn<ClothEngine['step']>(),
       removeCloth: vi.fn(),
       reset: vi.fn(),
     };
@@ -446,6 +455,79 @@ describe('Showcase, with a form that moves', () => {
     showcase.setPose(turned);
     await showcase.setDisplay(displays[0]);
     expect(on.object.rotation.y).toBe(0);
-    expect(showcase.snapshot()!.pose).toEqual({ yaw: 0, lean: 0 });
+    expect(showcase.snapshot()!.pose).toEqual(REST_POSE);
+  });
+
+  /** A showcase with the skirt on the legs form, on an engine that walks (or only turns). */
+  async function walking(stride = 1) {
+    const ctx = { renderer: { compileAsync: () => Promise.resolve() } } as unknown as EngineContext;
+    const on = createDisplays(1, undefined, 'legs').find((d) => d.id === 'legs')!;
+    const showcase = new Showcase(ctx, new THREE.Scene(), new THREE.PerspectiveCamera(), on, {
+      ...look,
+      garment: 'skirt',
+    });
+    const engine = fakeEngine('fake');
+    Object.assign(engine.info.capabilities, { maxTurnSpeed: 2, maxStrideSpeed: stride });
+    const spies = spy(engine);
+    await showcase.useEngine(fakeFactory(engine));
+    return { showcase, engine, on, ...spies };
+  }
+  const stride: FormPose = {
+    yaw: 0,
+    lean: 0,
+    limbs: { ...REST_LIMBS, hip: [0.3, -0.3], knee: [0.4, 0], float: 1 },
+  };
+  const zOf = (c: ColliderSpec) => (c.type === 'capsule' ? Math.max(c.a[2], c.b[2]) : 0);
+
+  it('bends the legs: thighs and shins move, the pelvis and the pins stay', async () => {
+    const { showcase, on, moveCollider, movePins } = await walking();
+    expect(showcase.maxStrideSpeed).toBe(1);
+    showcase.setPose(stride, 1);
+    const moved = moveCollider.mock.calls.map(([, spec]) => spec);
+    // The floor, then the display's colliders in order: each where its bone went.
+    on.colliders.forEach((rest, i) => {
+      const part = on.rig!.bones[i].part;
+      if (part === 'trunk') expect(moved[i + 1]).toEqual(rest);
+      else expect(moved[i + 1]).not.toEqual(rest);
+    });
+    expect(Math.max(...moved.map(zOf))).toBeGreaterThan(0.1);
+    const rest = showcase.snapshot()!.spec;
+    const pins = movePins.mock.calls[0][1];
+    rest.pinned.forEach((v, k) => expect(pins[3 * k + 2]).toBe(rest.positions[3 * v + 2]));
+    expect(on.object.getObjectByName('hang')!.visible).toBe(true);
+  });
+
+  it('stands the form straight for a new garment, then eases back into the walk', async () => {
+    const { showcase, step, moveCollider } = await walking();
+    // A new engine's garment is on a standing form: no time has passed, so nothing bends yet.
+    showcase.setPose(stride, 0);
+    expect(moveCollider).not.toHaveBeenCalled();
+    showcase.setPose(stride, 1);
+    expect(showcase.snapshot()!.pose.limbs.knee[0]).toBe(0.4);
+    showcase.reset();
+    expect(showcase.snapshot()!.pose.limbs).toBe(REST_LIMBS);
+    // The engine got a step to bring its colliders back under the garment.
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(moveCollider.mock.calls.at(-1)![1]).toEqual(showcase.snapshot()!.colliders.at(-1));
+    showcase.setPose(stride, 0.5);
+    expect(showcase.snapshot()!.pose.limbs.knee[0]).toBeCloseTo(0.2, 12);
+    showcase.setPose(stride, 0.5);
+    expect(showcase.snapshot()!.pose.limbs.knee[0]).toBe(0.4);
+  });
+
+  it('only turns on an engine that cannot walk, and on a form without legs', async () => {
+    const { showcase } = await walking(0);
+    showcase.setPose({ ...stride, yaw: 1 }, 1);
+    expect(showcase.snapshot()!.pose).toEqual({ yaw: 1, lean: 0, limbs: REST_LIMBS });
+    const torso = await moving('form');
+    expect(torso.showcase.maxStrideSpeed).toBe(0);
+    torso.showcase.setPose({ ...stride, yaw: 1 }, 1);
+    expect(torso.showcase.snapshot()!.pose.limbs).toBe(REST_LIMBS);
+  });
+
+  it('keeps the base flat on the floor while the form leans', async () => {
+    const { showcase, on } = await moving('form');
+    showcase.setPose(turned);
+    expect(on.object.getObjectByName('base')!.rotation.z).toBe(-turned.lean);
   });
 });

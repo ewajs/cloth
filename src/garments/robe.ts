@@ -32,6 +32,7 @@ export const DEFAULT_ROBE: TopParams = {
   hemHalfDepth: 0.215,
   armpitDepth: 0.31,
   shoulderPointOut: 0.045,
+  dropped: false, // cut for its larger sizes with these armholes already
   neckHalfWidth: 0.075,
   sleeveLength: 0.28,
   sleeveRadius: 0.085,

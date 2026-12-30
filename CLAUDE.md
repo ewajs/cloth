@@ -35,6 +35,12 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
   (`maxTurnSpeed`, measured in docs/engines.md) and a slower one runs the whole motion slower. Stopped, the form stays where it is; a new
   garment or engine is built where the form stands, so nothing jumps to a pose. The hanger doesn't
   move. Details: docs/architecture.md, "A form that moves".
+- **A form that walks** (C9, Dec 30, 2026): Walk, beside Sway, walks the legs form on the spot
+  (`?motion=walk`, the skirt and the jeans): thighs swing, knees bend, pelvis and chest turn
+  against each other (`scene/formRig.ts`). Walking, the form hangs from a rod from above rather
+  than sliding its feet on the base. A garment is always built on a standing form, which then
+  eases back into its walk. The dress form has no legs yet, so nightgowns and tops don't walk.
+  Details: docs/architecture.md, "A form that walks".
 - **Hosting**: GitHub Pages, deployed from `main` by GitHub Actions. No backend.
 
 ### Agreed on Dec 12, 2026 (first browser run, before the overnight session)

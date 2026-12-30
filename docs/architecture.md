@@ -220,15 +220,48 @@ and the legs form can turn and sway with the garment following; the hanger stays
   "teleport". A showcase whose engine can't move (`capabilities.maxTurnSpeed` of 0; none today) keeps the pose it has and
   remembers the one asked for; the next engine that can starts there.
 
+**A form that walks (`scene/formRig.ts`, Walk in the panel, `?motion=walk`).** The legs form
+walks on the spot, for the skirt and the jeans.
+
+- A pose also has `limbs` (`Limbs`): each thigh swung at its hip, each knee bent, the pelvis and
+  the chest turned against each other, the hips swayed over the standing leg, the arms swung
+  (for forms that get arms later). `walkLimbs(phase)` is a pure function of the walk's clock: one
+  cycle, a step with each leg, every 1.4 s, the second half the first with the sides swapped.
+- `flexPoint(p, bone, limbs, joints)` says where a point of a bone goes: a shin bends at the knee
+  and then goes with its thigh, a thigh swings at the hip and goes with the pelvis, the trunk
+  twists between pelvis and chest. A point at a joint lands in the same place for both bones that
+  meet there, so joints never open. The legs form's capsules each belong to one bone
+  (`legsBones`): the pelvis and the top of each leg, inside it, are the trunk; from the hip joint
+  to the knee the thigh; below it the shin. Limbs bend first, then the whole form makes its rigid
+  move (`posePoint`), so a form can stop mid-turn and walk there.
+- The drawn form bends with them (`flexLegsForm`): the pelvis by the trunk's twist, and each leg's
+  surface by a blend of trunk, thigh and shin over 5 cm either side of the hip joint and the knee,
+  so the surface stays in one piece there. Its vertices are moved on the CPU (about 12,000 a
+  frame) and its normals rebuilt.
+- **The stand.** A form walking on the spot can't stand on rods under its ankles, and feet sliding
+  on a base look wrong. So as the walk eases in (`limbs.float`), the two rods sink into the base
+  and a rod comes down from above to the waist: the form hangs, clearly, its legs free. The base
+  stays on the floor (the jeans' hems still rest on it).
+- Unlike the turn, the walk doesn't stop where it is: turned off, the limbs ease back to standing
+  over 1.5 s while the legs keep their rhythm, so a form never freezes mid-stride.
+- **A garment is always built on a standing form.** It can be turned with the form (a rigid
+  move), not bent with it. So before a garment is built or reset, `Showcase` straightens the form
+  where it stands, gives the engine one short step to bring its colliders there (with the garment
+  that is leaving), builds, and then eases the limbs back into the walk over a second (`supple`).
+  No leg is ever swept through a new garment.
+- How fast: `capabilities.maxStrideSpeed`, the fastest a thigh may swing on an engine, rad/s
+  (docs/engines.md, "A form that walks"). The walk's clock runs slower for an engine that takes
+  less; 0 turns Walk off there, with the reason under the buttons.
+
 What the rest does while the form moves, simplest first:
 
 | | |
 | --- | --- |
 | Pulling the cloth | works as ever: the pointer's target is in the stage's space |
-| Fit map | measures against a form standing still, so it and Sway turn each other off; on a form stopped mid-turn it measures against the form where it stands |
+| Fit map | measures against a form standing still, so it and a motion turn each other off; on a form stopped mid-turn it measures against the form where it stands |
 | Comparing engines, sizes, fabrics | every form makes the same move; one on an engine that can't move stands still |
 | Reset | puts the cloth back at rest on the form where it stands (the garment is built again there) |
-| Save photo, Record clip | capture what is on stage; a clip of a moving form no longer loops seamlessly |
+| Save photo, Record clip | capture what is on stage; while a clip records, the motion runs a whole number of cycles in its 8 s (a little slower), so the clip still loops |
 | Spin | still orbits the camera, on top of the form's own turn |
 | Reduced motion | a `?motion=` link opens with the form still; pressing Sway starts it, as it was asked for |
 
@@ -350,8 +383,10 @@ out, so the cloth never starts inside the form. The body is pushed a layer gap f
 sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
 the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each
 other at the underarms, depending on the size. The armholes also deepen with the size, as the
-shoulders widen (`gradeTop`); at one depth, XL's sides started against the arms. The oversized tee
-still starts with such crossings from size S up. `TopFrame` (from `topFrame` in dressForm.ts) is what
+shoulders widen (`gradeTop`); at one depth, XL's sides started against the arms. The oversized
+tee's body is wider still, so its armholes deepen as fast as the body widens (`TopParams.dropped`),
+and its side folds start a tenth of the body lower than the others (`DRAPE_SIDE_DELAY`): they swell
+outwards right behind the sleeves. `TopFrame` (from `topFrame` in dressForm.ts) is what
 the builder needs of the form: shoulder line and span, the arm's joint, direction and radius, and the
 colliders. `TopParams` is the cut (chest, hem, armhole depth, neckline, sleeve), graded with the
 size. Sleeves get a `turnScale` attribute (their ring's perimeter over the body's), so a print keeps
@@ -408,9 +443,10 @@ a curved shirttail hem and a turned-down collar.
   `TopFrame.collarForm`, only for this, so the collar keeps its shape from the form instead of
   dropping straight down over its stand. The fall runs straight from the
   roll to it, kept outside the stand. A flat cut's shoulder seam is a sharp ridge, higher and
-  flatter than the form's shoulder, so on the hanger the fall of the column over each seam is
+  flatter than the form's shoulder, so the fall of the column over each seam is
   lifted to lie a layer gap (and the margin) above it (`ridge`), instead of dipping under it and
-  crossing it. Extra collar columns beside each seam, lifted less and less, made the rise gradual
+  crossing it. The same lift on the form took the collar's crossings with the panels from 12-14 to
+  4-8; the rest are panel edges cutting between two collar vertices in front of the shoulders. Extra collar columns beside each seam, lifted less and less, made the rise gradual
   but let Jolt's collar ends cross at the throat (6 to 18 edges at rest), so there are none. Cut in the air, the back stood out like a shelf and the
   points stood off the chest; laid on the shirt they lie flat, and they are longer (`point` 1.3)
   so they still reach down the chest. The collar is 8× stiffer than the fabric

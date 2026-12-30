@@ -15,7 +15,18 @@ import type { GarmentId } from './garments/garments';
 import type { GarmentMesh } from './garments/slip';
 import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
 import { isForm, type Display } from './scene/displays';
-import { REST_POSE, poseCollider, posePoints, samePose, type FormPose } from './scene/formMotion';
+import type { Rig } from './scene/formRig';
+import { BASE_NAME } from './scene/dressForm';
+import {
+  REST_POSE,
+  poseCollider,
+  posePoint,
+  posePoints,
+  samePose,
+  sameStand,
+  type FormPose,
+} from './scene/formMotion';
+import { REST_LIMBS, TRUNK, flexCollider, flexPoint, scaleLimbs } from './scene/formRig';
 import { hasBody } from './scene/fitMap';
 import {
   applyLook,
@@ -41,6 +52,8 @@ interface Garment {
   builtIn: FormPose;
   /** How far along +x its form's axis stands (0, or the twin's shift). */
   axisX: number;
+  /** The display the garment is on (the twin's, for the twin's garment). */
+  display: Display;
 }
 
 /** A garment and what goes on stage with it. */
@@ -119,6 +132,10 @@ const STEP_MS_SMOOTHING = 0.05;
 /** Longest step of the drop, seconds: the first frames after loading can hitch, and would skip it. */
 const MAX_DROP_FRAME_S = 1 / 20;
 /** No wind, as moving air. */
+/** How long a form takes to ease from standing straight back into its walk, seconds. */
+const SUPPLE_SECONDS = 1;
+/** The engine step that brings the colliders of a straightened form to where it stands, seconds. */
+const STRAIGHTEN_SECONDS = 1 / 60;
 const STILL_AIR: AirFlow = { velocity: [0, 0, 0], gustiness: 0 };
 
 /**
@@ -183,6 +200,12 @@ export class Showcase {
    * engine that can move them starts there, rather than sweeping them to it in one frame.
    */
   private wanted: FormPose = REST_POSE;
+  /**
+   * How much of the pose's bent limbs the forms take, 0 to 1. A garment is always built on a
+   * standing form (it can be turned with it, not bent with it), so the limbs straighten for that
+   * (`straighten`) and ease back into the walk over `SUPPLE_SECONDS`.
+   */
+  private supple = 1;
   /** The display's and the twin's colliders in `pose`, kept until the pose changes (see `twinColliders`). */
   private posed: { display: readonly ColliderSpec[]; twin: readonly ColliderSpec[] } | null = null;
 
@@ -261,10 +284,13 @@ export class Showcase {
     }
     this.unload();
     if (display !== this.display) this.swapDisplay(display);
-    if (isForm(display.id) && engine.info.capabilities.maxTurnSpeed > 0) {
-      this.pose = this.wanted;
-      this.posed = null;
-    }
+    // A new engine's garment is built on a standing form: turned as asked, limbs straight.
+    this.supple = 0;
+    this.pose =
+      isForm(display.id) && engine.info.capabilities.maxTurnSpeed > 0
+        ? { ...this.wanted, limbs: REST_LIMBS }
+        : { ...this.pose, limbs: REST_LIMBS };
+    this.posed = null;
     this.placeTwin(twin);
     this.poseDisplays();
     let added: ReturnType<Showcase['addGarments']> | null = null;
@@ -346,7 +372,7 @@ export class Showcase {
    * leaving goes back to rest.
    */
   private swapDisplay(display: Display): void {
-    poseObject(this.display.object, REST_POSE);
+    poseDisplay(this.display, REST_POSE);
     this.display.object.removeFromParent();
     if (!isForm(display.id)) this.pose = REST_POSE;
     this.display = display;
@@ -370,7 +396,7 @@ export class Showcase {
       this.twin.display.object.removeFromParent();
       this.twin.display.object.position.x = 0; // displays are cached, and may stand alone later
     }
-    if (this.twin) poseObject(this.twin.display.object, REST_POSE);
+    if (this.twin) poseDisplay(this.twin.display, REST_POSE);
     this.twin = twin;
     this.twinColliders = twin ? shiftColliders(twin.display.colliders, twin.shift) : [];
     this.posed = null;
@@ -395,32 +421,71 @@ export class Showcase {
     return this.loaded?.engine.info.capabilities.maxTurnSpeed ?? 0;
   }
 
+  /** How fast a thigh may swing on this stage, rad/s; 0 where the form can't walk. */
+  get maxStrideSpeed(): number {
+    if (!this.display.rig) return 0;
+    return this.loaded?.engine.info.capabilities.maxStrideSpeed ?? 0;
+  }
+
   /**
    * Moves the form (and the twin's) to `pose`, with everything that goes with it: what is drawn,
    * the engine's colliders and the garments' pins, all by the same move from rest (see
-   * `posePoint`). Call it every frame before `step`; a pose that hasn't changed costs nothing.
-   * Where the forms can't move (`canMove`), it does nothing and they stay as they are.
+   * `flexPoint` and `posePoint`). Call it every frame before `step`, with the frame's `dt` in
+   * seconds; a pose that hasn't changed costs nothing. Where the forms can't move (`canMove`), it
+   * does nothing and they stay as they are; one that can't walk only turns.
    */
-  setPose(pose: FormPose): void {
+  setPose(pose: FormPose, dt = 0): void {
     this.wanted = pose;
     const l = this.loaded;
-    if (!l || !this.canMove || samePose(pose, this.pose)) return;
+    if (!l || !this.canMove) return;
+    this.supple = Math.min(1, this.supple + Math.max(0, dt) / SUPPLE_SECONDS);
+    const limbs = this.maxStrideSpeed > 0 ? scaleLimbs(pose.limbs, this.supple) : REST_LIMBS;
+    this.moveTo({ ...pose, limbs });
+  }
+
+  /** Puts the forms, the engine's colliders and the garments' pins in `pose`. */
+  private moveTo(pose: FormPose): void {
+    const l = this.loaded;
+    if (!l || samePose(pose, this.pose)) return;
     this.pose = pose;
     this.posed = null;
     this.poseDisplays();
     const colliders = this.colliders();
     colliders.forEach((collider, i) => l.engine.moveCollider(l.colliderHandles[i], collider));
     for (const g of garmentsOf(l)) {
-      posePoints(g.restPins, pose, g.axisX, g.pins);
+      this.posePins(g.display, g.restPins, g.axisX, g.pins);
       l.engine.movePins(g.cloth, g.pins);
+    }
+  }
+
+  /**
+   * Stands the forms up straight where they are (turned as they are), before a garment is built
+   * on them: the engine gets one short step to bring its colliders there, with the garment that
+   * is leaving, so the new one never has a leg swept through it.
+   */
+  private straighten(): void {
+    this.supple = 0;
+    const l = this.loaded;
+    if (!l || this.pose.limbs === REST_LIMBS) return;
+    this.moveTo({ ...this.pose, limbs: REST_LIMBS });
+    l.engine.step(STRAIGHTEN_SECONDS);
+  }
+
+  /** The points `rest` of `display`'s trunk (a garment's pins), where the form is now, into `out`. */
+  private posePins(display: Display, rest: Float32Array, axisX: number, out: Float32Array): void {
+    const pose = isForm(display.id) ? this.pose : REST_POSE;
+    for (let i = 0; i < rest.length; i += 3) {
+      let p: Vec3 = [rest[i], rest[i + 1], rest[i + 2]];
+      if (display.rig) p = flexPoint(p, TRUNK, pose.limbs, display.rig.joints, axisX);
+      out.set(posePoint(p, pose, axisX), i);
     }
   }
 
   /** Puts the drawn forms in the current pose (a hanger is never posed). */
   private poseDisplays(): void {
     const pose = isForm(this.display.id) ? this.pose : REST_POSE;
-    poseObject(this.display.object, pose);
-    if (this.twin) poseObject(this.twin.display.object, pose);
+    poseDisplay(this.display, pose);
+    if (this.twin) poseDisplay(this.twin.display, pose);
   }
 
   /** The display's colliders and the twin's, where the forms stand now. */
@@ -428,9 +493,18 @@ export class Showcase {
     if (samePose(this.pose, REST_POSE))
       return { display: this.display.colliders, twin: this.twinColliders };
     const shift = this.twin?.shift ?? 0;
+    const { pose } = this;
+    const posed = (colliders: readonly ColliderSpec[], rig: Rig | undefined, axisX: number) =>
+      colliders.map((c, i) =>
+        poseCollider(
+          rig ? flexCollider(c, rig.bones[i], pose.limbs, rig.joints, axisX) : c,
+          pose,
+          axisX,
+        ),
+      );
     this.posed ??= {
-      display: this.display.colliders.map((c) => poseCollider(c, this.pose)),
-      twin: this.twinColliders.map((c) => poseCollider(c, this.pose, shift)),
+      display: posed(this.display.colliders, this.display.rig, 0),
+      twin: posed(this.twinColliders, this.twin?.display.rig, shift),
     };
     return this.posed;
   }
@@ -512,7 +586,8 @@ export class Showcase {
     const l = this.loaded;
     if (!l) return;
     this.land(l);
-    if (garmentsOf(l).some((g) => !samePose(g.builtIn, this.pose))) {
+    this.straighten();
+    if (garmentsOf(l).some((g) => !sameStand(g.builtIn, this.pose))) {
       this.rebuildGarment();
       return;
     }
@@ -593,6 +668,7 @@ export class Showcase {
   private rebuildGarment(): void {
     const l = this.loaded;
     if (!l) return;
+    this.straighten();
     for (const g of garmentsOf(l)) {
       l.engine.removeCloth(g.cloth);
       disposeMesh(g.mesh);
@@ -674,7 +750,8 @@ export class Showcase {
     garment.pinned.forEach((v, k) =>
       restPins.set(garment.positions.subarray(3 * v, 3 * v + 3), 3 * k),
     );
-    // Built where the form stands now: a rigid move, so the garment's rest lengths are the same.
+    // Built where the form stands now, its limbs straight (see `straighten`): a rigid move, so the
+    // garment's rest lengths are the same.
     const pose = isForm(display.id) ? this.pose : REST_POSE;
     posePoints(garment.positions, pose, shift, garment.positions);
     const posed = this.posedColliders();
@@ -692,7 +769,7 @@ export class Showcase {
     };
     const cloth = engine.addCloth(spec, mesh);
     const pins = posePoints(restPins, pose, shift);
-    return { cloth, spec, mesh, restPins, pins, builtIn: pose, axisX: shift };
+    return { cloth, spec, mesh, restPins, pins, builtIn: pose, axisX: shift, display };
   }
 
   private unload(): void {
@@ -703,9 +780,15 @@ export class Showcase {
   }
 }
 
-/** Turns a drawn form to `pose`, about where its axis meets the floor (see `posePoint`). */
-function poseObject(object: THREE.Object3D, pose: FormPose): void {
-  object.rotation.set(0, pose.yaw, pose.lean, 'YXZ');
+/**
+ * Puts a drawn form in `pose`: its limbs bent (if it has a rig), then turned about where its axis
+ * meets the floor (see `posePoint`). Its round base stays flat on the floor when it leans.
+ */
+function poseDisplay(display: Display, pose: FormPose): void {
+  display.rig?.draw(pose.limbs);
+  display.object.rotation.set(0, pose.yaw, pose.lean, 'YXZ');
+  const base = display.object.getObjectByName(BASE_NAME);
+  if (base) base.rotation.z = -pose.lean;
 }
 
 /** A garment, its twin's and its robe, if any. */

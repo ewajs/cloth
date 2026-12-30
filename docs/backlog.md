@@ -16,13 +16,13 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
 | C6 | The hoodie's hood seam: it was built passing through itself | - | done: 0-5 crossings at rest on Veil and NeDO, 12 on Jolt's form. Flaws: from behind the hood lies open with a square bottom; Veil's hanger drops to 77 fps; Jolt's hanger went from 30 to 60 crossings |
 | C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
-| C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt; the form's base tilts with its lean |
-| C9 | A form that walks | V2, C8 | waiting |
+| C8 | A form that turns and sways, with the garment following | V2 | done on all three engines (Sway, `?motion=turn`). Veil turns at full speed, clean, at 116 fps. Flaws: NeDO drops to 29-42 fps while turning; Jolt turns at half speed and doesn't flare the skirt |
+| C9 | A form that walks | V2, C8 | the legs form walks on all three engines (Walk, `?motion=walk`: the skirt and the jeans), clean at its own pace. Next: legs under the dress form, for nightgowns. Flaws: NeDO drops to 30 fps walking in jeans; the jeans' hems sweep the base |
 | C10 | Layers: an open robe over the slip | - | built, needs a browser run: `?robe` and a Robe row in the panel, over the slip and the long V-neck, on the form, on Veil only (Jolt and NeDO say why not). On Veil's CPU world: nothing crossing at rest from XS to XL. The other styles are wider than the robe and pass through it. Limit: contact is vertex against triangle, so a hard pull can still push an edge through |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | done; not tried on a real phone |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
 | C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | done: drawn without sorting; a far layer's own shading no longer shows through |
-| C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | cut fixed for the hoodie, the shirt and the fitted tee, in every size (unit tests only: needs a browser run before merging). Left: the oversized tee (18 edges at S, more in larger sizes) and the shirt's collar against its panels (12-14) |
+| C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | fixed for every top, in every size. Left: the shirt's collar against its panels over the front of the shoulders (4-8 edges, from 12-14) |
 
 ## Veil
 

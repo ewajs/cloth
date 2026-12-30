@@ -19,6 +19,9 @@ export const VEIL_INFO: EngineInfo = {
     // Clean at 3.3 rad/s on the satin skirt (no crossing edges, 116 fps); at 4.9 it folds onto itself
     // while it turns (46 crossing edges) and recovers. See docs/engines.md, "A form that moves".
     maxTurnSpeed: 3,
+    // Clean at the walk's own pace (1.02 rad/s), skirt and jeans, at 116 fps. See docs/engines.md,
+    // "A form that walks".
+    maxStrideSpeed: 1.05,
   },
   homepage: 'https://github.com/ewajs/veil',
   license: {

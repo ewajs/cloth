@@ -62,8 +62,7 @@ describe.each(TOPS)('the $name', ({ garment, top, minVertices, maxVertices }) =>
     expect(deepestPenetration(tee.positions, capsules)).toBe(0);
   });
 
-  // Not the oversized tee: its wide body still starts through its sleeves (see docs/backlog.md).
-  it.skipIf(garment === 'tee' && !top).each(SIZES)(
+  it.each(SIZES)(
     'starts with its sleeves outside its body, on the form and the hanger, in size $label',
     ({ girth }) => {
       for (const display of createDisplays(girth, undefined, 'arms')) {
