@@ -529,9 +529,11 @@ The hoodie and the satin shirt after the recut (#151), Cloth `ca6a39b`, Veil `96
 
 On a turning form, a chiffon nightgown in the breeze slid round the neck and rode up. More friction on
 the cloth made it worse (at friction 4, 171 degrees of lag and a worst edge of 6.57), which pointed at
-the form's surface: Veil took a capsule's motion from its axis, so the torso's horizontal capsules looked
-still at the front and back. `61d6d4e` counts the turn at each point of the surface. Measured as `6437f1b`, the same solver code. Cloth `ca6a39b`, M1 Pro, Chrome, two runs per version unless noted, 7 s of motion. Lag is
-the most the front neckline (for the skirt, the hem) turned away from the form.
+the form's surface: Veil took a capsule's motion from its axis, so the torso's horizontal capsules
+looked still at the front and back. `61d6d4e` counts the turn at each point of the surface. Measured
+as `6437f1b`, the same solver code. Cloth `ca6a39b`, M1 Pro, Chrome, two runs per version unless
+noted, 7 s of motion. Lag is the most the front neckline (for the skirt, the hem) turned away from
+the form.
 
 | Scene | `96c250e` | `6437f1b` |
 | --- | --- | --- |
@@ -548,6 +550,25 @@ and walking, and the robe over the slip: the skirt still flares and swings, and 
 folds. Left to watch: the satin skirt in the default breeze had 31 crossings for a moment in one run, none
 in the other; the satin slip shows a deep, narrow fold down the back by the stand in the breeze; and the
 neckline still lags 35-50 degrees.
+
+### The stand's pole (Dec 30, 2026)
+
+The pole was only drawn, so the breeze blew the front of a skirt back through it, at the default
+strength too. Now it is a collider. Share of frames in which the pole's axis goes through the cloth,
+before and after; one run each of 7 s, M1 Pro, Chrome, Veil `61d6d4e`:
+
+| Scene | Veil | Veil, turning (Sway) | Jolt | NeDO |
+| --- | --- | --- | --- | --- |
+| Satin slip, default breeze | 55% → 0 | 36% → 0 | 0 → 0 | 2% → 0 |
+| Satin slip, strongest breeze | 83% → 0 | 71% → 0 | 2% → 0 | 62% → 0 |
+| Chiffon maxi, default breeze | 84% → 0 | 72% → 0 | 28% → 0 | 74% → 98% |
+| Chiffon maxi, strongest breeze | 93% → 0 | 95% → 0 | 38% → 0 | 78% → 100% |
+
+The median was 120 fps in every scene, before and after, and the frame-to-frame jitter of the skirt
+and the worst edges stayed about the same (Jolt's satin slip in the strongest breeze went from 1.53
+to 1.61). In the frames looked at on Veil and Jolt the skirt rests on the pole or slides off it.
+On NeDO the maxi's hem gets past the pole and stays caught there, so NeDO isn't given the pole and
+its skirts still blow through it, as before.
 
 ## By hand, in a real browser
 

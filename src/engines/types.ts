@@ -50,7 +50,14 @@ export type ColliderSpec =
   | { readonly type: 'plane'; readonly normal: Vec3; readonly offset: number }
   | { readonly type: 'sphere'; readonly center: Vec3; readonly radius: number }
   /** Static capsule: the segment a-b inflated by radius. */
-  | { readonly type: 'capsule'; readonly a: Vec3; readonly b: Vec3; readonly radius: number };
+  | {
+      readonly type: 'capsule';
+      readonly a: Vec3;
+      readonly b: Vec3;
+      readonly radius: number;
+      /** Part of a form's stand, not of its body: the fit map leaves it out. See `capabilities.stand`. */
+      readonly stand?: true;
+    };
 
 export interface EngineInfo {
   readonly id: string;
@@ -72,6 +79,11 @@ export interface EngineInfo {
      * crowd (a shirt collar on the hanger). Builders space columns evenly when this is true.
      */
     readonly evenEdges: boolean;
+    /**
+     * Whether cloth rests against something as thin as a form's stand (`ColliderSpec.stand`). Where
+     * it is caught on it instead, the engine isn't given the stand: skirts blow through it.
+     */
+    readonly stand: boolean;
     /**
      * Fabrics to give this engine on a finer mesh, and how many times finer along each side (2 is
      * four times the vertices), where the engine is fast enough and the fabric's folds are smaller

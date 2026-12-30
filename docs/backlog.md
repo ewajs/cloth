@@ -25,6 +25,8 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C14 | Tops built passing through themselves on the form: body against sleeve at the underarms | - | fixed for every top, in every size. Left: the shirt's collar against its panels over the front of the shoulders (4-8 edges, from 12-14) |
 | C15 | Recorded clips loop while the form sways or walks | C8, C9 | done: the motion eases to a pace of whole cycles in the clip, the cloth settles in it, then recording starts; the cloth doesn't repeat (24 mm mean off its first frame on Veil's walking skirt), so the last half second fades into the frames before the start (#150). Flaws: mid-fade the hem shows a faint double edge; looked at only for the walking skirt on Veil, not the sway, NeDO, Jolt or a phone |
 | C16 | Copy the code to embed what is on show (an `<iframe>` with `?embed` and the look) | C11 | done: an Embed button next to Link; leaves out the engine, comparisons and the fit map. An embed running NeDO (`engine=nedo` added by hand) shows its non-commercial note in a small line at the bottom corner (#154). Flaws: on desktop the button wraps to its own line; the note going away after a fallback to Jolt is unit tested only |
+| C17 | A skirt blown back through the dress form's pole | - | done on Veil and Jolt: the pole is a collider. Left: NeDO, where a chiffon maxi's hem gets past it and stays caught, so NeDO isn't given the pole and its skirts still blow through it; at the largest sizes the widest edges of the mesh may still show a sliver of pole. Turning was only compared on Veil |
+| C18 | Thin pale lines along some fold edges of the satin skirts | - | seen on the live page at 1400x900, Veil: `?garment=skirt&motion=walk` (wine) and `?garment=skirt&print=gingham&color=sage&motion=turn`, about 5 s in, and faintly on the satin slip in the breeze. Not looked into |
 
 ## Veil
 
@@ -35,7 +37,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | V3 | Steady cost under load | a slip in a hard pull drops to about 50 fps on the M1 Pro, the satin shirt in the breeze fell to 26-60 for moments on older pins (lowest 107 on `1629991`); a heap to 34 fps on the iPhone 15 Pro |
 | V4 | Stiffer bending for one cloth | denim hangs limp |
 | V5 | Two cloths resting on each other | C10. Already there: self-collision covers the world's other cloths. What would help is edge-against-edge contact, so thin straps don't need the robe held 8-12 mm off |
-| V6 | A chiffon nightgown on a turning form (Sway) in the breeze rode up around the neck | done (Veil `61d6d4e`: a turning capsule carries the cloth around). In the strongest breeze the maxi's neckline now rides up 1.2 cm instead of 7, and its worst edge is 1.47× instead of 1.96×. The neckline still lags the form by 35-50 degrees. The test left out of `motion` goes back in once it has run on this pin |
+| V6 | A chiffon nightgown on a turning form (Sway) in the breeze rode up around the neck | done (Veil `61d6d4e`: a turning capsule carries the cloth around). In the strongest breeze the maxi's neckline now rides up 1.2 cm instead of 7, and its worst edge is 1.47× instead of 1.96×. The neckline still lags the form by 35-50 degrees. `motion` checks it on every engine |
 
 ## How the two sessions work together
 
