@@ -164,11 +164,11 @@ atomic:
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 637 unit tests, build) passes.
+- `npm run check` (format, i18n, lint, types, 639 unit tests, build) passes.
 - Every e2e spec ran on `main` on Dec 30, 2026 (M1 Pro, both projects), in chunks over two commits
   (which ran where: docs/verification.md, "The full run"). All passed but one new test: on Veil, a
   chiffon maxi on a turning form in the strongest breeze stretched an edge to 2.23× against a limit
-  of 2.2× (backlog V6). Later changes, such as the form that walks, ran only their own specs.
+  of 2.2× (backlog V6). Later changes, such as the forms that walk, ran only their own specs.
 - Per PR only the specs covering the change run; the full suite runs on `main` every few merges.
 - Done since the first browser run:
   - stage, themes and smooth dress form;

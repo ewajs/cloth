@@ -487,7 +487,7 @@ limit of 2.2. Nothing went into the form, and it ran at 116 fps or more. The cau
 (docs/backlog.md, V6). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
 
 Not covered by this run:
-- anything merged after `456a81c`, such as the form that walks (#146), beyond each PR's own specs;
+- anything merged after `456a81c`, such as the forms that walk (#146, #147), beyond each PR's own specs;
 - the satin shirt's fps in the breeze and the slip's in a hard pull on Veil `e60d7bf`: the figures in
   docs/engines.md are from `b7d7254`;
 - Veil's atomic adds, and its limit on substeps when the GPU is slow, on an iPhone.
