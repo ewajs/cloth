@@ -18,7 +18,7 @@ console error or warning, a page error, or an HTTP error.
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); starts on Veil; the engines listed Veil, NeDO, Jolt and switched live; credits, with Veil's MIT license |
 | `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; zooming in to every kind of weave; the settings gear swaps the panel and focus follows |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
-| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
+| `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, the jeans and the skirt in theirs, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
 | `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
 | `recovery`    | Veil (and NeDO) failing at startup falls back to Jolt; NeDO failing on a switch keeps Jolt; Veil failing after its GPU buffers exist still falls back to Jolt; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
@@ -64,6 +64,7 @@ time, 1400 × 900. GPU is Veil's solver time per frame from timestamp queries (t
 | Shirt, hanger | 120 (4.8) | 120 (4.3) | 96, breeze 87 | 120 |
 | Satin shirt, hanger | 120 (5.2) | 112 (7.1) | 96, breeze 84 | 120 |
 | Jeans, legs form | 120 (2.5) | 120 (2.9) | 86, breeze 90 | 120 |
+| Skirt, legs form (Dec 30) | 120 (2.1-3.5) | not measured | 56-77 | 120 |
 
 Veil's untangling costs 0–2 ms of GPU time (4 ms on the satin shirt in the breeze). Veil has not
 been measured on a phone, in Safari or in Firefox yet; `?debug` on the device shows its fps and GPU
@@ -556,3 +557,19 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
 - **A Windows GPU.** Linux was tried (see Frame rate): NeDO there is limited by Chrome.
 - **Screen readers.** The controls use native buttons, radios and `aria-pressed`, and e2e finds
   them by role and label, but no one has listened to them with VoiceOver or NVDA.
+
+### The skirt (Dec 30)
+
+About 2,500 vertices. Read once per fabric, 10 s after load, at pixel ratio 2 on the M1 Pro, with
+other work running on the machine (NeDO's fps is likely lower for it):
+
+| Engine | Speed at rest (cm/s) | Crossing edges | Worst edge | fps |
+| --- | --- | --- | --- | --- |
+| Veil | 0.4-0.9 | 0, jersey 1 | 1.12, jersey 1.22 | 119-120 |
+| NeDO | 0.03-0.2 | 0 | 1.05 | 56-77 |
+| Jolt | 0.3-1.0 | 0, satin 6, velvet 15, jersey 17 | 1.21 | 120 |
+
+Looked at from the front, the side and the back in satin, cotton, chiffon, velvet and jersey: broad
+folds from the hips to the hem on all three. Veil flares the most, NeDO hangs narrower. Known flaws:
+chiffon shows stepped bands where its folds overlap (backlog C13), and Jolt's fold edges are
+slightly scalloped.

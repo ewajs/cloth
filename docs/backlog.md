@@ -15,12 +15,13 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2 |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | ready |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
-| C7 | A flared skirt, the garment that shows spin best | - | ready |
+| C7 | A flared skirt, the garment that shows spin best | - | done (`?garment=skirt`); it spins with C8 |
 | C8 | A form that turns and sways, with the garment following | V2 | waiting; the engine interface can be prepared |
 | C9 | A form that walks | V2, C8 | waiting |
 | C10 | Layers: an open robe over the slip | V5 | waiting |
 | C11 | An embed view: only the garment, no panel (`?embed`) | - | ready |
 | C12 | Phones: measure Cloth itself on the iPhone 15 Pro, then tune | V3 | needs the owner's phone |
+| C13 | Chiffon's overlapping folds: where two layers of the same garment cross on screen, stepped bands show (blended in triangle order); clearest on the skirt's sides | - | ready |
 
 ## Veil
 

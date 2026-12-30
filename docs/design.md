@@ -60,7 +60,7 @@ the subject, everything else is quiet. Values live in code as named constants (s
   never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
   metal pole and a base. For tops the form has arms held out in an A-pose, jersey-covered tapered
   limbs rounded at the wrists, like a display mannequin's.
-- **Legs form**, for trousers: the same jersey from just above the waist to the ankles, the legs a
+- **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
   into the thigh with no step. It is framed tall, like the maxi on the dress form.
@@ -72,7 +72,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;
   cotton, satin and chiffon for the shirt, plain, striped or gingham; denim (matte, a dry low sheen)
-  for the jeans, plain or striped.
+  for the jeans, plain or striped; satin, chiffon, cotton, jersey and velvet for the skirt, in any
+  print and swatch, wine first (ivory on the ivory form hid its folds).
 - **Weaves up close** (`src/scene/weave.ts`; each fabric's `weave` and `hem` in `fabrics.ts`). Zoom
   in and every fabric shows what it is made of, computed in the shader like lace and prints:
 
@@ -96,6 +97,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
     across them, as real satin's does.
   - They follow the cloth, on the coordinates prints use (`around`, `upTurns`), an even whole number
     per turn so the weave meets at the back. Pile and fuzz use noise on the rest pose instead.
+    The skirt's threads run straight across the flat piece it is cut from, like its prints, so
+    they keep their size down to its wide hem and cross the folds on the bias.
   - **Fading:** a structure shows fully at 5 pixels per thread and is gone at 2.4, so it never
     shimmers, and from the default distance the garment looks as it did before. The pixel's size on
     the cloth comes from the distance, the lens and the angle. `fwidth` would be simpler, but it is
