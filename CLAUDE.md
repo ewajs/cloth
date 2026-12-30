@@ -160,14 +160,16 @@ atomic:
   gone or says it is done, never on age alone: a full e2e can take that long on a busy machine.
 - Ports: Cloth uses 5391 (dev) and 4417 (e2e preview), Veil 5491 and 4517.
 
-## Verification status (Dec 29, 2026)
+## Verification status (Dec 30, 2026)
 
 Details, measured fps and what is not verified yet: [docs/verification.md](docs/verification.md).
 
-- `npm run check` (format, i18n, lint, types, 472 unit tests, build) passes; in the full local e2e
-  on the Veil branch (Dec 29, 2026, M1 Pro, both projects) 213 of 215 tests passed, and the other
-  two, stale expectations in the `polish` spec, pass since they were corrected. Per PR only the
-  specs covering the change run; the full suite runs on `main` every few merges.
+- `npm run check` (format, i18n, lint, types, 637 unit tests, build) passes.
+- Every e2e spec ran on `main` on Dec 30, 2026 (M1 Pro, both projects), in chunks over two commits
+  (which ran where: docs/verification.md, "The full run"). All passed but one new test: on Veil, a
+  chiffon maxi on a turning form in the strongest breeze stretched an edge to 2.23× against a limit
+  of 2.2× (backlog V6). Later changes, such as the form that walks, ran only their own specs.
+- Per PR only the specs covering the change run; the full suite runs on `main` every few merges.
 - Done since the first browser run:
   - stage, themes and smooth dress form;
   - NeDO drape fixed: straps no longer over-stretched; real time at 120 fps instead of 26 at half
@@ -252,9 +254,8 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     not under `?debug`, reduced motion, comparisons, the fit map or a moving form).
 - Known gaps:
   - Veil (the default) has not been tried in Cloth on a real phone, Safari or Firefox yet; its
-    presets were tuned by eye on the M1 Pro; the hoodie keeps 30–33 crossings at the hood seam's
-    junction; the satin shirt drops
-    to 26-60 fps for moments in the breeze (docs/engines.md);
+    presets were tuned by eye on the M1 Pro; the satin shirt drops to 26-60 fps for moments in the
+    breeze (docs/engines.md);
   - NeDO runs at 82–116 fps at pixel ratio 2 on the M1 Pro (lace and chiffon slowest; the hoodie
     79–88, the shirt 81–89);
   - only the owner's iPhone has been tried among real phones; no Android, desktop Safari or

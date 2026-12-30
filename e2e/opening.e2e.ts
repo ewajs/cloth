@@ -38,6 +38,26 @@ test('a press before the gust calls it off', async ({ page }) => {
   expect(await sway(page, 4000)).toBeLessThan(0.01);
 });
 
+test('the drag hint waits for the gust to pass', async ({ page }) => {
+  await page.goto('./?debug&opening');
+  await landed(page, 'veil');
+  const hint = page.locator('stage-overlay').getByRole('note');
+  await page.waitForTimeout(2500); // the gust is blowing
+  await expect(hint).toBeHidden();
+  await expect(hint).toBeVisible({ timeout: 5000 });
+});
+
+test('a shared link opens its own setup, dropping in, and keeps its address', async ({ page }) => {
+  await page.goto('./?debug&opening&garment=skirt&fabric=cotton&breeze=1.2&wind=180');
+  await landed(page, 'veil');
+  const state = await page.evaluate(() => window.cloth!.state());
+  expect(state).toMatchObject({ garment: 'skirt', fabric: 'cotton', breeze: true });
+  await expect(page).toHaveURL(/garment=skirt&fabric=cotton&breeze=1\.2&wind=180/);
+  // The gust passes; the breeze the link asked for keeps blowing.
+  await page.waitForTimeout(6000);
+  expect(await sway(page, 5000)).toBeGreaterThan(0.005);
+});
+
 test('with reduced motion the garment is simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./?debug&opening');
