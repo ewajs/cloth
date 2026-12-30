@@ -9,8 +9,8 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 
 | # | Item | Needs from Veil | State |
 | --- | --- | --- | --- |
-| C1 | Compare two fabrics side by side: same garment, same breeze | - | in progress |
-| C2 | Wind you control: strength, direction, a gust | - | in progress |
+| C1 | Compare two fabrics side by side: same garment, same breeze | - | done (#129) |
+| C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done |
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | in progress |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2, C3 |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | ready |

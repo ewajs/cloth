@@ -2,7 +2,7 @@
 
 A generic nightgown, a T-shirt, a hoodie, a button-up shirt and a pair of jeans simulated as real cloth, live in the browser, with a switch
 between cloth engines: drag it, change the style, fabric, print and color, put it on a hanger, a dress form or a legs form in sizes
-XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, let a breeze blow, and compare how each engine drapes it, one at a time or side by side.
+XS to XL, try it on your own measurements, see where it fits with a fit map and compare two sizes or two fabrics, set the wind's strength and direction, and compare how each engine drapes it, one at a time or side by side.
 Save a product photo, record a looping clip, or copy a link to the exact setup. Light and dark, English and Spanish,
 desktop and phone.
 
@@ -66,7 +66,7 @@ npm run i18n:build    # then regenerate src/generated/
 
 Any setup can be shared as a link, e.g.
 `?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=floral&color=blush` (add `&compare` for
-two engines side by side, `&compare=nedo` to name the one on the right, or a fabric, `&compare=denim`, for two fabrics on one engine). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
+two engines side by side, `&compare=nedo` to name the one on the right, or a fabric, `&compare=denim`, for two fabrics on one engine). `breeze` turns the wind on: `breeze=1.5&wind=90` sets its strength and where it blows (degrees from above, 0 to the right, 90 away). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`

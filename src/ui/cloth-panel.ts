@@ -23,6 +23,7 @@ import {
 import type { FabricId } from '../engines/types';
 import { COLORS, swatches, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
+import { DEFAULT_WIND, type Wind as WindSetting } from '../scene/breeze';
 import type { DisplayId } from '../scene/displays';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { comparedSize, recommendSize, type Body } from '../garments/body';
@@ -51,6 +52,7 @@ import './credits-dialog';
 import './engine-picker';
 import './swatch-picker';
 import './try-on-dialog';
+import './wind-controls';
 
 export type { EngineOption } from './engine-picker';
 
@@ -97,7 +99,7 @@ const TAP_SLOP_PX = 8;
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -110,6 +112,7 @@ export class ClothPanel extends LitElement {
     displayId: { attribute: false },
     spinning: { attribute: false },
     breezing: { attribute: false },
+    wind: { attribute: false },
     linkStatus: { attribute: false },
     canRecord: { attribute: false },
     recording: { attribute: false },
@@ -141,6 +144,8 @@ export class ClothPanel extends LitElement {
   declare spinning: boolean;
   /** Whether the breeze is blowing. */
   declare breezing: boolean;
+  /** How hard and which way it blows. */
+  declare wind: WindSetting;
   /** Set briefly after Copy link, to confirm it (or say it failed) on the button. */
   declare linkStatus: LinkStatus;
   /** Whether this browser can record a video of the canvas. */
@@ -191,6 +196,7 @@ export class ClothPanel extends LitElement {
     this.displayId = null;
     this.spinning = false;
     this.breezing = false;
+    this.wind = DEFAULT_WIND;
     this.linkStatus = 'idle';
     this.canRecord = false;
     this.recording = null;
@@ -412,6 +418,7 @@ export class ClothPanel extends LitElement {
           ${icon(Dices)} ${msg('Shuffle', { desc: 'Button: dresses the garment in a random look' })}
         </button>
       </div>
+      ${this.breezing ? html`<wind-controls .wind=${this.wind}></wind-controls>` : nothing}
       <!-- Sharing fits one row with short visible words; each accessible name contains its word
         (label in name), so voice control and Playwright find "Save photo" or just "photo". -->
       <div class="actions">
