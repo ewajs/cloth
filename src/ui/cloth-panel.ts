@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Ruler,
   RotateCw,
+  Rotate3d,
   Thermometer,
   Video,
   Wind,
@@ -25,6 +26,7 @@ import { COLORS, swatches, type ColorChoice } from '../fabrics';
 import { LOCALES, type Locale } from '../i18n';
 import { DEFAULT_WIND, type Wind as WindSetting } from '../scene/breeze';
 import type { DisplayId } from '../scene/displays';
+import type { MotionId } from '../scene/formMotion';
 import { DEFAULT_SIZE, SIZES, type SizeId } from '../garments/sizes';
 import { comparedSize, recommendSize, type Body } from '../garments/body';
 import type { CompareMode } from '../state';
@@ -99,7 +101,7 @@ const TAP_SLOP_PX = 8;
  * (detail: GarmentId), `display-change`
  * (detail: display id), `style-change` (detail: StyleId), `tee-style-change` (detail: TeeStyleId), `size-change` (detail: SizeId), `fabric-change` (detail: FabricId), `print-change` (detail: PrintId),
  * `color-change` (detail: ColorChoice), `theme-change` (detail: ThemePreference), `locale-change`
- * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
+ * (detail: Locale), `body-change` (detail: Body | null, from the try-on), `fit-toggle`, `motion-toggle`, `compare-sizes-toggle`, `reset-cloth`, `spin-toggle`, `breeze-toggle`, `wind-change` (detail: Wind), `shuffle`, `copy-link`, `save-photo`, `record-clip`, `compare-toggle`, `versus-change` (detail: engine id, the one compared with), `compare-fabrics-toggle`, `versus-fabric-change` (detail: FabricId, the one compared with).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -126,6 +128,7 @@ export class ClothPanel extends LitElement {
     size: { attribute: false },
     body: { attribute: false },
     fit: { attribute: false },
+    motion: { attribute: false },
     fabric: { attribute: false },
     print: { attribute: false },
     color: { attribute: false },
@@ -172,6 +175,8 @@ export class ClothPanel extends LitElement {
   declare body: Body | null;
   /** Whether the fit map colors the garment by how close it sits to the dress form. */
   declare fit: boolean;
+  /** How the form is moving, or `null` while it stands still. */
+  declare motion: MotionId | null;
   declare fabric: FabricId;
   declare print: PrintId;
   declare color: ColorChoice;
@@ -210,6 +215,7 @@ export class ClothPanel extends LitElement {
     this.size = DEFAULT_SIZE;
     this.body = null;
     this.fit = false;
+    this.motion = null;
     this.fabric = 'satin';
     this.print = 'none';
     this.color = COLORS[0].id;
@@ -410,6 +416,7 @@ export class ClothPanel extends LitElement {
           ${icon(Wind)}
           ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
         </button>
+        ${this.#motionButton()}
         <button
           class="btn"
           title=${msg('A random style, fabric, print and color')}
@@ -488,6 +495,35 @@ export class ClothPanel extends LitElement {
       ?disabled=${this.#busy}
       @pick=${(e: CustomEvent<string>) => this.#emit('versus-change', e.detail)}
     ></chip-group>`;
+  }
+
+  /**
+   * Sway: the form turns back and forth and the garment follows. An engine that can't move what the
+   * cloth hangs on (`capabilities.maxTurnSpeed` of 0) keeps the button, off, with the reason under it.
+   */
+  #motionButton() {
+    const engine = this.engines.find((e) => e.info.id === this.engineId)?.info;
+    const unavailable = engine !== undefined && engine.capabilities.maxTurnSpeed === 0;
+    return html`<button
+        class="btn"
+        aria-pressed=${this.motion !== null && !unavailable}
+        aria-disabled=${unavailable || this.#busy ? 'true' : nothing}
+        aria-describedby=${unavailable ? 'motion-note' : nothing}
+        title=${unavailable ? nothing : msg('The form turns back and forth, and the garment follows')}
+        @click=${() => {
+          if (!unavailable && !this.#busy) this.#emit('motion-toggle', null);
+        }}
+      >
+        ${icon(Rotate3d)}
+        ${msg('Sway', { desc: 'Button: makes the dress form turn back and forth' })}
+      </button>
+      ${
+        unavailable
+          ? html`<p class="note motion-note" id="motion-note">
+              ${msg(str`The form can't move on ${engine.name} yet`)}
+            </p>`
+          : nothing
+      }`;
   }
 
   /**
@@ -996,6 +1032,11 @@ export class ClothPanel extends LitElement {
         display: flex;
         flex-wrap: wrap;
         gap: var(--sp-2);
+      }
+      /* Its own line under the buttons. */
+      .motion-note {
+        flex-basis: 100%;
+        margin: 0;
       }
       /* Read out by screen readers only (the copied link), without taking space. */
       .announce {

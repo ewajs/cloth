@@ -29,6 +29,7 @@ console error or warning, a page error, or an HTTP error.
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
 | `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
+| `motion` | Sway: the form turns with the garment on NeDO and Jolt (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; a speed sweep with `MOTION_SWEEP` |
 | `fallback`    | (`no-webgpu` project) Without WebGPU the demo starts on Jolt, Veil and NeDO explain what they need, and comparing is disabled with a visible reason |
 
 ## Frame rate
@@ -613,3 +614,16 @@ between 2.0 and 3.6 ms from run to run, so only the large differences mean anyth
 
 No crossing edges at 1.35×, and the worst edge is 1.12-1.15. The maxi hangs and blows in soft folds
 where it was broad flat panels. Not measured on a phone.
+
+### A form that moves (Dec 30)
+
+`e2e/motion.e2e.ts`, NeDO and Jolt, the satin skirt on the legs form: the form turns (Sway), the
+pins stay within 5 mm of their place on it, nothing goes into the form, and 7 s after it stops the
+cloth is at rest. Numbers per engine and speed: docs/engines.md, "How fast each engine can turn".
+Mid-turn screenshots looked at on both: the form and the skirt turned together, the skirt flared on
+NeDO and wound into deep folds on Jolt, nothing through the legs. Also checked: the button from the
+keyboard and on the phone sheet, the hanger bringing the form, the fit map and Sway turning each
+other off, Reset on a turned form, a `?motion=` link under reduced motion, Spanish.
+
+Not verified: the motion on a real phone; comparing engines, sizes or fabrics while the forms move
+(covered by unit tests of `Showcase` only); a clip recorded while the form moves.

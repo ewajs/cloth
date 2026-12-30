@@ -62,9 +62,17 @@ export interface ClothDebugApi {
   restPositions(): number[] | null;
   triangles(): number[] | null;
   pinned(): number[] | null;
+  /** Every collider, where it is now (a moving form's colliders move). */
   colliders(): readonly ColliderSpec[];
   /** How far the camera is from the point it turns around, meters. */
   cameraDistance(): number;
+  /** Where the form stands: its turn and lean from rest, radians, or `null` while nothing is loaded. */
+  pose(): { yaw: number; lean: number } | null;
+  /**
+   * Runs the form's motion at `speed` times the turn's own speed, whatever the engines' limits
+   * (`maxTurnSpeed`), to find what an engine takes; `null` goes back to the demo's.
+   */
+  motionSpeed(speed: number | null): void;
 }
 
 declare global {
@@ -80,6 +88,7 @@ export function installDebugApi(
   showcase: Showcase,
   partner: () => Showcase | null,
   cameraDistance: () => number,
+  motion: { speed: number | null },
 ): void {
   const snap = () => showcase.snapshot();
   window.cloth = {
@@ -112,5 +121,9 @@ export function installDebugApi(
     },
     colliders: () => snap()?.colliders ?? [],
     cameraDistance,
+    pose: () => snap()?.pose ?? null,
+    motionSpeed: (speed) => {
+      motion.speed = speed;
+    },
   };
 }
