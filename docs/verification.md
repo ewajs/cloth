@@ -27,7 +27,7 @@ console error or warning, a page error, or an HTTP error.
 | `compare`     | Two engines side by side from a link (`?compare`, `?compare=jolt`) and from the button; "Compare with" picks the right one; picking the left one; choices reach both; dragging the right cloth; turning it off. Two fabrics on one engine from a link (Veil, Jolt) and from the button; following a new fabric, print, size, garment and body; off for the jeans, with the reason |
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
-| `opening`     | On all three engines the first garment drops in, a gust moves it and it comes to rest; a press before the gust calls it off; nothing plays under reduced motion |
+| `opening`     | On all three engines the first garment drops in, a gust moves it and it comes to rest; a press before the gust calls it off; nothing plays under reduced motion; the drag hint waits for the gust to pass; a shared link opens its own setup and keeps its address and its breeze |
 | `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `embed`       | In an iframe on another page: no panel, the link's setup, an untouched address; the wheel, and a finger beside the cloth, scroll the page; a finger on the cloth pulls it and doesn't |
@@ -463,6 +463,34 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
 - **e2e:** 81 of 83 pass (10.9 min). Two fail because NeDO is that slow: Record clip gets about
   3 frames a second (a 350 KB file instead of 10 MB), and the fit map hasn't settled in time
   (4.7 % snug against 5 %). The adapter there has no `shader-f16`, so NeDO runs in fp32.
+
+## The full run (Dec 30, 2026)
+
+Every spec, on the M1 Pro in Chrome, a chunk at a time. It was not one run on one commit: `main` and
+the Veil pin moved while it ran. "New tests" are the ones added in the same PR as this section, plus
+the one that failed, below.
+
+| Chunk | Commit | Veil | Result |
+| --- | --- | --- | --- |
+| Live page, by script: starts on Veil, switches to each engine, the opening and its gust, the skirt turning from a link, `?embed`; no console errors | `86e17c7`, before #143-#145 | `fdb2fb6` | passed |
+| `physics`, all three engines | `86e17c7` | `fdb2fb6` | 180 of 180 |
+| `compare`, `controls`, `embed`, `i18n`, `opening`, `phone`, `polish`, `recovery` | `456a81c` + new tests | `e60d7bf` | 45 of 45 |
+| `motion`, `share`, `slow`, `smoke`, `state`, `try-on`, `veil`, `wind`, `fallback` | `456a81c` + new tests | `e60d7bf` | 43 of 44; the 20 speed sweeps skip unless asked for |
+| `physics` on Veil again, for the new pin | `456a81c` | `e60d7bf` | 60 of 60 |
+| `physics` on NeDO and Jolt again, the hoodie and chiffon only, for the new hood | `456a81c` | - | 18 of 18 |
+
+So NeDO's and Jolt's physics ran on `86e17c7` except for the hoodie and chiffon.
+
+**The one that failed** is a new test, left out of the suite for now: Veil's chiffon maxi on the
+turning form in the strongest breeze. Its worst edge reached 2.23 times its length at rest, against a
+limit of 2.2. Nothing went into the form, and it ran at 116 fps or more. The cause is unknown
+(docs/backlog.md, V6). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
+
+Not covered by this run:
+- anything merged after `456a81c`, such as the forms that walk (#146, #147), beyond each PR's own specs;
+- the satin shirt's fps in the breeze and the slip's in a hard pull on Veil `e60d7bf`: the figures in
+  docs/engines.md are from `b7d7254`;
+- Veil's atomic adds, and its limit on substeps when the GPU is slow, on an iPhone.
 
 ## By hand, in a real browser
 

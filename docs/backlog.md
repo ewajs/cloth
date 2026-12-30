@@ -32,6 +32,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | V3 | Steady cost under load | a slip in a hard pull drops to about 50 fps on the M1 Pro, the satin shirt in the breeze to 26-60 for moments; a heap to 34 fps on the iPhone 15 Pro |
 | V4 | Stiffer bending for one cloth | denim hangs limp |
 | V5 | Two cloths resting on each other | C10 |
+| V6 | A chiffon maxi on a turning form (Sway) in the strongest breeze (`?display=form&style=maxi&fabric=chiffon&breeze=1.5&motion=turn`) | its worst edge reached 2.23× its length at rest in one run (Veil `e60d7bf`), against a limit of 2.2×, the one the `motion` spec holds the skirt to. Nothing went inside the form, 116 fps or more. Cause unknown. NeDO (1.41×) and Jolt (1.89×) stay under it. The test is left out of `motion` until this is understood |
 
 ## How the two sessions work together
 
