@@ -18,10 +18,15 @@ function deferred() {
 
 function fakeEngine(id: string): ClothEngine {
   return {
-    info: { id, capabilities: { selfCollision: false, evenEdges: true } } as ClothEngine['info'],
+    info: {
+      id,
+      capabilities: { selfCollision: false, evenEdges: true, motion: false },
+    } as ClothEngine['info'],
     addCloth: vi.fn(() => ({ id: 1 })),
     removeCloth: vi.fn(),
-    addCollider: vi.fn(),
+    addCollider: vi.fn(() => ({ id: 0 })),
+    moveCollider: vi.fn(),
+    movePins: vi.fn(),
     step: vi.fn(),
     latestPositions: () => null,
     grab: vi.fn(),
