@@ -82,9 +82,9 @@ async function recordForm(page: Page): Promise<void> {
 }
 
 /** The cloth now, and the form on the last frames (see `recordForm`). */
-function reading(page: Page): Promise<FormHistory & { positions: number[]; fps: number }> {
+function reading(page: Page): Promise<FormHistory & { positions: number[] | null; fps: number }> {
   return page.evaluate(() => ({
-    positions: window.cloth!.positions()!,
+    positions: window.cloth!.positions(),
     poses: (window as unknown as FormHistory).poses.slice(),
     forms: (window as unknown as FormHistory).forms.slice(),
     fps: (document.querySelector('cloth-panel') as unknown as { fps: number }).fps,
@@ -125,6 +125,11 @@ async function measure(
   const triangles = new Uint32Array(shape.triangles);
   for (let i = 0; Date.now() - start < ms; i++) {
     const r = await reading(page);
+    // Nothing to read while a garment is being swapped (a nightgown's form gets its legs to walk).
+    if (!r.positions) {
+      await page.waitForTimeout(200);
+      continue;
+    }
     depth = Math.max(depth, penetration(r.positions, r.forms));
     edge = Math.max(edge, stretch(r.positions, shape.rest, shape.triangles).max);
     if (i % 3 === 0)
@@ -195,7 +200,7 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
     const pins = shape.pinned.map((v) => {
       const at = (p: readonly number[]) => [p[3 * v], p[3 * v + 1], p[3 * v + 2]] as const;
       const [want] = [poseCollider({ type: 'sphere', center: at(shape.rest), radius: 0 }, stopped)];
-      const got = at(r.positions);
+      const got = at(r.positions!);
       return want.type === 'sphere'
         ? Math.hypot(...got.map((x, k) => x - want.center[k]))
         : Infinity;
@@ -247,10 +252,11 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
   });
 }
 
-test('Walk is offered on the legs form only, one motion at a time, and a new garment starts standing', async ({
+test('Walk is offered where there are legs, one motion at a time, and a new garment starts standing', async ({
   page,
 }) => {
-  await page.goto('./?engine=jolt&display=form&debug');
+  // A top has no legs under it.
+  await page.goto('./?engine=jolt&garment=tee&debug');
   await expectEngineRunning(page, 'jolt');
   await expect(walk(page)).toHaveCount(0);
   await page.goto('./?engine=jolt&garment=skirt&motion=walk&debug');
@@ -266,10 +272,26 @@ test('Walk is offered on the legs form only, one motion at a time, and a new gar
   await expect(walk(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/motion=turn/);
-  // A garment with no legs under it doesn't walk.
   await walk(page).click();
-  await panel(page).getByRole('button', { name: 'Nightgown', exact: true }).click();
+  await panel(page).getByRole('button', { name: 'T-shirt', exact: true }).click();
   await expect(page).not.toHaveURL(/motion/);
+});
+
+test('a nightgown walks on the dress form on legs, from the hanger too', async ({ page }) => {
+  await page.goto('./?engine=jolt&debug');
+  await expectEngineRunning(page, 'jolt');
+  const still = (await page.evaluate(() => window.cloth!.colliders())).length;
+  await walk(page).click();
+  await expect(page).toHaveURL(/display=form.*motion=walk|motion=walk.*display=form/);
+  await expectEngineRunning(page, 'jolt');
+  await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
+  // The form brought its legs: 16 more capsules than the dress form's.
+  const dressForm = await page.evaluate(() => window.cloth!.colliders().length);
+  expect(dressForm).toBeGreaterThan(still + 16);
+  await walk(page).click();
+  await expect(page).not.toHaveURL(/motion/);
+  await expectEngineRunning(page, 'jolt');
+  expect((await pose(page)).limbs.float).toBe(0);
 });
 
 test('Sway from the hanger brings the form, works from the keyboard and ends the fit map', async ({
@@ -303,8 +325,8 @@ test('Reset puts the cloth back on the form where it has turned to', async ({ pa
   await panel(page).getByRole('button', { name: 'Reset cloth' }).click();
   await page.waitForTimeout(1500);
   const r = await reading(page);
-  expect(penetration(r.positions, r.forms.slice(-1)) * 1000).toBeLessThan(10);
-  expect(stretch(r.positions, shape.rest, shape.triangles).max).toBeLessThan(1.6);
+  expect(penetration(r.positions!, r.forms.slice(-1)) * 1000).toBeLessThan(10);
+  expect(stretch(r.positions!, shape.rest, shape.triangles).max).toBeLessThan(1.6);
 });
 
 test.describe('with reduced motion', () => {
@@ -334,6 +356,11 @@ test.describe('in Spanish', () => {
       'title',
       'El maniquí gira de un lado al otro y la prenda lo sigue',
     );
+    const caminar = panel(page).getByRole('button', { name: 'Caminar', exact: true });
+    await expect(caminar).toHaveAttribute(
+      'title',
+      'El maniquí camina en el lugar y la prenda se mueve con sus piernas',
+    );
   });
 });
 
@@ -351,6 +378,19 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await pose(page)).yaw).toBeGreaterThan(0.5);
     await panel(page).getByRole('button', { name: 'Hide controls' }).tap();
     await page.screenshot({ path: `${SHOTS}/phone-mid-turn.png` });
+  });
+
+  test('Walk is in the sheet and walks the form', async ({ page }) => {
+    await page.goto('./?engine=jolt&garment=skirt&debug');
+    await expectEngineRunning(page, 'jolt');
+    await panel(page).getByRole('button', { name: 'Show controls' }).tap();
+    await walk(page).scrollIntoViewIfNeeded();
+    await walk(page).tap();
+    await expect(walk(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
+    await panel(page).getByRole('button', { name: 'Hide controls' }).tap();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${SHOTS}/phone-walking.png` });
   });
 });
 
@@ -395,6 +435,9 @@ test.describe('sweep', () => {
         const pace =
           speed ?? Math.min(1, (walks ? limit.maxStrideSpeed : limit.maxTurnSpeed) / peak);
         await button(page).click();
+        // A nightgown's form is swapped for the one on legs: wait for its garment.
+        if (walks) await page.waitForTimeout(1500);
+        if (walks) await expectEngineRunning(page, engine!);
         if (walks && process.env.MOTION_SIDE) await toTheSide(page);
         const moving = await measure(
           page,

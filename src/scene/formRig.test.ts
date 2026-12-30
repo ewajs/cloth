@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ColliderSpec, Vec3 } from '../engines/types';
-import { createLegsForm, flexLegsForm, legsBones, legsForm, legsJoints } from './dressForm';
+import * as THREE from 'three';
+import {
+  createLegsForm,
+  createWalkerForm,
+  dressForm,
+  flexLegsForm,
+  legsBones,
+  legsForm,
+  legsJoints,
+  walkerForm,
+} from './dressForm';
 import { WALK_SECONDS, walkLimbs } from './formMotion';
 import {
   REST_LIMBS,
@@ -167,6 +177,35 @@ describe('the legs form walking', () => {
     flexLegsForm(group, REST_LIMBS, joints);
     expect(group.getObjectByName('hang')!.visible).toBe(false);
     expect(position[2]).toBeCloseTo(0, 12);
+  });
+});
+
+describe('the dress form on legs', () => {
+  it("is the dress form with the legs form's legs, each capsule on its bone", () => {
+    const form = walkerForm();
+    const torso = dressForm();
+    expect(form.slice(0, torso.length)).toEqual(torso);
+    expect(form.slice(torso.length)).toEqual(legsForm().slice(-(form.length - torso.length)));
+    const bones = legsBones(form.length);
+    expect(bones).toHaveLength(form.length);
+    expect(bones.slice(0, torso.length).every((b) => b.part === 'trunk')).toBe(true);
+    expect(bones.filter((b) => b.part === 'shin')).toHaveLength(
+      legsBones(legsForm().length).filter((b) => b.part === 'shin').length,
+    );
+  });
+
+  it('is drawn with legs, bends with them, and hangs instead of standing on a pole', () => {
+    const group = createWalkerForm(walkerForm());
+    expect(group.children.filter((o) => o.name === 'leg')).toHaveLength(2);
+    expect(group.children.some((o) => o.name === 'stand')).toBe(false);
+    expect(group.getObjectByName('hang')!.visible).toBe(true);
+    const leg = group.children.find((o) => o.name === 'leg') as THREE.Mesh;
+    const z = () => leg.geometry.getAttribute('position').array[2];
+    flexLegsForm(group, walkLimbs(WALK_SECONDS / 4), joints);
+    expect(Math.abs(z())).toBeGreaterThan(0.05);
+    flexLegsForm(group, REST_LIMBS, joints);
+    expect(z()).toBeCloseTo(0, 12);
+    expect(group.getObjectByName('hang')!.visible).toBe(true);
   });
 });
 
