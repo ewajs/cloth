@@ -125,6 +125,26 @@ describe('the shirt', () => {
 });
 
 describe('the hoodie', () => {
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'hanger'] as const).flatMap((on) =>
+        [true, false].map((evenEdges) => ({ label, girth, on, evenEdges })),
+      ),
+    ),
+  )(
+    'has a hood that passes through nothing, seam included, on the $on in size $label (even edges: $evenEdges)',
+    ({ girth, on, evenEdges }) => {
+      const display = createDisplays(girth, undefined, 'arms').find((d) => d.id === on)!;
+      const mesh = display.buildGarment('hoodie', undefined as never, { evenEdges });
+      const hood = mesh.parts!.find((part) => part.name === 'hood')!.start;
+      const t = mesh.triangles;
+      const crossings = crossingPairs(mesh.positions, t).filter(({ a, b, t: i }) =>
+        [a, b, t[i], t[i + 1], t[i + 2]].some((v) => v >= hood),
+      );
+      expect(crossings).toEqual([]);
+    },
+  );
+
   it('has its hood leaning back from the neck, clear of the back', () => {
     const { tee: hoodie } = topOn('hoodie', 1);
     const { tee } = topOn('tee', 1);
