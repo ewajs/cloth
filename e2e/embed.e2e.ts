@@ -103,6 +103,28 @@ test('Embed copies an iframe of this look that shows the garment on another page
   await page.screenshot({ path: 'test-report/embed-pasted.png' });
 });
 
+test('an embed running NeDO says its weights are non-commercial; one on Veil says nothing', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const nedo = await openHost(page, 'engine=nedo&garment=skirt');
+  expect((await nedo.evaluate(() => window.cloth!.state())).engine).toBe('nedo');
+  const note = nedo.locator('stage-overlay .note');
+  await expect(note).toHaveText('NeDO · Pretrained weights for non-commercial research use only.');
+  // It is in a corner and takes no pointer: the cloth under it can still be pulled.
+  expect(await note.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  await page.screenshot({ path: 'test-report/embed-nedo-note.png' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-report/embed-nedo-note-dark.png' });
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await page.unroute('**/host.html');
+  const veil = await openHost(page, 'garment=skirt');
+  await expect(veil.locator('canvas#stage')).toBeVisible();
+  await expect(veil.locator('stage-overlay .note')).toHaveCount(0);
+});
+
 test.describe('on a phone', () => {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices['Pixel 7'];
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });

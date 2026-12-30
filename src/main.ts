@@ -545,6 +545,9 @@ async function main(): Promise<void> {
       engineStarting = null;
       panel.loading = false;
       overlay.loading = null;
+      // Whichever engine runs now (the one asked for, or the one before it): an embed names its
+      // license.
+      overlay.engine = showcase.engine?.info ?? null;
     }
   }
 

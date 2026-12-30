@@ -391,9 +391,14 @@ same row, not a menu: one tap, the same "Copied" feedback as the link. It copies
 the embed view (`?embed`) with the garment on show: its style, size and try-on body, fabric, print,
 color, display, breeze and motion, at the page's own address, 100% wide and 560 px tall, with a
 title in the visitor's language. The engine is left out, so each device runs the best it can (and
-an embed, which has no panel, never runs NeDO without its non-commercial note unless someone adds
-`engine=nedo` by hand); comparisons and the fit map are left out too, since an embed is one
+the copied code never runs NeDO); comparisons and the fit map are left out too, since an embed is one
 garment with no panel to explain them.
+
+An embed that does run NeDO (`engine=nedo` added by hand) says so itself, since the panel's note
+isn't there: "NeDO · Pretrained weights for non-commercial research use only." in one small muted
+line at the bottom left corner of the stage, on a wash of the surface color in light and dark. It
+takes no pointer events, so it never blocks pulling the cloth or scrolling the page, and it goes
+when NeDO isn't the engine running (a fallback to Jolt). Veil and Jolt embeds show nothing.
 
 **Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 × 1350 and 30 fps: MP4
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
