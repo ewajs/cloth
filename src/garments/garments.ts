@@ -4,9 +4,11 @@ import type { GarmentRules } from '../state';
 
 /**
  * Which form a garment goes on, besides the hanger: the armless dress form (nightgowns), the dress
- * form with its A-pose arms (tops: sleeves hang around them), the legs form (jeans, the skirt), or, to walk in a nightgown, the dress form on legs (`walker`).
+ * form with its A-pose arms (tops: sleeves hang around them), that one framed whole (a nightgown
+ * under the robe), the legs form (jeans, the skirt), or, to walk in a nightgown, the dress form on
+ * legs (`walker`).
  */
-export type FormKind = 'torso' | 'arms' | 'legs' | 'walker';
+export type FormKind = 'torso' | 'arms' | 'robe' | 'legs' | 'walker';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
 export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans' | 'skirt';

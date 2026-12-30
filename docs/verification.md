@@ -769,3 +769,28 @@ size S, NeDO's tee and hoodie went from 18 and 24 settled crossings to none, Jol
 and Jolt's hoodie from 5 to 10. Looked at from the front and the side: the tee keeps its dropped shoulders, and
 the shirt's collar steps out a little at the shoulders on the form. The chiffon skirt was looked at
 walking on Veil too: no bands, 120 fps.
+
+### The robe (Dec 30)
+
+On Veil `e60d7bf`, 10 s after load, M1 Pro, pixel ratio 2, one run each; fps over 3 s in quarter-second windows,
+median and lowest:
+
+| | Robe and nightgown crossing | fps | Worst edge |
+| --- | --- | --- | --- |
+| Slip alone, S (at rest and in the breeze) | - | 120, 120 | 1.07, 1.11 |
+| Satin over the slip, S | 0 | 120, 120 | 1.22 |
+| The same in the breeze | 0 | 120, 120 | 1.16 |
+| The same in Sway | 0 | 120, 116 | 1.24 |
+| Velvet over the slip, XL | 0 | 112, 100 | 1.17 |
+| Velvet over chiffon, M | 0 | 120, 112 | 1.27 |
+| Cotton over the long V-neck, S | 0 | 120, 120 | 1.22 |
+| Satin over the long V-neck, XL | 0 | 92, 88 | 1.17 |
+| Velvet over it, XL, in the breeze | 0 | 96, 88 | 1.16 |
+| Satin over it, XL, in Sway | 0 | 92, 84 | 1.37 |
+
+No garment crossed itself in any of these. Pulling the robe's front 46 cm to the side opened it, moved the slip 7 cm
+and crossed nothing between them; the robe crossed itself in 2 edges, and its pulled edge reached 4.8×
+its length. Five seconds after letting go it was back as before. Looked at from the front, side and
+back: it reads as an open robe over a nightgown, least clearly in ivory, where both are the same
+color. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
+screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL. Not verified: a real phone.

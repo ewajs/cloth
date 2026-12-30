@@ -66,7 +66,7 @@ npm run i18n:build    # then regenerate src/generated/
 
 Any setup can be shared as a link, e.g.
 `?engine=jolt&display=form&style=long-v&size=m&fabric=lace&print=floral&color=blush` (add `&compare` for
-two engines side by side, `&compare=nedo` to name the one on the right, or a fabric, `&compare=denim`, for two fabrics on one engine). `breeze` turns the wind on: `breeze=1.5&wind=90` sets its strength and where it blows (degrees from above, 0 to the right, 90 away). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
+two engines side by side, `&compare=nedo` to name the one on the right, or a fabric, `&compare=denim`, for two fabrics on one engine). `breeze` turns the wind on: `breeze=1.5&wind=90` sets its strength and where it blows (degrees from above, 0 to the right, 90 away). `robe=velvet` puts an open robe over the slip or the long V-neck (Veil only). `color` also takes any hex color without its `#`, e.g. `color=c45a3b`.
 Add `?debug` for a diagnostics overlay, debug logs and `window.cloth` (cloth positions for tests).
 
 Browser tests build the site, serve it under `/cloth/` and open real Chrome (headed). The `webgpu`
