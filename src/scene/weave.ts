@@ -211,16 +211,24 @@ function hash3(point: Node<'vec3'>): Node<'vec3'> {
 }
 
 /**
- * Smooth noise, three channels from -1 to 1: random values on a lattice, blended. A fraction of
- * what three's `mx_noise_vec3` costs (8 hashes instead of 24 gradients), and as soft, at this size.
+ * Gradient noise, three channels, about -1 to 1. Each lattice point's one random vector serves all
+ * three channels with its components rotated, so it takes 8 hashes, a fraction of what three's
+ * `mx_noise_vec3` costs. (Plain value noise is as cheap, but it looks like blocky pixels.)
  */
 function softNoise(point: Node<'vec3'>): Node<'vec3'> {
   const cell = floor(point);
-  const w = smoothstep(0, 1, fract(point));
-  const corner = (x: number, y: number, z: number) => hash3(cell.add(vec3(x, y, z)));
+  const at = fract(point);
+  const w = smoothstep(0, 1, at);
+  const corner = (x: number, y: number, z: number) => {
+    const g = hash3(cell.add(vec3(x, y, z)))
+      .mul(2)
+      .sub(1);
+    const d = at.sub(vec3(x, y, z));
+    return vec3(g.dot(d), g.yzx.dot(d), g.zxy.dot(d));
+  };
   const edge = (y: number, z: number) => mix(corner(0, y, z), corner(1, y, z), w.x);
   const face = (z: number) => mix(edge(0, z), edge(1, z), w.y);
-  return mix(face(0), face(1), w.z).mul(2).sub(1);
+  return mix(face(0), face(1), w.z);
 }
 
 /**
@@ -243,7 +251,7 @@ function fibers(perMeter: number, clumps: number, shade: number, shown: Float): 
 }
 
 /** Evens the noise's spread out to what `shade` was tuned with. */
-const FIBER_CONTRAST = 0.7;
+const FIBER_CONTRAST = 1.4;
 
 /** The relief of a fabric's structure, faded where it would be too fine to draw. */
 function weaveRelief(weave: Weave): Relief {

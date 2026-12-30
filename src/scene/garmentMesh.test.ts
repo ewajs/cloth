@@ -56,8 +56,11 @@ describe('garment mesh', () => {
     const version = material.version;
     applyLook(mesh, 'satin', '#25242b', 'dots');
     expect(material.version).toBe(version);
+    const printed = material.colorNode;
     applyLook(mesh, 'satin', '#25242b');
-    expect(material.colorNode).toBeNull();
+    // Plain satin still has its weave.
+    expect(material.version).toBeGreaterThan(version);
+    expect(material.colorNode).not.toBe(printed);
   });
 
   it("shades velvet's pile, but not under the fit map, whose colors must match its legend", () => {
@@ -71,6 +74,18 @@ describe('garment mesh', () => {
     expect(material.colorNode).not.toBeNull();
     applyLook(mesh, 'velvet', '#6b2737');
     expect(material.userData.pile).toBe(true);
+  });
+
+  it.each(FABRICS)('gives $id its weave up close, but not under the fit map', ({ id, weave }) => {
+    const mesh = createGarmentMesh(garment, id, '#efe7dc');
+    const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+    // Lace is its own detail: threads and flowers cut out of the opacity.
+    if (id === 'lace') expect(weave).toBeUndefined();
+    else expect(material.normalNode).not.toBeNull();
+    applyLook(mesh, id, '#efe7dc', 'none', [
+      { type: 'capsule', a: [0, 1, 0], b: [0, 1.4, 0], radius: 0.12 },
+    ]);
+    expect(material.normalNode).toBeNull();
   });
 
   it('swaps one print for another with a new shader', () => {

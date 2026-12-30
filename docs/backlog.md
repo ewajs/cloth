@@ -11,8 +11,8 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | --- | --- | --- | --- |
 | C1 | Compare two fabrics side by side: same garment, same breeze | - | in progress |
 | C2 | Wind you control: strength, direction, a gust | - | in progress |
-| C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | in progress |
-| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2, C3 |
+| C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done |
+| C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | after C2 |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | ready |
 | C6 | The hoodie's hood seam: 30-33 crossings where it joins the body | maybe V1 | ready |
 | C7 | A flared skirt, the garment that shows spin best | - | ready |

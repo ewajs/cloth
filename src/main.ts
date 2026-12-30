@@ -887,6 +887,7 @@ async function main(): Promise<void> {
       () => state,
       showcase,
       () => partner,
+      () => controls.getDistance(),
     );
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'WebGPU'
