@@ -84,7 +84,8 @@ test('comparing folds the sheet, so both garments show, and keeps the right one 
   await expect(tags).toHaveText(['Satin', 'Denim']);
 
   // The right fabric changes from the folded sheet, which stays folded, and low on the screen.
-  await button('Chiffon').tap();
+  const bar = panel(page).locator('.compare-bar');
+  await bar.getByRole('button', { name: 'Chiffon', exact: true }).tap();
   await expect(tags).toHaveText(['Satin', 'Chiffon']);
   await expect(page).toHaveURL(/fabric=satin&compare=chiffon/);
   await expect(panel(page)).toHaveAttribute('collapsed', '');
