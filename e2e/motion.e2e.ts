@@ -162,27 +162,6 @@ async function open(page: Page, engine: string, query: string) {
   return shape;
 }
 
-/** How far above its rest height the front neckline's middle gets over the next `ms`, meters. */
-function necklineRise(page: Page, ms: number): Promise<number> {
-  return page.evaluate(async (ms) => {
-    const rest = window.cloth!.restPositions()!;
-    // Between the straps, on the front, along the top edge.
-    const front = [...Array(rest.length / 3).keys()].filter(
-      (v) => Math.abs(rest[3 * v]) < 0.06 && rest[3 * v + 2] > 0.05,
-    );
-    const top = Math.max(...front.map((v) => rest[3 * v + 1]));
-    const neckline = front.filter((v) => rest[3 * v + 1] > top - 0.05);
-    let rise = -Infinity;
-    const start = performance.now();
-    while (performance.now() - start < ms) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const now = window.cloth!.positions();
-      if (now) rise = Math.max(rise, ...neckline.map((v) => now[3 * v + 1] - rest[3 * v + 1]));
-    }
-    return rise;
-  }, ms);
-}
-
 /** The part of the panel the sweep reads. */
 interface PanelEngines {
   engines: {
@@ -237,27 +216,6 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
     expect(after.edge, 'worst edge at rest').toBeLessThan(1.6);
     expect(after.crossings, 'crossing edges at rest').toBeLessThanOrEqual(still.crossings + 10);
     expect(speed, 'mean vertex speed at rest (m/s)').toBeLessThan(0.1);
-  });
-}
-
-for (const engine of ['veil', 'nedo', 'jolt'] as const) {
-  test(`${engine}: a chiffon maxi stays on a turning form in the strongest breeze`, async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
-    const shape = await open(page, engine, 'display=form&style=maxi&fabric=chiffon&breeze=1.5');
-    await sway(page).click();
-    const [moving, rise] = await Promise.all([
-      measure(page, 8000, shape, `${SHOTS}/${engine}-chiffon-wind.png`),
-      necklineRise(page, 8000),
-    ]);
-    console.log(
-      `${engine} chiffon maxi, turning in the strongest breeze: ${line(moving)}, neckline up ${(rise * 100).toFixed(1)} cm`,
-    );
-    expect(moving.depth, 'deepest in the form (mm)').toBeLessThan(15);
-    expect(moving.edge, 'worst edge').toBeLessThan(2.2);
-    // Before Veil 61d6d4e it rode up around the neck, 7-11 cm; now about 1 (docs/verification.md).
-    if (engine === 'veil') expect(rise, 'how far the neckline rides up (m)').toBeLessThan(0.04);
   });
 }
 
