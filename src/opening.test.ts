@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DROP_HEIGHT, DROP_HOLD_S, dropHeightAt, GUST_DELAY_S, playsOpening } from './opening';
+import {
+  DROP_HEIGHT,
+  DROP_HOLD_S,
+  dropHeightAt,
+  dropsIn,
+  GUST_DELAY_S,
+  playsOpening,
+} from './opening';
 
 describe('the drop', () => {
   it('hangs above its place, then falls faster and faster and lands well before the gust', () => {
@@ -9,6 +16,11 @@ describe('the drop', () => {
     expect(b - c).toBeGreaterThan(a - b);
     expect(dropHeightAt(DROP_HOLD_S + 0.5)).toBe(0);
     expect(GUST_DELAY_S).toBeGreaterThan(DROP_HOLD_S + 1);
+  });
+
+  it('is for garments that go on from above', () => {
+    expect(dropsIn('skirt')).toBe(true);
+    expect(dropsIn('jeans')).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import { GRAVITY } from './engines/types';
+import type { GarmentId } from './garments/garments';
 import type { AppState } from './state';
 
 /*
@@ -26,6 +27,14 @@ const OPENING_PARAM = 'opening';
 export function dropHeightAt(t: number): number {
   const falling = Math.max(0, t - DROP_HOLD_S);
   return Math.max(0, DROP_HEIGHT - 0.5 * GRAVITY * falling ** 2);
+}
+
+/**
+ * Whether a garment drops in from above. Trousers don't: raised, their crotch would sit inside the
+ * form's hips. They weave in where they belong and still catch the gust.
+ */
+export function dropsIn(garment: GarmentId): boolean {
+  return garment !== 'jeans';
 }
 
 /**

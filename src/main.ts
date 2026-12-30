@@ -13,7 +13,7 @@ import { GARMENTS, garmentById, type FormKind } from './garments/garments';
 import { STYLES, TEE_STYLES } from './garments/styles';
 import { CLIP_SECONDS, ClipRecorder, clipExtension, clipMimeType, clipTurn } from './clip';
 import { ClothGrabber } from './interaction/grabber';
-import { GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
+import { dropsIn, GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { COMPARE_OFFSET, compareView } from './scene/compareView';
@@ -898,7 +898,7 @@ async function main(): Promise<void> {
         openingSearch,
         window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       );
-    if (opening) showcase.dropNext();
+    if (opening && dropsIn(state.garment)) showcase.dropNext();
     // The gust is for whoever is watching: any press, key or scroll calls it off, for good.
     let watching = opening;
     const stopWatching = () => {

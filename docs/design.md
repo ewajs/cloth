@@ -472,7 +472,8 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   for it. Its times are constants next to the physics they follow, not motion tokens.
   - The fall is drawn: the mesh moves and the engine waits, then starts from the rest pose at the
     landing. Cloth in free fall is weightless, so it wouldn't change shape anyway, and it works on
-    every engine, whose pins can't move.
+    every engine, whose pins can't move. Jeans don't drop, only weave in: raised, the form's hips
+    showed through them.
   - The gust is the breeze rising and dying down once, without turning the Breeze control on. Any
     press, key or scroll before it calls it off, and one already blowing dies down: from then on the
     cloth is the visitor's. The camera is never touched, so orbiting during the drop just works.
