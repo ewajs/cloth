@@ -14,7 +14,7 @@ Things to try:
   garments, one on the other (Veil only).
 - [A gingham skirt on a form that turns](https://ezequielwajs.com/cloth/?garment=skirt&print=gingham&color=sage&motion=turn):
   Sway, so the skirt flares.
-- [Satin next to chiffon](https://ezequielwajs.com/cloth/?display=form&compare=chiffon): two
+- [Satin next to chiffon](https://ezequielwajs.com/cloth/?display=form&compare=chiffon&breeze): two
   fabrics side by side in the same breeze.
 - [A walking skirt to record](https://ezequielwajs.com/cloth/?garment=skirt&motion=walk): press
   Clip for an 8 s video that loops, the form's steps included.
