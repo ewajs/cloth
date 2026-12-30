@@ -597,6 +597,27 @@ folds from the hips to the hem on all three. Veil flares the most, NeDO hangs na
 Jolt's fold edges are slightly scalloped. (Chiffon also showed stepped bands where its folds overlap;
 fixed the same day, below.)
 
+### The hood's seam (Dec 30)
+
+The hoodie was built passing through itself: 124-146 hood crossings on the form (the hood started
+inside the back panel) and 26-34 on the hanger (its first row, at the neckline). Now it is built with
+none. At rest, in fleece and size S, 19 s after load (M1 Pro, pixel ratio 2, one run each, other work on the
+machine):
+
+| | Hood crossings, before → after | Worst edge | fps |
+| --- | --- | --- | --- |
+| Veil, form | 77 → 4 | 1.17 → 1.41 | 121 → 107 |
+| Veil, hanger | 39 → 5 | 1.17 → 1.33 | 100 → 77 |
+| NeDO, form | 128 → 0 | 1.06 → 1.07 | 70 → 60 |
+| NeDO, hanger | 20 → 0 | 1.05 → 1.05 | 80 → 73 |
+| Jolt, form | 157 → 12 | 1.17 → 1.16 | 120 → 120 |
+| Jolt, hanger | 30 → 60 | 1.17 → 1.25 | 120 → 120 |
+
+From the front the hood now frames the neck on all three engines; before, it hardly showed. From behind
+it lies more open, with a square, winged bottom on Veil and NeDO, and stands higher on Jolt. A
+narrower crown and a narrower face opening were tried (four builds, Veil and Jolt) and didn't
+improve that. Jolt's hanger got worse, not better: its self-collision works vertex against vertex.
+
 ### Chiffon without bands (Dec 30)
 
 Before and after side by side on Veil, at pixel ratio 2 on the M1 Pro: the skirt, the slip on the form
