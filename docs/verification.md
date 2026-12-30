@@ -675,6 +675,12 @@ rigidly, neighbouring capsules keep sharing their ends through the walk, the kne
 closer sideways than they stand, no ankle reaches the base, and the drawn leg has no step along
 its surface.
 
+Nightgowns on the dress form on legs: the slip and the maxi walked on all three engines in the
+sweep, nothing in the form, no crossing edges, at rest after; frames looked at from the side (the
+legs striding under the slip, a knee pushing the maxi forward, the form hanging over its base).
+The e2e spec checks that Walk brings that form from the hanger and that turning it off brings the
+pole back, the button in Spanish, and on the phone sheet.
+
 Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
 recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
 drawn hip with nothing over it, which every garment on the legs form covers.

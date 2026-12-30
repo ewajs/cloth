@@ -113,6 +113,8 @@ export interface GarmentRules {
   readonly sizing?: SizingRule;
   /** The swatches it is offered in, the first its default. Default: every swatch. */
   readonly colors?: readonly ColorId[];
+  /** Whether its form can walk (`?motion=walk`): there are legs under it. Default: no. */
+  readonly walks?: boolean;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -267,8 +269,8 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const color = isCustomColor(state.color)
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
-  // Only a form moves, and only the legs form walks.
-  const walks = display === 'legs';
+  // Only a form moves, and it walks only under a garment with legs beneath it.
+  const walks = rules.walks === true;
   const motion = display === 'hanger' || (state.motion === 'walk' && !walks) ? null : state.motion;
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
