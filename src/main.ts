@@ -44,6 +44,7 @@ import {
   wasSlow,
 } from './slowEngine';
 import { ThemeController } from './theme';
+import { fabricLabel } from './ui/labels';
 import {
   isDebug,
   readState,
@@ -188,6 +189,7 @@ async function main(): Promise<void> {
     style: s.style,
     teeStyle: s.teeStyle,
     fabric: s.fabric,
+    twinFabric: s.versusFabric ?? undefined,
     print: s.print,
     color: colorHex(s.color),
   });
@@ -241,15 +243,23 @@ async function main(): Promise<void> {
     size: comparedSize(s.size, s.body, garmentById(s.garment).sizing) ?? s.size,
   });
   /**
-   * Comparing sizes: the compared size's display and garment, beside the picked one on the same
-   * stage and in the same engine (see `Twin`), as far apart as two compared engines' stages.
+   * The size of the garment beside the picked one on the same stage: the compared one, or the same
+   * one comparing fabrics; `null` without such a twin.
    */
-  const twinOf = (s: AppState): Twin | null =>
-    s.compare === 'sizes'
-      ? { display: displayOf(comparedState(s), partnerDisplaysFor), shift: 2 * COMPARE_OFFSET }
-      : null;
-  /** Whether two garments stand side by side: two engines, or two sizes. */
-  const sideBySide = (): boolean => partner !== null || state.compare === 'sizes';
+  const twinSize = (s: AppState): SizeId | null =>
+    s.compare === 'sizes' ? comparedState(s).size : s.compare === 'fabrics' ? s.size : null;
+  /**
+   * Comparing sizes or fabrics: the other garment and its display, beside the picked one on the
+   * same stage and in the same engine (see `Twin`), as far apart as two compared engines' stages.
+   */
+  const twinOf = (s: AppState): Twin | null => {
+    const size = twinSize(s);
+    return size === null
+      ? null
+      : { display: displayOf({ ...s, size }, partnerDisplaysFor), shift: 2 * COMPARE_OFFSET };
+  };
+  /** Whether two garments stand side by side: in two engines, two sizes or two fabrics. */
+  const sideBySide = (): boolean => partner !== null || twinSize(state) !== null;
   /**
    * The clip being recorded: the camera turns once around the stage while it runs, so orbiting by
    * hand is off. `wasSpinning` is what Spin goes back to afterwards (a press during the clip
@@ -292,6 +302,7 @@ async function main(): Promise<void> {
     panel.compare = s.compare;
     panel.versusId =
       s.compare === 'engines' ? (otherEngine(factoryOf(s), s.versus)?.info.id ?? null) : null;
+    panel.versusFabric = s.versusFabric;
     writeUrl(`${location.pathname}${stateToSearch(s, options, debug)}`);
   }
 
@@ -332,21 +343,21 @@ async function main(): Promise<void> {
       return;
     }
     if (prev.compare === 'engines' && next.compare !== 'engines') stopPartner();
-    const sizesCompared = (s: AppState) => (s.compare === 'sizes' ? comparedState(s).size : null);
     if (
       next.display !== prev.display ||
       displayOf(next) !== displayOf(prev) ||
       next.size !== prev.size ||
       !sameBody(next.body, prev.body) ||
-      sizesCompared(next) !== sizesCompared(prev)
+      twinSize(next) !== twinSize(prev)
     ) {
       // A new size or body is a new dress form (new colliders) and a regraded garment; so is a
-      // twin coming or going (comparing sizes).
+      // twin coming or going (comparing sizes or fabrics).
       await setDisplay(displayOf(next), prev);
     } else {
       // Any of garment, style (or the tee's), fabric, print and color, together (Shuffle) or one at a time.
       const look = lookOf(next);
       for (const s of showcases()) s.setLook(look);
+      if (next.compare === 'fabrics') showTags(); // they name the fabrics
     }
     if (next.compare === 'engines' && (prev.compare !== 'engines' || next.versus !== prev.versus))
       await startPartner();
@@ -419,12 +430,14 @@ async function main(): Promise<void> {
     easeView(displayOf(state));
   }
 
-  /** Names each engine, or each size, over its garment while comparing. */
+  /** Names each engine, size or fabric over its garment while comparing. */
   function showTags(): void {
     const names =
       state.compare === 'sizes'
         ? [state, comparedState(state)].map((s) => msg(str`Size ${sizeById(s.size).label}`))
-        : showcases().map((s) => s.engine?.info.name ?? '');
+        : state.versusFabric !== null
+          ? [state.fabric, state.versusFabric].map(fabricLabel)
+          : showcases().map((s) => s.engine?.info.name ?? '');
     const running = showcases().every((s) => s.engine !== null);
     overlay.tags = sideBySide() && running && names.length > 1 && names.every(Boolean) ? names : [];
   }
@@ -600,6 +613,7 @@ async function main(): Promise<void> {
           fabric: prev.fabric,
           print: prev.print,
           compare: prev.compare,
+          versusFabric: prev.versusFabric,
         };
         show(state);
         showcase.setLook(lookOf(state)); // back to the garment still on stage
@@ -744,6 +758,10 @@ async function main(): Promise<void> {
   panel.addEventListener('compare-sizes-toggle', () =>
     change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
   );
+  panel.addEventListener('compare-fabrics-toggle', () =>
+    change({ compare: state.compare === 'fabrics' ? null : 'fabrics' }),
+  );
+  panel.addEventListener('versus-fabric-change', (e) => change({ versusFabric: detail(e) }));
   // The fit map is shown on a form, so turning it on from the hanger brings the form.
   panel.addEventListener('fit-toggle', () =>
     change(state.fit ? { fit: false } : { fit: true, display: 'form' }),
@@ -796,6 +814,7 @@ async function main(): Promise<void> {
     void setLocale(detail(e), true).then(() => {
       localizeDocument();
       showSlowNotice();
+      if (overlay.tags.length > 0) showTags();
     });
   });
   panel.addEventListener('reset-cloth', () => {
@@ -842,8 +861,8 @@ async function main(): Promise<void> {
   watchDeviceLoss();
 
   show(state);
-  // A shared link comparing sizes: the twin stands beside the garment from the first load.
-  if (state.compare === 'sizes') {
+  // A shared link comparing sizes or fabrics: the twin stands beside the garment from the start.
+  if (twinSize(state) !== null) {
     void showcase.setTwin(twinOf(state));
     showcase.setOffset(-COMPARE_OFFSET);
     arrange();
@@ -991,9 +1010,9 @@ async function main(): Promise<void> {
   /** Where each engine's name goes on screen: above its stage, in CSS pixels. */
   const tagPoint = new THREE.Vector3();
   function tagPoints(): [number, number][] {
-    // Comparing sizes, the twin stands on the main stage, beside its garment.
+    // Comparing sizes or fabrics, the twin stands on the main stage, beside its garment.
     const xs =
-      state.compare === 'sizes'
+      twinSize(state) !== null
         ? [showcase.offset, showcase.offset + 2 * COMPARE_OFFSET]
         : showcases().map((s) => s.offset);
     return xs.map((x) => {

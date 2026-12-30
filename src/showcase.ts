@@ -40,7 +40,8 @@ interface Loaded extends Garment {
 
 /**
  * A second display and garment on the same stage and in the same engine, `shift` meters along +x
- * (comparing sizes: the same body, the garment in another size). One engine for both costs much
+ * (comparing sizes or fabrics: the same body, the garment in another size, or in the look's
+ * `twinFabric`). One engine for both costs much
  * less than a second engine: NeDO's solver work per step barely grows with a second cloth, while a
  * second NeDO world doubles it, and two worlds could not keep up in real time.
  */
@@ -103,6 +104,8 @@ export interface GarmentLook {
   readonly style: StyleId;
   readonly teeStyle: TeeStyleId;
   readonly fabric: FabricId;
+  /** The twin's fabric, comparing fabrics; unset when it wears the garment's (see `Twin`). */
+  readonly twinFabric?: FabricId;
   readonly print: PrintId;
   readonly color: string;
 }
@@ -112,6 +115,7 @@ export class Showcase {
   private style: StyleId;
   private teeStyle: TeeStyleId;
   private fabric: FabricId;
+  private twinFabric: FabricId | undefined;
   private color: string;
   private print: PrintId;
   private loaded: Loaded | null = null;
@@ -148,6 +152,7 @@ export class Showcase {
     this.style = look.style;
     this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
+    this.twinFabric = look.twinFabric;
     this.color = look.color;
     this.print = look.print;
     scene.add(this.stage);
@@ -215,6 +220,7 @@ export class Showcase {
       style: this.style,
       teeStyle: this.teeStyle,
       fabric: this.fabric,
+      twinFabric: this.twinFabric,
       color: this.color,
       print: this.print,
       fit: this.fit,
@@ -241,7 +247,8 @@ export class Showcase {
       built.garment !== this.garment ||
       built.style !== this.style ||
       built.teeStyle !== this.teeStyle ||
-      built.fabric !== this.fabric
+      built.fabric !== this.fabric ||
+      built.twinFabric !== this.twinFabric
     )
       this.rebuildGarment();
     else {
@@ -311,7 +318,8 @@ export class Showcase {
       look.garment !== this.garment ||
       look.style !== this.style ||
       look.teeStyle !== this.teeStyle ||
-      look.fabric !== this.fabric;
+      look.fabric !== this.fabric ||
+      look.twinFabric !== this.twinFabric;
     const restyles = look.color !== this.color || look.print !== this.print;
     this.note(look);
     if (rebuilds) this.rebuildGarment();
@@ -324,6 +332,7 @@ export class Showcase {
     this.style = look.style;
     this.teeStyle = look.teeStyle;
     this.fabric = look.fabric;
+    this.twinFabric = look.twinFabric;
     this.color = look.color;
     this.print = look.print;
   }
@@ -343,7 +352,13 @@ export class Showcase {
     if (!l) return;
     applyLook(l.mesh, this.fabric, this.color, this.print, this.fitTo(this.display.colliders));
     if (l.twin && this.twin)
-      applyLook(l.twin.mesh, this.fabric, this.color, this.print, this.fitTo(this.twinColliders));
+      applyLook(
+        l.twin.mesh,
+        this.twinFabric ?? this.fabric,
+        this.color,
+        this.print,
+        this.fitTo(this.twinColliders),
+      );
   }
 
   /** The body the fit map measures against, or `null` when it is off or there is no body. */
@@ -438,13 +453,20 @@ export class Showcase {
 
   /** Adds the garment to `engine`, and the twin's beside it while there is a twin. */
   private addGarments(engine: ClothEngine): Garment & { twin: Garment | null } {
-    const main = this.addGarment(engine, this.display, 0);
-    const twin = this.twin ? this.addGarment(engine, this.twin.display, this.twin.shift) : null;
+    const main = this.addGarment(engine, this.display, this.fabric, 0);
+    const twin = this.twin
+      ? this.addGarment(engine, this.twin.display, this.twinFabric ?? this.fabric, this.twin.shift)
+      : null;
     return { ...main, twin };
   }
 
-  /** Builds the garment for `display` and adds it to `engine`, `shift` meters along +x. */
-  private addGarment(engine: ClothEngine, display: Display, shift: number): Garment {
+  /** Builds the garment for `display` in `fabric` and adds it to `engine`, `shift` m along +x. */
+  private addGarment(
+    engine: ClothEngine,
+    display: Display,
+    fabric: FabricId,
+    shift: number,
+  ): Garment {
     const garment = display.buildGarment(this.garment, styleById(this.style).params, {
       evenEdges: engine.info.capabilities.evenEdges,
       top: this.garment === 'tee' ? teeStyleById(this.teeStyle).params : undefined,
@@ -453,19 +475,13 @@ export class Showcase {
       for (let i = 0; i < garment.positions.length; i += 3) garment.positions[i] += shift;
     }
     const colliders = shift === 0 ? display.colliders : this.twinColliders;
-    const mesh = createGarmentMesh(
-      garment,
-      this.fabric,
-      this.color,
-      this.print,
-      this.fitTo(colliders),
-    );
+    const mesh = createGarmentMesh(garment, fabric, this.color, this.print, this.fitTo(colliders));
     this.stage.add(mesh);
     const spec: ClothSpec = {
       positions: garment.positions,
       triangles: garment.triangles,
       pinned: garment.pinned,
-      fabric: this.fabric,
+      fabric,
       stiffness: garment.stiffness,
       shearEdges: garment.shearEdges,
     };

@@ -1,5 +1,12 @@
+import { contrastingFabric } from './contrast';
 import type { FabricId } from './engines/types';
-import { isCustomColor, parseCustomColor, type ColorChoice, type ColorId } from './fabrics';
+import {
+  FABRICS,
+  isCustomColor,
+  parseCustomColor,
+  type ColorChoice,
+  type ColorId,
+} from './fabrics';
 import {
   bodyToParam,
   comparedSize,
@@ -15,10 +22,10 @@ import type { DisplayId } from './scene/displays';
 import type { PrintId } from './scene/print';
 
 /**
- * What two stages side by side compare: the two engines on the same garment, or the same engine on
- * the picked size and the next one (see `comparedSize`).
+ * What two garments side by side compare: two engines on the same garment, or one engine on the
+ * picked size and the next one (see `comparedSize`), or on two fabrics.
  */
-export type CompareMode = 'engines' | 'sizes';
+export type CompareMode = 'engines' | 'sizes' | 'fabrics';
 
 /**
  * Everything the visitor picked, as plain readonly data. The URL mirrors it, so any setup can be
@@ -53,6 +60,7 @@ export interface AppState {
   /**
    * Two stages side by side, or `null`. `engines` (`?compare`): `engine` on the left, `versus` on
    * the right. `sizes` (`?compare=sizes`): `size` on the left, the next one on the right.
+   * `fabrics` (`?fabric=satin&compare=denim`): `fabric` on the left, `versusFabric` on the right.
    */
   readonly compare: CompareMode | null;
   /**
@@ -60,6 +68,11 @@ export interface AppState {
    * this browser supports, in the engines' order. Kept while comparing is off.
    */
   readonly versus: string | null;
+  /**
+   * The fabric on the right when comparing fabrics, always another one the garment is offered in;
+   * `null` otherwise. `withGarment` fills it in with the one that moves most differently.
+   */
+  readonly versusFabric: FabricId | null;
   /** The fit map on the garment instead of its colors (`?fit`), shown on the dress form only. */
   readonly fit: boolean;
 }
@@ -101,7 +114,7 @@ export interface StateOptions {
 
 /** URL parameter that turns on the diagnostics overlay and debug logs. */
 const DEBUG_PARAM = 'debug';
-/** URL switch for comparing two engines side by side. */
+/** URL switch for comparing side by side: alone or an engine id, `sizes`, or a fabric id. */
 const COMPARE_PARAM = 'compare';
 /** URL switch for the fit map. */
 const FIT_PARAM = 'fit';
@@ -138,6 +151,7 @@ export function defaultState(options: StateOptions): AppState {
     color: colorsOf(garment, options)[0],
     compare: null,
     versus: null,
+    versusFabric: null,
     fit: false,
   };
 }
@@ -163,6 +177,9 @@ export function readState(search: string, options: StateOptions): AppState {
     ),
     options,
   );
+  const compared = params.get(COMPARE_PARAM);
+  // A fabric to compare with, even one this garment isn't offered in (`withGarment` settles that).
+  const versusFabric = FABRICS.find((f) => f.id === compared)?.id ?? null;
   // Before prints had their own row they were fabrics: keep those links opening the same look.
   const legacy = LEGACY_PRINT_FABRICS[params.get('fabric') ?? ''];
   return withGarment(
@@ -184,12 +201,16 @@ export function readState(search: string, options: StateOptions): AppState {
           colorsOf(garment, options).find((id) => id === color) ??
           parseCustomColor(color) ??
           colorsOf(garment, options)[0],
-        compare: !params.has(COMPARE_PARAM)
-          ? null
-          : params.get(COMPARE_PARAM) === 'sizes'
-            ? 'sizes'
-            : 'engines',
-        versus: options.engines.find((id) => id === params.get(COMPARE_PARAM)) ?? null,
+        compare:
+          compared === null
+            ? null
+            : compared === 'sizes'
+              ? 'sizes'
+              : versusFabric || compared === 'fabrics'
+                ? 'fabrics'
+                : 'engines',
+        versus: options.engines.find((id) => id === compared) ?? null,
+        versusFabric,
         fit: params.has(FIT_PARAM),
         body: parseBody(params.get('body')),
       },
@@ -203,8 +224,10 @@ export function readState(search: string, options: StateOptions): AppState {
  * Keeps a state consistent with its garment: a display, fabric, print or swatch the garment isn't
  * offered in becomes the garment's first (switching to jeans brings indigo denim; a custom color
  * stays). The fit map needs the dress
- * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it). Apply
- * after every change.
+ * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it).
+ * Comparing fabrics, the right one is always another fabric the garment is offered in: if it isn't
+ * (anymore), the one that moves most differently takes its place, and a garment made in a single
+ * fabric turns comparing off. Apply after every change.
  */
 export function withGarment(state: AppState, options: StateOptions): AppState {
   const rules = rulesOf(state.garment, options);
@@ -216,14 +239,26 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
   const fit = state.fit && display !== 'hanger';
+  const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
+  const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&
     print === state.print &&
     color === state.color &&
-    fit === state.fit
+    fit === state.fit &&
+    compare === state.compare &&
+    versusFabric === state.versusFabric
     ? state
-    : { ...state, garment: rules.id, display, fabric, print, color, fit };
+    : { ...state, garment: rules.id, display, fabric, print, color, fit, compare, versusFabric };
+}
+
+/** The fabric to stand beside `fabric`: the state's if it can be, else the most different one. */
+function comparedFabric(state: AppState, fabric: FabricId, rules: GarmentRules): FabricId | null {
+  const asked = state.versusFabric;
+  return asked !== null && asked !== fabric && rules.fabrics.includes(asked)
+    ? asked
+    : contrastingFabric(fabric, rules.fabrics);
 }
 
 /**
@@ -284,12 +319,16 @@ export function stateToSearch(state: AppState, options: StateOptions, debug = fa
       if (field && state[field] !== defaults[field]) parts.push(`style=${state[field]}`);
       continue;
     }
-    if (state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
+    // Comparing fabrics, the link names both, even the garment's default one.
+    const named = key === 'fabric' && state.compare === 'fabrics';
+    if (named || state[key] !== defaults[key]) parts.push(`${key}=${state[key].replace('#', '')}`);
     if (key === 'size' && state.body) parts.push(`body=${bodyToParam(state.body)}`);
   }
   if (state.compare === 'engines')
     parts.push(state.versus ? `${COMPARE_PARAM}=${state.versus}` : COMPARE_PARAM);
   if (state.compare === 'sizes') parts.push(`${COMPARE_PARAM}=sizes`);
+  if (state.compare === 'fabrics')
+    parts.push(`${COMPARE_PARAM}=${state.versusFabric ?? 'fabrics'}`);
   if (state.fit) parts.push(FIT_PARAM);
   if (debug) parts.push(DEBUG_PARAM);
   return parts.length === 0 ? '' : `?${parts.join('&')}`;

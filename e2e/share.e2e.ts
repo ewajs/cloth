@@ -58,7 +58,7 @@ test('Record clip downloads a looping video of the garment', async ({ page }) =>
   await expect(hanger).toBeDisabled();
   await openSettings(page);
   await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeDisabled();
-  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toBeDisabled();
+  await expect(panel(page).getByRole('button', { name: 'Compare engines' })).toBeDisabled();
   await closeSettings(page);
   const clip = await downloading;
   expect(clip.suggestedFilename()).toMatch(/^nightgown-slip-satin-dots-sage\.(mp4|webm)$/);

@@ -25,7 +25,7 @@ test('Veil and NeDO stay visible, disabled, with how to get them', async ({ page
 test('comparing engines is offered only where both run', async ({ page }) => {
   await expectEngineRunning(page, 'jolt');
   await openSettings(page);
-  const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
+  const compare = panel(page).getByRole('button', { name: 'Compare engines' });
   await expect(compare).toBeDisabled();
   // Why, in words a keyboard, touch or screen reader visitor gets too (not only a tooltip).
   await expect(compare).toHaveAccessibleDescription(

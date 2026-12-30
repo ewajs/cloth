@@ -4,6 +4,7 @@ import {
   expectEngineRunning,
   openSettings,
   panel,
+  panelProp,
   test,
   type Page,
 } from './fixtures';
@@ -26,7 +27,7 @@ test('a compare link opens both engines side by side, each named', async ({ page
   await expectEngineRunning(page, 'veil');
   await expectComparing(page, 'veil', 'nedo');
   await openSettings(page);
-  await expect(panel(page).getByRole('button', { name: 'Compare side by side' })).toHaveAttribute(
+  await expect(panel(page).getByRole('button', { name: 'Compare engines' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -43,7 +44,7 @@ test('picking engines on either side; turning it off leaves one', async ({ page 
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
   await openSettings(page);
-  const compare = panel(page).getByRole('button', { name: 'Compare side by side' });
+  const compare = panel(page).getByRole('button', { name: 'Compare engines' });
   await compare.click();
   await expectComparing(page, 'veil', 'nedo');
   await expect(page).toHaveURL(/[?&]compare(&|$)/);
@@ -102,4 +103,87 @@ test('the cloth on the right can be dragged', async ({ page }) => {
     moved = Math.max(moved, d);
   }
   expect(moved).toBeGreaterThan(0.1);
+});
+
+/** Waits until two fabrics stand side by side on one engine, each named over its garment. */
+async function expectFabrics(page: Page, engine: string, left: string, right: string) {
+  await expect(page.locator('stage-overlay .tag')).toHaveText([left, right]);
+  await expectEngineRunning(page, engine);
+  // Same garment, same size: the same mesh in both fabrics (a new one takes a frame to read back).
+  const vertices = () =>
+    page.evaluate(() => [
+      window.cloth!.positions()?.length ?? 0,
+      window.cloth!.twinPositions()?.length ?? 0,
+    ]);
+  await expect
+    .poll(async () => {
+      const [mine, twin] = await vertices();
+      return mine > 0 && mine === twin;
+    })
+    .toBe(true);
+  expect(await engines(page)).toEqual([engine, null]);
+}
+
+test('a link names two fabrics and opens both on one engine', async ({ page }) => {
+  await page.goto('./?fabric=satin&compare=velvet&debug');
+  await expectFabrics(page, 'veil', 'Satin', 'Velvet');
+  await expect(page).toHaveURL(/\?fabric=satin&compare=velvet/);
+  await page.goto('./?engine=jolt&display=form&fabric=chiffon&compare=denim&debug');
+  await expectFabrics(page, 'jolt', 'Chiffon', 'Denim');
+});
+
+test('Compare fabrics starts with the most different one, and follows what is picked', async ({
+  page,
+}) => {
+  await page.goto('./?debug');
+  await expectEngineRunning(page, 'veil');
+  const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await openSettings(page);
+  await button('Compare fabrics').click();
+  await expectFabrics(page, 'veil', 'Satin', 'Denim');
+  await expect(page).toHaveURL(/\?fabric=satin&compare=denim/);
+
+  // "Compare with" offers the garment's other fabrics, never the one on the left.
+  await expect(button('Satin')).toHaveCount(0);
+  await button('Cotton').click();
+  await expectFabrics(page, 'veil', 'Satin', 'Cotton');
+
+  // Picking the right one on the left moves the right one on. A print goes on both.
+  await closeSettings(page);
+  await button('Cotton').click();
+  await expectFabrics(page, 'veil', 'Cotton', 'Chiffon');
+  await button('Dots').click();
+  await expect(page).toHaveURL(/fabric=cotton&print=dots&compare=chiffon/);
+
+  // A size keeps both; so does a garment made in other fabrics, with its own pair.
+  await button('XL').click();
+  await expectFabrics(page, 'veil', 'Cotton', 'Chiffon');
+  await button('Hoodie').click();
+  await expectFabrics(page, 'veil', 'Fleece', 'Jersey');
+
+  // Jeans come in denim only: comparing goes off, and the button says why.
+  await button('Jeans').click();
+  await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
+  await expect.poll(() => panelProp(page, 'loading')).toBe(false);
+  await expect(page).not.toHaveURL(/compare/);
+  expect(await page.evaluate(() => window.cloth!.twinPositions())).toBeNull();
+  await openSettings(page);
+  await expect(button('Compare fabrics')).toBeDisabled();
+  await expect(button('Compare fabrics')).toHaveAccessibleDescription(
+    'This garment comes in one fabric only',
+  );
+});
+
+test('two fabrics stand on the same try-on body, and turning it off leaves one', async ({
+  page,
+}) => {
+  await page.goto('./?display=form&size=l&body=95-76-100&fabric=satin&compare=cotton&debug');
+  await expectFabrics(page, 'veil', 'Satin', 'Cotton');
+  await panel(page).getByRole('button', { name: 'Use the standard form' }).click();
+  await expect(page).not.toHaveURL(/body=/);
+  await expectFabrics(page, 'veil', 'Satin', 'Cotton');
+  await openSettings(page);
+  await panel(page).getByRole('button', { name: 'Compare fabrics' }).click();
+  await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/compare/);
 });
