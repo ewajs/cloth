@@ -247,10 +247,17 @@ async function main(): Promise<void> {
   /** Whether the robe is on: picked, and in an engine that keeps two garments apart. */
   const wearsRobe = (s: AppState): boolean =>
     s.robe !== null && engineOf(s)?.info.capabilities.layers === true;
+  /**
+   * The form a state's garment is on: under the robe, the one with arms; to walk, a nightgown's
+   * dress form is the one on legs (the two never meet, see `withGarment`).
+   */
+  const formOf = (s: AppState): FormKind => {
+    if (wearsRobe(s)) return 'robe';
+    const { form } = garmentById(s.garment);
+    return form === 'torso' && s.motion === 'walk' ? 'walker' : form;
+  };
   const displayOf = (s: AppState, cache = displaysFor): Display =>
-    cache(s.size, s.body, wearsRobe(s) ? 'robe' : garmentById(s.garment).form).find(
-      (d) => d.id === s.display,
-    )!;
+    cache(s.size, s.body, formOf(s)).find((d) => d.id === s.display)!;
 
   const showcase = new Showcase(
     ctx,
@@ -805,10 +812,11 @@ async function main(): Promise<void> {
     change(body ? { body, display: 'form', size: recommendSize(body, sizing) } : { body: null });
   });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
-  // The robe is worn on the form, with the stage to itself.
+  // The robe is worn on the form with arms, which has no legs to walk on, with the stage to itself.
   panel.addEventListener('robe-change', (e) => {
     const robe = detail<FabricId | null>(e);
-    change(robe ? { robe, display: 'form', compare: null } : { robe });
+    const motion = state.motion === 'walk' ? null : state.motion;
+    change(robe ? { robe, display: 'form', compare: null, motion } : { robe });
   });
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
   panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));

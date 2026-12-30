@@ -26,6 +26,7 @@ const OPTIONS: StateOptions = {
       fabrics: ['satin', 'modal', 'cotton', 'lace'],
       prints: ['none', 'dots', 'stripes', 'gingham', 'floral', 'leopard'],
       styleKey: 'style',
+      walks: true,
     },
     {
       id: TOP,
@@ -40,6 +41,7 @@ const OPTIONS: StateOptions = {
       fabrics: ['cotton'],
       prints: ['none'],
       sizing: 'bottom',
+      walks: true,
       colors: ['midnight', 'ivory'],
     },
   ],
@@ -153,11 +155,12 @@ describe('stateToSearch', () => {
     expect(readState('?display=form&motion=cartwheel', OPTIONS).motion).toBeNull();
     expect(readState('?display=hanger&motion=turn', OPTIONS).motion).toBeNull();
     expect(readState('?motion=turn', OPTIONS).motion).toBeNull();
-    // Only the legs form walks.
+    // A form walks only under a garment with legs beneath it.
     const walking = readState(`?garment=${BOTTOM}&motion=walk`, OPTIONS);
     expect(walking.motion).toBe('walk');
     expect(stateToSearch(walking, OPTIONS)).toContain('motion=walk');
-    expect(readState('?display=form&motion=walk', OPTIONS).motion).toBeNull();
+    expect(readState('?display=form&motion=walk', OPTIONS).motion).toBe('walk');
+    expect(readState('?display=hanger&motion=walk', OPTIONS).motion).toBeNull();
     expect(readState(`?garment=${TOP}&motion=walk`, OPTIONS).motion).toBeNull();
     // The fit map measures against a form standing still.
     expect(readState('?display=form&fit&motion=turn', OPTIONS)).toMatchObject({
@@ -334,6 +337,8 @@ describe('the robe', () => {
     expect(settle({ display: 'hanger' })).toBeNull();
     expect(settle({ compare: 'sizes' })).toBeNull();
     expect(settle({ compare: 'engines' })).toBeNull();
+    expect(settle({ motion: 'walk' })).toBeNull();
+    expect(settle({ motion: 'turn' })).toBe('satin');
   });
 });
 

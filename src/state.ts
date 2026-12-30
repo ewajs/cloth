@@ -59,7 +59,7 @@ export interface AppState {
   readonly fabric: FabricId;
   /**
    * The fabric of the open robe over the nightgown (`?robe=velvet`), or `null` for none. Only over
-   * the styles it fits, on the form, and not while comparing (see `withGarment`). It stays picked on
+   * the styles it fits, on the form, and not while comparing or walking (see `withGarment`). It stays picked on
    * an engine that can't keep two garments apart, which shows the nightgown alone.
    */
   readonly robe: FabricId | null;
@@ -120,6 +120,8 @@ export interface GarmentRules {
   readonly sizing?: SizingRule;
   /** The swatches it is offered in, the first its default. Default: every swatch. */
   readonly colors?: readonly ColorId[];
+  /** Whether its form can walk (`?motion=walk`): there are legs under it. Default: no. */
+  readonly walks?: boolean;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -272,7 +274,8 @@ export function readState(search: string, options: StateOptions): AppState {
  * stays). The fit map needs the dress
  * form (or the legs form), so it goes off on the hanger (`?fit&display=hanger` opens without it).
  * The robe needs the form too, a style it fits over and a stage to itself, so it comes off without
- * them (comparing would put four garments on one engine).
+ * them (comparing would put four garments on one engine). It also comes off to walk: the form that
+ * walks has no arms for its sleeves.
  * Comparing fabrics, the right one is always another fabric the garment is offered in: if it isn't
  * (anymore), the one that moves most differently takes its place, and a garment made in a single
  * fabric turns comparing off. Apply after every change.
@@ -286,14 +289,16 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const color = isCustomColor(state.color)
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
-  // Only a form moves, and only the legs form walks.
-  const walks = display === 'legs';
+  // Only a form moves, and it walks only under a garment with legs beneath it.
+  const walks = rules.walks === true;
   const motion = display === 'hanger' || (state.motion === 'walk' && !walks) ? null : state.motion;
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
   const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;
   const robe =
-    takesRobe(rules.id, state.style) && display === 'form' && compare === null ? state.robe : null;
+    takesRobe(rules.id, state.style) && display === 'form' && motion !== 'walk' && compare === null
+      ? state.robe
+      : null;
   return rules.id === state.garment &&
     display === state.display &&
     fabric === state.fabric &&

@@ -579,15 +579,15 @@ export class ClothPanel extends LitElement {
   }
 
   /**
-   * The form's motions, one pressed at a time: Sway (it turns back and forth) and, on the legs
-   * form, Walk (it walks on the spot). An engine that can't do one (`capabilities.maxTurnSpeed` or
+   * The form's motions, one pressed at a time: Sway (it turns back and forth) and, for
+   * garments with legs under them, Walk (it walks on the spot). An engine that can't do one (`capabilities.maxTurnSpeed` or
    * `maxStrideSpeed` of 0) keeps its button, off, with the reason under them.
    */
   #motionButtons() {
     const engine = this.engines.find((e) => e.info.id === this.engineId)?.info;
     const cant = (speed: number | undefined) => speed === 0;
     const cantTurn = cant(engine?.capabilities.maxTurnSpeed);
-    const walks = garmentById(this.garment).form === 'legs';
+    const walks = garmentById(this.garment).walks === true;
     const cantWalk = cantTurn || cant(engine?.capabilities.maxStrideSpeed);
     const button = (id: MotionId, unavailable: boolean, label: unknown, title: string) =>
       html`<button

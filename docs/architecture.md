@@ -221,7 +221,8 @@ and the legs form can turn and sway with the garment following; the hanger stays
   remembers the one asked for; the next engine that can starts there.
 
 **A form that walks (`scene/formRig.ts`, Walk in the panel, `?motion=walk`).** The legs form
-walks on the spot, for the skirt and the jeans.
+walks on the spot, for the skirt and the jeans, and so does the dress form, on legs, for
+nightgowns.
 
 - A pose also has `limbs` (`Limbs`): each thigh swung at its hip, each knee bent, the pelvis and
   the chest turned against each other, the hips swayed over the standing leg, the arms swung
@@ -242,6 +243,14 @@ walks on the spot, for the skirt and the jeans.
   on a base look wrong. So as the walk eases in (`limbs.float`), the two rods sink into the base
   and a rod comes down from above to the waist: the form hangs, clearly, its legs free. The base
   stays on the floor (the jeans' hems still rest on it).
+- **Nightgowns walk on the dress form on legs** (`walkerForm`, form kind `walker`): the dress
+  form's capsules with the legs form's two legs under them, starting inside its hips, and the
+  same rig. It is a display of its own, shown only while walking (`formOf` in main.ts picks it
+  for a nightgown with `motion=walk`), so the dress form everyone knows keeps its pole. Turning
+  Walk on or off there swaps the display, which reloads the cloth as any change of display does.
+  It has no stand at all: it always hangs from its rod, over the base. A garment says whether
+  there are legs under it with `walks` (`GarmentRules`): nightgowns, jeans and the skirt do, tops
+  don't yet (the form with arms has no legs).
 - Unlike the turn, the walk doesn't stop where it is: turned off, the limbs ease back to standing
   over 1.5 s while the legs keep their rhythm, so a form never freezes mid-stride.
 - **A garment is always built on a standing form.** It can be turned with the form (a rigid
@@ -463,9 +472,10 @@ leaves out the columns that would end on the front neckline, from the shoulders 
 front edge falls from the side of the neck.
 
 - **Where it is offered:** over the slip and the long V-neck (`takesRobe`); the other styles are
-  wider than it and would start through it. Only on the form (it hangs from shoulders and arms) and
-  not while comparing, which would put four garments on one engine: `withGarment` takes it off, and
-  picking it in the panel brings the form. The form is the one with arms, framed as nightgowns are
+  wider than it and would start through it. Only on the form (it hangs from shoulders and arms), not
+  while comparing, which would put four garments on one engine, and not while walking, as the form
+  that walks has no arms: `withGarment` takes it off. Picking it in the panel brings the form and
+  stops both. The form is the one with arms, framed as nightgowns are
   (`FormKind` `'robe'`). It takes the nightgown's color, plain.
 - **Two cloths, one engine:** the garment and the robe are two `addCloth` calls, each with its own
   fabric. Only an engine with `capabilities.layers` gets the second one: Veil, whose
