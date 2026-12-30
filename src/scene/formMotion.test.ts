@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EASE_SECONDS,
   FormMotion,
+  type FormPose,
   HIP_FORWARD,
   HIP_SWING,
   KNEE_BEND,
@@ -319,18 +320,94 @@ describe('FormMotion, walking', () => {
     expect(fast.pose.yaw).toBe(turned);
   });
 
-  it('runs a whole number of cycles in a clip, so it loops', () => {
+  /** Advances `motion` until it is steady, and returns how many frames that took. */
+  const settle = (motion: FormMotion, kind: 'turn' | 'walk' | null): number => {
+    let frames = 0;
+    do {
+      motion.advance(frame, kind);
+      frames++;
+    } while (!motion.steady && frames < 600);
+    return frames;
+  };
+
+  it('runs a whole number of cycles in a clip once steady, so it loops', () => {
     for (const kind of ['turn', 'walk'] as const) {
       const motion = new FormMotion();
       for (let i = 0; i < 180; i++) motion.advance(frame, kind);
       motion.loop = 8;
+      settle(motion, kind);
       const start = motion.pose;
       for (let i = 0; i < 8 * 60; i++) motion.advance(frame, kind);
       const end = motion.pose;
+      expect(motion.steady).toBe(true);
       expect(end.yaw).toBeCloseTo(start.yaw, 6);
       expect(end.lean).toBeCloseTo(start.lean, 6);
       expect(end.limbs.hip[0]).toBeCloseTo(start.limbs.hip[0], 6);
       expect(end.limbs.knee[1]).toBeCloseTo(start.limbs.knee[1], 6);
     }
+  });
+
+  it("eases to the clip's pace and back, without a jump", () => {
+    for (const kind of ['turn', 'walk'] as const) {
+      const motion = new FormMotion();
+      for (let i = 0; i < 180; i++) motion.advance(frame, kind);
+      expect(motion.steady).toBe(true);
+      // The largest change of any angle from one frame to the next at the motion's own pace.
+      const change = (a: FormPose, b: FormPose) =>
+        Math.max(
+          Math.abs(a.yaw - b.yaw),
+          Math.abs(a.limbs.hip[0] - b.limbs.hip[0]),
+          Math.abs(a.limbs.knee[0] - b.limbs.knee[0]),
+        );
+      let usual = 0;
+      let last = motion.pose;
+      for (let i = 0; i < 240; i++) {
+        const next = motion.advance(frame, kind);
+        usual = Math.max(usual, change(last, next));
+        last = next;
+      }
+      for (const loop of [8, null]) {
+        motion.loop = loop;
+        motion.advance(frame, kind);
+        // The pace changes over a moment, not at once.
+        expect(motion.steady).toBe(false);
+        last = motion.pose;
+        for (let i = 0; i < 240; i++) {
+          const next = motion.advance(frame, kind);
+          expect(change(last, next)).toBeLessThanOrEqual(usual * 1.001);
+          last = next;
+        }
+        expect(motion.steady).toBe(true);
+      }
+    }
+  });
+
+  it('is steady standing still and in full motion, not while easing in or out', () => {
+    const motion = new FormMotion();
+    motion.advance(frame, null);
+    expect(motion.steady).toBe(true);
+    motion.loop = 8;
+    motion.advance(frame, null);
+    expect(motion.steady).toBe(true);
+    motion.loop = null;
+    for (const kind of ['turn', 'walk'] as const) {
+      motion.advance(frame, kind);
+      expect(motion.steady).toBe(false);
+      expect(settle(motion, kind)).toBeGreaterThan(10);
+      motion.advance(frame, null);
+      expect(motion.steady).toBe(false);
+      settle(motion, null);
+      expect(motion.moving).toBe(false);
+    }
+  });
+
+  it('keeps its pace in a clip too short for one cycle', () => {
+    const motion = new FormMotion();
+    motion.loop = 1;
+    for (let i = 0; i < 180; i++) motion.advance(frame, 'walk');
+    expect(motion.steady).toBe(true);
+    const start = motion.pose;
+    for (let i = 0; i < Math.round(WALK_SECONDS * 60); i++) motion.advance(frame, 'walk');
+    expect(motion.pose.limbs.hip[0]).toBeCloseTo(start.limbs.hip[0], 6);
   });
 });

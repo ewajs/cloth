@@ -484,13 +484,39 @@ So NeDO's and Jolt's physics ran on `86e17c7` except for the hoodie and chiffon.
 **The one that failed** is a new test, left out of the suite for now: Veil's chiffon maxi on the
 turning form in the strongest breeze. Its worst edge reached 2.23 times its length at rest, against a
 limit of 2.2. Nothing went into the form, and it ran at 116 fps or more. The cause is unknown
-(docs/backlog.md, V6). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
+(docs/backlog.md, V6; looked into below). NeDO reached 1.41 (as low as 52 fps) and Jolt 1.89.
 
 Not covered by this run:
 - anything merged after `456a81c`, such as the forms that walk (#146, #147), beyond each PR's own specs;
-- the satin shirt's fps in the breeze and the slip's in a hard pull on Veil `e60d7bf`: the figures in
-  docs/engines.md are from `b7d7254`;
+- the slip's fps in a hard pull on Veil `e60d7bf`: the figures in docs/engines.md are from `b7d7254`;
 - Veil's atomic adds, and its limit on substeps when the GPU is slow, on an iPhone.
+
+### Veil 96c250e (Dec 30, 2026)
+
+Veil `96c250e` pushes a cloth that is stuck in a tangle clear of it. Measured as `1629991`, the same
+code before its docs, against the pin before it. Cloth `456a81c`, so the hoodie and the shirt are from
+before the tops were recut (#151). M1 Pro, Chrome, pixel ratio 2, two runs per version (run 1 / run 2).
+Crossings are edges through the cloth beyond those in its cut; fps is frames counted each second.
+
+| Scene | `e60d7bf` | `1629991` |
+| --- | --- | --- |
+| Hoodie, form, at 20 s: worst edge | 1.46 / 1.42 | 1.41 / 1.44 |
+| Hoodie, hanger, at 20 s: worst edge | 1.39 / 1.36 | 1.38 / 1.43 |
+| its crossings, median (most) | 5 (11) / 5 (11) | 4 (5) / 5 (15) |
+| Satin skirt, default breeze: worst edge; most crossings | 1.19; 1 / 1.15; 1 | 1.16; 0 / 1.18; 0 |
+| Satin skirt, turning, no breeze: the same | 1.14; 1 / 1.14; 0 | 1.15; 0 / 1.17; 0 |
+| Satin shirt, 10 s after a hard pull: crossings | 0 / 0 | 0 / 0 |
+| Satin shirt, breeze: crossings, median (most) | 9 (49) / 0 (38) | 9 (38) / 7 (103) |
+| its lowest second, fps | 101 / 103 | 120 / 107 |
+| Chiffon maxi, turning, strongest breeze: worst edge | 2.12 / 2.40 | 2.45 / 2.19 |
+
+Nothing is clearly worse. The median was 120 fps in every scene. The hoodie never fell under 119, so
+the 107 fps (form) and 77 fps (hanger) measured earlier were not reproduced.
+
+The chiffon maxi does the same on `fdb2fb6` (2.44 / 2.37), so no pin caused it. It is always the same
+edge, at the middle of the front neckline, about 3.2 s into the turn, over 2.2 times its length for
+0.5-0.8 s in 4 of 6 runs. In the worst frame of one run, the neckline has ridden about 11 cm up around
+the neck, the dress is twisted and the straps stand out in loops.
 
 ## By hand, in a real browser
 
@@ -709,9 +735,18 @@ legs striding under the slip, a knee pushing the maxi forward, the form hanging 
 The e2e spec checks that Walk brings that form from the hanger and that turning it off brings the
 pole back, the button in Spanish, and on the phone sheet.
 
-Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); a clip
-recorded while the form walks (the motion's loop is unit tested, the video isn't looked at); the
+Not verified: a real phone; the walk in a comparison (unit tests of `Showcase` only); the
 drawn hip with nothing over it, which every garment on the legs form covers.
+
+A clip recorded while the form walks (Dec 30, 2026, M1 Pro, Veil, the satin skirt): the e2e spec
+records one and samples the form and the cloth at the video's 30 fps. The joints at the last frame
+are 0.029 rad from the first (one frame's swing, as they should be); the cloth is 24–28 mm (mean
+vertex, 115–127 mm worst) from where it was at the first frame, against 3 mm between one frame and
+the next, and 10–13 mm a whole cycle later: it doesn't repeat, and in the video the folds popped at
+the loop. With the last half second faded into the frames from just before the start, the clip's
+first and last frames extracted from the MP4 show the same folds (PSNR 31 dB); a frame mid-fade
+shows a faint double edge at the hem. Not looked at: a clip of the swaying form, on NeDO or Jolt,
+or on a phone. A front frame of the swaying form shows its base flat on the floor.
 
 ### Tops that start outside themselves (Dec 30)
 
@@ -734,3 +769,28 @@ size S, NeDO's tee and hoodie went from 18 and 24 settled crossings to none, Jol
 and Jolt's hoodie from 5 to 10. Looked at from the front and the side: the tee keeps its dropped shoulders, and
 the shirt's collar steps out a little at the shoulders on the form. The chiffon skirt was looked at
 walking on Veil too: no bands, 120 fps.
+
+### The robe (Dec 30)
+
+On Veil `e60d7bf`, 10 s after load, M1 Pro, pixel ratio 2, one run each; fps over 3 s in quarter-second windows,
+median and lowest:
+
+| | Robe and nightgown crossing | fps | Worst edge |
+| --- | --- | --- | --- |
+| Slip alone, S (at rest and in the breeze) | - | 120, 120 | 1.07, 1.11 |
+| Satin over the slip, S | 0 | 120, 120 | 1.22 |
+| The same in the breeze | 0 | 120, 120 | 1.16 |
+| The same in Sway | 0 | 120, 116 | 1.24 |
+| Velvet over the slip, XL | 0 | 112, 100 | 1.17 |
+| Velvet over chiffon, M | 0 | 120, 112 | 1.27 |
+| Cotton over the long V-neck, S | 0 | 120, 120 | 1.22 |
+| Satin over the long V-neck, XL | 0 | 92, 88 | 1.17 |
+| Velvet over it, XL, in the breeze | 0 | 96, 88 | 1.16 |
+| Satin over it, XL, in Sway | 0 | 92, 84 | 1.37 |
+
+No garment crossed itself in any of these. Pulling the robe's front 46 cm to the side opened it, moved the slip 7 cm
+and crossed nothing between them; the robe crossed itself in 2 edges, and its pulled edge reached 4.8×
+its length. Five seconds after letting go it was back as before. Looked at from the front, side and
+back: it reads as an open robe over a nightgown, least clearly in ivory, where both are the same
+color. The panel's row was looked at on the three engines, in Spanish on NeDO, and the stage on a phone-sized
+screen. `e2e/veil.e2e.ts` checks the slip and the long V-neck in XL. Not verified: a real phone.

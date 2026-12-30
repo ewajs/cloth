@@ -76,6 +76,8 @@ export interface ClothDebugApi {
    * (`maxTurnSpeed`), to find what an engine takes; `null` goes back to the demo's.
    */
   motionSpeed(speed: number | null): void;
+  /** Seconds into the clip being recorded, or `null` while none is (waiting to start, or keeping frames before it, included). */
+  clipElapsed(): number | null;
 }
 
 declare global {
@@ -92,6 +94,7 @@ export function installDebugApi(
   partner: () => Showcase | null,
   cameraDistance: () => number,
   motion: { speed: number | null },
+  clipElapsed: () => number | null,
 ): void {
   const snap = () => showcase.snapshot();
   window.cloth = {
@@ -138,5 +141,6 @@ export function installDebugApi(
     motionSpeed: (speed) => {
       motion.speed = speed;
     },
+    clipElapsed,
   };
 }

@@ -9,6 +9,7 @@ import {
   poseCollider,
   type FormPose,
 } from '../src/scene/formMotion';
+import { CLIP_SECONDS } from '../src/clip';
 import { crossingEdges } from '../test/selfIntersection';
 import { maxPenetration, sampleMotion, stretch } from './cloth';
 import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
@@ -19,6 +20,8 @@ const SETTLE_MS = 4000;
 const STOP_MS = 2000;
 /** Where the screenshots of a turning form go (git-ignored). */
 const SHOTS = 'test-report/motion';
+/** Walk cycles in a clip: the most whole ones that fit at the walk's own pace. */
+const CLIP_WALK_CYCLES = Math.floor(CLIP_SECONDS / WALK_SECONDS);
 
 /** The body's colliders (the floor left out: only the form moves, and jeans rest on their base). */
 function body(colliders: readonly ColliderSpec[]): ColliderSpec[] {
@@ -251,6 +254,120 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
     expect(speed, 'mean vertex speed at rest (m/s)').toBeLessThan(0.1);
   });
 }
+
+/** Frames per second the cloth is sampled at while a clip records (the video's own rate). */
+const CLIP_SAMPLE_FPS = 30;
+
+/** What a clip recorded while the form walks shows at its loop point (see `recordLoop`). */
+interface ClipLoop {
+  /** Samples taken, and the clip time of the first and the last, s. */
+  samples: number;
+  first: number;
+  last: number;
+  /** The largest difference of a hip or knee angle between the first and last samples, rad. */
+  bend: number;
+  /** How far the cloth is from its first sample at the last one, mm: mean and worst vertex. */
+  jump: { mean: number; max: number };
+  /** The same between one sample and the next, the largest over the clip, mm. */
+  step: { mean: number; max: number };
+  /** The same between the first sample and the one a whole walk cycle later, mm. */
+  cycle: { mean: number; max: number };
+}
+
+/**
+ * Samples the cloth and the form in the page while a clip records (from its first frame to its
+ * last), and resolves with how far the last sample is from the first: the jump a viewer sees when
+ * the clip loops.
+ */
+function recordLoop(page: Page, fps: number, cycleSeconds: number): Promise<ClipLoop> {
+  return page.evaluate(
+    ({ fps, cycleSeconds }) =>
+      new Promise<ClipLoop>((resolve) => {
+        const samples: { t: number; pose: FormPose; positions: Float32Array }[] = [];
+        const apart = (a: Float32Array, b: Float32Array) => {
+          let [sum, max] = [0, 0];
+          for (let i = 0; i < a.length; i += 3) {
+            const d = Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]);
+            sum += d;
+            max = Math.max(max, d);
+          }
+          return { mean: (sum / (a.length / 3)) * 1000, max: max * 1000 };
+        };
+        const tick = () => {
+          const t = window.cloth!.clipElapsed();
+          const positions = window.cloth!.positions();
+          if (t === null && samples.length > 0) {
+            const [first, last] = [samples[0], samples[samples.length - 1]];
+            const angles = (p: FormPose) => [...p.limbs.hip, ...p.limbs.knee];
+            const from = angles(first.pose);
+            const step = { mean: 0, max: 0 };
+            for (let i = 1; i < samples.length; i++) {
+              const d = apart(samples[i - 1].positions, samples[i].positions);
+              step.mean = Math.max(step.mean, d.mean);
+              step.max = Math.max(step.max, d.max);
+            }
+            const later = samples[Math.round(cycleSeconds * fps)] ?? last;
+            resolve({
+              samples: samples.length,
+              first: first.t,
+              last: last.t,
+              bend: Math.max(...angles(last.pose).map((a, i) => Math.abs(a - from[i]))),
+              jump: apart(first.positions, last.positions),
+              step,
+              cycle: apart(first.positions, later.positions),
+            });
+            return;
+          }
+          if (t !== null && positions && Math.floor(t * fps) >= samples.length)
+            samples.push({
+              t,
+              pose: window.cloth!.pose()!,
+              positions: Float32Array.from(positions),
+            });
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    { fps, cycleSeconds },
+  );
+}
+
+test('a clip recorded while the form walks loops: the legs end where they began, the cloth near', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, 'veil', 'garment=skirt&fabric=satin&motion=walk');
+  const before = await pose(page);
+  const downloading = page.waitForEvent('download', { timeout: 40_000 });
+  const loop = recordLoop(page, CLIP_SAMPLE_FPS, CLIP_SECONDS / CLIP_WALK_CYCLES);
+  await panel(page).getByRole('button', { name: 'Record clip' }).click();
+  await expect(panel(page).getByRole('button', { name: /Recording… \d s/ })).toBeVisible();
+  const measured = await loop;
+  const mm = (d: { mean: number; max: number }) =>
+    `mean ${d.mean.toFixed(2)} mm, worst ${d.max.toFixed(1)} mm`;
+  console.log(
+    `veil skirt, clip while walking: ${measured.samples} samples from ${measured.first.toFixed(3)} to ${measured.last.toFixed(3)} s; ` +
+      `last frame against the first: joints ${measured.bend.toFixed(3)} rad, cloth ${mm(measured.jump)}; ` +
+      `one frame to the next at most: ${mm(measured.step)}; a cycle later: ${mm(measured.cycle)}`,
+  );
+  await page.screenshot({ path: `${SHOTS}/veil-clip-walking.png` });
+  const clip = await downloading;
+  expect(clip.suggestedFilename()).toMatch(/^skirt-.*\.(mp4|webm)$/);
+  // Kept next to the screenshots, to look at its join.
+  await clip.saveAs(`${SHOTS}/veil-clip-walking.${clip.suggestedFilename().split('.').pop()}`);
+
+  expect(bend(before), 'the form was walking before the clip').toBeGreaterThan(0.05);
+  expect(measured.samples, 'a sample per video frame').toBeGreaterThan(
+    CLIP_SECONDS * CLIP_SAMPLE_FPS - 5,
+  );
+  // The last frame is one video frame short of the first: the legs are a frame's swing apart.
+  expect(measured.bend, 'joints at the last frame against the first (rad)').toBeLessThan(0.06);
+  // The cloth doesn't repeat (its folds sit a few centimeters off, which the clip's end fades
+  // over), but it is in the same swing, not somewhere else.
+  expect(measured.jump.mean, 'cloth at the last frame against the first, mean (mm)').toBeLessThan(
+    60,
+  );
+});
 
 test('Walk is offered where there are legs, one motion at a time, and a new garment starts standing', async ({
   page,
