@@ -143,6 +143,9 @@ describe('the shirt', () => {
   );
 });
 
+/** At least this many of the hood's last vertices are its crown seam and the rows beside it. */
+const CROWN_VERTICES = 24;
+
 describe('the hoodie', () => {
   it.each(
     SIZES.flatMap(({ label, girth }) =>
@@ -161,6 +164,39 @@ describe('the hoodie', () => {
         [a, b, t[i], t[i + 1], t[i + 2]].some((v) => v >= hood),
       );
       expect(crossings).toEqual([]);
+    },
+  );
+
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'hanger'] as const).map((on) => ({ label, girth, on })),
+    ),
+  )(
+    'has no edges in its hood about as short as fleece is thick, on the $on in size $label',
+    ({ girth, on }) => {
+      const display = createDisplays(girth, undefined, 'arms').find((d) => d.id === on)!;
+      const {
+        parts,
+        positions: p,
+        triangles,
+      } = display.buildGarment('hoodie', undefined as never, {
+        evenEdges: true,
+      });
+      const hood = parts!.find((part) => part.name === 'hood')!.start;
+      const crown = p.length / 3 - CROWN_VERTICES;
+      let [shortest, shortestAtCrown] = [Infinity, Infinity];
+      for (let t = 0; t < triangles.length; t += 3) {
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [triangles[t + k], triangles[t + ((k + 1) % 3)]];
+          if (a < hood || b < hood) continue;
+          const d = Math.hypot(...[0, 1, 2].map((c) => p[3 * a + c] - p[3 * b + c]));
+          shortest = Math.min(shortest, d);
+          if (a >= crown || b >= crown) shortestAtCrown = Math.min(shortestAtCrown, d);
+        }
+      }
+      // The crown's were 5 mm. The shortest left is one at the neck, where the hood arches back.
+      expect(shortestAtCrown).toBeGreaterThan(0.009);
+      expect(shortest).toBeGreaterThan(0.0065);
     },
   );
 

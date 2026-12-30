@@ -887,6 +887,9 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
           Math.cos((Math.PI / 2) * smooth(Math.max(0, (t - HOOD_CLOSE) / (1 - HOOD_CLOSE))));
     // The first rows keep the neckline's own shape, moved along the axis.
     const keep = 1 - smooth(Math.min(1, v / HOOD_BLEND_ROWS));
+    // Spaced by angle at first; towards the crown, evenly along the outline (see `HOOD_EVEN`).
+    const flattened = smooth(Math.max(0, (t - HOOD_EVEN) / (1 - HOOD_EVEN)));
+    const outline = alongOutline(Math.max(depth / width, HOOD_FLATTEST), L * OUTLINE_STEPS);
     const row: number[] = [];
     for (let u = 0; u <= L; u++) {
       // At the crown's two folds (the hood's sides) no vertex: the neighbors meet there.
@@ -914,7 +917,8 @@ function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacin
         ) *
         smooth(Math.min(1, t / HOOD_FACE_PART)) *
         smooth(Math.min(1, (1 - t) / HOOD_FACE_CLOSE));
-      const phi = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
+      const byAngle = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
+      const phi = lerp(byAngle, outline(byAngle / (2 * Math.PI)), flattened);
       const shaped = add(
         point,
         add(scale([1, 0, 0], width * Math.cos(phi)), scale(front, depth * Math.sin(phi))),
@@ -1097,6 +1101,14 @@ function ribBand(fromHem: number, params: TopParams): number {
 const HOOD_OPEN = 0.3;
 /** Share of the hood's length after which it flattens towards the crown seam. */
 const HOOD_CLOSE = 0.6;
+/**
+ * Share of the hood's length after which its columns ease from even angles to even spacing along the
+ * outline. By angle, flattening crowds them beside the crown's two folds, 5 mm apart: edges about as
+ * short as fleece is thick, that a solver error of a few millimeters stretches several times over.
+ */
+const HOOD_EVEN = 0.75;
+/** The flattest outline the columns are spaced along (depth over width): the crown's is a line. */
+const HOOD_FLATTEST = 0.02;
 /** The crown seam's width over the hood's: under 1 rounds the hood's far corners. */
 const HOOD_CROWN_WIDTH = 0.45;
 /**

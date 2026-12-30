@@ -433,6 +433,9 @@ lay on the back as a flat loop showing its whole lining, like a cape collar. The
 outside the back panel (`MeshBuilder.layBehind`), and gravity lays it on the back. Its plain shape
 starts up to 3.4 cm inside the panel, and it stayed there: a solver can't tell which side it belongs on.
 As built, the hood crosses nothing, in every size, on the form and on the hanger (`top.test.ts`).
+Towards the crown its columns ease from even angles to even spacing along the outline (`HOOD_EVEN`): by
+angle, the flattening crowded them beside the crown's two folds, 5 mm apart, about as short as fleece
+is thick, and Veil saw those edges reach 3 to 5 times their length in some runs.
 
 **The shirt** is the same builder with `DEFAULT_SHIRT`: woven, so it has no rib (its cuffs are
 narrowed bands, `rib.ribbed: false`, and its hem is not gathered, `rib.hem: false`), long sleeves,
