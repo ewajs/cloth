@@ -11,6 +11,8 @@ export const VEIL_INFO: EngineInfo = {
     // Even edges: columns spaced by angle crowd to 2 mm at a flat top's sides, under the thickness
     // that self-collision keeps between vertices, and those edges tear open at rest.
     evenEdges: true,
+    // Colliders can move, pins can't yet (Veil's V2 in docs/backlog.md), so the form stands still.
+    motion: false,
   },
   homepage: 'https://github.com/ewajs/veil',
   license: {
