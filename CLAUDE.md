@@ -30,7 +30,7 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
 - **Hanger first, dress form second** (both done). Spin orbits the camera. The
   studio (backdrop, lights, hanger arm) turns with the camera, like a turntable under fixed lights.
 - **A form that moves** (C8, Dec 30, 2026): Sway turns the dress form or the legs form back and
-  forth, with its colliders and the garment's pins (`moveCollider`, `movePins`). The turn is as fast as
+  forth, with its colliders and the garment's pins (`moveCollider`, `movePins`), on all three engines. The turn is as fast as
   makes a skirt flare (2.47 rad/s at its peak); each engine says how fast it takes it cleanly
   (`maxTurnSpeed`, measured in docs/engines.md) and a slower one runs the whole motion slower. Stopped, the form stays where it is; a new
   garment or engine is built where the form stands, so nothing jumps to a pose. The hanger doesn't

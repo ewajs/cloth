@@ -298,13 +298,18 @@ class VeilEngine implements ClothEngine {
     return { id: this.#colliders.length - 1 };
   }
 
-  /**
-   * Nothing moves on Veil yet: it can move colliders (`updateCollider`) but not pins, and a form
-   * turning under a garment pinned in place would wring it (`capabilities.maxTurnSpeed` is 0).
-   */
-  moveCollider(): void {}
+  /** Veil blends the move across the next step's substeps, and friction drags the cloth along. */
+  moveCollider(handle: ColliderHandle, spec: ColliderSpec): void {
+    const collider = this.#colliders.at(handle.id);
+    if (!collider || spec.type === 'plane') return; // the floor stays where it is
+    this.#world.updateCollider(collider, toVeilCollider(spec, COLLIDER_FRICTION));
+  }
 
-  movePins(): void {}
+  /** Veil's `updatePins` takes the same points in the same order, and blends them the same way. */
+  movePins(handle: ClothHandle, positions: Float32Array): void {
+    const c = this.#cloths.get(handle.id);
+    if (c) this.#world.updatePins(c.cloth, positions);
+  }
 
   step(frameDt: number): void {
     this.#world.step(frameDt);

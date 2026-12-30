@@ -216,7 +216,7 @@ and the legs form can turn and sway with the garment following; the hanger stays
   makes the same move about its own axis.
 - Everything else is built where the form stands: a new garment, an engine's colliders after a
   switch, the fit map's body. So nothing ever has to jump to a pose, and engines need no
-  "teleport". A showcase whose engine can't move (`capabilities.maxTurnSpeed` of 0) keeps the pose it has and
+  "teleport". A showcase whose engine can't move (`capabilities.maxTurnSpeed` of 0; none today) keeps the pose it has and
   remembers the one asked for; the next engine that can starts there.
 
 What the rest does while the form moves, simplest first:

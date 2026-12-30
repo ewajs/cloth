@@ -495,10 +495,10 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   flick the camera around. Waiting to tell them apart would make every orbit start late, and not
   waiting turns the garment away from the gust.
 - **Sway.** A toggle after Breeze: the form turns three quarters of the way round and back every
-  6 s (12 s on Jolt, which tangles faster), with a slight lean, and the garment follows (docs/architecture.md, "A form that moves"). It eases in
+  6 s on Veil and NeDO (12 s on Jolt, which tangles faster), with a slight lean, and the garment follows (docs/architecture.md, "A form that moves"). It eases in
   and out over 1.5 s; turned off, the form stays where it stopped. From the hanger it brings the
-  form, as the fit map does. On an engine that can't move the form it stays in the row, off, with
-  the reason on a line under the buttons ("The form can't move on Veil yet"). Like the breeze it
+  form, as the fit map does. On an engine that can't move the form (none today) it stays in the row,
+  off, with the reason on a line under the buttons ("The form can't move on … yet"). Like the breeze it
   stays available under reduced motion, but never starts by itself there: a `?motion=turn` link
   opens with the form still. In Spanish: Vaivén.
 - **Toggles keep their label.** Spin, Breeze and Sway show their state with `aria-pressed` (filled when
