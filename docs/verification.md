@@ -32,6 +32,23 @@ console error or warning, a page error, or an HTTP error.
 
 ## Frame rate
 
+### Close-ups (Dec 30, 2026)
+
+The weaves, seams and hems (docs/design.md), against the site before them. M1 Pro, Chrome, 1400 ×
+900, pixel ratio 2 unless noted (adaptive resolution lowered it), one 3 s sample each while other
+work ran on the machine, so read them as about ±10%. "Close" is zoomed in all the way, where the
+cloth fills the screen; the camera couldn't get there before.
+
+| Look | Engine | Before | After | After, close |
+| --- | --- | --- | --- | --- |
+| Slip, satin, form | Veil / NeDO / Jolt | 120 / 93 / 120 | 120 / 89 / 120 | 120 / 73 / 120 |
+| Tee, jersey | Veil / NeDO / Jolt | 120 / 81 / 120 | 120 / 80 / 120 | 98 / 61 / 120 |
+| Slip, velvet, form | Veil / NeDO | 120 / 50 (ratio 1.5) | 120 / 54 (ratio 1.5) | 93 / 70 (ratio 1.5) |
+| Hoodie, fleece | Veil / NeDO | 97 / 80 | 97 / 74 | 53 / 64 (ratio 1.5) |
+
+Every fabric was looked at up close, light, on Jolt (fleece and velvet on Veil too), and the default
+view of six looks before and after, light and dark: no visible difference from there.
+
 ### Every engine, Veil the default (Dec 14, 2026)
 
 From the Veil gate's final run (docs/veil-gate.md), M1 Pro, Chrome, pixel ratio 2, one engine at a
