@@ -444,7 +444,7 @@ breeze as it always was, and heading is where it blows toward, in degrees from a
 of a viewer at the front, 90 away from them, 180 left, 270 toward them). The gusts and the wander
 stay. A new wind eases in over about 0.4 s, turning the short way, so dragging the dial never jerks
 the cloth. The URL names it while it blows: `?breeze`, `?breeze=1.5&wind=90`. Strength runs from 0.4
-to 3 (`WIND_LIMITS`); the top was measured, see verification.md. Changing the wind skips `change()`
+to 1.5 (`WIND_LIMITS`); the top was measured, see verification.md. Changing the wind skips `change()`
 in `main.ts`: it neither drops a held cloth nor waits for a load or a clip.
 
 ### Jolt

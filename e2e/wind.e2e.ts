@@ -24,6 +24,7 @@ test('the breeze brings its strength and direction, by mouse and keyboard, into 
   await expect(dial(page)).toHaveCount(0);
   await breeze(page).click();
   await expect(page).toHaveURL(/[?&]breeze(&|$)/);
+  await expect(dial(page)).toBeInViewport({ ratio: 1 }); // opened past the panel's edge
   await expect(strength(page)).toHaveAttribute('aria-valuetext', '100%');
 
   await strength(page).focus();

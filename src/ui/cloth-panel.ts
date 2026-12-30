@@ -405,7 +405,7 @@ export class ClothPanel extends LitElement {
           class="btn"
           aria-pressed=${this.breezing}
           title=${msg('A gentle, gusting breeze')}
-          @click=${() => this.#emit('breeze-toggle', null)}
+          @click=${this.#toggleBreeze}
         >
           ${icon(Wind)}
           ${msg('Breeze', { desc: 'Button: turns a gentle wind on the garment on and off' })}
@@ -463,6 +463,14 @@ export class ClothPanel extends LitElement {
       </footer>
     `;
   }
+
+  /** The wind controls open under the actions, which may be past the panel's edge: show them. */
+  #toggleBreeze = (): void => {
+    this.#emit('breeze-toggle', null);
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector('wind-controls')?.scrollIntoView({ block: 'nearest' }),
+    );
+  };
 
   /**
    * While comparing engines, which one is on the right: any other engine this browser runs.
