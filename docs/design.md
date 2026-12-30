@@ -202,7 +202,12 @@ the subject, everything else is quiet. Values live in code as named constants (s
 - **Chiffon** is sheer: its opacity is 0.62 seen face-on and rises toward 1 at grazing angles
   (`mix(0.62, 1, (1 − |n·v|)^1.5)`), where the eye looks through more threads. So folds, edges
   and the sides of the garment read denser while the form shows through the front, as real chiffon
-  does. It is blended like lace (double-sided, back faces first).
+  does. Unlike lace it is drawn in three passes that need no sorting (`src/scene/sheer.ts`): every
+  layer dims what is behind the cloth, then only the nearest layer is lit, weighted by what all of
+  them hide. Blended like lace, each fold showed stepped bands, because the layer behind came
+  through or not triangle by triangle. The price: a far layer adds density, but its own shading and
+  print don't show through. Lace stays blended (double-sided, back faces first), since its net
+  reads by the darker layer behind it.
 - **Velvet** has no gloss (roughness 0.95) and its pile is shaded in the color node (`pileShade`):
   seen straight on the eye looks into the pile and its shadows, so the color is 35% deeper; toward
   grazing angles it runs along the fibers, which catch the light, so the color goes 55% of the way

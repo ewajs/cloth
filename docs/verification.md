@@ -558,12 +558,9 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
 
 ## Known visual gaps
 
-- **Chiffon in sharp folds.** Where a fold turns edge-on, the sheer fabric can show short dark
-  dashes along the mesh rows: the cloth buckles at mesh resolution inside the fold, which opaque
-  fabrics hide. Two fixes were tried and dropped. No self-shadowing changed nothing. No depth
-  writes made the side seams worse, because overlapping layers then blend in draw order. A real
-  fix needs order-independent transparency.
-
+- **Chiffon's far layers.** Where layers overlap only the nearest one is lit, so the folds and the
+  print of the garment's far side don't show through the near side; they only make it denser.
+- **Lace's folds** still blend in triangle order. Its pattern hides it.
 
 ## Not verified yet
 
@@ -596,8 +593,22 @@ other work running on the machine (NeDO's fps is likely lower for it):
 
 Looked at from the front, the side and the back in satin, cotton, chiffon, velvet and jersey: broad
 folds from the hips to the hem on all three. Veil flares the most, NeDO hangs narrower. Known flaws:
-chiffon shows stepped bands where its folds overlap (backlog C13), and Jolt's fold edges are
-slightly scalloped.
+Jolt's fold edges are slightly scalloped. (Chiffon also showed stepped bands where its folds overlap;
+fixed the same day, below.)
+
+### Chiffon without bands (Dec 30)
+
+Before and after side by side on Veil, at pixel ratio 2 on the M1 Pro: the skirt, the slip on the form
+and the maxi on the hanger, from the front and the side. The stepped bands and the dark dashes in sharp
+folds are gone, folds read denser and smooth, and lace and lace trim look as before. Two versions were
+dropped on the way: a depth bias left dark specks along edge-on folds, and lace drawn this way lost its
+pattern where layers overlap. Frame rates didn't change (frames counted over 2 s, 7 s after load):
+
+| Chiffon on Veil | Before (fps) | After (fps) |
+| --- | --- | --- |
+| Skirt | 112 | 115 |
+| Slip, form | 121 | 120 |
+| Maxi, hanger | 120 | 120 |
 
 ### Finer chiffon on Veil (Dec 30)
 
