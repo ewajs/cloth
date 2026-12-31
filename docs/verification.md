@@ -16,11 +16,11 @@ console error or warning, a page error, or an HTTP error.
 | Spec          | Covers                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `smoke`       | A WebGPU adapter exists (strict: no adapter fails); starts on Veil; the engines listed Veil, NeDO, Jolt and switched live; credits, with Veil's MIT license |
-| `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, Spin, Breeze, Shuffle); drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; zooming in to every kind of weave; the settings gear swaps the panel and focus follows |
+| `controls`    | Every panel control on all three engines (styles, fabrics, prints, colors, wind, camera, Shuffle), each in its tab; drag; theme, and the theme set before the app's script loads; keyboard focus kept through a reload; fold; the garment as the panel's title; tabs and the menu from the keyboard, and where focus goes back to; zooming in to every kind of weave |
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
 | `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, the jeans and the skirt in theirs, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
-| `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap, one-finger cloth pull  |
+| `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap and handle swipe, one-finger cloth pull; rows of one swipeable line with the pick in view; the garment framed above the open sheet, which keeps its height across tabs; comparing from the folded sheet  |
 | `recovery`    | Veil (and NeDO) failing at startup falls back to Jolt; NeDO failing on a switch keeps Jolt; Veil failing after its GPU buffers exist still falls back to Jolt; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
@@ -28,7 +28,7 @@ console error or warning, a page error, or an HTTP error.
 | `try-on`      | Comparing sizes: the next size beside the picked one on one engine, its cloth outside its form, the pair following a new size, comparing engines taking over, a Jolt link; entering measurements picks the size that fits, shapes the form, disables smaller sizes and goes in the URL; the standard form undoes it; a shared try-on link prefills the dialog; the fit map turns red where the cloth rests on the form (pixels checked), brings the form from the hanger, goes off with it, and opens from a link on Jolt |
 | `slow`        | A too-slow Veil (`?debug&frameDelay=120`): the automatic one switches to Jolt, says why, is remembered and "Try Veil anyway" brings it back; a NeDO asked for by link only gets the switch offered, and the offer closes; a fast Veil is left alone |
 | `opening`     | On all three engines the first garment drops in, a gust moves it and it comes to rest; a press before the gust calls it off; nothing plays under reduced motion; the drag hint waits for the gust to pass; a shared link opens its own setup and keeps its address and its breeze |
-| `wind`        | The breeze's strength and direction by mouse and keyboard, mirrored in the link and remembered while it is off; at the top strength each engine leans the way the dial points, both ways, within the physics limits |
+| `wind`        | The wind's level and side, mirrored in the link and remembered while it is off; a link with any other wind blows it and shows the nearest options; at the top strength each engine leans the way the wind goes, both ways, within the physics limits |
 | `veil`        | Veil holds the jeans on the legs form (32 colliders); the breeze reaches it as moving air and sways the slip |
 | `embed`       | In an iframe on another page: no panel, the link's setup, an untouched address; the wheel, and a finger beside the cloth, scroll the page; a finger on the cloth pulls it and doesn't |
 | `motion` | Sway: the form turns with the garment on all three engines (in the form, worst edge, crossings, at rest after); the button by keyboard, on the phone and in Spanish; reduced motion; Reset on a turned form; Walk: the legs form walks with the skirt on all three engines (the same measures, seen from the front and the side), is offered on the legs form only, one motion at a time, and a new garment starts on a standing form; a speed sweep with `MOTION_SWEEP` (`MOTION_KIND=walk` for the walk) |
@@ -839,7 +839,8 @@ drawn hip with nothing over it, which every garment on the legs form covers.
 
 A clip recorded while the form walks (Dec 30, 2026, M1 Pro, Veil, the satin skirt): the e2e spec
 records one and samples the form and the cloth at the video's 30 fps. The joints at the last frame
-are 0.029 rad from the first (one frame's swing, as they should be); the cloth is 24–28 mm (mean
+are 0.029 rad from the first (one frame's swing, as they should be; up to 0.073 rad, depending on
+where in the step the clip starts); the cloth is 24–28 mm (mean
 vertex, 115–127 mm worst) from where it was at the first frame, against 3 mm between one frame and
 the next, and 10–13 mm a whole cycle later: it doesn't repeat, and in the video the folds popped at
 the loop. With the last half second faded into the frames from just before the start, the clip's

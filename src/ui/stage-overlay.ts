@@ -27,7 +27,7 @@ const ENTER_OFFSET_PX = 8;
  *   `placeTags` every frame without re-rendering;
  * - a notice with one action (`notice`), such as "NeDO ran at 4 fps on this device, so we switched
  *   to Jolt. [Try NeDO anyway]": at the bottom of the stage (the top on phones, where the sheet
- *   is), outside the panel so it is seen without opening the settings. Unlike the rest, it takes
+ *   is), outside the panel so it is seen without opening the menu. Unlike the rest, it takes
  *   the pointer, and stays until acted on or closed.
  *
  * Properties: `loading` (the name of the engine loading, or null), `tags` (engine names over the
@@ -256,10 +256,10 @@ export class StageOverlay extends LitElement {
         pointer-events: auto;
         font-size: var(--fs-md);
       }
-      /* Phones: across the top, the text above its buttons. */
+      /* Phones: across the top under the bar, the text above its buttons. */
       @media (max-width: 640px) {
         .notice {
-          top: calc(var(--sp-4) + env(safe-area-inset-top));
+          top: calc(var(--bar-height) + env(safe-area-inset-top));
           bottom: auto;
           left: var(--sp-4);
           right: var(--sp-4);

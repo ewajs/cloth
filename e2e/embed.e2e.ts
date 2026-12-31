@@ -1,5 +1,5 @@
 import { devices, type Frame } from '@playwright/test';
-import { expect, expectEngineRunning, test, type Page } from './fixtures';
+import { card, expect, expectEngineRunning, openShare, test, type Page } from './fixtures';
 
 /** Opens a tall page holding the embed view in an iframe, and waits for its cloth to settle. */
 async function openHost(page: Page, query: string): Promise<Frame> {
@@ -38,6 +38,7 @@ test('shows only the garment, in the setup its link names', async ({ page }) => 
   const frame = await openHost(page, 'garment=skirt&fabric=cotton');
   await expect(frame.locator('canvas#stage')).toBeVisible();
   await expect(frame.locator('cloth-panel')).toBeHidden();
+  await expect(frame.locator('top-bar')).toBeHidden();
   await expect(frame.locator('#status')).toBeEmpty();
   await expect(frame.locator('stage-overlay .pill')).toHaveCount(0);
   const state = await frame.evaluate(() => window.cloth!.state());
@@ -58,9 +59,10 @@ test('Embed copies an iframe of this look that shows the garment on another page
   // Comparing engines and the fit map are left out of an embed, and so is the engine.
   await page.goto('./?engine=jolt&garment=skirt&fabric=cotton&print=gingham&color=sage&breeze');
   await expectEngineRunning(page, 'jolt');
-  const panel = page.locator('cloth-panel');
-  await panel.getByRole('button', { name: 'Copy embed code' }).click();
-  await expect(panel.getByRole('button', { name: 'Embed code copied' })).toBeVisible();
+  await openShare(page);
+  const share = card(page, 'share');
+  await share.getByRole('button', { name: 'Copy embed code' }).click();
+  await expect(share.getByRole('button', { name: 'Embed code copied' })).toBeVisible();
   const code = await page.evaluate(() => navigator.clipboard.readText());
   const src = `${new URL('./', page.url()).href}?garment=skirt&fabric=cotton&print=gingham&color=sage&breeze&embed`;
   expect(code).toBe(
@@ -73,7 +75,7 @@ test('Embed copies an iframe of this look that shows the garment on another page
       '></iframe>',
     ].join('\n'),
   );
-  await expect(panel.getByRole('button', { name: 'Copy embed code' })).toBeVisible();
+  await expect(share.getByRole('button', { name: 'Copy embed code' })).toBeVisible();
 
   // The code as pasted on someone's page (with the debug switch, for this test to read the cloth).
   const pasted = code.replace('&amp;embed"', '&amp;embed&amp;debug"');
@@ -92,6 +94,7 @@ test('Embed copies an iframe of this look that shows the garment on another page
   expect(frame.url()).toBe(`${src}&debug`);
   await expect(frame.locator('canvas#stage')).toBeVisible();
   await expect(frame.locator('cloth-panel')).toBeHidden();
+  await expect(frame.locator('top-bar')).toBeHidden();
   expect(await frame.evaluate(() => window.cloth!.state())).toMatchObject({
     garment: 'skirt',
     fabric: 'cotton',

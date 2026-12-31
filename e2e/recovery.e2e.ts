@@ -1,10 +1,12 @@
 import {
-  closeSettings,
+  card,
+  closeCards,
   expect,
   expectEngineRunning,
-  openSettings,
+  openMenu,
   panel,
   panelProp,
+  pick,
   test,
   type Page,
 } from './fixtures';
@@ -28,8 +30,8 @@ test.describe('when the GPU engines cannot start', () => {
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);
     await expect(page.locator('#status')).toContainText('Showing Jolt instead');
     await expect(page).toHaveURL(/engine=jolt/);
-    await openSettings(page);
-    await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeChecked();
+    await openMenu(page);
+    await expect(card(page, 'menu').getByRole('radio', { name: /Jolt/ })).toBeChecked();
   });
 
   test('under ?debug the overlay says why, readable on a phone without developer tools', async ({
@@ -45,15 +47,15 @@ test.describe('when the GPU engines cannot start', () => {
     await breakGpuEngines(page);
     await page.goto('./?engine=jolt');
     await expectEngineRunning(page, 'jolt');
-    await openSettings(page);
-    await panel(page).getByRole('radio', { name: /NeDO/ }).check();
+    await openMenu(page);
+    await card(page, 'menu').getByRole('radio', { name: /NeDO/ }).check();
     await expect(page.locator('#status')).toContainText('Could not start NeDO');
     expect(await panelProp(page, 'engineId')).toBe('jolt');
     await expect(page).toHaveURL(/engine=jolt/);
-    await expect(panel(page).getByRole('radio', { name: /Jolt/ })).toBeChecked();
-    await closeSettings(page);
+    await expect(card(page, 'menu').getByRole('radio', { name: /Jolt/ })).toBeChecked();
+    await closeCards(page);
     // The next display change reloads Jolt, not the broken engine.
-    await panel(page).getByRole('button', { name: 'Dress form', exact: true }).click();
+    await pick(page, 'Garment', 'Dress form');
     await expect.poll(() => panelProp(page, 'loading')).toBe(false);
     expect(await panelProp(page, 'engineId')).toBe('jolt');
   });
@@ -143,9 +145,9 @@ test.describe('when Veil fails halfway through its start', () => {
     await expect(page).toHaveURL(/engine=jolt/);
     await expect(page).toHaveURL(/style=maxi/);
     await expect.poll(() => panelProp<number | null>(page, 'fps')).toBeGreaterThan(0);
-    await openSettings(page);
+    await openMenu(page);
     // Veil and NeDO need WebGPU, which is off for this tab now: Jolt draws with WebGL 2.
-    await expect(panel(page).getByRole('radio', { name: /Veil/ })).toBeDisabled();
-    await expect(panel(page).getByRole('radio', { name: /NeDO/ })).toBeDisabled();
+    await expect(card(page, 'menu').getByRole('radio', { name: /Veil/ })).toBeDisabled();
+    await expect(card(page, 'menu').getByRole('radio', { name: /NeDO/ })).toBeDisabled();
   });
 });

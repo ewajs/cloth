@@ -55,8 +55,7 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
   to license.
 - **Languages: Spanish (es-AR, voseo) and English** with `@lit/localize` and its XLIFF flow, as in
   Lux Studio. Language follows the browser, with a toggle; theme and language persist locally.
-- **UX:** desktop keeps a floating side panel; phones get a bottom sheet collapsed to one row (the
-  garment, settings gear, open). One finger on the cloth pulls it, elsewhere orbits; two fingers
+- **UX:** desktop keeps a floating side panel; phones get a bottom sheet collapsed to its title. One finger on the cloth pulls it, elsewhere orbits; two fingers
   zoom and pan. A loading state for slow engines, a one-time "drag the dress" hint, and a short
   "What am I looking at?".
 - **The URL mirrors the state** (`?engine=jolt&display=form&style=long-v&fabric=lace&color=...`) so
@@ -80,12 +79,14 @@ what it needs from Veil: [docs/backlog.md](docs/backlog.md).
   `no-webgpu` project that must fall back to Jolt. Every test fails on an unexpected console error.
   Screenshots of manual verification go to `test-report/` (git-ignored locally).
 - **No version bumps or changelog per PR**: PR descriptions and history are enough for a demo.
-- **Play first, settings behind a gear** (the owner's review after the overnight session): the
-  panel opens on the garment's controls; engine, comparing engines, language, theme and fps sit in
-  a settings view behind the header's gear. The default is always the best engine the device
-  supports.
-- **The demo is called "Cloth"** (same in Spanish; owner, Dec 12, 2026): the panel's title, with
-  the garment on show ("Slip · Satin") under it.
+- **One panel with icon tabs, and a bar on top** (the owner's choice of Dec 31, 2026, among mockups;
+  it replaces "Play first, settings behind a gear" of Dec 12). The bar has the brand, Share (link,
+  photo, clip, embed) and Menu (engine with NeDO's note, comparing engines, language, theme, fps,
+  about, credits). The panel is titled by the garment ("Maxi nightgown") and has five tabs: Garment,
+  Fabric, Color, Size, Motion. It folds all the way to the title: no wind controls when folded. The
+  default is always the best engine the device supports.
+- **The demo is called "Cloth"** (same in Spanish; owner, Dec 12, 2026): the brand in the top bar;
+  the panel's title is the garment on show.
 - **Spanish is a must** (owner, Dec 12, 2026): start in Spanish if any of the browser's languages
   is Spanish, not only the first; English otherwise; a saved choice still wins.
 - **More garments: a t-shirt, a hoodie, a button-up shirt and jeans** (owner, Dec 12, 2026), "not
@@ -189,8 +190,9 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - wardrobe: maxi (high-low hem), chemise (side slits), lace trim, chiffon (sheer), wine and
     dusty blue;
   - the dress form frames every style whole;
-  - a Breeze toggle (wind as a push added to gravity in both engines);
-  - wind you control: strength (0.4 to 1.5 times the breeze) and a direction dial, in the link;
+  - a breeze (wind as a push added to gravity in both engines);
+  - wind you control: off, light or strong, and the side it comes from (a link can name any strength
+    from 0.4 to 1.5 times the breeze and any direction);
   - compare two fabrics side by side on one engine (`?compare=denim`);
   - Save photo (4:5 product shot) and Copy link;
   - sizes XS to XL (dress form and garment graded together);
@@ -222,7 +224,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
   - Jolt self-collision: our own vertex-against-vertex pass between its steps (`selfCollision.ts`,
     about +0.5 ms per frame), so a slip on the hanger no longer passes through itself;
   - play first: the panel opens on the garment, with engine, compare, language, theme and fps
-    behind a gear; the demo is called Cloth; Spanish whenever the browser lists it;
+    in the top bar's menu; the demo is called Cloth; Spanish whenever the browser lists it;
   - garments beyond nightgowns (`?garment=`), each with its own fabrics and prints: a T-shirt
     (jersey), a hoodie (fleece, ribbed cuffs and waistband, a stiff hood through the per-vertex
     stiffness hint in `ClothSpec`) and a shirt (stiff collar, placket and buttons drawn in the

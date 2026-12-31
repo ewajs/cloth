@@ -14,6 +14,10 @@
   --fs-sm: 0.8rem;
   --fs-md: 0.875rem;
   --fs-lg: 1.25rem;
+  /* The panel's title: the garment on show. */
+  --fs-xl: 1.375rem;
+  /* The demo's name in the top bar. */
+  --fs-brand: 1.75rem;
 
   /* Space */
   --sp-1: 0.25rem;
@@ -27,18 +31,24 @@
   --r-md: 12px;
   --r-lg: 20px;
   --r-pill: 999px;
-  --panel-width: 20rem;
-  --panel-inset: 1rem;
+  --panel-width: 22.5rem;
+  --panel-inset: 1.5rem;
+  /* The top bar over the stage (brand, Share, Menu); the desktop panel starts under it. */
+  --bar-height: 5.25rem;
   /* The stage left free of the desktop panel: messages center in it so none runs under the panel. */
   --stage-free: calc(100vw - var(--panel-width) - 2 * var(--panel-inset));
   --sheet-max-height: 72dvh;
-  --control-h: 2rem;
-  --swatch-size: 1.75rem;
-  /* The wind direction dial. */
-  --dial-size: 3.25rem;
+  --control-h: 2.25rem;
+  --touch-h: 2.75rem;
+  --tab-h: 3.375rem;
+  /* Phones: the column of labels left of the rows, and how much of a row's end fades out. */
+  --row-label: 4.5rem;
+  --row-fade: 2.5rem;
+  --swatch-size: 2.25rem;
   /* Width of the color wheel's rim around a custom color. */
   --custom-rim: 0.3rem;
   --icon-size: 16px;
+  --icon-lg: 20px;
   --blur: 20px;
 
   /* Motion (src/ui/motion.ts reads these, so JS animations follow them too) */
@@ -96,6 +106,25 @@
   --rec: #ff6f61;
   --shadow: 0 18px 50px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
   --scrim: rgb(0 0 0 / 0.55);
+}
+
+/* Phones: everything pressed is finger sized (the breakpoint is PHONE_QUERY in src/ui/shared.ts). */
+@media (max-width: 640px) {
+  :root {
+    --fs-brand: 1.5rem;
+    --bar-height: 4rem;
+    --panel-inset: 1rem;
+    --control-h: var(--touch-h);
+    --swatch-size: var(--touch-h);
+  }
+}
+
+/* Short windows (a phone on its side): the panel needs the height more than the bar does. */
+@media (max-height: 500px) {
+  :root {
+    --bar-height: 3.5rem;
+    --panel-inset: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

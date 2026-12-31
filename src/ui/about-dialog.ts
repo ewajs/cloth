@@ -49,8 +49,9 @@ export class AboutDialog extends ModalDialog {
       <h3>${msg('Try this')}</h3>
       <ul>
         <li>${msg('Drag the garment to pull it, and let go to watch it settle.')}</li>
+        <li>${msg('Open Motion and make the form walk, or let the wind blow.')}</li>
         <li>
-          ${msg('Compare two engines side by side, then turn on the breeze and watch them differ.')}
+          ${msg('Compare two engines side by side, then turn on the wind and watch them differ.')}
         </li>
         <li>
           ${msg('Put chiffon or lace on the dress form, try it in another size, and spin around it.')}

@@ -1,4 +1,4 @@
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { card, expect, expectEngineRunning, openMenu, test, topBar } from './fixtures';
 
 test('a slow engine load shows a loading pill until it is ready', async ({ page }) => {
   await page.route('**/VeilEngine-*.js', async (route) => {
@@ -28,8 +28,9 @@ test('the drag hint shows once, leaves at the first touch, and stays away', asyn
 test('"What am I looking at?" explains the demo', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
-  await panel(page).getByRole('button', { name: 'What am I looking at?' }).click();
-  const dialog = panel(page).locator('about-dialog').getByRole('dialog');
+  await openMenu(page);
+  await card(page, 'menu').getByRole('button', { name: 'What am I looking at?' }).click();
+  const dialog = topBar(page).locator('about-dialog').getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Three engines, one garment');
   await page.keyboard.press('Escape');

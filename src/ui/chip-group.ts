@@ -1,12 +1,14 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { animate } from 'motion';
 import { duration, easeOut } from './motion';
-import { sharedStyles } from './shared';
+import { bringIntoView, markMore, rowStyles, sharedStyles } from './shared';
 
 /** One choice in a chip group. */
 export interface ChipOption {
   readonly id: string;
   readonly label: string;
+  /** What it does, as a tooltip, where the label alone may not say it. */
+  readonly title?: string;
   /** Why this one can't be picked now (shown under the row, as its description); unset if it can. */
   readonly unavailable?: string;
 }
@@ -18,7 +20,8 @@ export interface ChipOption {
  * Each chip is a toggle button (`aria-pressed`), so tests and screen readers find it by its label.
  *
  * Properties: `label`, `options`, `value` (picked id), `disabled` (`aria-disabled`: chips keep focus
- * and ignore presses).
+ * and ignore presses). With the `row` attribute it is one swipeable line on phones (`rowStyles`), and
+ * the picked chip scrolls into view.
  * Events: `pick` (`CustomEvent<string>`, the chosen id; not fired for the current one).
  */
 export class ChipGroup extends LitElement {
@@ -35,7 +38,10 @@ export class ChipGroup extends LitElement {
   declare disabled: boolean;
 
   /** Re-places the pill without animating when the layout changes (resize, panel expanded). */
-  readonly #resize = new ResizeObserver(() => this.#placePill(false));
+  readonly #resize = new ResizeObserver(() => {
+    this.#placePill(false);
+    this.#reveal(false);
+  });
   #placed = false;
 
   constructor() {
@@ -63,12 +69,18 @@ export class ChipGroup extends LitElement {
       ...new Set(this.options.flatMap((o) => (o.unavailable ? [o.unavailable] : []))),
     ];
     return html`<div class="label" id="label">${this.label}</div>
-      <div class="chips" role="group" aria-labelledby="label">
+      <div
+        class="line chips"
+        role="group"
+        aria-labelledby="label"
+        @scroll=${(e: Event) => markMore(e.currentTarget as HTMLElement)}
+      >
         <div class="pill" aria-hidden="true"></div>
         ${this.options.map(
           (o) =>
             html`<button
               class="chip"
+              title=${o.unavailable ? nothing : (o.title ?? nothing)}
               aria-pressed=${o.id === this.value}
               aria-disabled=${this.disabled || o.unavailable ? 'true' : nothing}
               aria-describedby=${o.unavailable ? `reason-${reasons.indexOf(o.unavailable)}` : nothing}
@@ -85,17 +97,19 @@ export class ChipGroup extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('value') || changed.has('options')) {
-      this.#placePill(this.#placed);
-      this.#reveal();
+      const animated = this.#placed && changed.has('value');
+      this.#placePill(animated);
+      this.#reveal(animated);
     }
   }
 
-  /** Brings the picked chip into view in a row that scrolls; does nothing in one that wraps. */
-  #reveal(): void {
+  /** Brings the picked chip into view in a row that scrolls. */
+  #reveal(smooth: boolean): void {
     const row = this.renderRoot.querySelector<HTMLElement>('.chips');
-    const chip = this.renderRoot.querySelector<HTMLElement>('.chip[aria-pressed="true"]');
-    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+    if (!row) return;
+    const chip = row.querySelector<HTMLElement>('.chip[aria-pressed="true"]');
+    if (chip) bringIntoView(row, chip, smooth);
+    markMore(row);
   }
 
   #pick(id: string): void {
@@ -132,29 +146,13 @@ export class ChipGroup extends LitElement {
 
   static override styles = [
     sharedStyles,
+    rowStyles,
     css`
-      :host {
-        display: block;
-      }
-      .label {
-        margin-bottom: var(--sp-2);
-        color: var(--text-faint);
-        font-size: var(--fs-xs);
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
       .reason {
         margin: var(--sp-1) 0 0;
       }
       .chips {
-        position: relative;
-        display: flex;
-        /* A host may ask for one row that scrolls sideways (the phone's compare bar). */
-        flex-wrap: var(--chips-wrap, wrap);
-        overflow-x: var(--chips-overflow, visible);
-        scrollbar-width: none;
-        gap: var(--sp-1);
+        gap: 0 var(--sp-1);
       }
       .pill {
         position: absolute;

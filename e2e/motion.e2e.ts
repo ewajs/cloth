@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { devices } from '@playwright/test';
 import type { ColliderSpec } from '../src/engines/types';
 import {
+  KNEE_BEND,
   TURN_PEAK_SPEED,
   TURN_SECONDS,
   WALK_PEAK_SPEED,
@@ -12,7 +13,19 @@ import {
 import { CLIP_SECONDS } from '../src/clip';
 import { crossingEdges } from '../test/selfIntersection';
 import { maxPenetration, sampleMotion, stretch } from './cloth';
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import {
+  card,
+  expect,
+  expectEngineRunning,
+  openShare,
+  openTab,
+  panel,
+  panelProp,
+  pick,
+  test,
+  topBar,
+  type Page,
+} from './fixtures';
 
 /** How long the cloth gets to settle on the form before it is moved, ms. */
 const SETTLE_MS = 4000;
@@ -28,12 +41,17 @@ function body(colliders: readonly ColliderSpec[]): ColliderSpec[] {
   return colliders.filter((c) => c.type !== 'plane');
 }
 
-/** The Sway button. */
+/** The Still option, in the Motion tab: it stops the form. */
+function stand(page: Page) {
+  return panel(page).getByRole('button', { name: 'Still', exact: true });
+}
+
+/** The Sway option, in the Motion tab. */
 function sway(page: Page) {
   return panel(page).getByRole('button', { name: 'Sway', exact: true });
 }
 
-/** The Walk button. */
+/** The Walk option, in the Motion tab. */
 function walk(page: Page) {
   return panel(page).getByRole('button', { name: 'Walk', exact: true });
 }
@@ -159,6 +177,7 @@ async function open(page: Page, engine: string, query: string) {
     pinned: window.cloth!.pinned()!,
   }));
   await recordForm(page);
+  await openTab(page, 'Motion');
   return shape;
 }
 
@@ -205,7 +224,7 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
     // Most of a cycle: out to the full turn and well on the way back.
     const moving = await measure(page, 8000, shape, `${SHOTS}/${engine}-mid-turn.png`);
     const turned = await pose(page);
-    await sway(page).click();
+    await stand(page).click();
     await page.waitForTimeout(STOP_MS);
     const stopped = await pose(page);
     await page.waitForTimeout(500);
@@ -275,7 +294,7 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
     const walking = await pose(page);
     await toTheSide(page);
     const side = await measure(page, 4000, shape, `${SHOTS}/${engine}-walk-side.png`);
-    await walk(page).click();
+    await stand(page).click();
     await page.waitForTimeout(STOP_MS);
     expect(bend(await pose(page)), 'the form stands straight again').toBe(0);
     await page.waitForTimeout(5000);
@@ -307,12 +326,10 @@ mkdirSync(MANNEQUIN_SHOTS, { recursive: true });
  */
 async function undisturbedFps(page: Page): Promise<number> {
   await page.waitForTimeout(1500);
-  return page.evaluate(
-    () => (document.querySelector('cloth-panel') as unknown as { fps: number }).fps,
-  );
+  return panelProp<number>(page, 'fps');
 }
 
-/** The Mannequin choice of "Shown on". */
+/** The Mannequin choice of "Shown on", in the Garment tab. */
 function mannequin(page: Page) {
   return panel(page).getByRole('button', { name: 'Mannequin', exact: true });
 }
@@ -327,7 +344,9 @@ for (const [garment, query] of [
   }) => {
     test.setTimeout(120_000);
     const shape = await open(page, 'veil', `${query}&display=mannequin`);
+    await openTab(page, 'Garment');
     await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
+    await openTab(page, 'Motion');
     expect(await page.evaluate(() => window.cloth!.colliders().length)).toBeGreaterThan(40);
     const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
     const still = await measure(page, 2000, shape);
@@ -354,7 +373,7 @@ for (const [garment, query] of [
     await toTheSide(page);
     const side = await measure(page, 3000, shape);
     await page.screenshot({ path: shot('walk-side') });
-    await walk(page).click();
+    await stand(page).click();
     await page.waitForTimeout(STOP_MS);
     expect(bend(await pose(page)), 'the mannequin stands straight again').toBe(0);
     await page.waitForTimeout(4000);
@@ -391,12 +410,17 @@ test('the mannequin is a third choice for garments it wears, kept in the link, a
   expect(await page.evaluate(() => window.cloth!.state().display)).toBe('mannequin');
   // Movement goes on and off on the same body: the garment is not built again.
   const built = await page.evaluate(() => window.cloth!.restPositions()!.length);
+  await openTab(page, 'Motion');
   await sway(page).click();
   await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
+  await openTab(page, 'Garment');
   await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => window.cloth!.restPositions()!.length)).toBe(built);
-  await sway(page).click();
+  await openTab(page, 'Motion');
+  await stand(page).click();
+  await expect(page).not.toHaveURL(/motion/);
   // Two garments side by side go on the dress form: two mannequins are more than a world holds.
+  await openTab(page, 'Size');
   await panel(page)
     .getByRole('button', { name: /^Compare with / })
     .click();
@@ -405,12 +429,15 @@ test('the mannequin is a third choice for garments it wears, kept in the link, a
     .getByRole('button', { name: /^Compare with / })
     .click();
   // A top doesn't go on it yet.
-  await panel(page).getByRole('button', { name: 'T-shirt', exact: true }).click();
+  await pick(page, 'Garment', 'T-shirt');
   await expect(mannequin(page)).toHaveCount(0);
 });
 
 /** Frames per second the cloth is sampled at while a clip records (the video's own rate). */
 const CLIP_SAMPLE_FPS = 30;
+/** The most a joint turns from one video frame to the next in a clip: a knee, at its fastest (rad). */
+const CLIP_FRAME_SWING =
+  (KNEE_BEND * 2 * Math.PI * CLIP_WALK_CYCLES) / CLIP_SECONDS / CLIP_SAMPLE_FPS;
 
 /** What a clip recorded while the form walks shows at its loop point (see `recordLoop`). */
 interface ClipLoop {
@@ -494,8 +521,9 @@ test('a clip recorded while the form walks loops: the legs end where they began,
   const before = await pose(page);
   const downloading = page.waitForEvent('download', { timeout: 40_000 });
   const loop = recordLoop(page, CLIP_SAMPLE_FPS, CLIP_SECONDS / CLIP_WALK_CYCLES);
-  await panel(page).getByRole('button', { name: 'Record clip' }).click();
-  await expect(panel(page).getByRole('button', { name: /Recording… \d s/ })).toBeVisible();
+  await openShare(page);
+  await card(page, 'share').getByRole('button', { name: 'Record clip' }).click();
+  await expect(topBar(page).getByRole('button', { name: /Recording… \d s/ })).toBeVisible();
   const measured = await loop;
   const mm = (d: { mean: number; max: number }) =>
     `mean ${d.mean.toFixed(2)} mm, worst ${d.max.toFixed(1)} mm`;
@@ -514,8 +542,11 @@ test('a clip recorded while the form walks loops: the legs end where they began,
   expect(measured.samples, 'a sample per video frame').toBeGreaterThan(
     CLIP_SECONDS * CLIP_SAMPLE_FPS - 5,
   );
-  // The last frame is one video frame short of the first: the legs are a frame's swing apart.
-  expect(measured.bend, 'joints at the last frame against the first (rad)').toBeLessThan(0.06);
+  // The last frame is one video frame short of the first: the legs are a frame's swing apart, at
+  // most what a knee covers at its fastest, as the clip can start anywhere in the step.
+  expect(measured.bend, 'joints at the last frame against the first (rad)').toBeLessThan(
+    CLIP_FRAME_SWING * 1.25,
+  );
   // The cloth doesn't repeat (its folds sit a few centimeters off, which the clip's end fades
   // over), but it is in the same swing, not somewhere else.
   expect(measured.jump.mean, 'cloth at the last frame against the first, mean (mm)').toBeLessThan(
@@ -526,25 +557,31 @@ test('a clip recorded while the form walks loops: the legs end where they began,
 test('Walk is offered where there are legs, one motion at a time, and a new garment starts standing', async ({
   page,
 }) => {
-  // A top has no legs under it.
+  // A top has no legs under it: Walk is there, off, and says why.
   await page.goto('./?engine=jolt&garment=tee&debug');
   await expectEngineRunning(page, 'jolt');
-  await expect(walk(page)).toHaveCount(0);
+  await openTab(page, 'Motion');
+  await expect(walk(page)).toBeDisabled();
+  await expect(walk(page)).toHaveAccessibleDescription(/no legs to walk on/);
+  await expect(panel(page).getByText('no legs to walk on')).toBeVisible();
+  await expect(sway(page)).toBeEnabled();
   await page.goto('./?engine=jolt&garment=skirt&motion=walk&debug');
   await expectEngineRunning(page, 'jolt');
+  await openTab(page, 'Motion');
   await expect(walk(page)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
   // Another garment on the same form is built on a standing form, which then walks on.
-  await panel(page).getByRole('button', { name: 'Jeans', exact: true }).click();
+  await pick(page, 'Garment', 'Jeans');
   await expectEngineRunning(page, 'jolt');
   await expect(page).toHaveURL(/motion=walk/);
   await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
+  await openTab(page, 'Motion');
   await sway(page).click();
   await expect(walk(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/motion=turn/);
   await walk(page).click();
-  await panel(page).getByRole('button', { name: 'T-shirt', exact: true }).click();
+  await pick(page, 'Garment', 'T-shirt');
   await expect(page).not.toHaveURL(/motion/);
 });
 
@@ -552,6 +589,7 @@ test('a nightgown walks on the dress form on legs, from the hanger too', async (
   await page.goto('./?engine=jolt&debug');
   await expectEngineRunning(page, 'jolt');
   const still = (await page.evaluate(() => window.cloth!.colliders())).length;
+  await openTab(page, 'Motion');
   await walk(page).click();
   await expect(page).toHaveURL(/display=form.*motion=walk|motion=walk.*display=form/);
   await expectEngineRunning(page, 'jolt');
@@ -559,7 +597,7 @@ test('a nightgown walks on the dress form on legs, from the hanger too', async (
   // The form brought its legs: 16 more capsules than the dress form's.
   const dressForm = await page.evaluate(() => window.cloth!.colliders().length);
   expect(dressForm).toBeGreaterThan(still + 16);
-  await walk(page).click();
+  await stand(page).click();
   await expect(page).not.toHaveURL(/motion/);
   await expectEngineRunning(page, 'jolt');
   expect((await pose(page)).limbs.float).toBe(0);
@@ -570,6 +608,7 @@ test('Sway from the hanger brings the form, works from the keyboard and ends the
 }) => {
   await page.goto('./?engine=jolt&debug');
   await expectEngineRunning(page, 'jolt');
+  await openTab(page, 'Motion');
   await sway(page).focus();
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/display=form/);
@@ -578,7 +617,8 @@ test('Sway from the hanger brings the form, works from the keyboard and ends the
   await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await pose(page)).yaw).toBeGreaterThan(0.3);
   // The fit map measures against a form standing still: turning it on stops the form.
-  await panel(page).getByRole('button', { name: 'Fit map' }).click();
+  await pick(page, 'Size', 'Fit map');
+  await openTab(page, 'Motion');
   await expect(sway(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(page).not.toHaveURL(/motion/);
   await expect(page).toHaveURL(/fit/);
@@ -591,7 +631,7 @@ test('Reset puts the cloth back on the form where it has turned to', async ({ pa
   const shape = await open(page, 'jolt', 'display=form');
   await sway(page).click();
   await expect.poll(async () => (await pose(page)).yaw).toBeGreaterThan(1);
-  await sway(page).click();
+  await stand(page).click();
   await page.waitForTimeout(STOP_MS);
   await panel(page).getByRole('button', { name: 'Reset cloth' }).click();
   await page.waitForTimeout(1500);
@@ -606,6 +646,7 @@ test.describe('with reduced motion', () => {
   test('a link to a moving form opens with the form still, until asked', async ({ page }) => {
     await page.goto('./?engine=jolt&display=form&motion=turn&debug');
     await expectEngineRunning(page, 'jolt');
+    await openTab(page, 'Motion');
     await expect(sway(page)).toHaveAttribute('aria-pressed', 'false');
     await expect(page).not.toHaveURL(/motion/);
     await page.waitForTimeout(1000);
@@ -629,6 +670,7 @@ test.describe('in Spanish', () => {
   test('the button is translated', async ({ page }) => {
     await page.goto('./?engine=veil&display=form');
     await expectEngineRunning(page, 'veil');
+    await panel(page).getByRole('tab', { name: 'Mover', exact: true }).click();
     const button = panel(page).getByRole('button', { name: 'Vaivén', exact: true });
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute(
@@ -651,7 +693,8 @@ test.describe('on a phone', () => {
     await page.goto('./?engine=jolt&display=form&debug');
     await expectEngineRunning(page, 'jolt');
     await panel(page).getByRole('button', { name: 'Show controls' }).tap();
-    await sway(page).scrollIntoViewIfNeeded();
+    await openTab(page, 'Motion');
+    await expect(sway(page)).toBeInViewport({ ratio: 1 });
     await sway(page).tap();
     await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await pose(page)).yaw).toBeGreaterThan(0.5);
@@ -663,7 +706,8 @@ test.describe('on a phone', () => {
     await page.goto('./?engine=jolt&garment=skirt&debug');
     await expectEngineRunning(page, 'jolt');
     await panel(page).getByRole('button', { name: 'Show controls' }).tap();
-    await walk(page).scrollIntoViewIfNeeded();
+    await openTab(page, 'Motion');
+    await expect(walk(page)).toBeInViewport({ ratio: 1 });
     await walk(page).tap();
     await expect(walk(page)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
@@ -724,7 +768,7 @@ test.describe('sweep', () => {
           shape,
           `${SHOTS}/sweep-${engine}-${walks ? 'walk-' : ''}${look.replace(/\W+/g, '-')}-${speed}.png`,
         );
-        await button(page).click();
+        await stand(page).click();
         const stopping = await measure(page, STOP_MS, shape);
         await page.waitForTimeout(6000);
         const after = await measure(page, 1000, shape);
