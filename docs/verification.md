@@ -601,21 +601,25 @@ stays 44 cm up, far above the 9 cm rods. The Veil column was measured at 42 mm, 
 A whole-body mannequin, a third choice in "Shown on" (`?display=mannequin`), wearing nightgowns,
 the skirt and the jeans: 48 capsules. Veil `61d6d4e`, M1 Pro, Chrome, size S, `motion` spec; depth
 is the deepest vertex inside a capsule, worst edge is length over rest length, read five times a
-second; fps is the panel's with nothing being read back.
+second; fps is the panel's with nothing being read back. Garments are built around arms held 35
+degrees out; the arms then come down to 20, and the first column is measured while they do.
 
-| Garment | Standing | Sway | Walk | At rest again | fps standing / sway / walk |
-| --- | --- | --- | --- | --- | --- |
-| Slip (satin) | 0 mm, 1.07×, 0 crossings | 0 mm, 1.19×, 0 | 0 mm, 1.09×, 0 | 0 mm, 1.07×, 0 | 120 / 120 / 94 |
-| Skirt (satin) | 0 mm, 1.11×, 0 | 0 mm, 1.13×, 0 | 0 mm, 1.11×, 0 | 0 mm, 1.12×, 0 | 120 / 121 / 95 |
-| Jeans | 0 mm, 1.18×, 0 | 0 mm, 1.21×, 0 | 0 mm, 1.60×, 0 | 0 mm, 1.14×, 0 | 120 / 120 / 94 |
+| Garment | Arms coming down | Standing | Sway | Walk | At rest again | fps standing / sway / walk |
+| --- | --- | --- | --- | --- | --- | --- |
+| Slip (satin) | 0 mm, 1.07×, 0 crossings | 0 mm, 1.07×, 0 | 0 mm, 1.19×, 0 | 0 mm, 1.10×, 0 | 0 mm, 1.07×, 0 | 120 / 116 / 108 |
+| Babydoll (satin) | 0 mm, 1.17×, 0 | 0 mm, 1.17×, 0 | 0 mm, 1.22×, 0 | 0 mm, 1.22×, 0 | 0 mm, 1.17×, 0 | 120 / 114 / 110 |
+| Skirt (satin) | 0 mm, 1.12×, 0 | 0 mm, 1.12×, 0 | 0 mm, 1.14×, 0 | 0 mm, 1.13×, 0 | 0 mm, 1.09×, 0 | 120 / 114 / 106 |
+| Jeans | 0 mm, 1.18×, 0 | 0 mm, 1.18×, 0 | 0 mm, 1.21×, 0 | 0 mm, 1.46×, 0 | 0 mm, 1.14×, 0 | 120 / 118 / 108 |
 
-Frames from the front, the side and the back, standing, swaying and walking, were looked at
-(`test-report/mannequin/`): it reads as a shop mannequin standing on its feet; walking, the feet
-come down on the floor in turn. On Jolt the option was only checked to load, switch to Sway
-without rebuilding the garment and keep its link; cloth on it was not measured on Jolt or NeDO.
-Seen: the arms are held as far out as the dress form's (35 degrees), which looks stiff on a whole
-figure; the jeans' hems stack on the feet while walking (1.6× at the worst edge); a small ball
-shows at each shoulder and ankle; walking costs about 25 fps (94 against 120).
+Also checked on Veil: Reset puts the arms back out and the cloth as built, and they come down
+again (0 mm, under 1.6×); Save photo downloads; the fit map stays on the mannequin; an embed
+shows it walking. Frames from the front, the side and the back, standing, swaying and walking,
+were looked at (`test-report/mannequin/`): it reads as a shop mannequin standing at ease; walking,
+one foot is always flat on the floor and it bobs a little. On Jolt the option was only checked to
+load, switch to Sway without rebuilding the garment and keep its link; cloth on it was not
+measured on Jolt or NeDO, and a clip was not recorded on it. Seen: the babydoll's sides hang
+behind the lowered arms; the jeans' hems stack on the feet while walking (1.46× at the worst
+edge); the shoulder still reads as a ball joint.
 
 ## By hand, in a real browser
 
