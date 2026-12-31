@@ -811,7 +811,7 @@
 </trans-unit>
 <trans-unit id="s191bbfc4126e2367">
   <source>Motion</source>
-        <target>Movimiento</target>
+        <target>Mover</target>
   <note from="lit-localize">Tab: how the form, the wind and the camera move</note>
 </trans-unit>
 <trans-unit id="sa5c371b4bb75e590">
@@ -876,7 +876,7 @@
 </trans-unit>
 <trans-unit id="s7e9b4676f9bf674f">
   <source>Open Motion and make the form walk, or let the wind blow.</source>
-        <target>Abrí Movimiento y hacé caminar al maniquí, o dejá que sople el viento.</target>
+        <target>Abrí Mover y hacé caminar al maniquí, o dejá que sople el viento.</target>
 </trans-unit>
 <trans-unit id="s1c8071de832f5ac0">
   <source>Compare two engines side by side, then turn on the wind and watch them differ.</source>

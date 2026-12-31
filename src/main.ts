@@ -675,8 +675,8 @@ async function main(): Promise<void> {
   }
 
   /**
-   * Share of the screen's height the phone's open sheet covers, which the garment is framed above:
-   * none while it is folded, nor for a clip, which records the picture as it is without a sheet.
+   * Share of the screen's height the phone's sheet covers, which the garment is framed above: none
+   * for a clip, which records the picture as it is without a sheet.
    */
   function sheetCoverage(): number {
     return embed || panel.recording !== null ? 0 : panel.sheetHeight / window.innerHeight;
@@ -696,7 +696,7 @@ async function main(): Promise<void> {
 
   /** Counts the sheet's moves, so one that starts mid-way takes over from the one before. */
   let sheetMoves = 0;
-  /** Moves the garment up as the phone's sheet opens under it, and back as it folds. */
+  /** Moves the garment up as the phone's sheet opens under it, and down as it folds. */
   function fitSheet(): void {
     const from = framing.sheet;
     const to = sheetCoverage();
@@ -710,7 +710,7 @@ async function main(): Promise<void> {
       if (move === sheetMoves) frame({ sheet });
     });
   }
-  panel.addEventListener('fold', fitSheet);
+  panel.addEventListener('sheet-change', fitSheet);
 
   /**
    * Moves both stages to a new display (or size). If the new display's engine can't even be
@@ -1038,6 +1038,7 @@ async function main(): Promise<void> {
   watchDeviceLoss();
 
   show(state);
+  void panel.updateComplete.then(() => frame({ sheet: sheetCoverage() }));
   // A shared link comparing sizes or fabrics: the twin stands beside the garment from the start.
   if (twinSize(state) !== null) {
     void showcase.setTwin(twinOf(state));

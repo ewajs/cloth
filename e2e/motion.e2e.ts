@@ -537,7 +537,7 @@ test.describe('in Spanish', () => {
   test('the button is translated', async ({ page }) => {
     await page.goto('./?engine=veil&display=form');
     await expectEngineRunning(page, 'veil');
-    await panel(page).getByRole('tab', { name: 'Movimiento', exact: true }).click();
+    await panel(page).getByRole('tab', { name: 'Mover', exact: true }).click();
     const button = panel(page).getByRole('button', { name: 'Vaivén', exact: true });
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute(

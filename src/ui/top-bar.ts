@@ -355,7 +355,6 @@ export class TopBar extends LitElement {
         inset: 0 0 auto;
         display: flex;
         align-items: center;
-        justify-content: space-between;
         box-sizing: border-box;
         height: calc(var(--bar-height) + env(safe-area-inset-top));
         padding: env(safe-area-inset-top) var(--panel-inset) 0
@@ -372,6 +371,7 @@ export class TopBar extends LitElement {
         gap: var(--sp-1);
         /* The icons, not their round press areas, line up with the panel's edge. */
         margin-right: calc((var(--icon-lg) - var(--touch-h)) / 2);
+        margin-left: auto;
         pointer-events: auto;
       }
       .buttons .icon-btn {

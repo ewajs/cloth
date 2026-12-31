@@ -479,7 +479,7 @@ becomes a **bottom sheet**:
 - **Each row is one line** with its label at the left, and swipes sideways. The picked option scrolls
   into view, and an end that hides more options fades out (`rowStyles` and `markMore` in
   `src/ui/shared.ts`).
-- **The garment is framed above the open sheet**, moving with it as it opens and folds. It is done
+- **The garment is framed above the sheet**, moving with it as it opens and folds. It is done
   in the lens (`viewWindow` in `src/scene/compareView.ts`): the camera doesn't move, so whatever the
   visitor was looking at, from wherever, is still there, and photos and clips are the whole picture.
 - **Comparing** (engines, sizes or fabrics) and recording a clip fold the sheet: two garments need

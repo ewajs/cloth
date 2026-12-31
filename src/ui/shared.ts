@@ -43,6 +43,7 @@ export const rowStyles = css`
       margin: calc(-1 * var(--sp-1));
       /* A host whose rows reach the screen's edge says how far that is. */
       margin-right: calc(-1 * max(var(--sp-1), var(--row-bleed, 0px)));
+      padding-right: max(var(--sp-1), var(--row-bleed, 0px));
       --before: 0px;
       --after: 0px;
       mask-image: linear-gradient(

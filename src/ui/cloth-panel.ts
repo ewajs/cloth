@@ -126,7 +126,7 @@ const COMPARE_TOGGLES: Readonly<Record<CompareMode, string>> = {
  * - comparing: `compare-fabrics-toggle`, `versus-fabric-change` (FabricId, the one compared with),
  *   `compare-sizes-toggle`, and from the phone's folded sheet also `compare-toggle` and
  *   `versus-change` (engine id);
- * - `fold`: it folded or opened, and `sheetHeight` says how much of the screen it is taking.
+ * - `sheet-change`: the phone's sheet folded, opened or got its compare bar (see `sheetHeight`).
  *
  * No decorators: Vite 8's transformer leaves standard decorators untranspiled and browsers do not
  * run them yet, so reactive properties are declared with `static properties`.
@@ -235,15 +235,16 @@ export class ClothPanel extends LitElement {
   }
 
   /**
-   * How much of the screen's height the open sheet takes once it has settled, px; 0 while folded or
-   * on desktop. It doesn't change with the tab, so nothing jumps under the finger.
+   * How much of the screen's height the phone's sheet takes once it has settled, folded or open, px;
+   * 0 on desktop. It doesn't change with the tab, so nothing jumps under the finger.
    */
   get sheetHeight(): number {
-    if (this.collapsed || !isPhone()) return 0;
+    if (!isPhone()) return 0;
     const height = (selector: string) =>
       this.renderRoot.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0;
     const { maxHeight, paddingBottom } = getComputedStyle(this);
-    const natural = height('header') + height('.controls') + parseFloat(paddingBottom);
+    const under = this.collapsed ? '.compare-bar' : '.controls';
+    const natural = height('header') + height(under) + parseFloat(paddingBottom);
     return Math.min(natural, parseFloat(maxHeight) || natural);
   }
 
@@ -811,8 +812,7 @@ export class ClothPanel extends LitElement {
       this.#refocusTryOn = false;
       this.renderRoot.querySelector<HTMLElement>('.try-on-button')?.focus({ preventScroll: true });
     }
-    if (changed.has('collapsed') && changed.get('collapsed') !== undefined)
-      this.#emit('fold', null);
+    if (changed.has('collapsed') || changed.has('compare')) this.#emit('sheet-change', null);
     // A tab opens at its top, with a short crossfade.
     if (changed.has('tab') && changed.get('tab') !== undefined) {
       const rows = this.renderRoot.querySelector('.rows')!;
