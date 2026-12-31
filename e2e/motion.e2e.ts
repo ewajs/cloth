@@ -15,6 +15,7 @@ import { crossingEdges } from '../test/selfIntersection';
 import { maxPenetration, sampleMotion, stretch } from './cloth';
 import {
   card,
+  closeCards,
   expect,
   expectEngineRunning,
   openShare,
@@ -108,7 +109,7 @@ function reading(page: Page): Promise<FormHistory & { positions: number[] | null
     positions: window.cloth!.positions(),
     poses: (window as unknown as FormHistory).poses.slice(),
     forms: (window as unknown as FormHistory).forms.slice(),
-    fps: (document.querySelector('cloth-panel') as unknown as { fps: number }).fps,
+    fps: (document.querySelector('top-bar') as unknown as { fps: number }).fps,
   }));
 }
 
@@ -427,10 +428,12 @@ test('the mannequin is a third choice for garments it wears, kept in the link, a
   await expect(page).not.toHaveURL(/motion/);
   // Two garments side by side go on the dress form: two mannequins are more than a world holds.
   await openTab(page, 'Size');
+  await expect(panel(page).getByText('there is room for one mannequin only')).toBeVisible();
   await panel(page)
     .getByRole('button', { name: /^Compare with / })
     .click();
   await expect(page).toHaveURL(/display=form.*compare=sizes/);
+  await expect(panel(page).getByText('there is room for one mannequin only')).toHaveCount(0);
   await panel(page)
     .getByRole('button', { name: /^Compare with / })
     .click();
@@ -453,12 +456,15 @@ test('veil: the mannequin takes the fit map, Reset, a photo and an embed', async
   expect(again.edge, 'worst edge after Reset').toBeLessThan(1.6);
   // A photo.
   const downloading = page.waitForEvent('download');
-  await panel(page).getByRole('button', { name: 'Save photo' }).click();
+  await openShare(page);
+  await card(page, 'share').getByRole('button', { name: 'Save photo' }).click();
   const photo = await downloading;
   await photo.saveAs(`${MANNEQUIN_SHOTS}/photo.png`);
+  await closeCards(page);
   // The fit map stays on the mannequin.
-  await panel(page).getByRole('button', { name: 'Fit map' }).click();
+  await pick(page, 'Size', 'Fit map');
   await expect(page).toHaveURL(/display=mannequin.*fit/);
+  await openTab(page, 'Garment');
   await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(7000);
   await page.screenshot({ path: `${MANNEQUIN_SHOTS}/fit.png` });
