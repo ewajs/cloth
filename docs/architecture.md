@@ -262,13 +262,21 @@ nightgowns.
   capsules, of the 64 a Veil world holds. So sizes and the try-on body shape it as they shape the
   dress form, and garments are the ones built for the dress form and the legs form.
   - It stands on its own feet on the floor: no pole, no base, no rod from above. Walking on the
-    spot, the feet come back to the floor in step (the shin carries the foot), which reads as a
-    figure walking in place; a rod would say "shop fitting" about something that has a head.
+    spot, each foot stays level about its ankle (a `foot` bone) and the whole figure comes down by
+    what the lower ankle rose (`footDrop`), so one foot is always on the floor and it bobs about a
+    centimeter, lowest with a leg to each side. That reads as a figure walking in place; a rod
+    would say "shop fitting" about something that has a head.
+  - **Arms out to build, down at rest.** Every garment is built around arms held 35 degrees out
+    (a flared skirt or a babydoll starts as a cone that arms held closer would stand in). The
+    showcase holds them there for 2.5 s after a build or a Reset, while the cloth settles, then
+    lowers them over 3 s to 20 degrees (`Limbs.armsDown`, 0 to 1, of `Joints.armsDown`): slowly,
+    so they push the cloth aside. Lowered, an arm keeps 8 mm or more from the body below the
+    armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness).
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
-    trunk, each arm and hand an arm bone, each foot its shin. Still, Sway and Walk are one
+    trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.
   - The drawn figure is the dress form's torso and the legs form's legs, with an egg for the head,
-    mittens for hands, a wedge for each foot and a ball at each ankle, all in the form's material
+    mittens for hands, a wedge for each foot and an egg around each ankle, all in the form's material
     and all moved on the CPU by `flexLegsForm` (each part names its bone).
   - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 96
     capsules: those comparisons go to the garment's own form (`withGarment`, `forTwo` in

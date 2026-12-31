@@ -92,6 +92,7 @@
 's6d81fb2bf707e95b': `Camisola`,
 's6d8c02aee480af7a': `Menú`,
 's6ec7577ee91eb182': `Necesita WebGPU, que Chrome en Linux tiene detrás de flags: abrí chrome://flags, activá "Unsafe WebGPU Support" y "Vulkan", reiniciá Chrome y recargá. O abrí este link en una Mac, Windows, Android o iPhone.`,
+'s71e1a6e8427a8493': `Las dos se muestran en el maniquí simple: solo hay lugar para un cuerpo entero`,
 's71f79b49f2c99e9e': str`Talle ${0}`,
 's72626b22a6545725': `Arrastrá la prenda para tirar de ella, y soltala para ver cómo se acomoda.`,
 's73b7e552caa3a24a': `Comparar telas`,

@@ -135,6 +135,14 @@ const MAX_DROP_FRAME_S = 1 / 20;
 /** No wind, as moving air. */
 /** How long a form takes to ease from standing straight back into its walk, seconds. */
 const SUPPLE_SECONDS = 1;
+/**
+ * A form whose arms come down at rest (`Joints.armsDown`, the mannequin) holds them out, as the
+ * garment was built around them, for `ARMS_WAIT_SECONDS` after it is built, while the cloth
+ * settles; then lowers them over `ARMS_LOWER_SECONDS`, slowly enough to push the cloth aside
+ * rather than trap it.
+ */
+const ARMS_WAIT_SECONDS = 2.5;
+const ARMS_LOWER_SECONDS = 3;
 /** The engine step that brings the colliders of a straightened form to where it stands, seconds. */
 const STRAIGHTEN_SECONDS = 1 / 60;
 const STILL_AIR: AirFlow = { velocity: [0, 0, 0], gustiness: 0 };
@@ -208,6 +216,8 @@ export class Showcase {
    * (`straighten`) and ease back into the walk over `SUPPLE_SECONDS`.
    */
   private supple = 1;
+  /** Seconds since the garment was built or put back at rest (see `ARMS_WAIT_SECONDS`). */
+  private settled = 0;
   /** The display's and the twin's colliders in `pose`, kept until the pose changes (see `twinColliders`). */
   private posed: { display: readonly ColliderSpec[]; twin: readonly ColliderSpec[] } | null = null;
 
@@ -288,6 +298,7 @@ export class Showcase {
     if (display !== this.display) this.swapDisplay(display);
     // A new engine's garment is built on a standing form: turned as asked, limbs straight.
     this.supple = 0;
+    this.settled = 0;
     this.pose =
       isForm(display.id) && engine.info.capabilities.maxTurnSpeed > 0
         ? { ...this.wanted, limbs: REST_LIMBS }
@@ -441,8 +452,18 @@ export class Showcase {
     const l = this.loaded;
     if (!l || !this.canMove) return;
     this.supple = Math.min(1, this.supple + Math.max(0, dt) / SUPPLE_SECONDS);
-    const limbs = this.maxStrideSpeed > 0 ? scaleLimbs(pose.limbs, this.supple) : REST_LIMBS;
+    this.settled += Math.max(0, dt);
+    const walking = this.maxStrideSpeed > 0 ? scaleLimbs(pose.limbs, this.supple) : REST_LIMBS;
+    const armsDown = this.armsDown;
+    const limbs = armsDown > 0 ? { ...walking, armsDown } : walking;
     this.moveTo({ ...pose, limbs });
+  }
+
+  /** How far the form's arms have come down by now, 0 to 1 (see `ARMS_WAIT_SECONDS`). */
+  private get armsDown(): number {
+    if (!this.display.rig?.joints.armsDown || this.maxStrideSpeed === 0) return 0;
+    const t = Math.min(1, Math.max(0, (this.settled - ARMS_WAIT_SECONDS) / ARMS_LOWER_SECONDS));
+    return t * t * (3 - 2 * t);
   }
 
   /** Puts the forms, the engine's colliders and the garments' pins in `pose`. */
@@ -467,6 +488,7 @@ export class Showcase {
    */
   private straighten(): void {
     this.supple = 0;
+    this.settled = 0;
     const l = this.loaded;
     if (!l || this.pose.limbs === REST_LIMBS) return;
     this.moveTo({ ...this.pose, limbs: REST_LIMBS });

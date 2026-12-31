@@ -46,7 +46,7 @@ const HAND_TO = 0.115;
 const HAND_RADIUS = 0.04;
 /** The drawn hand, a flat mitten: its center past the wrist, and half its length, width and thickness. */
 const HAND_CENTER = 0.07;
-const HAND_HALF = { length: 0.085, width: 0.036, thickness: 0.017 };
+const HAND_HALF = { length: 0.08, width: 0.037, thickness: 0.024 };
 
 /**
  * The foot's collider, under the ankle: a capsule lying on the floor from the heel to the toes
@@ -63,10 +63,16 @@ const FOOT_HALF_WIDTH = { heel: 0.033, ball: 0.043 };
 /** Its height where the leg comes down into it, and at the toes, meters. */
 const FOOT_HEIGHT = { ankle: 0.085, toes: 0.034 };
 /**
- * The drawn ankle: a ball where the leg comes down into the foot, so the two read as one piece. Its
- * center's height and its radius, meters, inside the round end of the leg's last capsule.
+ * The drawn ankle: an egg around the joint, where the leg's surface ends, so the leg runs into the
+ * foot with no rim showing and the foot can turn about it. Half its width and half its height,
+ * meters; inside the round end of the leg's last capsule.
  */
-const ANKLE_BALL = { y: 0.078, radius: 0.034 };
+const ANKLE_HALF = { width: 0.032, height: 0.05 };
+/**
+ * How far the arms come down towards the body once a garment has settled, radians: from the 35
+ * degrees every garment is built around to about 20, a figure standing at ease.
+ */
+export const ARMS_DOWN = (15 * Math.PI) / 180;
 /** How far the sole is drawn above the floor, so the two never flicker, meters. */
 const SOLE_Y = 0.002;
 
@@ -194,14 +200,19 @@ export function mannequinBones(capsules: number): Bone[] {
     ...[0, 0, 1, 1].map((k): Bone => ({ part: 'arm', side: side(k) })),
     TRUNK,
     ...[0, 1].map((k): Bone => ({ part: 'arm', side: side(k) })),
-    ...[0, 1].map((k): Bone => ({ part: 'shin', side: side(k) })),
+    ...[0, 1].map((k): Bone => ({ part: 'foot', side: side(k) })),
   ];
 }
 
 /** The mannequin's joints (see `mannequinForm`, with the same `girth` or `body`). */
-export function mannequinJoints(girth = 1, body?: Body): Joints {
+export function mannequinJoints(girth = 1, body?: Body, armsDown = ARMS_DOWN): Joints {
   const [left, right] = mannequinArms(girth, body);
-  return { ...legsJoints(girth, body), shoulders: [left.shoulder, right.shoulder] };
+  return {
+    ...legsJoints(girth, body),
+    shoulders: [left.shoulder, right.shoulder],
+    armsDown,
+    ankles: ankles(bodyForm(girth, body)),
+  };
 }
 
 /** A unit sphere's geometry with every vertex moved by `shape` (from its place on the sphere). */
@@ -300,15 +311,14 @@ export function createMannequin(
     add('hand', handGeometry(arm), bone);
   });
   ankles(trunkAndLegs).forEach((ankle, k) => {
-    const bone: Bone = { part: 'shin', side: k === 0 ? 0 : 1 };
-    add('foot', footGeometry(ankle), bone);
+    const side = k === 0 ? 0 : 1;
+    const bone: Bone = { part: 'shin', side };
+    add('foot', footGeometry(ankle), { part: 'foot', side });
     add(
       'ankle',
-      new THREE.SphereGeometry(ANKLE_BALL.radius, 24, 16).translate(
-        ankle[0],
-        ANKLE_BALL.y,
-        ankle[2],
-      ),
+      new THREE.SphereGeometry(1, 24, 16)
+        .scale(ANKLE_HALF.width, ANKLE_HALF.height, ANKLE_HALF.width)
+        .translate(...ankle),
       bone,
     );
   });

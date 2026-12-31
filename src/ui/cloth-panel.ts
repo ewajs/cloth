@@ -553,18 +553,27 @@ export class ClothPanel extends LitElement {
       ${comparing ? this.#versusRow() : nothing}`;
   }
 
-  /** Turns one kind of comparison on or off; off for a reason (`unavailable`), it says it below. */
+  /**
+   * Turns one kind of comparison on or off; off for a reason (`unavailable`), it says it below.
+   * On the mannequin it says where the two will stand: a simulation holds one mannequin, so two
+   * garments are compared on the garment's plain form.
+   */
   #compareButton(
     mode: 'fabrics' | 'sizes',
     label: string,
     { title, unavailable }: { title: string; unavailable: string | null },
   ) {
     const off = unavailable !== null || this.#busy;
+    const note =
+      unavailable ??
+      (this.displayId === 'mannequin'
+        ? msg('The two are shown on the plain form: there is room for one mannequin only')
+        : null);
     return html`<button
         class="btn"
         aria-pressed=${this.compare === mode}
         aria-disabled=${off ? 'true' : nothing}
-        aria-describedby=${unavailable === null ? nothing : `compare-${mode}-note`}
+        aria-describedby=${note === null ? nothing : `compare-${mode}-note`}
         title=${unavailable === null ? title : nothing}
         @click=${() => {
           if (!off) this.#emit(COMPARE_TOGGLES[mode], null);
@@ -572,11 +581,7 @@ export class ClothPanel extends LitElement {
       >
         ${icon(Columns2)} ${label}
       </button>
-      ${
-        unavailable === null
-          ? nothing
-          : html`<p class="note" id="compare-${mode}-note">${unavailable}</p>`
-      }`;
+      ${note === null ? nothing : html`<p class="note" id="compare-${mode}-note">${note}</p>`}`;
   }
 
   /**
