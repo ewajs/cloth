@@ -882,6 +882,14 @@
   <source>Compare two engines side by side, then turn on the wind and watch them differ.</source>
         <target>Compará dos motores lado a lado, prendé el viento y mirá en qué se diferencian.</target>
 </trans-unit>
+<trans-unit id="s4b9967f43a9b5bdf">
+  <source>The form turns back and forth, and the garment follows</source>
+  <target>El maniquí gira de un lado al otro y la prenda lo sigue</target>
+</trans-unit>
+<trans-unit id="sa524ff347df98ef3">
+  <source>The form walks on the spot, and the garment moves with its legs</source>
+  <target>El maniquí camina en el lugar y la prenda se mueve con sus piernas</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
