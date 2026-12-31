@@ -93,7 +93,7 @@ the subject, everything else is quiet. Values live in code as named constants (s
     skirt from its flat cut; three's own, from the uvs, jumps at the back seam.
   - **A near-black dye still glows**: `gloss` is mirrored however deep the dye is, in its hue.
 
-  It needs no sheen: that only greyed the folds, and cost NeDO about 5 fps.
+  It needs no sheen: that only greyed the folds, and cost NeDO a few fps.
 
   The fit map leaves the color part out, so its colors match the legend.
 - **Weaves up close** (`src/scene/weave.ts`; each fabric's `weave` and `hem` in `fabrics.ts`). Zoom
