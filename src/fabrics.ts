@@ -71,8 +71,9 @@ const SATIN_WEAVE: Weave = { kind: 'satin', perTurn: 1900 };
 /** Satin's surface, also that of the satin above a lace trim. */
 const SATIN_LOOK = {
   roughness: 0.42,
-  sheen: 0.3,
-  sheenRoughness: 0.35,
+  // Its shine lights the folds already; a sheen only greyed them, at a cost for every light.
+  sheen: 0,
+  sheenRoughness: 1,
   shine: { share: 0.9, stretch: 0.6, gloss: 0.3 },
   thickness: 0.002,
   weave: SATIN_WEAVE,

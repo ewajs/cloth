@@ -53,7 +53,6 @@ export function createGarmentMesh(
   geometry.computeVertexNormals();
 
   const material = new ClothMaterial({ side: THREE.DoubleSide });
-  material.sheenNode = sheenOffTheEdge();
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.dissolve = createDissolve();
   const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
@@ -146,6 +145,7 @@ export function applyLook(
     pile !== material.userData.pile ||
     twill !== material.userData.twill ||
     look.shine !== material.userData.shine ||
+    look.sheen > 0 !== (material.sheenNode !== null) ||
     weave !== material.userData.weave ||
     look.hem !== material.userData.hem ||
     look.trim !== material.userData.trim
@@ -187,6 +187,8 @@ export function applyLook(
       ? null
       : { hem: ribHeight === undefined ? look.hem : undefined, ribHeight };
     const detail = weave ? closeUp(weave, { sewing, solidAbove: look.trim, flatCut }) : null;
+    // No sheen, no node: with one, three computes the sheen of every light even at 0.
+    material.sheenNode = look.sheen > 0 ? sheenOffTheEdge() : null;
     const dye = sewn ?? colors.base;
     material.metalnessNode = shine ? threadShare(shine.share, dye) : null;
     material.specularColorNode = shine ? threadGloss(shine.gloss, dye) : null;

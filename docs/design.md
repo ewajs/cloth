@@ -73,7 +73,7 @@ the subject, everything else is quiet. Values live in code as named constants (s
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
   The sheen eases out where the cloth turns edge-on to the eye (N·V below 0.4), or every sharp fold
-  of satin gets a thin white line along its crest.
+  of a shiny fabric gets a thin white line along its crest.
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;
@@ -92,6 +92,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
     along a fold instead of showing the lamp's shape. The direction comes from the weave, on the
     skirt from its flat cut; three's own, from the uvs, jumps at the back seam.
   - **A near-black dye still glows**: `gloss` is mirrored however deep the dye is, in its hue.
+
+  It needs no sheen: that only greyed the folds, and cost NeDO about 5 fps.
 
   The fit map leaves the color part out, so its colors match the legend.
 - **Weaves up close** (`src/scene/weave.ts`; each fabric's `weave` and `hem` in `fabrics.ts`). Zoom
