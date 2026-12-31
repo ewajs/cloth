@@ -10,7 +10,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | # | Item | Needs from Veil | State |
 | --- | --- | --- | --- |
 | C1 | Compare two fabrics side by side: same garment, same breeze | - | done (#129) |
-| C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done (#133); since C20, chips instead of a slider and a dial |
+| C2 | Wind you control: strength and direction (a swipe for a gust was left out, see design.md) | - | done (#133); since C21, chips instead of a slider and a dial |
 | C3 | Close-ups that hold up: weave, knit, seams, drawn in the shader | - | done (#131) |
 | C4 | A strong first five seconds: the garment drops, settles, catches a gust | - | done (#141) |
 | C5 | Finer meshes where the fabric needs them (chiffon's ripples), without losing fps | - | done for chiffon on Veil (nightgowns, skirt), 1.35× finer; the chiffon shirt keeps its mesh, and going finer needs a faster solver (1.5× falls to 75-95 fps) |
@@ -28,7 +28,8 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C17 | A skirt blown back through the dress form's pole | - | done on every engine: the pole is a collider, wide enough that no edge of any nightgown lets it through (43 mm since Dec 31; at 25 mm the satin maxi's hem still did) |
 | C18 | Thin pale lines along some fold edges of the satin skirts | - | seen on the live page at 1400x900, Veil: `?garment=skirt&motion=walk` (wine) and `?garment=skirt&print=gingham&color=sage&motion=turn`, about 5 s in, and faintly on the satin slip in the breeze. Not looked into |
 | C19 | The chiffon shirt, size XS, on the hanger in the breeze (Veil): its worst edge passes the test's limit now and then | - | 2.41 against 2 in one run of four with the pole, none of three on main before it; the hanger's colliders are the same in both, so it is probably not the pole. Limit left alone |
-| C20 | One panel with icon tabs, and a bar on top with the brand, Share and Menu | - | done: Sway and Walk are always in view in the Motion tab; on phones the garment is framed above the open sheet. Not tried on a real phone |
+| C20 | A whole-body mannequin that stands, sways and walks, wearing every garment | C8, C9 | stage 1 done on Veil (`?display=mannequin`, 48 capsules): nightgowns, the skirt and the jeans, standing, Sway and Walk without rebuilding the garment; clean, 120 fps standing, 94 walking. Not yet: tops (stage 3), measuring Jolt and NeDO (stage 4), comparing two sizes or fabrics on it (two mannequins are 96 capsules, a Veil world holds 64). Flaws: arms as far out as the dress form's; jeans' hems stack on the feet walking; walking costs 25 fps |
+| C21 | One panel with icon tabs, and a bar on top with the brand, Share and Menu | - | done: Sway and Walk are always in view in the Motion tab; on phones the garment is framed above the open sheet. Not tried on a real phone |
 
 ## Veil
 

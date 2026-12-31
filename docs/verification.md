@@ -596,6 +596,27 @@ with the pole and 104-120 without. The skirt garment has no pole: it is on the l
 stays 44 cm up, far above the 9 cm rods. The Veil column was measured at 42 mm, a hair under the final
 43; the unit test asked for the last millimeter.
 
+### The mannequin (Dec 31, 2026)
+
+A whole-body mannequin, a third choice in "Shown on" (`?display=mannequin`), wearing nightgowns,
+the skirt and the jeans: 48 capsules. Veil `61d6d4e`, M1 Pro, Chrome, size S, `motion` spec; depth
+is the deepest vertex inside a capsule, worst edge is length over rest length, read five times a
+second; fps is the panel's with nothing being read back.
+
+| Garment | Standing | Sway | Walk | At rest again | fps standing / sway / walk |
+| --- | --- | --- | --- | --- | --- |
+| Slip (satin) | 0 mm, 1.07×, 0 crossings | 0 mm, 1.19×, 0 | 0 mm, 1.09×, 0 | 0 mm, 1.07×, 0 | 120 / 120 / 94 |
+| Skirt (satin) | 0 mm, 1.11×, 0 | 0 mm, 1.13×, 0 | 0 mm, 1.11×, 0 | 0 mm, 1.12×, 0 | 120 / 121 / 95 |
+| Jeans | 0 mm, 1.18×, 0 | 0 mm, 1.21×, 0 | 0 mm, 1.60×, 0 | 0 mm, 1.14×, 0 | 120 / 120 / 94 |
+
+Frames from the front, the side and the back, standing, swaying and walking, were looked at
+(`test-report/mannequin/`): it reads as a shop mannequin standing on its feet; walking, the feet
+come down on the floor in turn. On Jolt the option was only checked to load, switch to Sway
+without rebuilding the garment and keep its link; cloth on it was not measured on Jolt or NeDO.
+Seen: the arms are held as far out as the dress form's (35 degrees), which looks stiff on a whole
+figure; the jeans' hems stack on the feet while walking (1.6× at the worst edge); a small ball
+shows at each shoulder and ankle; walking costs about 25 fps (94 against 120).
+
 ## By hand, in a real browser
 
 - **Chrome on the M1 Pro**: every screen was screenshotted and looked at: light and dark, English

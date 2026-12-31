@@ -88,11 +88,6 @@ const topBar = document.querySelector('top-bar')!;
 const panel = document.querySelector('cloth-panel')!;
 const overlay = document.querySelector('stage-overlay')!;
 
-/** What to show a garment on when it is asked to move: the form it is on already, or the dress form. */
-function displayToMove(current: DisplayId): DisplayId {
-  return isForm(current) ? current : 'form';
-}
-
 /** What the top bar and the panel both show. */
 function tellBoth(patch: Partial<ClothPanel> & Partial<TopBar>): void {
   Object.assign(topBar, patch);
@@ -277,6 +272,7 @@ async function main(): Promise<void> {
    * dress form is the one on legs (the two never meet, see `withGarment`).
    */
   const formOf = (s: AppState): FormKind => {
+    if (s.display === 'mannequin') return 'mannequin';
     if (wearsRobe(s)) return 'robe';
     const { form } = garmentById(s.garment);
     return form === 'torso' && s.motion === 'walk' ? 'walker' : form;
@@ -874,13 +870,16 @@ async function main(): Promise<void> {
   });
   panel.addEventListener('style-change', (e) => change({ style: detail(e) }));
   panel.addEventListener('tee-style-change', (e) => change({ teeStyle: detail(e) }));
+  /** The form on show, or the dress form when the garment is on the hanger (the legs form, for a
+   * garment that goes on that one: `withGarment`). */
+  const aForm = (): DisplayId => (isForm(state.display) ? state.display : 'form');
   panel.addEventListener('size-change', (e) => change({ size: detail(e) }));
   panel.addEventListener('body-change', (e) => {
     const body = detail<Body | null>(e);
     // Trying on shows the form, in the size that fits; the visitor can then pick a larger one.
     // `form` is the dress form; a garment shown on the legs form gets that one (`withGarment`).
     const sizing = garmentById(state.garment).sizing;
-    change(body ? { body, display: 'form', size: recommendSize(body, sizing) } : { body: null });
+    change(body ? { body, display: aForm(), size: recommendSize(body, sizing) } : { body: null });
   });
   panel.addEventListener('fabric-change', (e) => change({ fabric: detail(e) }));
   // The robe is worn on the form with arms, which has no legs to walk on, with the stage to itself.
@@ -899,22 +898,31 @@ async function main(): Promise<void> {
     );
     from.addEventListener('versus-change', (e) => change({ versus: detail(e) }));
   }
+  // Two garments side by side go on the garment's own form: two whole mannequins are more than one
+  // world holds (see `withGarment`).
+  const forTwo = (): DisplayId =>
+    state.display === 'mannequin'
+      ? (garmentById(state.garment).displays.find((d) => isForm(d) && d !== 'mannequin') ??
+        state.display)
+      : state.display;
   panel.addEventListener('compare-sizes-toggle', () =>
-    change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
+    change(state.compare === 'sizes' ? { compare: null } : { compare: 'sizes', display: forTwo() }),
   );
   panel.addEventListener('compare-fabrics-toggle', () =>
-    change({ compare: state.compare === 'fabrics' ? null : 'fabrics' }),
+    change(
+      state.compare === 'fabrics' ? { compare: null } : { compare: 'fabrics', display: forTwo() },
+    ),
   );
   panel.addEventListener('versus-fabric-change', (e) => change({ versusFabric: detail(e) }));
   // The fit map is shown on a form, so turning it on from the hanger brings the form. It measures
   // against a form standing still, so the form stops.
   panel.addEventListener('fit-toggle', () =>
-    change(state.fit ? { fit: false } : { fit: true, display: 'form', motion: null }),
+    change(state.fit ? { fit: false } : { fit: true, display: aForm(), motion: null }),
   );
   // Only a form moves, so asking for it from the hanger brings the form (and the fit map goes off).
   panel.addEventListener('motion-change', (e) => {
     const motion = detail<MotionId | null>(e);
-    change(motion ? { motion, fit: false, display: displayToMove(state.display) } : { motion });
+    change(motion ? { motion, fit: false, display: aForm() } : { motion });
   });
   /** Copies `text` and says how it went on the Share card's `status` button for a moment. */
   const copyTimers = { linkStatus: 0, embedStatus: 0 };

@@ -281,7 +281,7 @@ two optional cuts:
   frames from farther away and lower, so the longest styles show whole, hem included.
   A top on the hanger is framed closer and higher (focus 1.42 m, 2.5 m away), as a 4:5 product
   shot of the hanger and the hem.
-- **Display row**: only the displays the garment is offered on, always Hanger before Dress form.
+- **Display row**: only the displays the garment is offered on, always in the same order: Hanger, Dress form (or Legs form), Mannequin.
   Tops start on the form with arms; picking a garment keeps a display the visitor chose when the
   new garment is offered on it.
 
@@ -357,7 +357,7 @@ scroll on a laptop:
   and the content is named by its tab. A mark in ink slides under the picked one, and the content
   crossfades with a 6 px rise (`--duration-base`; none under reduced motion).
 - **Every motion is always listed**, so it can be found. Picking one on the hanger brings the dress
-  form (`displayToMove` in `main.ts`, the one place that decides it). One that can't be done is off
+  form (`aForm` in `main.ts`, the one place that decides it). One that can't be done is off
   with the reason in view: Walk under a top, whose form has no legs, or an engine that can't.
 - What the rows offer comes from the data (`displays`, `MOTIONS`, the engine's capabilities), so a
   new display or motion is a new chip and nothing else here.

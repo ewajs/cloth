@@ -890,6 +890,11 @@
   <source>The form walks on the spot, and the garment moves with its legs</source>
   <target>El maniquí camina en el lugar y la prenda se mueve con sus piernas</target>
 </trans-unit>
+<trans-unit id="sfa7ff5765a6a6eeb">
+  <source>Mannequin</source>
+  <target>Cuerpo entero</target>
+  <note from="lit-localize">Display: a whole-body mannequin, with a head, arms and legs</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

@@ -20,6 +20,7 @@ import {
   openShare,
   openTab,
   panel,
+  panelProp,
   pick,
   test,
   topBar,
@@ -315,6 +316,123 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
   });
 }
 
+/** Where the mannequin's screenshots go (git-ignored). */
+const MANNEQUIN_SHOTS = 'test-report/mannequin';
+mkdirSync(MANNEQUIN_SHOTS, { recursive: true });
+
+/**
+ * The frame rate the panel shows after 1.5 s with nothing read back: `measure` copies the cloth out
+ * of the GPU five times a second, which costs frames of its own.
+ */
+async function undisturbedFps(page: Page): Promise<number> {
+  await page.waitForTimeout(1500);
+  return panelProp<number>(page, 'fps');
+}
+
+/** The Mannequin choice of "Shown on", in the Garment tab. */
+function mannequin(page: Page) {
+  return panel(page).getByRole('button', { name: 'Mannequin', exact: true });
+}
+
+for (const [garment, query] of [
+  ['slip', 'color=wine'],
+  ['skirt', 'garment=skirt&fabric=satin'],
+  ['jeans', 'garment=jeans'],
+] as const) {
+  test(`veil: the mannequin stands, sways and walks in the ${garment}, the cloth clean on it`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const shape = await open(page, 'veil', `${query}&display=mannequin`);
+    await openTab(page, 'Garment');
+    await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
+    await openTab(page, 'Motion');
+    expect(await page.evaluate(() => window.cloth!.colliders().length)).toBeGreaterThan(40);
+    const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
+    const still = await measure(page, 2000, shape);
+    await page.screenshot({ path: shot('front') });
+    await toTheSide(page);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: shot('side') });
+    await toTheSide(page);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: shot('back') });
+
+    await sway(page).click();
+    await expect(page).toHaveURL(/display=mannequin.*motion=turn/);
+    const swaying = await measure(page, 4000, shape);
+    await page.screenshot({ path: shot('sway') });
+    const swayFps = await undisturbedFps(page);
+    await walk(page).click();
+    await expect(page).toHaveURL(/display=mannequin.*motion=walk/);
+    await page.waitForTimeout(STOP_MS);
+    const walking = await measure(page, 4000, shape);
+    await page.screenshot({ path: shot('walk-back') });
+    const walkFps = await undisturbedFps(page);
+    const stride = await pose(page);
+    await toTheSide(page);
+    const side = await measure(page, 3000, shape);
+    await page.screenshot({ path: shot('walk-side') });
+    await stand(page).click();
+    await page.waitForTimeout(STOP_MS);
+    expect(bend(await pose(page)), 'the mannequin stands straight again').toBe(0);
+    await page.waitForTimeout(4000);
+    const after = await measure(page, 1000, shape);
+    const speed = (await sampleMotion(page, 1000)).speed;
+    console.log(
+      `veil mannequin ${garment}: still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
+    );
+
+    expect(still.depth, 'deepest in the mannequin standing (mm)').toBeLessThan(10);
+    expect(still.edge, 'worst edge standing').toBeLessThan(1.6);
+    expect(bend(stride), 'the legs moved').toBeGreaterThan(0.05);
+    for (const moving of [swaying, walking, side]) {
+      expect(moving.depth, 'deepest in the mannequin while it moves (mm)').toBeLessThan(15);
+      expect(moving.edge, 'worst edge while it moves').toBeLessThan(2.2);
+    }
+    expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
+    expect(walkFps, 'frames per second walking').toBeGreaterThanOrEqual(90);
+    expect(after.depth, 'deepest in the mannequin at rest (mm)').toBeLessThan(10);
+    expect(after.edge, 'worst edge at rest').toBeLessThan(1.6);
+    expect(after.crossings, 'crossing edges at rest').toBeLessThanOrEqual(still.crossings + 10);
+    expect(speed, 'mean vertex speed at rest (m/s)').toBeLessThan(0.1);
+  });
+}
+
+test('the mannequin is a third choice for garments it wears, kept in the link, and has the stage to itself', async ({
+  page,
+}) => {
+  await page.goto('./?engine=jolt&debug');
+  await expectEngineRunning(page, 'jolt');
+  await mannequin(page).click();
+  await expect(page).toHaveURL(/display=mannequin/);
+  await expectEngineRunning(page, 'jolt');
+  expect(await page.evaluate(() => window.cloth!.state().display)).toBe('mannequin');
+  // Movement goes on and off on the same body: the garment is not built again.
+  const built = await page.evaluate(() => window.cloth!.restPositions()!.length);
+  await openTab(page, 'Motion');
+  await sway(page).click();
+  await expect(sway(page)).toHaveAttribute('aria-pressed', 'true');
+  await openTab(page, 'Garment');
+  await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.cloth!.restPositions()!.length)).toBe(built);
+  await openTab(page, 'Motion');
+  await stand(page).click();
+  await expect(page).not.toHaveURL(/motion/);
+  // Two garments side by side go on the dress form: two mannequins are more than a world holds.
+  await openTab(page, 'Size');
+  await panel(page)
+    .getByRole('button', { name: /^Compare with / })
+    .click();
+  await expect(page).toHaveURL(/display=form.*compare=sizes/);
+  await panel(page)
+    .getByRole('button', { name: /^Compare with / })
+    .click();
+  // A top doesn't go on it yet.
+  await pick(page, 'Garment', 'T-shirt');
+  await expect(mannequin(page)).toHaveCount(0);
+});
+
 /** Frames per second the cloth is sampled at while a clip records (the video's own rate). */
 const CLIP_SAMPLE_FPS = 30;
 /** The most a joint turns from one video frame to the next in a clip: a knee, at its fastest (rad). */
@@ -540,6 +658,14 @@ test.describe('with reduced motion', () => {
 
 test.describe('in Spanish', () => {
   test.use({ locale: 'es-AR' });
+
+  test('the mannequin is called "Cuerpo entero"', async ({ page }) => {
+    await page.goto('./?engine=jolt&display=mannequin');
+    await expectEngineRunning(page, 'jolt');
+    await expect(
+      panel(page).getByRole('button', { name: 'Cuerpo entero', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
 
   test('the button is translated', async ({ page }) => {
     await page.goto('./?engine=veil&display=form');

@@ -252,6 +252,27 @@ nightgowns.
   It has no stand at all: it always hangs from its rod, over the base. A garment says whether
   there are legs under it with `walks` (`GarmentRules`): nightgowns, jeans and the skirt do, tops
   don't yet (the form with arms has no legs).
+- **The mannequin** (`src/scene/mannequin.ts`, display `mannequin`, form kind `mannequin`): a
+  whole figure, a third choice in "Shown on" for the garments with a body under them today
+  (nightgowns, the skirt, the jeans; tops come with their sleeves on its arms). It is the forms
+  that exist, joined: the dress form's capsules down to the pelvis (`bodyForm` leaves out its two
+  lowest levels, so the crotch is the legs form's and jeans start outside it), the legs form's two
+  legs, the A-pose arms from shoulders 45 mm broader (and moved apart with the bust in the larger
+  sizes, so the room under the arm doesn't shrink), plus a head, two hands and two feet: 48
+  capsules, of the 64 a Veil world holds. So sizes and the try-on body shape it as they shape the
+  dress form, and garments are the ones built for the dress form and the legs form.
+  - It stands on its own feet on the floor: no pole, no base, no rod from above. Walking on the
+    spot, the feet come back to the floor in step (the shin carries the foot), which reads as a
+    figure walking in place; a rod would say "shop fitting" about something that has a head.
+  - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
+    trunk, each arm and hand an arm bone, each foot its shin. Still, Sway and Walk are one
+    display, so switching between them does not rebuild the garment.
+  - The drawn figure is the dress form's torso and the legs form's legs, with an egg for the head,
+    mittens for hands, a wedge for each foot and a ball at each ankle, all in the form's material
+    and all moved on the CPU by `flexLegsForm` (each part names its bone).
+  - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 96
+    capsules: those comparisons go to the garment's own form (`withGarment`, `forTwo` in
+    main.ts). Comparing engines keeps it (a world each).
 - **The pole is a collider of the display, not of the form** (`STAND_POLE`, marked `stand`), so a
   skirt blown back rests against it. `dressForm()` stays the body alone: the drawn torso, the bones,
   the garments and the fit map are all made from it. It is a capsule 43 mm in radius around a pole
