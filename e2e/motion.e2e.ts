@@ -319,6 +319,7 @@ function mannequin(page: Page) {
 
 for (const [garment, query] of [
   ['slip', 'color=wine'],
+  ['babydoll', 'style=babydoll&color=wine'],
   ['skirt', 'garment=skirt&fabric=satin'],
   ['jeans', 'garment=jeans'],
 ] as const) {
@@ -330,6 +331,9 @@ for (const [garment, query] of [
     await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.cloth!.colliders().length)).toBeGreaterThan(40);
     const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
+    // Built around arms held out; once the cloth has settled they come down to its sides.
+    const lowering = await measure(page, 3000, shape);
+    expect((await pose(page)).limbs.armsDown, 'the arms are down').toBe(1);
     const still = await measure(page, 2000, shape);
     await page.screenshot({ path: shot('front') });
     await toTheSide(page);
@@ -361,9 +365,11 @@ for (const [garment, query] of [
     const after = await measure(page, 1000, shape);
     const speed = (await sampleMotion(page, 1000)).speed;
     console.log(
-      `veil mannequin ${garment}: still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
+      `veil mannequin ${garment}: arms coming down ${line(lowering)} | still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
     );
 
+    expect(lowering.depth, 'deepest in the mannequin as its arms come down (mm)').toBeLessThan(10);
+    expect(lowering.edge, 'worst edge as its arms come down').toBeLessThan(1.6);
     expect(still.depth, 'deepest in the mannequin standing (mm)').toBeLessThan(10);
     expect(still.edge, 'worst edge standing').toBeLessThan(1.6);
     expect(bend(stride), 'the legs moved').toBeGreaterThan(0.05);
@@ -407,6 +413,38 @@ test('the mannequin is a third choice for garments it wears, kept in the link, a
   // A top doesn't go on it yet.
   await panel(page).getByRole('button', { name: 'T-shirt', exact: true }).click();
   await expect(mannequin(page)).toHaveCount(0);
+});
+
+test('veil: the mannequin takes the fit map, Reset, a photo and an embed', async ({ page }) => {
+  test.setTimeout(120_000);
+  const shape = await open(page, 'veil', 'display=mannequin&color=wine');
+  await page.waitForTimeout(3000);
+  expect((await pose(page)).limbs.armsDown).toBe(1);
+  // Reset: the arms go back out, the cloth to how it was built, and they come down again.
+  await panel(page).getByRole('button', { name: 'Reset cloth' }).click();
+  await expect.poll(async () => (await pose(page)).limbs.armsDown).toBe(0);
+  const again = await measure(page, 7000, shape);
+  expect((await pose(page)).limbs.armsDown).toBe(1);
+  expect(again.depth, 'deepest in the mannequin after Reset (mm)').toBeLessThan(10);
+  expect(again.edge, 'worst edge after Reset').toBeLessThan(1.6);
+  // A photo.
+  const downloading = page.waitForEvent('download');
+  await panel(page).getByRole('button', { name: 'Save photo' }).click();
+  const photo = await downloading;
+  await photo.saveAs(`${MANNEQUIN_SHOTS}/photo.png`);
+  // The fit map stays on the mannequin.
+  await panel(page).getByRole('button', { name: 'Fit map' }).click();
+  await expect(page).toHaveURL(/display=mannequin.*fit/);
+  await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(7000);
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/fit.png` });
+  // An embed, walking.
+  await page.goto('./?embed&debug&engine=veil&garment=skirt&display=mannequin&motion=walk');
+  await expect
+    .poll(() => page.evaluate(() => window.cloth?.pose()?.limbs.armsDown), { timeout: 30_000 })
+    .toBe(1);
+  expect(bend(await pose(page)), 'it walks in the embed').toBeGreaterThan(0);
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/embed.png` });
 });
 
 /** Frames per second the cloth is sampled at while a clip records (the video's own rate). */

@@ -11,6 +11,12 @@ export interface Limbs {
   readonly knee: readonly [number, number];
   /** Each arm swung forward about its shoulder, where the form has arms. */
   readonly arm: readonly [number, number];
+  /**
+   * How far the form's arms have come down from the pose it was built in, 0 (as built) to 1 (at
+   * rest, `Joints.armsDown` closer to the body): a garment is built around arms held out, and they
+   * come down once it has settled.
+   */
+  readonly armsDown: number;
   /** The pelvis turned about the vertical axis (counter-clockwise seen from above). */
   readonly pelvisTurn: number;
   /** The chest turned about the vertical axis; the trunk twists between it and the pelvis. */
@@ -29,6 +35,7 @@ export const REST_LIMBS: Limbs = {
   hip: [0, 0],
   knee: [0, 0],
   arm: [0, 0],
+  armsDown: 0,
   pelvisTurn: 0,
   chestTurn: 0,
   sway: 0,
@@ -43,6 +50,7 @@ export function scaleLimbs(limbs: Limbs, k: number): Limbs {
     hip: [limbs.hip[0] * k, limbs.hip[1] * k],
     knee: [limbs.knee[0] * k, limbs.knee[1] * k],
     arm: [limbs.arm[0] * k, limbs.arm[1] * k],
+    armsDown: limbs.armsDown * k,
     pelvisTurn: limbs.pelvisTurn * k,
     chestTurn: limbs.chestTurn * k,
     sway: limbs.sway * k,
@@ -59,6 +67,7 @@ export function sameLimbs(a: Limbs, b: Limbs): boolean {
       a.knee[1] === b.knee[1] &&
       a.arm[0] === b.arm[0] &&
       a.arm[1] === b.arm[1] &&
+      a.armsDown === b.armsDown &&
       a.pelvisTurn === b.pelvisTurn &&
       a.chestTurn === b.chestTurn &&
       a.sway === b.sway &&
@@ -68,7 +77,8 @@ export function sameLimbs(a: Limbs, b: Limbs): boolean {
 
 /** The part of a form a collider or a point belongs to; limbs have a side (0 is +x, 1 is -x). */
 export type Bone =
-  { readonly part: 'trunk' } | { readonly part: 'thigh' | 'shin' | 'arm'; readonly side: 0 | 1 };
+  | { readonly part: 'trunk' }
+  | { readonly part: 'thigh' | 'shin' | 'foot' | 'arm'; readonly side: 0 | 1 };
 
 /** The trunk: everything that isn't a limb. A garment's pins are on it. */
 export const TRUNK: Bone = { part: 'trunk' };
@@ -81,6 +91,13 @@ export interface Joints {
   readonly knees: readonly [Vec3, Vec3];
   /** Shoulders, `[+x, -x]`, where the form has arms. */
   readonly shoulders?: readonly [Vec3, Vec3];
+  /** How far each arm comes down towards the body at rest (`Limbs.armsDown` of 1), radians. */
+  readonly armsDown?: number;
+  /**
+   * Ankles, `[+x, -x]`, where the form has feet: each foot stays level about its ankle, and the
+   * whole form comes down until the lower foot is on the floor again.
+   */
+  readonly ankles?: readonly [Vec3, Vec3];
   /** The height of the hips: at and below it the trunk turns and sways with the pelvis. */
   readonly hipY: number;
   /** The height of the chest: at and above it the trunk turns with the chest and doesn't sway. */
@@ -99,6 +116,45 @@ function swung(p: Vec3, pivot: Vec3, angle: number): Vec3 {
   const y = p[1] - pivot[1];
   const z = p[2] - pivot[2];
   return [p[0], pivot[1] + y * c + z * s, pivot[2] + z * c - y * s];
+}
+
+/** `p` swung towards the form's axis by `angle` about the front-to-back axis through `pivot`. */
+function lowered(p: Vec3, pivot: Vec3, angle: number): Vec3 {
+  // An arm hangs down and out: turning it in is clockwise seen from the front for the +x arm.
+  const turn = pivot[0] >= 0 ? -angle : angle;
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const x = p[0] - pivot[0];
+  const y = p[1] - pivot[1];
+  return [pivot[0] + x * c - y * s, pivot[1] + x * s + y * c, p[2]];
+}
+
+/** How far forward a leg's shin leans: its thigh's swing less its knee's bend. */
+function shinLean(limbs: Limbs, side: 0 | 1): number {
+  return limbs.hip[side] - limbs.knee[side];
+}
+
+/** Where the leg on `side` has its ankle, before the form comes down (see `footDrop`). */
+function ankleOf(limbs: Limbs, joints: Joints, ankle: Vec3, side: 0 | 1): Vec3 {
+  const bent = swung(ankle, joints.knees[side], -limbs.knee[side]);
+  return swung(bent, joints.hips[side], limbs.hip[side]);
+}
+
+let dropFor: { limbs: Limbs; joints: Joints; drop: number } | null = null;
+
+/**
+ * How far a form with feet comes down so it keeps a foot on the floor, meters: a leg swung from
+ * the hip lifts its ankle, and the form sinks by what the lower ankle rose. So it bobs as it
+ * walks, lowest with both feet down and a leg to each side, highest over the standing leg.
+ */
+export function footDrop(limbs: Limbs, joints: Joints): number {
+  if (!joints.ankles || limbs === REST_LIMBS) return 0;
+  // Asked for every point of a form, with the same limbs: worked out once.
+  if (dropFor?.limbs === limbs && dropFor.joints === joints) return dropFor.drop;
+  const rise = (side: 0 | 1) =>
+    ankleOf(limbs, joints, joints.ankles![side], side)[1] - joints.ankles![side][1];
+  const drop = Math.max(0, Math.min(rise(0), rise(1)));
+  dropFor = { limbs, joints, drop };
+  return drop;
 }
 
 /** How far up the trunk `y` is, 0 at the hips (and below) to 1 at the chest (and above). */
@@ -135,12 +191,27 @@ export function flexPoint(p: Vec3, bone: Bone, limbs: Limbs, joints: Joints, axi
     case 'thigh':
       q = withTrunk(swung(q, joints.hips[bone.side], limbs.hip[bone.side]), 0, limbs);
       break;
+    case 'foot': {
+      // The foot stays level about its ankle, then goes where its shin goes.
+      const ankle = joints.ankles?.[bone.side];
+      if (ankle) q = swung(q, ankle, -shinLean(limbs, bone.side));
+      q = swung(q, joints.knees[bone.side], -limbs.knee[bone.side]);
+      q = withTrunk(swung(q, joints.hips[bone.side], limbs.hip[bone.side]), 0, limbs);
+      break;
+    }
     case 'arm': {
       const shoulder = joints.shoulders?.[bone.side];
-      q = withTrunk(shoulder ? swung(q, shoulder, limbs.arm[bone.side]) : q, 1, limbs);
+      if (shoulder) {
+        // The arm comes down towards the body, then swings forward from there.
+        q = lowered(q, shoulder, (joints.armsDown ?? 0) * limbs.armsDown);
+        q = swung(q, shoulder, limbs.arm[bone.side]);
+      }
+      q = withTrunk(q, 1, limbs);
       break;
     }
   }
+  const drop = footDrop(limbs, joints);
+  if (drop > 0) q = [q[0], q[1] - drop, q[2]];
   return axisX === 0 ? q : [q[0] + axisX, q[1], q[2]];
 }
 
