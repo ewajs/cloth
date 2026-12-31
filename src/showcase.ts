@@ -311,7 +311,7 @@ export class Showcase {
     let colliderHandles: ColliderHandle[] = [];
     try {
       // In the pose the forms are in now, so a form that has turned is where its colliders are.
-      colliderHandles = this.colliders(engine).map((collider) => engine.addCollider(collider));
+      colliderHandles = this.colliders().map((collider) => engine.addCollider(collider));
       added = this.addGarments(engine);
       for (const mesh of meshesOf(added)) setGarmentFade(mesh, 0);
       // Compile the material and allocate GPU buffers before the engine writes to them.
@@ -452,7 +452,7 @@ export class Showcase {
     this.pose = pose;
     this.posed = null;
     this.poseDisplays();
-    const colliders = this.colliders(l.engine);
+    const colliders = this.colliders();
     colliders.forEach((collider, i) => l.engine.moveCollider(l.colliderHandles[i], collider));
     for (const g of garmentsOf(l)) {
       this.posePins(g.display, g.restPins, g.axisX, g.pins);
@@ -652,7 +652,7 @@ export class Showcase {
       engineId: l.engine.info.id,
       positions: l.engine.latestPositions(l.cloth),
       spec: l.spec,
-      colliders: this.colliders(l.engine),
+      colliders: this.colliders(),
       stepMs: this.stepMs,
       gpuStepMs: l.engine.gpuStepMs?.() ?? null,
       twinPositions: l.twin ? l.engine.latestPositions(l.twin.cloth) : null,
@@ -705,16 +705,10 @@ export class Showcase {
       await this.transition(from, 0, (v) => meshes.forEach((m) => setGarmentFade(m, v)), 'base');
   }
 
-  /**
-   * Every collider `engine` has, where it is now: the floor, the display's and the twin's, without
-   * the forms' stands for an engine whose cloth gets caught on them.
-   */
-  private colliders(engine: ClothEngine): readonly ColliderSpec[] {
+  /** Every collider the engine has, where it is now: the floor, the display's and the twin's. */
+  private colliders(): readonly ColliderSpec[] {
     const posed = this.posedColliders();
-    const all = [FLOOR, ...posed.display, ...posed.twin];
-    return engine.info.capabilities.stand
-      ? all
-      : all.filter((c) => !(c.type === 'capsule' && c.stand));
+    return [FLOOR, ...posed.display, ...posed.twin];
   }
 
   /** Adds the garment to `engine`, the twin's beside it while there is a twin, and the robe over it. */
