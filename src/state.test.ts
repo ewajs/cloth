@@ -153,6 +153,39 @@ describe('embedState', () => {
   });
 });
 
+describe('the mannequin', () => {
+  // The nightgown may also be shown on the whole mannequin.
+  const options: StateOptions = {
+    ...OPTIONS,
+    garments: OPTIONS.garments.map((g, i) =>
+      i === 0 ? { ...g, displays: [...g.displays, 'mannequin'] } : g,
+    ),
+  };
+
+  it('is a display of its own in the link, and old links read as before', () => {
+    const state = readState('?display=mannequin&motion=walk', options);
+    expect(state).toMatchObject({ display: 'mannequin', motion: 'walk' });
+    expect(stateToSearch(state, options)).toBe('?display=mannequin&motion=walk');
+    expect(readState('?display=form', options).display).toBe('form');
+    expect(readState('', options).display).toBe('hanger');
+  });
+
+  it('is not offered for a garment that does not go on it', () => {
+    expect(readState(`?garment=${TOP}&display=mannequin`, options).display).toBe('form');
+  });
+
+  it('keeps the fit map and comparing engines, not two garments side by side', () => {
+    expect(readState('?display=mannequin&fit', options).fit).toBe(true);
+    expect(readState('?display=mannequin&compare', options).compare).toBe('engines');
+    expect(readState('?display=mannequin&compare=sizes', options)).toMatchObject({
+      display: 'mannequin',
+      compare: null,
+    });
+    expect(readState('?display=mannequin&compare=modal', options).compare).toBeNull();
+    expect(readState('?display=form&compare=sizes', options).compare).toBe('sizes');
+  });
+});
+
 describe('stateToSearch', () => {
   it('is empty when everything is default', () => {
     expect(stateToSearch(defaultState(OPTIONS), OPTIONS)).toBe('');

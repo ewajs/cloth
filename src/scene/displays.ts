@@ -33,12 +33,16 @@ import {
   walkerForm,
 } from './dressForm';
 import { TRUNK, type Rig } from './formRig';
+import { createMannequin, mannequinBones, mannequinForm, mannequinJoints } from './mannequin';
 
-/** What a garment is shown on: the hanger, the dress form (with or without arms), the legs form. */
-export type DisplayId = 'hanger' | 'form' | 'legs';
+/**
+ * What a garment is shown on: the hanger, the dress form (with or without arms), the legs form, or
+ * the whole mannequin.
+ */
+export type DisplayId = 'hanger' | 'form' | 'legs' | 'mannequin';
 
 /** Every display, in the order the panel lists them (whatever a garment's default is). */
-export const DISPLAY_ORDER: readonly DisplayId[] = ['hanger', 'form', 'legs'];
+export const DISPLAY_ORDER: readonly DisplayId[] = ['hanger', 'form', 'legs', 'mannequin'];
 
 /** Whether a display is a body (a form) the garment is fitted to: the fit map measures against it. */
 export function isForm(id: DisplayId): boolean {
@@ -196,7 +200,9 @@ export function createDisplays(
       ? legsDisplay(girth, body)
       : form === 'walker'
         ? walkerDisplay(girth, body)
-        : formDisplay(girth, body, form),
+        : form === 'mannequin'
+          ? mannequinDisplay(girth, body)
+          : formDisplay(girth, body, form),
   ];
 }
 
@@ -349,6 +355,67 @@ function walkerDisplay(girth: number, body?: Body): Display {
   };
 }
 
+/** Framing of the mannequin: its middle, and the distance that keeps it whole, hands included. */
+const MANNEQUIN_FOCUS: Vec3 = [0, 0.93, 0];
+const MANNEQUIN_DISTANCE = 4.4;
+/**
+ * Height of the jeans' hems on the mannequin, meters: above its feet, which they then break on, as
+ * they stack on the legs form's base (`PantsParams.hemY`).
+ */
+const MANNEQUIN_HEM_Y = 0.08;
+
+/**
+ * The whole mannequin (`mannequinForm`), standing on the floor: nightgowns go on it as on the dress
+ * form, the skirt and the jeans as on the legs form, whose torso, hips and legs it shares.
+ */
+function mannequinDisplay(girth: number, body?: Body): Display {
+  const form = mannequinForm(girth, body);
+  const object = createMannequin(form, girth, body);
+  const joints = mannequinJoints(girth, body);
+  return {
+    id: 'mannequin',
+    object,
+    colliders: form,
+    rig: {
+      joints,
+      bones: mannequinBones(form.length),
+      draw: (limbs) => flexLegsForm(object, limbs, joints),
+    },
+    focus: MANNEQUIN_FOCUS,
+    distance: MANNEQUIN_DISTANCE,
+    buildGarment: (garment, style, hints) => {
+      if (garment === 'nightgown') return buildFormSlip(style, girth, hints);
+      if (garment === 'skirt')
+        return buildSkirt(pantsFrame(girth, body), refineSkirt(DEFAULT_SKIRT, hints?.detail));
+      if (garment === 'jeans')
+        return buildPants(
+          pantsFrame(girth, body),
+          gradePants({ ...DEFAULT_JEANS, hemY: MANNEQUIN_HEM_Y }, girth),
+        );
+      throw new Error(`${garment} is not shown on the mannequin yet`);
+    },
+  };
+}
+
+/** A nightgown cut for the dress form: rounder around the body than on the hanger. */
+function buildFormSlip(style: SlipParams, girth: number, hints?: BuildHints): GarmentMesh {
+  return buildSlip(
+    FORM_ANCHOR,
+    refineSlip(
+      gradeStyle(
+        {
+          ...style,
+          topHalfWidth: FORM_TOP_HALF_WIDTH,
+          topHalfDepth: FORM_TOP_HALF_DEPTH,
+          hemHalfDepth: style.hemHalfDepth + 0.1,
+        },
+        girth,
+      ),
+      hints?.detail,
+    ),
+  );
+}
+
 /** The dress form, with its A-pose arms for tops and the robe. */
 function formDisplay(girth: number, body: Body | undefined, kind: FormKind): Display {
   const arms = kind === 'arms' || kind === 'robe';
@@ -372,21 +439,7 @@ function formDisplay(girth: number, body: Body | undefined, kind: FormKind): Dis
             ...gradeTop(hints?.top ?? TOPS[garment], girth),
             layerGap: flatLayerGap(garment),
           })
-        : buildSlip(
-            FORM_ANCHOR,
-            refineSlip(
-              gradeStyle(
-                {
-                  ...style,
-                  topHalfWidth: FORM_TOP_HALF_WIDTH,
-                  topHalfDepth: FORM_TOP_HALF_DEPTH,
-                  hemHalfDepth: style.hemHalfDepth + 0.1,
-                },
-                girth,
-              ),
-              hints?.detail,
-            ),
-          );
+        : buildFormSlip(style, girth, hints);
     },
     buildRobe:
       kind === 'robe'

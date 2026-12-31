@@ -20,6 +20,10 @@ export function displayLabel(id: DisplayId): string {
       return msg('Dress form');
     case 'legs':
       return msg('Legs form', { desc: 'Display: a mannequin of the lower body, for trousers' });
+    case 'mannequin':
+      return msg('Mannequin', {
+        desc: 'Display: a whole-body mannequin, with a head, arms and legs',
+      });
   }
 }
 

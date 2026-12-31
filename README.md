@@ -10,6 +10,8 @@ Things to try:
 
 - [A maxi on a form that walks](https://ezequielwajs.com/cloth/?display=form&style=maxi&motion=walk):
   Walk, on nightgowns, the skirt and the jeans.
+- [A skirt on a whole mannequin, walking](https://ezequielwajs.com/cloth/?garment=skirt&display=mannequin&motion=walk):
+  a figure with a head, arms and feet that stands, sways or walks (nightgowns, the skirt, the jeans).
 - [An open robe over the slip](https://ezequielwajs.com/cloth/?robe&color=wine): two
   garments, one on the other (Veil only).
 - [A gingham skirt on a form that turns](https://ezequielwajs.com/cloth/?garment=skirt&print=gingham&color=sage&motion=turn):

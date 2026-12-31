@@ -28,6 +28,7 @@ A feature belongs here if it shows off Veil, or helps a visitor picture this on 
 | C17 | A skirt blown back through the dress form's pole | - | done on every engine: the pole is a collider, wide enough that no edge of any nightgown lets it through (43 mm since Dec 31; at 25 mm the satin maxi's hem still did) |
 | C18 | Thin pale lines along some fold edges of the satin skirts | - | done for every fabric on every engine: along a fold's crest the smoothed normal turns away from the eye, where three's sheen is brightest under the key light. The sheen now eases out as the cloth turns edge-on (`sheenOffTheEdge` in `garmentMesh.ts`) |
 | C19 | The chiffon shirt, size XS, on the hanger in the breeze (Veil): its worst edge passes the test's limit now and then | - | 2.41 against 2 in one run of four with the pole, none of three on main before it; the hanger's colliders are the same in both, so it is probably not the pole. Limit left alone |
+| C20 | A whole-body mannequin that stands, sways and walks, wearing every garment | C8, C9 | stage 1 done on Veil (`?display=mannequin`, 48 capsules): nightgowns, the skirt and the jeans, standing, Sway and Walk without rebuilding the garment; clean, 120 fps standing, 94 walking. Not yet: tops (stage 3), measuring Jolt and NeDO (stage 4), comparing two sizes or fabrics on it (two mannequins are 96 capsules, a Veil world holds 64). Flaws: arms as far out as the dress form's; jeans' hems stack on the feet walking; walking costs 25 fps |
 
 ## Veil
 

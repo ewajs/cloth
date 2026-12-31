@@ -860,6 +860,11 @@
   <target>Una prenda que podés mover, en 3D</target>
   <note from="lit-localize">Title of the embedded demo in the copied code, read by screen readers</note>
 </trans-unit>
+<trans-unit id="sfa7ff5765a6a6eeb">
+  <source>Mannequin</source>
+  <target>Cuerpo entero</target>
+  <note from="lit-localize">Display: a whole-body mannequin, with a head, arms and legs</note>
+</trans-unit>
 </body>
 </file>
 </xliff>

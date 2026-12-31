@@ -5,10 +5,10 @@ import type { GarmentRules } from '../state';
 /**
  * Which form a garment goes on, besides the hanger: the armless dress form (nightgowns), the dress
  * form with its A-pose arms (tops: sleeves hang around them), that one framed whole (a nightgown
- * under the robe), the legs form (jeans, the skirt), or, to walk in a nightgown, the dress form on
- * legs (`walker`).
+ * under the robe), the legs form (jeans, the skirt), to walk in a nightgown, the dress form on
+ * legs (`walker`), or, whatever the garment, the whole mannequin when that is the display picked.
  */
-export type FormKind = 'torso' | 'arms' | 'robe' | 'legs' | 'walker';
+export type FormKind = 'torso' | 'arms' | 'robe' | 'legs' | 'walker' | 'mannequin';
 
 /** Id of a kind of garment, as it appears in the URL (`?garment=tee`). */
 export type GarmentId = 'nightgown' | 'tee' | 'hoodie' | 'shirt' | 'jeans' | 'skirt';
@@ -30,7 +30,7 @@ export interface GarmentKind extends GarmentRules {
 export const GARMENTS: readonly GarmentKind[] = [
   {
     id: 'nightgown',
-    displays: ['hanger', 'form'],
+    displays: ['hanger', 'form', 'mannequin'],
     // Every fabric but fleece (a hoodie's): jersey nightgowns are common, fleece ones less so.
     fabrics: FABRICS.map((f) => f.id).filter((id) => id !== 'fleece'),
     prints: PRINTS,
@@ -71,7 +71,7 @@ export const GARMENTS: readonly GarmentKind[] = [
   // only, plain or with a stripe; raw indigo by default, or black, a light wash or white.
   {
     id: 'jeans',
-    displays: ['legs'],
+    displays: ['legs', 'mannequin'],
     fabrics: ['denim'],
     prints: ['none', 'stripes'],
     form: 'legs',
@@ -85,7 +85,7 @@ export const GARMENTS: readonly GarmentKind[] = [
   // ivory on the ivory form hid the folds.
   {
     id: 'skirt',
-    displays: ['legs'],
+    displays: ['legs', 'mannequin'],
     fabrics: ['satin', 'chiffon', 'cotton', 'jersey', 'velvet'],
     prints: PRINTS,
     form: 'legs',
