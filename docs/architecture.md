@@ -272,10 +272,9 @@ nightgowns.
     showcase holds them there for 2.5 s after a build or a Reset, while the cloth settles, then
     lowers them over 3 s to 20 degrees (`Limbs.armsDown`, 0 to 1, of `Joints.armsDown`): slowly,
     so they push the cloth aside. Lowered, an arm keeps 8 mm or more from the body below the
-    armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness). Under
-    sleeves there are two layers between the arm and the body, so the arms come down less
-    (`GarmentRules.armsDown`): to 25 degrees in the tee and the shirt, 29 in the hoodie, 27.5 in
-    the robe.
+    armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness). The tee and
+    the shirt take the same 20 degrees, clean on Veil; under the thicker hoodie and the robe the
+    arms come down less (`GarmentRules.armsDown`): to 29 and 27.5 degrees.
   - **It walks in any garment.** A top's own form has no legs, so Walk on a top moves it to the
     mannequin (`motion-change` in main.ts); the robe comes off to walk, as on the dress form.
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the

@@ -47,7 +47,6 @@ export const GARMENTS: readonly GarmentKind[] = [
     prints: PRINTS,
     styleKey: 'teeStyle',
     form: 'arms',
-    armsDown: 0.67,
   },
   // A hoodie with long sleeves, its hood lying on the back, on the form with arms. Fleece or
   // cotton jersey; plain or striped, as hoodies are.
@@ -68,7 +67,6 @@ export const GARMENTS: readonly GarmentKind[] = [
     fabrics: ['cotton', 'satin', 'chiffon'],
     prints: ['none', 'stripes', 'gingham'],
     form: 'arms',
-    armsDown: 0.67,
   },
   // Straight-leg jeans on the legs form, held up by the waistband, sized by waist and hips. Denim
   // only, plain or with a stripe; raw indigo by default, or black, a light wash or white.

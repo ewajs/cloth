@@ -616,9 +616,9 @@ slip under it, standing and swaying only):
 
 | Garment | Arms coming down | Standing | Sway | Walk | At rest again | fps standing / sway / walk |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-shirt (jersey) | 0 mm, 1.22×, 0 crossings | 0 mm, 1.21×, 0 | 0 mm, 1.20×, 0 | 0 mm, 1.27×, 0 | 0 mm, 1.17×, 0 | 120 / 118 / 108 |
+| T-shirt (jersey), arms to 20° | 0 mm, 1.23×, 0 crossings | 0 mm, 1.23×, 0 | 0 mm, 1.26×, 0 | 0 mm, 1.32×, 0 | 0 mm, 1.13×, 0 | 120 / 110 / 106 |
 | Hoodie (fleece) | 0 mm, 1.54×, 0 | 0 mm, 1.52×, 0 | 0 mm, 1.52×, 2 | 0 mm, 1.53×, 0 | 0 mm, 1.38×, 0 | 120 / 116 / 110 |
-| Shirt (cotton) | 0 mm, 1.19×, 0 | 0 mm, 1.19×, 0 | 0 mm, 1.25×, 4 | 0 mm, 1.28×, 3 | 0 mm, 1.18×, 2 | 120 / 112 / 104 |
+| Shirt (cotton), arms to 20° | 0 mm, 1.20×, 5 | 0 mm, 1.19×, 0 | 0 mm, 1.23×, 4 | 0 mm, 1.26×, 5 | 0 mm, 1.18×, 5 | 120 / 118 / 110 |
 | Robe over the slip | 0 mm, 1.09×, 0 | 0 mm, 1.09×, 0 | 0 mm, 1.18×, 0 | - | - | 120 / 112 / - |
 
 Also checked on Veil: Reset puts the arms back out and the cloth as built, and they come down
