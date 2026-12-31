@@ -301,6 +301,17 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
 const MANNEQUIN_SHOTS = 'test-report/mannequin';
 mkdirSync(MANNEQUIN_SHOTS, { recursive: true });
 
+/**
+ * The frame rate the panel shows after 1.5 s with nothing read back: `measure` copies the cloth out
+ * of the GPU five times a second, which costs frames of its own.
+ */
+async function undisturbedFps(page: Page): Promise<number> {
+  await page.waitForTimeout(1500);
+  return page.evaluate(
+    () => (document.querySelector('cloth-panel') as unknown as { fps: number }).fps,
+  );
+}
+
 /** The Mannequin choice of "Shown on". */
 function mannequin(page: Page) {
   return panel(page).getByRole('button', { name: 'Mannequin', exact: true });
@@ -319,7 +330,8 @@ for (const [garment, query] of [
     await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.cloth!.colliders().length)).toBeGreaterThan(40);
     const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
-    const still = await measure(page, 2000, shape, shot('front'));
+    const still = await measure(page, 2000, shape);
+    await page.screenshot({ path: shot('front') });
     await toTheSide(page);
     await page.waitForTimeout(600);
     await page.screenshot({ path: shot('side') });
@@ -329,14 +341,19 @@ for (const [garment, query] of [
 
     await sway(page).click();
     await expect(page).toHaveURL(/display=mannequin.*motion=turn/);
-    const swaying = await measure(page, 4000, shape, shot('sway'));
+    const swaying = await measure(page, 4000, shape);
+    await page.screenshot({ path: shot('sway') });
+    const swayFps = await undisturbedFps(page);
     await walk(page).click();
     await expect(page).toHaveURL(/display=mannequin.*motion=walk/);
     await page.waitForTimeout(STOP_MS);
-    const walking = await measure(page, 4000, shape, shot('walk-back'));
+    const walking = await measure(page, 4000, shape);
+    await page.screenshot({ path: shot('walk-back') });
+    const walkFps = await undisturbedFps(page);
     const stride = await pose(page);
     await toTheSide(page);
-    const side = await measure(page, 3000, shape, shot('walk-side'));
+    const side = await measure(page, 3000, shape);
+    await page.screenshot({ path: shot('walk-side') });
     await walk(page).click();
     await page.waitForTimeout(STOP_MS);
     expect(bend(await pose(page)), 'the mannequin stands straight again').toBe(0);
@@ -344,7 +361,7 @@ for (const [garment, query] of [
     const after = await measure(page, 1000, shape);
     const speed = (await sampleMotion(page, 1000)).speed;
     console.log(
-      `veil mannequin ${garment}: still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s`,
+      `veil mannequin ${garment}: still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
     );
 
     expect(still.depth, 'deepest in the mannequin standing (mm)').toBeLessThan(10);
@@ -353,8 +370,9 @@ for (const [garment, query] of [
     for (const moving of [swaying, walking, side]) {
       expect(moving.depth, 'deepest in the mannequin while it moves (mm)').toBeLessThan(15);
       expect(moving.edge, 'worst edge while it moves').toBeLessThan(2.2);
-      expect(moving.fps, 'frames per second while it moves').toBeGreaterThanOrEqual(90);
     }
+    expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
+    expect(walkFps, 'frames per second walking').toBeGreaterThanOrEqual(90);
     expect(after.depth, 'deepest in the mannequin at rest (mm)').toBeLessThan(10);
     expect(after.edge, 'worst edge at rest').toBeLessThan(1.6);
     expect(after.crossings, 'crossing edges at rest').toBeLessThanOrEqual(still.crossings + 10);
