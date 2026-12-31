@@ -336,7 +336,7 @@ function mannequin(page: Page) {
   return panel(page).getByRole('button', { name: 'Mannequin', exact: true });
 }
 
-for (const [garment, query] of [
+const MANNEQUIN_LOOKS = [
   ['slip', 'color=wine'],
   ['babydoll', 'style=babydoll&color=wine'],
   ['skirt', 'garment=skirt&fabric=satin'],
@@ -344,17 +344,26 @@ for (const [garment, query] of [
   ['tee', 'garment=tee'],
   ['hoodie', 'garment=hoodie'],
   ['shirt', 'garment=shirt'],
-] as const) {
-  test(`veil: the mannequin stands, sways and walks in the ${garment}, the cloth clean on it`, async ({
+] as const;
+/** On the other engines, one garment of each cut: a nightgown, the skirt, the jeans and a top. */
+const OTHER_ENGINES_WEAR: readonly string[] = ['slip', 'skirt', 'jeans', 'tee'];
+
+for (const [engine, garment, query] of (['veil', 'jolt', 'nedo'] as const).flatMap((engine) =>
+  MANNEQUIN_LOOKS.filter(
+    ([garment]) => engine === 'veil' || OTHER_ENGINES_WEAR.includes(garment),
+  ).map(([garment, query]) => [engine, garment, query] as const),
+)) {
+  test(`${engine}: the mannequin stands, sways and walks in the ${garment}, the cloth clean on it`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    const shape = await open(page, 'veil', `${query}&display=mannequin`);
+    const shape = await open(page, engine, `${query}&display=mannequin`);
     await openTab(page, 'Garment');
     await expect(mannequin(page)).toHaveAttribute('aria-pressed', 'true');
     await openTab(page, 'Motion');
     expect(await page.evaluate(() => window.cloth!.colliders().length)).toBeGreaterThan(40);
-    const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
+    const shot = (view: string) =>
+      `${MANNEQUIN_SHOTS}/${engine === 'veil' ? '' : `${engine}-`}${garment}-${view}.png`;
     // Built around arms held out; once the cloth has settled they come down to its sides.
     const lowering = await measure(page, 3000, shape);
     expect((await pose(page)).limbs.armsDown, 'the arms are down').toBe(
@@ -392,7 +401,7 @@ for (const [garment, query] of [
     const after = await measure(page, 1000, shape);
     const speed = (await sampleMotion(page, 1000)).speed;
     console.log(
-      `veil mannequin ${garment}: arms coming down ${line(lowering)} | still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
+      `${engine} mannequin ${garment}: arms coming down ${line(lowering)} | still ${line(still)} | sway ${line(swaying)} | walk ${line(walking)} | side ${line(side)} | after ${line(after)}, speed ${(speed * 100).toFixed(1)} cm/s | fps undisturbed: sway ${swayFps}, walk ${walkFps}`,
     );
 
     expect(lowering.depth, 'deepest in the mannequin as its arms come down (mm)').toBeLessThan(10);
@@ -404,8 +413,10 @@ for (const [garment, query] of [
       expect(moving.depth, 'deepest in the mannequin while it moves (mm)').toBeLessThan(15);
       expect(moving.edge, 'worst edge while it moves').toBeLessThan(2.2);
     }
-    expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
-    expect(walkFps, 'frames per second walking').toBeGreaterThanOrEqual(90);
+    if (engine === 'veil') {
+      expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
+      expect(walkFps, 'frames per second walking').toBeGreaterThanOrEqual(90);
+    }
     expect(after.depth, 'deepest in the mannequin at rest (mm)').toBeLessThan(10);
     expect(after.edge, 'worst edge at rest').toBeLessThan(1.6);
     expect(after.crossings, 'crossing edges at rest').toBeLessThanOrEqual(still.crossings + 10);

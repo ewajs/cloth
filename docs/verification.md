@@ -625,11 +625,29 @@ Also checked on Veil: Reset puts the arms back out and the cloth as built, and t
 again (0 mm, under 1.6×); Save photo downloads; the fit map stays on the mannequin; an embed
 shows it walking. Frames from the front, the side and the back, standing, swaying and walking,
 were looked at (`test-report/mannequin/`): it reads as a shop mannequin standing at ease; walking,
-one foot is always flat on the floor and it bobs a little. On Jolt the option was only checked to
-load, switch to Sway without rebuilding the garment and keep its link; cloth on it was not
-measured on Jolt or NeDO, and a clip was not recorded on it. Seen: the babydoll's sides hang
+one foot is always flat on the floor and it bobs a little. A clip was not recorded on it. Seen: the babydoll's sides hang
 behind the lowered arms; the jeans' hems stack on the feet while walking (1.46× at the worst
 edge); the shoulder still reads as a ball joint.
+
+On Jolt and NeDO, one garment of each cut (same spec, same machine, with other sessions using the
+GPU at the time, so the frame rates are a floor; fps is with nothing being read back):
+
+| Engine, garment | Arms coming down | Standing | Sway | Walk | At rest again | fps sway / walk |
+| --- | --- | --- | --- | --- | --- | --- |
+| Jolt, slip | 0 mm, 1.12×, 0 crossings | 0 mm, 1.12×, 0 | 0 mm, 1.39×, 0 | 0 mm, 1.16×, 0 | 0 mm, 1.11×, 0 | 71 / 70 |
+| Jolt, skirt | 0 mm, 1.19×, 25 | 0 mm, 1.18×, 25 | 0 mm, 1.30×, 25 | 0 mm, 1.35×, 113 | 0 mm, 1.22×, 10 | 62 / 60 |
+| Jolt, jeans | 0 mm, 1.31×, 0 | 0 mm, 1.30×, 0 | 0 mm, 1.41×, 0 | 10.8 mm, 1.42×, 0 | 0 mm, 1.25×, 0 | 67 / 65 |
+| Jolt, T-shirt | 0 mm, 1.55×, 119 | 0 mm, 1.55×, 109 | 0 mm, 1.57×, 119 | 0 mm, 1.44×, 84 | 0 mm, 1.44×, 66 | 79 / 76 |
+| NeDO, slip | 0 mm, 1.11×, 0 | 0 mm, 1.11×, 0 | 0 mm, 1.28×, 0 | 0 mm, 1.20×, 0 | 0 mm, 1.11×, 0 | 94 / 110 |
+| NeDO, skirt | 0 mm, 1.03×, 0 | 0 mm, 1.03×, 0 | 0 mm, 1.12×, 0 | 0 mm, 1.08×, 0 | 0 mm, 1.04×, 0 | 45 / 60 |
+| NeDO, jeans | 0 mm, 1.03×, 0 | 0 mm, 1.03×, 0 | 0 mm, 1.09×, 0 | 0 mm, 1.57×, 0 | 0 mm, 1.03×, 0 | 79 / 44 |
+| NeDO, T-shirt | 0 mm, 1.04×, 0 | 0 mm, 1.04×, 0 | 0 mm, 1.11×, 0 | 0 mm, 1.07×, 0 | 0 mm, 1.03×, 0 | 46 / 83 |
+
+Both hold up, so the mannequin is offered on every engine. Seen in the frames: on Jolt the skirt
+and the tee cross themselves (its self-collision is an edge thick) and the jeans dip up to 11 mm
+into a leg mid-stride; on NeDO the mannequin's shoulders show through the tee's shoulder seams
+and the skirt bunches at the front while walking. The babydoll, the hoodie, the shirt and the robe
+were not measured on Jolt or NeDO.
 
 ## By hand, in a real browser
 
