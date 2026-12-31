@@ -139,11 +139,24 @@ const FOREARM_LENGTH = 0.24;
 const UPPER_ARM_RADIUS = 0.043;
 const FOREARM_RADIUS = 0.035;
 
-/** The two A-pose arms of the form for this size or body (they follow the shoulders' width). */
-export function formArms(girth = 1, body?: Body): readonly FormArm[] {
-  const x = shoulderHalfSpan(girth, body) + ARM_JOINT_OUT;
+/** How a form holds its arms: how far out from vertical, radians, and where they join the shoulders. */
+export interface ArmPose {
+  readonly angle: number;
+  /** How far past the end of the shoulder capsule the joint is, meters. */
+  readonly jointOut: number;
+}
+
+/** The dress form's A-pose (see `ARM_ANGLE`). */
+export const A_POSE: ArmPose = { angle: ARM_ANGLE, jointOut: ARM_JOINT_OUT };
+
+/**
+ * The two arms of the form for this size or body (they follow the shoulders' width), in its A-pose
+ * or in another `pose`.
+ */
+export function formArms(girth = 1, body?: Body, pose: ArmPose = A_POSE): readonly FormArm[] {
+  const x = shoulderHalfSpan(girth, body) + pose.jointOut;
   const y = SHOULDER_Y - ARM_JOINT_DOWN;
-  const [dx, dy] = [Math.sin(ARM_ANGLE), -Math.cos(ARM_ANGLE)];
+  const [dx, dy] = [Math.sin(pose.angle), -Math.cos(pose.angle)];
   return ([1, -1] as const).map((side) => {
     const along = (length: number): Vec3 => [side * (x + dx * length), y + dy * length, 0];
     return {
@@ -482,11 +495,13 @@ function smooth(t: number): number {
 }
 
 /** A drawn part that bends: its mesh, where its vertices are on the standing form, and its side. */
-interface Bendable {
+export interface Bendable {
   readonly mesh: THREE.Mesh;
   readonly rest: Float32Array;
   /** The leg's side, or `null` for the pelvis (all trunk). */
   readonly side: 0 | 1 | null;
+  /** For a part that moves in one piece with a bone (an arm, a hand, a foot): that bone. */
+  readonly bone?: Bone;
 }
 
 /**
@@ -502,13 +517,14 @@ export function flexLegsForm(group: THREE.Group, limbs: Limbs, joints: Joints): 
   if (!parts) return;
   const hipY = joints.hips[0][1];
   const kneeY = joints.knees[0][1];
-  for (const { mesh, rest, side } of parts) {
+  for (const { mesh, rest, side, bone } of parts) {
     const position = mesh.geometry.getAttribute('position');
     const out = position.array as Float32Array;
     for (let i = 0; i < rest.length; i += 3) {
       const p: Vec3 = [rest[i], rest[i + 1], rest[i + 2]];
       let q = p;
-      if (side === null) q = flexPoint(p, TRUNK, limbs, joints);
+      if (bone) q = flexPoint(p, bone, limbs, joints);
+      else if (side === null) q = flexPoint(p, TRUNK, limbs, joints);
       else {
         // 0 above the joint, 1 below it.
         const thigh = smooth((hipY + JOINT_BLEND - p[1]) / (2 * JOINT_BLEND));
@@ -662,8 +678,60 @@ export function createWalkerForm(
   return group;
 }
 
+/**
+ * A whole body's trunk and legs, for the mannequin: the dress form's neck, shoulders and levels down
+ * to the seat (below it the legs form's pelvis ends too, so the crotch is the legs form's and
+ * trousers fit both), then the legs form's two legs. Same sizes and bodies as both; its bones are
+ * `legsBones`.
+ */
+export function bodyForm(girth = 1, body?: Body): readonly Capsule[] {
+  const hips = hipsGrowth(girth, body);
+  const torso = dressForm(girth, body);
+  const levels = torso.length - PROFILE.length;
+  return [
+    ...torso.filter((_, i) => i < levels || PROFILE[i - levels][0] <= PELVIS_TO_DOWN),
+    ...[1, -1].flatMap((side) => legCapsules(side, hips)),
+  ];
+}
+
+/**
+ * The drawn trunk and legs of a whole body (see `bodyForm`, with the same `girth` or `body`): one
+ * smooth torso from the neck down to a rounded crotch, and two smooth legs, in the form's jersey,
+ * with no stand, base or neck cap. Bends with `flexLegsForm`.
+ */
+export function createBodyForm(colliders: readonly Capsule[], girth = 1, body?: Body): THREE.Group {
+  const group = new THREE.Group();
+  const { jersey } = formMaterials();
+  const legStart = colliders.length - 2 * (LEG_PROFILE.length - 1);
+  const trunk = colliders.slice(0, legStart);
+  // The neck and the shoulders come first; the levels after them end at the crotch.
+  const bottom = crotchOf(trunk.slice(2)) + PELVIS_BOTTOM_INSET;
+  const torso = new THREE.Mesh(torsoGeometry(formRings(trunk, { ...TORSO, bottom })), jersey);
+  torso.name = 'torso';
+  group.add(torso);
+  const bendable: Bendable[] = [{ mesh: torso, rest: restOf(torso), side: null }];
+  const hips = hipsGrowth(girth, body);
+  [1, -1].forEach((side, k) => {
+    const start = legStart + k * (LEG_PROFILE.length - 1);
+    const leg = colliders.slice(start, start + LEG_PROFILE.length - 1);
+    const legMesh = new THREE.Mesh(
+      torsoGeometry(formRings(leg, { ...LEG, axis: legAxis(side, hips) })),
+      jersey,
+    );
+    legMesh.name = 'leg';
+    group.add(legMesh);
+    bendable.push({ mesh: legMesh, rest: restOf(legMesh), side: k === 0 ? 0 : 1 });
+  });
+  group.userData.bendable = bendable;
+  group.traverse((o) => {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  return group;
+}
+
 /** A copy of where a mesh's vertices are now. */
-function restOf(mesh: THREE.Mesh): Float32Array {
+export function restOf(mesh: THREE.Mesh): Float32Array {
   return Float32Array.from(mesh.geometry.getAttribute('position').array);
 }
 
@@ -681,7 +749,7 @@ const ARM_END_STEPS = 8;
  * sinks into the torso there) and at the wrist, all in the form's jersey: inside the round end of
  * the forearm's capsule, so it reads as one clean limb.
  */
-function createArm(arm: FormArm, jersey: THREE.Material): THREE.Group {
+export function createArm(arm: FormArm, jersey: THREE.Material): THREE.Group {
   const start = new THREE.Vector3(...arm.shoulder);
   const end = new THREE.Vector3(...arm.wrist);
   const length = start.distanceTo(end);

@@ -294,7 +294,14 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const motion = display === 'hanger' || (state.motion === 'walk' && !walks) ? null : state.motion;
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
-  const compare = state.compare === 'fabrics' && versusFabric === null ? null : state.compare;
+  // Two garments side by side share one world, and two whole mannequins have more colliders than
+  // Veil's world holds (48 each, 64 in all): the mannequin has the stage to itself. Comparing
+  // engines is two worlds, and stays.
+  const twins = state.compare === 'sizes' || state.compare === 'fabrics';
+  const compare =
+    (state.compare === 'fabrics' && versusFabric === null) || (twins && display === 'mannequin')
+      ? null
+      : state.compare;
   const robe =
     takesRobe(rules.id, state.style) && display === 'form' && motion !== 'walk' && compare === null
       ? state.robe

@@ -197,6 +197,7 @@
 'sf85f2718583992ee': `Mostrar controles`,
 'sf90710ef17bed2f4': `El código de NeDO es Apache-2.0, pero sus autores piden que los pesos preentrenados publicados se usen solo para investigación no comercial, porque sus datos de entrenamiento no están habilitados para uso comercial.`,
 'sf98db354ab0bbb5c': `Una prenda simulada como tela real, en vivo en tu navegador. No es un video ni una animación grabada: cada pliegue se calcula muchas veces por segundo, en tu dispositivo.`,
+'sfa7ff5765a6a6eeb': `Cuerpo entero`,
 'sfb46036ef2c25a9e': `Uso comercial:`,
 'sfbbdb7d081ffab51': `Un motor de física de videojuegos en el procesador: rápido, y funciona en todos lados.`,
 'sfca5ce98d082a4e3': str`${0} está corriendo a ${1} cuadros por segundo en este dispositivo.`,
