@@ -192,12 +192,13 @@ const TORSO_INSET = 0.005;
 /** Radius of the dress form's pole as drawn, meters. */
 const POLE_RADIUS = 0.011;
 /**
- * Radius of the pole's collider, meters: wider than the pole, because engines collide the cloth's
- * vertices, and cloth stretched flat between two of them cuts the corner in front of the pole. This
- * hides the pole behind a usual edge of every style and size (see the test), not behind the widest
- * diagonals (68 mm on the XL maxi, which would take 36 mm and hold skirts visibly off the pole).
+ * Radius of the pole's collider, meters, far wider than the pole: engines collide the cloth's
+ * vertices, so the pole has to be too wide to slip between two of them, and cloth stretched flat
+ * across it, which cuts the corner, still has to clear the drawn pole. The widest edges are at the
+ * front hem, right where the breeze blows the skirt back (68 mm on the XL maxi); this takes them
+ * stretched by a fifth (see the test).
  */
-const POLE_COLLIDER_RADIUS = 0.025;
+const POLE_COLLIDER_RADIUS = 0.043;
 
 /**
  * The collider of the dress form's pole, from the floor into the torso, so a skirt blown back rests

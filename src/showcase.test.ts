@@ -27,7 +27,6 @@ function fakeEngine(id: string): ClothEngine {
         selfCollision: false,
         layers: false,
         evenEdges: true,
-        stand: true,
         maxTurnSpeed: 0,
         maxStrideSpeed: 0,
       },
@@ -140,25 +139,6 @@ describe('Showcase', () => {
     await expect(showcase.useEngine(broken)).rejects.toThrow('no weights');
     expect(showcase.engine).toBe(old);
     expect(showcase.snapshot()?.engineId).toBe('old');
-  });
-
-  it('leaves the stand out for an engine whose cloth gets caught on it', async () => {
-    const [, form] = createDisplays();
-    const isStand = (c: ColliderSpec) => c.type === 'capsule' && c.stand === true;
-    for (const stand of [true, false]) {
-      const { showcase, finishCompile } = setup();
-      const engine = fakeEngine('a');
-      (engine.info.capabilities as { stand: boolean }).stand = stand;
-      const add = vi.spyOn(engine, 'addCollider');
-      const loading = showcase.useEngine(fakeFactory(engine), form);
-      await tick();
-      finishCompile();
-      await loading;
-      const added = add.mock.calls.map(([collider]) => collider);
-      expect(added.filter(isStand)).toHaveLength(stand ? 1 : 0);
-      expect(added).toHaveLength(form.colliders.length + (stand ? 1 : 0)); // and the floor
-      expect(showcase.snapshot()?.colliders).toEqual(added);
-    }
   });
 
   it('moves to a new display only once its engine exists', async () => {
