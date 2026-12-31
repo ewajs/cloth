@@ -76,6 +76,13 @@ export const ARMS_DOWN = (15 * Math.PI) / 180;
 /** How far the sole is drawn above the floor, so the two never flicker, meters. */
 const SOLE_Y = 0.002;
 
+/**
+ * The mannequin's tone: a warm mid taupe, darker than the dress form's ivory jersey, so an ivory or
+ * white top reads against it, and lighter than midnight and wine; it stands apart from the light
+ * theme's backdrop and the dark one's.
+ */
+export const MANNEQUIN_COLOR = 0x94867a;
+
 /** How many capsules the arms, the head, the hands and the feet add to `bodyForm`'s. */
 const EXTRA_CAPSULES = 4 + 1 + 2 + 2;
 
@@ -290,7 +297,12 @@ export function createMannequin(
   const trunkAndLegs = colliders.slice(0, colliders.length - EXTRA_CAPSULES);
   const group = createBodyForm(trunkAndLegs, girth, body);
   const torso = group.children.find((o) => o.name === 'torso') as THREE.Mesh;
-  const jersey = torso.material as THREE.Material;
+  // The form's jersey in the mannequin's own tone, on every part.
+  const jersey = (torso.material as THREE.MeshPhysicalMaterial).clone();
+  jersey.color.set(MANNEQUIN_COLOR);
+  group.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.material = jersey;
+  });
   const bendable = group.userData.bendable as Bendable[];
   const add = (name: string, geometry: THREE.BufferGeometry, bone: Bone): void => {
     const mesh = new THREE.Mesh(geometry, jersey);
