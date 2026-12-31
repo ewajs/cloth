@@ -768,11 +768,12 @@ export class ClothPanel extends LitElement {
       engine && can?.maxTurnSpeed === 0
         ? msg(str`The form can't move on ${engine.name} yet`)
         : undefined;
-    const noWalk = !garmentById(this.garment).walks
-      ? msg('This form has no legs to walk on: try a nightgown, a skirt or jeans')
-      : engine && can?.maxStrideSpeed === 0
-        ? msg(str`The form can't walk on ${engine.name} yet`)
-        : undefined;
+    const noWalk =
+      !garmentById(this.garment).walks && !this.displays.includes('mannequin')
+        ? msg('This form has no legs to walk on: try a nightgown, a skirt or jeans')
+        : engine && can?.maxStrideSpeed === 0
+          ? msg(str`The form can't walk on ${engine.name} yet`)
+          : undefined;
     const motions: readonly (ChipOption & { readonly id: MotionId | typeof STILL })[] = [
       { id: STILL, label: msg('Still', { desc: 'Body option: the form stands still' }) },
       {
