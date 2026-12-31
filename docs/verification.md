@@ -818,7 +818,8 @@ drawn hip with nothing over it, which every garment on the legs form covers.
 
 A clip recorded while the form walks (Dec 30, 2026, M1 Pro, Veil, the satin skirt): the e2e spec
 records one and samples the form and the cloth at the video's 30 fps. The joints at the last frame
-are 0.029 rad from the first (one frame's swing, as they should be); the cloth is 24–28 mm (mean
+are 0.029 rad from the first (one frame's swing, as they should be; up to 0.073 rad, depending on
+where in the step the clip starts); the cloth is 24–28 mm (mean
 vertex, 115–127 mm worst) from where it was at the first frame, against 3 mm between one frame and
 the next, and 10–13 mm a whole cycle later: it doesn't repeat, and in the video the folds popped at
 the loop. With the last half second faded into the frames from just before the start, the clip's

@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { devices } from '@playwright/test';
 import type { ColliderSpec } from '../src/engines/types';
 import {
+  KNEE_BEND,
   TURN_PEAK_SPEED,
   TURN_SECONDS,
   WALK_PEAK_SPEED,
@@ -316,6 +317,9 @@ for (const engine of ['veil', 'nedo', 'jolt'] as const) {
 
 /** Frames per second the cloth is sampled at while a clip records (the video's own rate). */
 const CLIP_SAMPLE_FPS = 30;
+/** The most a joint turns from one video frame to the next in a clip: a knee, at its fastest (rad). */
+const CLIP_FRAME_SWING =
+  (KNEE_BEND * 2 * Math.PI * CLIP_WALK_CYCLES) / CLIP_SECONDS / CLIP_SAMPLE_FPS;
 
 /** What a clip recorded while the form walks shows at its loop point (see `recordLoop`). */
 interface ClipLoop {
@@ -420,8 +424,11 @@ test('a clip recorded while the form walks loops: the legs end where they began,
   expect(measured.samples, 'a sample per video frame').toBeGreaterThan(
     CLIP_SECONDS * CLIP_SAMPLE_FPS - 5,
   );
-  // The last frame is one video frame short of the first: the legs are a frame's swing apart.
-  expect(measured.bend, 'joints at the last frame against the first (rad)').toBeLessThan(0.06);
+  // The last frame is one video frame short of the first: the legs are a frame's swing apart, at
+  // most what a knee covers at its fastest, as the clip can start anywhere in the step.
+  expect(measured.bend, 'joints at the last frame against the first (rad)').toBeLessThan(
+    CLIP_FRAME_SWING * 1.25,
+  );
   // The cloth doesn't repeat (its folds sit a few centimeters off, which the clip's end fades
   // over), but it is in the same swing, not somewhere else.
   expect(measured.jump.mean, 'cloth at the last frame against the first, mean (mm)').toBeLessThan(
