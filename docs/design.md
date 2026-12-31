@@ -68,6 +68,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
 ## Fabrics (`src/fabrics.ts`, `src/scene/garmentMesh.ts`, `src/scene/lace.ts`)
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
+  The sheen eases out where the cloth turns edge-on to the eye (N·V below 0.4), or every sharp fold
+  of satin gets a thin white line along its crest.
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;

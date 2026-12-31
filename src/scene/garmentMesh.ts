@@ -2,9 +2,11 @@ import * as THREE from 'three/webgpu';
 import {
   color as colorNode,
   float,
+  materialSheen,
   mix,
   normalView,
   positionViewDirection,
+  smoothstep,
   uniform,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -50,6 +52,7 @@ export function createGarmentMesh(
   geometry.computeVertexNormals();
 
   const material = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
+  material.sheenNode = sheenOffTheEdge();
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.dissolve = createDissolve();
   const colors: PrintColors = { base: uniform(new THREE.Color()), dot: uniform(new THREE.Color()) };
@@ -201,6 +204,22 @@ function sheerOpacity(faceOn: number) {
   const facing = normalView.dot(positionViewDirection).abs();
   const grazing = float(1).sub(facing);
   return mix(float(faceOn), float(1), grazing.pow(1.5));
+}
+
+/** How squarely the cloth faces the eye (N·V) where its sheen is whole; it eases to none at 0. */
+const SHEEN_FULL_FACING = 0.4;
+
+/**
+ * The fabric's sheen, easing out where the cloth turns edge-on to the eye. The normal is smoothed
+ * between vertices, so along a fold's crest it can point away from the eye while the triangle still
+ * faces it. three's sheen is brightest right there, and the key light drew a thin pale line along
+ * every sharp fold of satin.
+ */
+function sheenOffTheEdge() {
+  // Not abs(): here a normal pointing away from the eye is the case to leave dark (three already
+  // turns the back face's normal around).
+  const facing = normalView.dot(positionViewDirection);
+  return materialSheen.mul(smoothstep(0, SHEEN_FULL_FACING, facing));
 }
 
 /** How much darker velvet's face is seen straight on. */
