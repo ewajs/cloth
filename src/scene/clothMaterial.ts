@@ -1,5 +1,15 @@
 import * as THREE from 'three/webgpu';
-import { anisotropyB, anisotropyT, luminance, mix, normalView, vec3 } from 'three/tsl';
+import {
+  alphaT,
+  anisotropy,
+  anisotropyB,
+  anisotropyT,
+  luminance,
+  mix,
+  normalView,
+  roughness,
+  vec3,
+} from 'three/tsl';
 import type { Node, NodeBuilder } from 'three/webgpu';
 
 /** How fast the share of light that threads mirror drops as their dye gets paler. */
@@ -29,19 +39,30 @@ export function threadGloss(gloss: number, dye: Node<'vec3'> | Node<'color'>): N
 /**
  * The garment's material: three's physical one, with highlights that can stretch along the cloth's
  * threads (`anisotropy` above 0). three stretches them along the uvs, whose direction jumps from
- * triangle to triangle and at the back seam; this takes the direction from the weave.
+ * triangle to triangle and at the back seam; this takes the direction from the weave. It must not
+ * read the uvs at all: a skirt already fills the 8 vertex buffers WebGPU guarantees.
  */
 export class ClothMaterial extends THREE.MeshPhysicalNodeMaterial {
   /** The direction across the threads (view space), or `null` for round highlights. */
   acrossThreadsNode: Node<'vec3'> | null = null;
+  /** True while three sets up its own variants, which must leave the highlight's direction out. */
+  #settingUpBase = false;
+
+  override get useAnisotropy(): boolean {
+    return !this.#settingUpBase && this.acrossThreadsNode !== null && this.anisotropy > 0;
+  }
 
   override setupVariants(builder: NodeBuilder): void {
+    this.#settingUpBase = true;
     super.setupVariants(builder);
+    this.#settingUpBase = false;
     if (this.acrossThreadsNode === null || !this.useAnisotropy) return;
     const n = normalView;
     const flat = this.acrossThreadsNode.sub(n.mul(n.dot(this.acrossThreadsNode)));
     const across = flat.div(flat.length().max(1e-6)).toVar();
-    // Rougher (wider) along the threads, tighter across them.
+    anisotropy.assign(this.anisotropy);
+    // Rougher (wider) along the threads, as three does along its tangent; tighter across them.
+    alphaT.assign(mix(roughness.pow2(), 1, this.anisotropy ** 2));
     anisotropyT.assign(n.cross(across));
     anisotropyB.assign(across);
   }
