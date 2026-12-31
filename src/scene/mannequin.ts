@@ -11,11 +11,13 @@ import {
   legsBones,
   legsJoints,
   restOf,
+  topFrame,
   bodyForm,
   type ArmPose,
   type Bendable,
   type FormArm,
 } from './dressForm';
+import type { TopFrame } from '../garments/top';
 import { TRUNK, type Bone, type Joints } from './formRig';
 
 /*
@@ -113,6 +115,21 @@ export function mannequinArms(girth = 1, body?: Body): readonly FormArm[] {
       wrist: moved(arm.wrist, side),
     };
   });
+}
+
+/**
+ * What a top is built around on the mannequin (see `buildTop`): the dress form's shoulders, the
+ * mannequin's own +x arm, and all of it to start clear of (hands and head included, for cuffs and
+ * a hood).
+ */
+export function mannequinTopFrame(girth = 1, body?: Body): TopFrame {
+  const [arm] = mannequinArms(girth, body);
+  return {
+    ...topFrame(girth, body),
+    armJoint: arm.shoulder,
+    armDirection: towards(arm.shoulder, arm.elbow),
+    colliders: mannequinForm(girth, body),
+  };
 }
 
 /** A unit vector from `a` towards `b`. */

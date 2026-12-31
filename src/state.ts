@@ -120,8 +120,17 @@ export interface GarmentRules {
   readonly sizing?: SizingRule;
   /** The swatches it is offered in, the first its default. Default: every swatch. */
   readonly colors?: readonly ColorId[];
-  /** Whether its form can walk (`?motion=walk`): there are legs under it. Default: no. */
+  /**
+   * Whether its own form can walk (`?motion=walk`): there are legs under it. Default: no; the
+   * mannequin walks in any garment.
+   */
   readonly walks?: boolean;
+  /**
+   * How far the mannequin's arms come down under it once it has settled, 0 (they stay as the
+   * garment was built) to 1 (all the way, see `Joints.armsDown`): less under sleeves, which need
+   * room between the arm and the body for two layers of cloth. Default: 1.
+   */
+  readonly armsDown?: number;
 }
 
 /** The ids each field accepts; the first one is the default. */
@@ -290,7 +299,7 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
     ? state.color
     : allowed(state.color, colorsOf(rules, options));
   // Only a form moves, and it walks only under a garment with legs beneath it.
-  const walks = rules.walks === true;
+  const walks = rules.walks === true || display === 'mannequin';
   const motion = display === 'hanger' || (state.motion === 'walk' && !walks) ? null : state.motion;
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
@@ -303,7 +312,10 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
       ? null
       : state.compare;
   const robe =
-    takesRobe(rules.id, state.style) && display === 'form' && motion !== 'walk' && compare === null
+    takesRobe(rules.id, state.style) &&
+    (display === 'form' || display === 'mannequin') &&
+    motion !== 'walk' &&
+    compare === null
       ? state.robe
       : null;
   return rules.id === state.garment &&

@@ -11,7 +11,7 @@ import type {
   FabricId,
   Vec3,
 } from './engines/types';
-import type { GarmentId } from './garments/garments';
+import { garmentById, type GarmentId } from './garments/garments';
 import { robeColor } from './garments/robe';
 import type { GarmentMesh } from './garments/slip';
 import { styleById, teeStyleById, type StyleId, type TeeStyleId } from './garments/styles';
@@ -143,6 +143,8 @@ const SUPPLE_SECONDS = 1;
  */
 const ARMS_WAIT_SECONDS = 2.5;
 const ARMS_LOWER_SECONDS = 3;
+/** How far the arms come down in a robe's sleeves (see `GarmentRules.armsDown`). */
+const ROBE_ARMS_DOWN = 0.5;
 /** The engine step that brings the colliders of a straightened form to where it stands, seconds. */
 const STRAIGHTEN_SECONDS = 1 / 60;
 const STILL_AIR: AirFlow = { velocity: [0, 0, 0], gustiness: 0 };
@@ -216,6 +218,8 @@ export class Showcase {
    * (`straighten`) and ease back into the walk over `SUPPLE_SECONDS`.
    */
   private supple = 1;
+  /** Whether a reload is bringing in another display (see `setLook`). */
+  private incoming = false;
   /** Seconds since the garment was built or put back at rest (see `ARMS_WAIT_SECONDS`). */
   private settled = 0;
   /** The display's and the twin's colliders in `pose`, kept until the pose changes (see `twinColliders`). */
@@ -284,7 +288,14 @@ export class Showcase {
     twin: Twin | null = this.twin,
   ): Promise<void> {
     const generation = ++this.generation;
-    const engine = await factory.create(this.ctx);
+    this.incoming = display !== this.display;
+    let engine: ClothEngine;
+    try {
+      engine = await factory.create(this.ctx);
+    } catch (err) {
+      if (generation === this.generation) this.incoming = false;
+      throw err;
+    }
     if (generation !== this.generation) {
       engine.dispose();
       return;
@@ -295,6 +306,7 @@ export class Showcase {
       return;
     }
     this.unload();
+    this.incoming = false;
     if (display !== this.display) this.swapDisplay(display);
     // A new engine's garment is built on a standing form: turned as asked, limbs straight.
     this.supple = 0;
@@ -463,7 +475,9 @@ export class Showcase {
   private get armsDown(): number {
     if (!this.display.rig?.joints.armsDown || this.maxStrideSpeed === 0) return 0;
     const t = Math.min(1, Math.max(0, (this.settled - ARMS_WAIT_SECONDS) / ARMS_LOWER_SECONDS));
-    return t * t * (3 - 2 * t);
+    // Less far under sleeves, a robe's included.
+    const far = Math.min(garmentById(this.garment).armsDown ?? 1, this.robe ? ROBE_ARMS_DOWN : 1);
+    return far * t * t * (3 - 2 * t);
   }
 
   /** Puts the forms, the engine's colliders and the garments' pins in `pose`. */
@@ -549,6 +563,9 @@ export class Showcase {
       look.robe !== this.robe;
     const restyles = look.color !== this.color || look.print !== this.print;
     this.note(look);
+    // While another display is on its way the garment is built there, from the look just noted:
+    // the one leaving may not take it at all (a tee on the legs form).
+    if (rebuilds && this.incoming) return;
     if (rebuilds) this.rebuildGarment();
     else if (restyles) this.restyle();
   }

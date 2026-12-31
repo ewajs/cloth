@@ -251,10 +251,11 @@ nightgowns.
   Walk on or off there swaps the display, which reloads the cloth as any change of display does.
   It has no stand at all: it always hangs from its rod, over the base. A garment says whether
   there are legs under it with `walks` (`GarmentRules`): nightgowns, jeans and the skirt do, tops
-  don't yet (the form with arms has no legs).
+  walk on the mannequin (their own form with arms has no legs).
 - **The mannequin** (`src/scene/mannequin.ts`, display `mannequin`, form kind `mannequin`): a
-  whole figure, a third choice in "Shown on" for the garments with a body under them today
-  (nightgowns, the skirt, the jeans; tops come with their sleeves on its arms). It is the forms
+  whole figure, a third choice in "Shown on" for every garment: nightgowns, the skirt, the jeans,
+  and the tee, the hoodie, the shirt and the robe with their sleeves on its arms
+  (`mannequinTopFrame`: the dress form's shoulders, its own arm, and all of it to start clear of). It is the forms
   that exist, joined: the dress form's capsules down to the pelvis (`bodyForm` leaves out its two
   lowest levels, so the crotch is the legs form's and jeans start outside it), the legs form's two
   legs, the A-pose arms from shoulders 45 mm broader (and moved apart with the bust in the larger
@@ -271,7 +272,12 @@ nightgowns.
     showcase holds them there for 2.5 s after a build or a Reset, while the cloth settles, then
     lowers them over 3 s to 20 degrees (`Limbs.armsDown`, 0 to 1, of `Joints.armsDown`): slowly,
     so they push the cloth aside. Lowered, an arm keeps 8 mm or more from the body below the
-    armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness).
+    armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness). Under
+    sleeves there are two layers between the arm and the body, so the arms come down less
+    (`GarmentRules.armsDown`): to 25 degrees in the tee and the shirt, 29 in the hoodie, 27.5 in
+    the robe.
+  - **It walks in any garment.** A top's own form has no legs, so Walk on a top moves it to the
+    mannequin (`motion-change` in main.ts); the robe comes off to walk, as on the dress form.
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
     trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.

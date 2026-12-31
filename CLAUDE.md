@@ -293,7 +293,7 @@ Details, measured fps and what is not verified yet: [docs/verification.md](docs/
     (so the hoodie offers only plain and stripes);
   - jeans: the legs form shows a small ledge under the pelvis from the side (the jeans cover it);
   - a moving form: NeDO drops to 29–42 fps while it turns and to 30 walking in jeans; Jolt turns at
-    half speed and doesn't flare the skirt; tops don't walk (the form with arms has no legs); a
+    half speed and doesn't flare the skirt; tops walk on the mannequin only (their form with arms has no legs); a
     nightgown's cloth starts again when Walk swaps its form; comparisons while the form moves are
     covered by unit tests only;
   - a looping clip was looked at only for the walking skirt on Veil; mid-fade the hem shows a faint

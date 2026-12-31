@@ -886,7 +886,7 @@ async function main(): Promise<void> {
   panel.addEventListener('robe-change', (e) => {
     const robe = detail<FabricId | null>(e);
     const motion = state.motion === 'walk' ? null : state.motion;
-    change(robe ? { robe, display: 'form', compare: null, motion } : { robe });
+    change(robe ? { robe, display: aForm(), compare: null, motion } : { robe });
   });
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
   panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));
@@ -922,7 +922,9 @@ async function main(): Promise<void> {
   // Only a form moves, so asking for it from the hanger brings the form (and the fit map goes off).
   panel.addEventListener('motion-change', (e) => {
     const motion = detail<MotionId | null>(e);
-    change(motion ? { motion, fit: false, display: aForm() } : { motion });
+    // A garment whose own form has no legs (a top) walks on the mannequin.
+    const walker = motion === 'walk' && !garmentById(state.garment).walks;
+    change(motion ? { motion, fit: false, display: walker ? 'mannequin' : aForm() } : { motion });
   });
   /** Copies `text` and says how it went on the Share card's `status` button for a moment. */
   const copyTimers = { linkStatus: 0, embedStatus: 0 };

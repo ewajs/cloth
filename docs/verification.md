@@ -611,6 +611,16 @@ degrees out; the arms then come down to 20, and the first column is measured whi
 | Skirt (satin) | 0 mm, 1.12×, 0 | 0 mm, 1.12×, 0 | 0 mm, 1.14×, 0 | 0 mm, 1.13×, 0 | 0 mm, 1.09×, 0 | 120 / 114 / 106 |
 | Jeans | 0 mm, 1.18×, 0 | 0 mm, 1.18×, 0 | 0 mm, 1.21×, 0 | 0 mm, 1.46×, 0 | 0 mm, 1.14×, 0 | 120 / 118 / 108 |
 
+Tops, with their sleeves on its arms (the arms come down less under them; the robe's row is the
+slip under it, standing and swaying only):
+
+| Garment | Arms coming down | Standing | Sway | Walk | At rest again | fps standing / sway / walk |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-shirt (jersey) | 0 mm, 1.22×, 0 crossings | 0 mm, 1.21×, 0 | 0 mm, 1.20×, 0 | 0 mm, 1.27×, 0 | 0 mm, 1.17×, 0 | 120 / 118 / 108 |
+| Hoodie (fleece) | 0 mm, 1.54×, 0 | 0 mm, 1.52×, 0 | 0 mm, 1.52×, 2 | 0 mm, 1.53×, 0 | 0 mm, 1.38×, 0 | 120 / 116 / 110 |
+| Shirt (cotton) | 0 mm, 1.19×, 0 | 0 mm, 1.19×, 0 | 0 mm, 1.25×, 4 | 0 mm, 1.28×, 3 | 0 mm, 1.18×, 2 | 120 / 112 / 104 |
+| Robe over the slip | 0 mm, 1.09×, 0 | 0 mm, 1.09×, 0 | 0 mm, 1.18×, 0 | - | - | 120 / 112 / - |
+
 Also checked on Veil: Reset puts the arms back out and the cloth as built, and they come down
 again (0 mm, under 1.6×); Save photo downloads; the fit map stays on the mannequin; an embed
 shows it walking. Frames from the front, the side and the back, standing, swaying and walking,

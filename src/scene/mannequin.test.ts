@@ -329,7 +329,16 @@ describe('garments on the mannequin', () => {
     },
   );
 
-  it('says so for a garment it does not wear yet', () => {
-    expect(() => mannequinOf().buildGarment('tee', STYLES[0].params)).toThrow(/mannequin/);
-  });
+  it.each(SIZES)(
+    'builds the tee, the hoodie, the shirt and the robe in size $label clear of it',
+    (size) => {
+      // Sleeves around its arms, cuffs clear of its hands, a hood and a collar clear of its head.
+      for (const garment of ['tee', 'hoodie', 'shirt'] as const) {
+        const mesh = sized.get(size.id)!.buildGarment(garment, STYLES[0].params);
+        expect(depths(mesh.positions, size.girth), garment).toEqual({ body: 0, arms: 0 });
+      }
+      const robe = sized.get(size.id)!.buildRobe!();
+      expect(depths(robe.positions, size.girth), 'robe').toEqual({ body: 0, arms: 0 });
+    },
+  );
 });

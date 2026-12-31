@@ -658,4 +658,5 @@ What sets the speeds:
 
 Known gaps: NeDO drops to 30 fps walking in jeans (its step cost grows with the contacts), under
 the 40 where its cloth starts to run in slow motion. The jeans' hems, which rest on the base,
-sweep over it as the legs swing. Tops don't walk: the form with arms has no legs.
+sweep over it as the legs swing. Tops walk on the mannequin (their own form with arms has no legs); measured on Veil only, in
+verification.md.
