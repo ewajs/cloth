@@ -42,31 +42,64 @@ export const test = base.extend<Fixtures>({
 
 export { expect, type Page };
 
-/** The control panel (its shadow DOM is open, so locators reach inside it). */
+/** The garment's panel (its shadow DOM is open, so locators reach inside it). */
 export function panel(page: Page): Locator {
   return page.locator('cloth-panel');
 }
 
-/** The gear that swaps the panel between the garment's controls and the settings. */
-function gear(page: Page): Locator {
-  return panel(page).getByRole('button', { name: /^(Settings|Ajustes)$/ });
+/** The bar on top: the brand, Share and Menu. */
+export function topBar(page: Page): Locator {
+  return page.locator('top-bar');
 }
 
-/** Shows the settings behind the gear (engine, comparing engines, language, theme). */
-export async function openSettings(page: Page): Promise<void> {
-  if ((await gear(page).getAttribute('aria-pressed')) !== 'true') await gear(page).click();
-  await expect(gear(page)).toHaveAttribute('aria-pressed', 'true');
+/** The panel's tabs, by the English name. */
+export type TabName = 'Garment' | 'Fabric' | 'Color' | 'Size' | 'Motion';
+
+/** Brings one of the panel's tabs into view. */
+export async function openTab(page: Page, name: TabName): Promise<void> {
+  const tab = panel(page).getByRole('tab', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
-/** Goes back from the settings to the garment's controls. */
-export async function closeSettings(page: Page): Promise<void> {
-  if ((await gear(page).getAttribute('aria-pressed')) === 'true') await gear(page).click();
-  await expect(gear(page)).toHaveAttribute('aria-pressed', 'false');
+/** Picks an option (or presses a button) in one of the panel's tabs. */
+export async function pick(page: Page, tab: TabName, name: string): Promise<void> {
+  await openTab(page, tab);
+  await panel(page).getByRole('button', { name, exact: true }).click();
 }
 
-/** Reads a property of the panel element, e.g. the active engine id or the fps readout. */
+const CARDS = { share: /^(Share|Compartir)/, menu: /^(Menu|Menú)$/ } as const;
+
+/** One of the top bar's cards. */
+export function card(page: Page, id: keyof typeof CARDS): Locator {
+  return topBar(page).locator(`#${id}`);
+}
+
+async function openCard(page: Page, id: keyof typeof CARDS): Promise<void> {
+  if (await card(page, id).isVisible()) return;
+  await topBar(page).getByRole('button', { name: CARDS[id] }).click();
+  await expect(card(page, id)).toBeVisible();
+}
+
+/** Opens the Menu card (engine, comparing engines, language, theme, about, credits). */
+export const openMenu = (page: Page): Promise<void> => openCard(page, 'menu');
+
+/** Opens the Share card (link, photo, clip, embed code). */
+export const openShare = (page: Page): Promise<void> => openCard(page, 'share');
+
+/** Closes whichever card is open, as a visitor would from the keyboard. */
+export async function closeCards(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(card(page, 'menu')).toBeHidden();
+  await expect(card(page, 'share')).toBeHidden();
+}
+
+/** Reads a property of the panel, e.g. the active engine id, or of the top bar, e.g. the fps. */
 export function panelProp<T>(page: Page, name: string): Promise<T> {
-  return page.evaluate((n) => (document.querySelector('cloth-panel') as never)[n], name);
+  return page.evaluate((n) => {
+    const owner = [...document.querySelectorAll('cloth-panel, top-bar')].find((el) => n in el);
+    return (owner as never)[n];
+  }, name);
 }
 
 /** Waits until `engineId` is the active engine, has finished loading and is rendering frames. */

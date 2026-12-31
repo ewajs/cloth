@@ -37,7 +37,7 @@ export class DebugOverlay extends LitElement {
   static override styles = css`
     :host {
       position: fixed;
-      top: 1rem;
+      top: var(--bar-height);
       left: 1rem;
       z-index: 10;
       padding: 0.5rem 0.7rem;

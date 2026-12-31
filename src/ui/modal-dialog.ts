@@ -82,6 +82,8 @@ export abstract class ModalDialog extends LitElement {
         max-width: min(32rem, calc(100vw - 2rem));
         max-height: calc(100dvh - 2rem);
         padding: 0;
+        /* The top bar lets the pointer through to the stage; its dialogs don't. */
+        pointer-events: auto;
         border: 1px solid var(--line);
         border-radius: var(--r-lg);
         background: var(--surface-solid);

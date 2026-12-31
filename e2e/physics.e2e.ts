@@ -1,6 +1,6 @@
 import { crossingEdges } from '../test/selfIntersection';
 import { readCloth, maxPenetration, sampleMotion, stretch } from './cloth';
-import { expect, expectEngineRunning, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, pick, test, type Page } from './fixtures';
 
 /** How long the cloth gets to settle from rest before it is measured, ms. */
 const SETTLE_MS = 5000;
@@ -187,10 +187,7 @@ for (const engine of ENGINES) {
       await page.mouse.down();
       for (let i = 1; i <= 15; i++) await page.mouse.move(700 + i * 10, 560 - i * 3);
       await page.mouse.up();
-      await page
-        .locator('cloth-panel')
-        .getByRole('button', { name: 'Breeze', exact: true })
-        .click();
+      await pick(page, 'Motion', 'Light');
       await page.waitForTimeout(4000);
       const windy = await readCloth(page);
       const positions = windy.positions!;
@@ -301,7 +298,7 @@ for (const engine of ENGINES) {
   test(`${engine} on the form in the breeze: stays outside the form`, async ({ page }) => {
     await page.goto(`./?engine=${engine}&display=form&style=maxi&debug`);
     await expectEngineRunning(page, engine);
-    await page.locator('cloth-panel').getByRole('button', { name: 'Breeze', exact: true }).click();
+    await pick(page, 'Motion', 'Light');
     let deepest = 0;
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(1500);
@@ -334,10 +331,7 @@ for (const engine of ENGINES) {
       expect(still.bounce, 'range of the mean height at rest (m)').toBeLessThan(0.005);
 
       const [x0, z0] = still.centers.at(-1)!;
-      await page
-        .locator('cloth-panel')
-        .getByRole('button', { name: 'Breeze', exact: true })
-        .click();
+      await pick(page, 'Motion', 'Light');
       const windy = await sampleMotion(page, 5000);
       const sway = Math.max(...windy.centers.map(([x, z]) => Math.hypot(x - x0, z - z0)));
       console.log(`${engine} ${display} breeze: centroid moved ${(sway * 100).toFixed(1)} cm`);
