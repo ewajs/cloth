@@ -14,6 +14,7 @@ import { fabricById } from '../fabrics';
 import { log } from '../log';
 import type { ColliderSpec, FabricId } from '../engines/types';
 import type { GarmentMesh, PantsDetails, Placket } from '../garments/slip';
+import { ClothMaterial, threadGloss, threadShare } from './clothMaterial';
 import { createDissolve, type Dissolve } from './dissolve';
 import { fitColor } from './fitMap';
 import { laceOpacity } from './lace';
@@ -22,7 +23,7 @@ import { jeansShade, twillShade } from './denim';
 import { placketShade } from './placket';
 import { ribShade } from './rib';
 import { makeSheer, passesOf, undoSheer } from './sheer';
-import { closeUp, gauzeCover } from './weave';
+import { acrossThreads, closeUp, gauzeCover } from './weave';
 
 /**
  * The render mesh for a garment. It shares vertices with the simulation mesh one to one, so engines
@@ -51,7 +52,7 @@ export function createGarmentMesh(
   geometry.setIndex(new THREE.BufferAttribute(garment.triangles, 1));
   geometry.computeVertexNormals();
 
-  const material = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
+  const material = new ClothMaterial({ side: THREE.DoubleSide });
   material.sheenNode = sheenOffTheEdge();
   const mesh = new THREE.Mesh(geometry, material);
   mesh.userData.dissolve = createDissolve();
@@ -82,9 +83,10 @@ export function applyLook(
   const look = fabricById(fabric);
   // Prints and threads run on the flat cut of a garment that has one (the skirt).
   const flatCut = mesh.geometry.hasAttribute('cut');
-  const material = mesh.material as THREE.MeshPhysicalNodeMaterial;
+  const material = mesh.material as ClothMaterial;
   material.color.set(color);
   material.roughness = look.roughness;
+  material.anisotropy = look.shine?.stretch ?? 0;
   material.sheen = look.sheen;
   material.sheenRoughness = look.sheenRoughness;
   material.sheenColor.set(color).lerp(new THREE.Color(0xffffff), look.sheenTint ?? 0.5);
@@ -134,6 +136,8 @@ export function applyLook(
   // The fit map's colors must match its legend, so velvet's pile shading stays off while it shows.
   const pile = look.pile === true && fitTo === null;
   const twill = look.twill === true && fitTo === null;
+  // Nor may the threads' own shine, which darkens the color they scatter.
+  const shine = fitTo === null ? look.shine : undefined;
   // What the fabric shows up close; not on the fit map.
   const weave = fitTo === null ? look.weave : undefined;
   if (
@@ -141,6 +145,7 @@ export function applyLook(
     fitTo !== material.userData.fitTo ||
     pile !== material.userData.pile ||
     twill !== material.userData.twill ||
+    look.shine !== material.userData.shine ||
     weave !== material.userData.weave ||
     look.hem !== material.userData.hem ||
     look.trim !== material.userData.trim
@@ -149,6 +154,7 @@ export function applyLook(
     material.userData.fitTo = fitTo;
     material.userData.pile = pile;
     material.userData.twill = twill;
+    material.userData.shine = look.shine;
     material.userData.weave = weave;
     material.userData.hem = look.hem;
     material.userData.trim = look.trim;
@@ -181,7 +187,11 @@ export function applyLook(
       ? null
       : { hem: ribHeight === undefined ? look.hem : undefined, ribHeight };
     const detail = weave ? closeUp(weave, { sewing, solidAbove: look.trim, flatCut }) : null;
-    material.colorNode = detail ? detail.shade(sewn ?? colors.base) : sewn;
+    const dye = sewn ?? colors.base;
+    material.metalnessNode = shine ? threadShare(shine.share, dye) : null;
+    material.specularColorNode = shine ? threadGloss(shine.gloss, dye) : null;
+    material.acrossThreadsNode = look.shine ? acrossThreads(flatCut) : null;
+    material.colorNode = detail ? detail.shade(dye) : sewn;
     material.normalNode = detail ? detail.normal : null;
     material.needsUpdate = true;
   }
