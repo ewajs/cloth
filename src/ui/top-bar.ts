@@ -139,8 +139,24 @@ export class TopBar extends LitElement {
           ${icon(Menu)}
         </button>
       </div>
-      <div class="card" id="share" popover @toggle=${this.#onToggle}>${this.#renderShare()}</div>
-      <div class="card" id="menu" popover @toggle=${this.#onToggle}>${this.#renderMenu()}</div>
+      <div
+        class="card"
+        id="share"
+        popover
+        @beforetoggle=${this.#onBeforeToggle}
+        @toggle=${this.#onToggle}
+      >
+        ${this.#renderShare()}
+      </div>
+      <div
+        class="card"
+        id="menu"
+        popover
+        @beforetoggle=${this.#onBeforeToggle}
+        @toggle=${this.#onToggle}
+      >
+        ${this.#renderMenu()}
+      </div>
       <span class="announce" aria-live="polite">${this.#announcement()}</span>
       <about-dialog></about-dialog>
       <credits-dialog .engines=${this.engines.map((e) => e.info)}></credits-dialog>
@@ -300,6 +316,17 @@ export class TopBar extends LitElement {
       </footer>
     </div>`;
   }
+
+  /**
+   * A card that closes with focus inside gives it back to its button (Chrome doesn't when the page
+   * closes it), so a dialog opened from the menu gives it back there too.
+   */
+  #onBeforeToggle = (e: Event): void => {
+    const card = e.currentTarget as HTMLElement;
+    if ((e as ToggleEvent).newState !== 'closed') return;
+    if (!card.contains((this.renderRoot as ShadowRoot).activeElement)) return;
+    this.renderRoot.querySelector<HTMLElement>(`[popovertarget="${card.id}"]`)?.focus();
+  };
 
   /** A card fades and drops in as it opens. */
   #onToggle = (e: Event): void => {

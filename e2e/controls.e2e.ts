@@ -228,6 +228,12 @@ test('the menu opens from the keyboard, and gives focus back when it or its dial
   await page.keyboard.press('Escape');
   await expect(card(page, 'menu')).toBeHidden();
   await expect(menu).toBeFocused();
+  // From inside the card too.
+  await openMenu(page);
+  await card(page, 'menu').getByRole('button', { name: 'Dark', exact: true }).focus();
+  await page.keyboard.press('Escape');
+  await expect(card(page, 'menu')).toBeHidden();
+  await expect(menu).toBeFocused();
   await openMenu(page);
   await card(page, 'menu').getByRole('button', { name: 'Credits and licenses' }).click();
   const dialog = topBar(page).getByRole('dialog');

@@ -136,7 +136,12 @@ test('a row is one line that swipes, with the picked option in view', async ({ p
   const chip = (name: string) => style.getByRole('button', { name, exact: true });
   await expect(chip('Tank')).toBeInViewport({ ratio: 1 });
   await expect(chip('Slip')).not.toBeInViewport({ ratio: 1 });
-  expect((await chip('Tank').boundingBox())!.y).toBe((await chip('Slip').boundingBox())!.y);
+  // Both at once, as the sheet may still be sliding up.
+  const tops = await style.evaluate((el) =>
+    [...(el.shadowRoot ?? el).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
+  );
+  expect(tops.length).toBeGreaterThan(2);
+  expect(new Set(tops).size, 'every style on one line').toBe(1);
   // The end that hides more fades out.
   await expect(style).toHaveAttribute('data-more-before');
   await expect(style).not.toHaveAttribute('data-more-after');
