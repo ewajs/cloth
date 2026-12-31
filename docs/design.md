@@ -60,6 +60,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
   never looks sunk into the form. The torso is jersey-covered, with a turned wooden neck cap, a
   metal pole and a base. For tops the form has arms held out in an A-pose, jersey-covered tapered
   limbs rounded at the wrists, like a display mannequin's.
+- **Mannequin.** One matte tone on every part, a warm mid taupe (`MANNEQUIN_COLOR` in
+  `src/scene/mannequin.ts`, `#94867a`): darker than the dress form's ivory jersey, so ivory and
+  white garments read against it, lighter than midnight and wine, and apart from both themes'
+  backdrops. Garment colors are untouched.
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
