@@ -30,10 +30,6 @@
   <source>Hide controls</source>
   <target>Ocultar controles</target>
 </trans-unit>
-<trans-unit id="s1125d159f7e64df5">
-  <source>Display</source>
-  <target>Soporte</target>
-</trans-unit>
 <trans-unit id="s7f326a142e856656">
   <source>Style</source>
   <target>Modelo</target>
@@ -49,10 +45,6 @@
 <trans-unit id="s01aa32da9596483c">
   <source>Reset cloth</source>
   <target>Reiniciar tela</target>
-</trans-unit>
-<trans-unit id="sb626a1250ac3d619">
-  <source>Spin</source>
-  <target>Girar</target>
 </trans-unit>
 <trans-unit id="s4f6c903e66c3b38c">
   <source>Drag the cloth to pull it, drag around it to orbit.</source>
@@ -247,15 +239,6 @@
   <target>Camisola</target>
   <note from="lit-localize">Nightgown style: short, with side slits</note>
 </trans-unit>
-<trans-unit id="s34b8d4f0889cc8e1">
-  <source>A gentle, gusting breeze</source>
-  <target>Una brisa suave, con ráfagas</target>
-</trans-unit>
-<trans-unit id="s283e25e6a8f054fe">
-  <source>Breeze</source>
-  <target>Brisa</target>
-  <note from="lit-localize">Button: turns a gentle wind on the garment on and off</note>
-</trans-unit>
 <trans-unit id="s255857544a9d5ec0">
   <source>Reset</source>
   <target>Reiniciar</target>
@@ -326,26 +309,6 @@
   <source><x id="0" equiv-text="${recording}"/> s</source>
   <target><x id="0" equiv-text="${recording}"/> s</target>
 </trans-unit>
-<trans-unit id="s3cf89cb47fdde7e9">
-  <source>Link</source>
-  <target>Enlace</target>
-  <note from="lit-localize">Short button label: copies a link to this setup</note>
-</trans-unit>
-<trans-unit id="s3e092e9d1ee2c5bb">
-  <source>Clip</source>
-  <target>Clip</target>
-  <note from="lit-localize">Short button label: records a video</note>
-</trans-unit>
-<trans-unit id="sf1a78dd2508964c3">
-  <source>Photo</source>
-  <target>Foto</target>
-  <note from="lit-localize">Short button label: saves a photo</note>
-</trans-unit>
-<trans-unit id="sf4de3bfbfaca12e5">
-  <source>Copied</source>
-  <target>Copiado</target>
-  <note from="lit-localize">Short button label: the link was copied</note>
-</trans-unit>
 <trans-unit id="s9254aada603b5c98">
   <source>Record a looping clip as the camera turns around the garment, save a photo, or copy a link to exactly what you are looking at.</source>
   <target>Grabá un clip en loop mientras la cámara gira alrededor de la prenda, guardá una foto o copiá un enlace a exactamente lo que estás viendo.</target>
@@ -373,11 +336,6 @@
 <trans-unit id="sb883ac3a9ad4dae5">
   <source>Couldn't copy the link</source>
   <target>No se pudo copiar el enlace</target>
-</trans-unit>
-<trans-unit id="s21136de28ecda8c2">
-  <source>Not copied</source>
-  <target>No se copió</target>
-  <note from="lit-localize">Short button label: copying the link failed</note>
 </trans-unit>
 <trans-unit id="se1c804c964694f81">
   <source>Too small for your measurements</source>
@@ -467,7 +425,7 @@
   <target>Comparar talles</target>
 </trans-unit>
 <trans-unit id="sdb0b4c67caf3ff06">
-  <source>Compare with <x id="0" equiv-text="${label}"/></source>
+  <source>Compare with <x id="0" equiv-text="${SIZES.find((s) =&gt; s.id === other)?.label ?? ''}"/></source>
   <target>Comparar con <x id="0" equiv-text="${label}"/></target>
 </trans-unit>
 <trans-unit id="s03c254fb08f4b409">
@@ -497,18 +455,6 @@
   <source>Shuffle</source>
   <target>Al azar</target>
   <note from="lit-localize">Button: dresses the garment in a random look</note>
-</trans-unit>
-<trans-unit id="s9d8b8aa2b404c2c8">
-  <source>Settings</source>
-  <target>Ajustes</target>
-</trans-unit>
-<trans-unit id="sb1b09df79d69f153">
-  <source>Settings: engine, language, theme</source>
-  <target>Ajustes: motor, idioma, tema</target>
-</trans-unit>
-<trans-unit id="s9d80549b13824a6a">
-  <source>Back to the garment</source>
-  <target>Volver a la prenda</target>
 </trans-unit>
 <trans-unit id="saab875d8cfcfe712">
   <source>Theme</source>
@@ -687,10 +633,6 @@
   <source>Our own cloth solver (XPBD, open source under MIT): the fabric is particles held by constraints that are solved many times a frame on your graphics card (WebGPU). It folds, sways in moving air and keeps layers from passing through each other. It is the default wherever WebGPU runs.</source>
   <target>Nuestro propio solver de tela (XPBD, de código abierto con licencia MIT): la tela son partículas unidas por restricciones que se resuelven muchas veces por cuadro en tu placa de video (WebGPU). Hace pliegues, se mece con el aire en movimiento y evita que las capas se atraviesen. Es el motor por defecto donde funciona WebGPU.</target>
 </trans-unit>
-<trans-unit id="s0316542442af12cf">
-  <source>Compare two engines side by side, then turn on the breeze and watch them differ.</source>
-  <target>Compará dos motores lado a lado, prendé la brisa y mirá en qué se diferencian.</target>
-</trans-unit>
 <trans-unit id="sc830d255d2808c34">
   <source>Compare with</source>
   <target>Comparar con</target>
@@ -736,67 +678,14 @@
   <target>Pollera</target>
   <note from="lit-localize">Kind of garment: a flared circle skirt; in Argentina, pollera</note>
 </trans-unit>
-<trans-unit id="s4140117a0fb8ff50">
-  <source>Wind strength</source>
-  <target>Fuerza del viento</target>
-</trans-unit>
-<trans-unit id="s60f9ecb74141f5aa">
-  <source>Wind direction</source>
-  <target>Dirección del viento</target>
-</trans-unit>
-<trans-unit id="s9de41910a6e8b075">
-  <source>Seen from above: the arrow points where the wind goes, the front is at the bottom</source>
-  <target>Visto desde arriba: la flecha apunta hacia donde va el viento, el frente está abajo</target>
-</trans-unit>
-<trans-unit id="se39b375cf5a8851d">
-  <source>To the right</source>
-  <target>Hacia la derecha</target>
-</trans-unit>
-<trans-unit id="s522a7cec0374948d">
-  <source>Back and right</source>
-  <target>Atrás a la derecha</target>
-</trans-unit>
-<trans-unit id="s8756b4ec123d9f7a">
-  <source>To the back</source>
-  <target>Hacia atrás</target>
-</trans-unit>
-<trans-unit id="s5b94a4f78ebdc1d8">
-  <source>Back and left</source>
-  <target>Atrás a la izquierda</target>
-</trans-unit>
-<trans-unit id="s94ad1574fa32b928">
-  <source>To the left</source>
-  <target>Hacia la izquierda</target>
-</trans-unit>
-<trans-unit id="scf6ae4f14136e24a">
-  <source>Front and left</source>
-  <target>Adelante a la izquierda</target>
-</trans-unit>
-<trans-unit id="s097d89e3e69ccdd0">
-  <source>To the front</source>
-  <target>Hacia adelante</target>
-</trans-unit>
-<trans-unit id="scca8a45ea38c0d37">
-  <source>Front and right</source>
-  <target>Adelante a la derecha</target>
-</trans-unit>
 <trans-unit id="s8e52c9ecf3c109ba">
   <source>Strong</source>
   <target>Fuerte</target>
-  <note from="lit-localize">Strongest end of the wind strength slider</note>
-</trans-unit>
-<trans-unit id="s01a573857e774778">
-  <source>Gentle</source>
-  <target>Suave</target>
-  <note from="lit-localize">Weakest end of the wind strength slider</note>
+  <note from="lit-localize">Wind option: the strongest wind</note>
 </trans-unit>
 <trans-unit id="s7c7fc2144f752069">
   <source>Stop comparing</source>
   <target>Dejar de comparar</target>
-</trans-unit>
-<trans-unit id="s4b9967f43a9b5bdf">
-  <source>The form turns back and forth, and the garment follows</source>
-  <target>El maniquí gira de un lado al otro y la prenda lo sigue</target>
 </trans-unit>
 <trans-unit id="scd6d7321a3985bb9">
   <source>The form can't move on <x id="0" equiv-text="${engine.name}"/> yet</source>
@@ -820,10 +709,6 @@
   <source>None</source>
   <target>Sin bata</target>
   <note from="lit-localize">Robe option: no robe over the nightgown</note>
-</trans-unit>
-<trans-unit id="sa524ff347df98ef3">
-  <source>The form walks on the spot, and the garment moves with its legs</source>
-  <target>El maniquí camina en el lugar y la prenda se mueve con sus piernas</target>
 </trans-unit>
 <trans-unit id="sc668e4e639dcca15">
   <source>The form can't walk on <x id="0" equiv-text="${engine.name}"/> yet</source>
@@ -850,15 +735,152 @@
   <source>Copy embed code</source>
   <target>Copiar código para insertar</target>
 </trans-unit>
-<trans-unit id="scace301a88231cce">
-  <source>Embed</source>
-  <target>Insertar</target>
-  <note from="lit-localize">Short button label: copies the code to embed this garment in a page</note>
-</trans-unit>
 <trans-unit id="s68302d5fc23333f6">
   <source>A garment you can move, in 3D</source>
   <target>Una prenda que podés mover, en 3D</target>
   <note from="lit-localize">Title of the embedded demo in the copied code, read by screen readers</note>
+</trans-unit>
+<trans-unit id="s54d1b2a64667e32e">
+  <source>Camera</source>
+        <target>Cámara</target>
+</trans-unit>
+<trans-unit id="s052cdd11ae3f2963">
+  <source>This form has no legs to walk on: try a nightgown, a skirt or jeans</source>
+        <target>Este maniquí no tiene piernas para caminar: probá con un camisón, una pollera o un jean</target>
+</trans-unit>
+<trans-unit id="s6d8c02aee480af7a">
+  <source>Menu</source>
+        <target>Menú</target>
+</trans-unit>
+<trans-unit id="s45436be801e26985">
+  <source>Menu: engine, language, theme</source>
+        <target>Menú: motor, idioma, tema</target>
+</trans-unit>
+<trans-unit id="s2df075aface0dab8">
+  <source>Share</source>
+        <target>Compartir</target>
+</trans-unit>
+<trans-unit id="s3aba569b4c507a2a">
+  <source>Share. Recording… <x id="0" equiv-text="${recording}"/> s</source>
+        <target>Compartir. Grabando… <x id="0" equiv-text="${recording}"/> s</target>
+</trans-unit>
+<trans-unit id="sf2e7c313de93f671">
+  <source>Still</source>
+        <target>Quieto</target>
+  <note from="lit-localize">Body option: the form stands still</note>
+</trans-unit>
+<trans-unit id="s5ed2d4d910800a8f">
+  <source>Orbit</source>
+        <target>Gira sola</target>
+  <note from="lit-localize">Camera option: it circles the garment on its own</note>
+</trans-unit>
+<trans-unit id="sd319aae1401f1e19">
+  <source>Fixed</source>
+        <target>Fija</target>
+  <note from="lit-localize">Camera option: it stays where you leave it</note>
+</trans-unit>
+<trans-unit id="s657dd350a9684e9b">
+  <source>Shown on</source>
+        <target>Mostrar en</target>
+  <note from="lit-localize">Label of the row: hanger or dress form</note>
+</trans-unit>
+<trans-unit id="scd48100253ee2fe7">
+  <source>Wind</source>
+        <target>Viento</target>
+  <note from="lit-localize">Label of the row: how hard the wind blows on the garment</note>
+</trans-unit>
+<trans-unit id="sf7dbe8a7c839a675">
+  <source>Body</source>
+        <target>Cuerpo</target>
+  <note from="lit-localize">Label of the row: how the dress form moves</note>
+</trans-unit>
+<trans-unit id="sa6ab5184d6315895">
+  <source>From</source>
+        <target>Desde</target>
+  <note from="lit-localize">Label of the row: which side the wind comes from</note>
+</trans-unit>
+<trans-unit id="s898f0836188ea57e">
+  <source>size <x id="0" equiv-text="${sizeById(this.size).label}"/></source>
+        <target>talle <x id="0" equiv-text="${sizeById(this.size).label}"/></target>
+  <note from="lit-localize">Last part of the panel's subtitle: Satin, wine, size S</note>
+</trans-unit>
+<trans-unit id="sb2f2a2db3b49b394">
+  <source>What to change</source>
+        <target>Qué cambiar</target>
+  <note from="lit-localize">Name of the row of tabs, for screen readers</note>
+</trans-unit>
+<trans-unit id="s191bbfc4126e2367">
+  <source>Motion</source>
+        <target>Movimiento</target>
+  <note from="lit-localize">Tab: how the form, the wind and the camera move</note>
+</trans-unit>
+<trans-unit id="sa5c371b4bb75e590">
+  <source>Left</source>
+        <target>Izquierda</target>
+  <note from="lit-localize">The side the wind comes from</note>
+</trans-unit>
+<trans-unit id="s366991b9c9287765">
+  <source>Right</source>
+        <target>Derecha</target>
+  <note from="lit-localize">The side the wind comes from</note>
+</trans-unit>
+<trans-unit id="s666973b7f5d01698">
+  <source>Front</source>
+        <target>Adelante</target>
+  <note from="lit-localize">The side the wind comes from</note>
+</trans-unit>
+<trans-unit id="sc16e00a7a8b2fde2">
+  <source>Back</source>
+        <target>Atrás</target>
+  <note from="lit-localize">The side the wind comes from</note>
+</trans-unit>
+<trans-unit id="s9916cf0f5ff334e8">
+  <source>Long V nightgown</source>
+        <target>Camisón largo en V</target>
+  <note from="lit-localize">Title of the panel: a long nightgown with a V neckline</note>
+</trans-unit>
+<trans-unit id="se0a6ba516476c945">
+  <source>Maxi nightgown</source>
+        <target>Camisón maxi</target>
+  <note from="lit-localize">Title of the panel: a long, flowing nightgown</note>
+</trans-unit>
+<trans-unit id="se7036273c79b0a7c">
+  <source>Tank nightgown</source>
+        <target>Camisón musculosa</target>
+  <note from="lit-localize">Title of the panel: a nightgown with wide straps; in Argentina, camisón musculosa</note>
+</trans-unit>
+<trans-unit id="s1f5df55eedb7ebd6">
+  <source>Chemise nightgown</source>
+        <target>Camisola</target>
+  <note from="lit-localize">Title of the panel: a short nightgown with side slits; in Argentina, camisola</note>
+</trans-unit>
+<trans-unit id="se30dd34e142763d5">
+  <source>Babydoll nightgown</source>
+        <target>Camisón babydoll</target>
+  <note from="lit-localize">Title of the panel: a short, flared nightgown</note>
+</trans-unit>
+<trans-unit id="s10c971bae49c4da6">
+  <source>Slip nightgown</source>
+        <target>Camisón slip</target>
+  <note from="lit-localize">Title of the panel: the garment on show</note>
+</trans-unit>
+<trans-unit id="wind-light">
+  <source>Light</source>
+        <target>Suave</target>
+  <note from="lit-localize">Wind option: a gentle breeze</note>
+</trans-unit>
+<trans-unit id="s302cbb19bf9a174a">
+  <source>Off</source>
+        <target>Sin viento</target>
+  <note from="lit-localize">Wind option: no wind</note>
+</trans-unit>
+<trans-unit id="s7e9b4676f9bf674f">
+  <source>Open Motion and make the form walk, or let the wind blow.</source>
+        <target>Abrí Movimiento y hacé caminar al maniquí, o dejá que sople el viento.</target>
+</trans-unit>
+<trans-unit id="s1c8071de832f5ac0">
+  <source>Compare two engines side by side, then turn on the wind and watch them differ.</source>
+        <target>Compará dos motores lado a lado, prendé el viento y mirá en qué se diferencian.</target>
 </trans-unit>
 </body>
 </file>

@@ -75,7 +75,31 @@ export function teeStyleLabel(id: TeeStyleId): string {
   }
 }
 
-/** The tee in a style, as the panel's summary names it ("Fitted T-shirt · Jersey"). */
+/** A nightgown in a style, as the panel's title names it ("Maxi nightgown"). */
+export function nightgownName(id: StyleId): string {
+  switch (id) {
+    case 'slip':
+      return msg('Slip nightgown', { desc: 'Title of the panel: the garment on show' });
+    case 'long-v':
+      return msg('Long V nightgown', {
+        desc: 'Title of the panel: a long nightgown with a V neckline',
+      });
+    case 'babydoll':
+      return msg('Babydoll nightgown', { desc: 'Title of the panel: a short, flared nightgown' });
+    case 'maxi':
+      return msg('Maxi nightgown', { desc: 'Title of the panel: a long, flowing nightgown' });
+    case 'chemise':
+      return msg('Chemise nightgown', {
+        desc: 'Title of the panel: a short nightgown with side slits; in Argentina, camisola',
+      });
+    case 'tank':
+      return msg('Tank nightgown', {
+        desc: 'Title of the panel: a nightgown with wide straps; in Argentina, camisón musculosa',
+      });
+  }
+}
+
+/** The tee in a style, as the panel's title names it ("Fitted T-shirt"). */
 export function teeStyleName(id: TeeStyleId): string {
   switch (id) {
     case 'oversized':
@@ -179,7 +203,7 @@ export function requirementHelp(
   }
 }
 
-/** What an engine is, in a few words for its card in the settings; null for an unknown engine. */
+/** What an engine is, in a few words for its card in the menu; null for an unknown engine. */
 export function engineDescription(info: EngineInfo): string | null {
   switch (info.id) {
     case 'veil':

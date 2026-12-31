@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { expect, expectEngineRunning, openSettings, panel, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, openTab, panel, test, type Page } from './fixtures';
 
 // A phone in Chrome: Pixel 7's screen, touch and user agent (not its browser type: the project's
 // real Chrome stays, so WebGPU is the same as on desktop).
@@ -31,24 +31,25 @@ async function touchDrag(page: Page, x0: number, y0: number, x1: number, y1: num
   await touch('touchEnd', x1, y1);
 }
 
-test('the sheet starts folded to one row naming the garment, and opens', async ({ page }) => {
+test('the sheet starts folded to its title, and opens', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
   await expect(panel(page)).toHaveAttribute('collapsed', '');
-  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin', { useInnerText: true });
-  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await expect(panel(page).getByRole('heading')).toBeInViewport({ ratio: 1 });
+  await expect(panel(page).getByRole('tab', { name: 'Garment' })).toBeHidden();
+  await expect(panel(page).getByRole('button', { name: 'Babydoll', exact: true })).toBeHidden();
   await panel(page).getByRole('button', { name: 'Show controls' }).tap();
   await panel(page).getByRole('button', { name: 'Babydoll', exact: true }).tap();
   await expect(page).toHaveURL(/style=babydoll/);
   await panel(page).getByRole('button', { name: 'Hide controls' }).tap();
-  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await expect(panel(page).getByRole('button', { name: 'Babydoll', exact: true })).toBeHidden();
 });
 
 test('tapping the sheet header opens it too', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
-  await panel(page).locator('h1').tap();
-  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
+  await panel(page).getByRole('heading').tap();
+  await expect(panel(page).getByRole('button', { name: 'Babydoll', exact: true })).toBeVisible();
 });
 
 test('one finger on the cloth pulls it', async ({ page }) => {
@@ -76,7 +77,8 @@ test('comparing folds the sheet, so both garments show, and keeps the right one 
 }) => {
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
-  await openSettings(page);
+  await panel(page).getByRole('button', { name: 'Show controls' }).tap();
+  await openTab(page, 'Fabric');
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
   await button('Compare fabrics').tap();
   await expect(panel(page)).toHaveAttribute('collapsed', '');
@@ -98,13 +100,71 @@ test('comparing folds the sheet, so both garments show, and keeps the right one 
   await expect(page).not.toHaveURL(/compare/);
 });
 
-test('the wind stays at hand over the folded sheet', async ({ page }) => {
-  await page.goto('./?breeze&debug');
+test('a swipe on the handle opens the sheet and folds it', async ({ page }) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'veil');
+  const handle = async () => {
+    const box = (await panel(page)
+      .getByRole('button', { name: /controls$/ })
+      .boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  const [x, y] = await handle();
+  await touchDrag(page, x, y, x, y - 120);
+  await expect(panel(page)).not.toHaveAttribute('collapsed');
+  await page.waitForTimeout(700); // the sheet's own slide
+  const [x1, y1] = await handle();
+  expect(y1).toBeLessThan(y - 100);
+  await touchDrag(page, x1, y1, x1, y1 + 120);
+  await expect(panel(page)).toHaveAttribute('collapsed', '');
+});
+
+test('folded, the sheet shows no wind controls', async ({ page }) => {
+  await page.goto('./?breeze');
   await expectEngineRunning(page, 'veil');
   await expect(panel(page)).toHaveAttribute('collapsed', '');
-  const dial = panel(page).getByRole('slider', { name: 'Wind direction' });
-  const box = (await dial.boundingBox())!;
-  await page.touchscreen.tap(box.x + 4, box.y + box.height / 2);
-  await expect(dial).toHaveAttribute('aria-valuetext', 'To the left');
-  await expect(page).toHaveURL(/wind=180/);
+  await expect(panel(page).getByRole('button', { name: 'Light', exact: true })).toBeHidden();
+  const sheet = (await panel(page).boundingBox())!;
+  expect(sheet.height).toBeLessThan(100);
+});
+
+test('a row is one line that swipes, with the picked option in view', async ({ page }) => {
+  await page.goto('./?style=tank');
+  await expectEngineRunning(page, 'veil');
+  await panel(page).getByRole('button', { name: 'Show controls' }).tap();
+  const style = panel(page).getByRole('group', { name: 'Style', exact: true });
+  const chip = (name: string) => style.getByRole('button', { name, exact: true });
+  await expect(chip('Tank')).toBeInViewport({ ratio: 1 });
+  await expect(chip('Slip')).not.toBeInViewport({ ratio: 1 });
+  expect((await chip('Tank').boundingBox())!.y).toBe((await chip('Slip').boundingBox())!.y);
+  // The end that hides more fades out.
+  await expect(style).toHaveAttribute('data-more-before');
+  await expect(style).not.toHaveAttribute('data-more-after');
+  await style.evaluate((el) => el.scrollTo({ left: 0 }));
+  await expect(style).not.toHaveAttribute('data-more-before');
+  await expect(style).toHaveAttribute('data-more-after');
+});
+
+test('the garment is framed above the open sheet, and the tabs stay put', async ({ page }) => {
+  await page.goto('./?style=maxi&display=form&debug');
+  await expectEngineRunning(page, 'veil');
+  await page.waitForTimeout(2500); // let it settle
+  await panel(page).getByRole('button', { name: 'Show controls' }).tap();
+  await page.waitForTimeout(900); // the sheet and the garment move together
+  const sheet = (await panel(page).boundingBox())!;
+  const distance = await page.evaluate(() => window.cloth!.cameraDistance());
+  // The cloth is where it is drawn: a finger on the skirt, above the sheet, still pulls it.
+  const before = await clothPositions(page);
+  const { width } = page.viewportSize()!;
+  await touchDrag(page, width / 2, sheet.y - 90, width / 2 + 100, sheet.y - 130);
+  const after = await clothPositions(page);
+  let moved = 0;
+  for (let i = 0; i < before.length; i++) moved = Math.max(moved, Math.abs(after[i] - before[i]));
+  expect(moved).toBeGreaterThan(0.05);
+  expect(await page.evaluate(() => window.cloth!.cameraDistance())).toBeCloseTo(distance, 1);
+  // Every tab leaves the sheet as tall as it was.
+  for (const tab of ['Fabric', 'Color', 'Size', 'Motion', 'Garment'] as const) {
+    await openTab(page, tab);
+    expect((await panel(page).boundingBox())!.y).toBeCloseTo(sheet.y, 0);
+  }
 });

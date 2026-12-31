@@ -1,11 +1,16 @@
 import { readCloth } from './cloth';
 import {
-  closeSettings,
+  card,
+  closeCards,
   expect,
   expectEngineRunning,
-  openSettings,
+  openMenu,
+  openShare,
+  openTab,
   panel,
+  pick,
   test,
+  topBar,
   type Page,
 } from './fixtures';
 
@@ -13,32 +18,36 @@ import {
 async function exerciseControls(page: Page, engineId: string): Promise<void> {
   await expectEngineRunning(page, engineId);
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await openTab(page, 'Garment');
   for (const style of ['Long V', 'Babydoll', 'Maxi', 'Chemise', 'Tank', 'Slip'])
     await button(style).click();
+  await openTab(page, 'Fabric');
   for (const fabric of ['Lace trim', 'Chiffon', 'Modal', 'Cotton', 'Lace', 'Velvet', 'Satin'])
     await button(fabric).click();
   for (const print of ['Dots', 'Stripes', 'Gingham', 'Floral', 'Leopard', 'Plain']) {
     await button(print).click();
     await expect(button(print)).toHaveAttribute('aria-pressed', 'true');
   }
+  await openTab(page, 'Color');
   for (const color of ['Blush', 'Champagne', 'Sage', 'Dusty blue', 'Wine', 'Midnight', 'Ivory']) {
     await button(color).click();
     await expect(button(color)).toHaveAttribute('aria-pressed', 'true');
   }
-  await button('Dress form').click();
+  await pick(page, 'Garment', 'Dress form');
   await expectEngineRunning(page, engineId);
+  await openTab(page, 'Size');
   for (const size of ['XL', 'XS', 'S']) {
     await button(size).click();
     await expect(button(size)).toHaveAttribute('aria-pressed', 'true');
     await expectEngineRunning(page, engineId);
   }
-  for (const toggle of ['Spin', 'Breeze']) {
-    await button(toggle).click();
-    await expect(button(toggle)).toHaveAttribute('aria-pressed', 'true');
-    await button(toggle).click();
-    await expect(button(toggle)).toHaveAttribute('aria-pressed', 'false');
+  await openTab(page, 'Motion');
+  for (const option of ['Strong', 'Back', 'Left', 'Light', 'Off', 'Orbit', 'Fixed']) {
+    await button(option).click();
+    await expect(button(option)).toHaveAttribute('aria-pressed', 'true');
   }
   await button('Reset cloth').click();
+  await openTab(page, 'Garment');
   await button('Hanger').click();
   await expectEngineRunning(page, engineId);
 }
@@ -56,9 +65,9 @@ test('every control works on NeDO', async ({ page }) => {
 test('every control works on Jolt', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
-  await openSettings(page);
-  await panel(page).getByRole('radio', { name: /Jolt/ }).check();
-  await closeSettings(page);
+  await openMenu(page);
+  await card(page, 'menu').getByRole('radio', { name: /Jolt/ }).check();
+  await closeCards(page);
   await exerciseControls(page, 'jolt');
 });
 
@@ -118,14 +127,14 @@ test('the theme setting switches to dark and back to the system, and the choice 
   await expectEngineRunning(page, 'veil');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'light');
-  await openSettings(page);
-  const theme = (name: string) => panel(page).getByRole('button', { name, exact: true });
+  await openMenu(page);
+  const theme = (name: string) => card(page, 'menu').getByRole('button', { name, exact: true });
   await theme('Dark').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expectEngineRunning(page, 'veil');
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await openSettings(page);
+  await openMenu(page);
   await expect(theme('Dark')).toHaveAttribute('aria-pressed', 'true');
   await theme('System').click(); // light here
   await expect(html).toHaveAttribute('data-theme', 'light');
@@ -163,26 +172,73 @@ test('a control pressed from the keyboard keeps focus while the stage reloads', 
 test('the panel folds to its header and back', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
+  await openTab(page, 'Fabric');
   await panel(page).getByRole('button', { name: 'Hide controls' }).click();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
+  await expect(panel(page).getByRole('tab', { name: 'Fabric' })).toBeHidden();
+  await expect(panel(page).getByRole('heading')).toBeVisible();
   await panel(page).getByRole('button', { name: 'Show controls' }).click();
   await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
 });
 
-test('the settings gear swaps the panel and keyboard focus follows', async ({ page }) => {
+test('the panel is titled by the garment, and names what it is made in', async ({ page }) => {
+  await page.goto('./?style=maxi&print=dots&color=wine&size=m');
+  await expectEngineRunning(page, 'veil');
+  await expect(topBar(page).getByRole('heading', { level: 1 })).toHaveText('Cloth');
+  await expect(panel(page).getByRole('heading')).toHaveText('Maxi nightgown');
+  await expect(panel(page).locator('.subtitle')).toHaveText('Satin, dots, wine, size M');
+  await pick(page, 'Garment', 'Hoodie');
+  await expect(panel(page).getByRole('heading')).toHaveText('Hoodie');
+});
+
+test('the tabs work from the keyboard, one stop in the tab order', async ({ page }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
-  // The engine stays named without opening the settings.
-  await expect(panel(page).locator('h1')).toHaveText('Cloth');
-  await expect(panel(page).locator('.subtitle')).toHaveText('Slip · Satin · Veil');
-  const gear = panel(page).getByRole('button', { name: 'Settings', exact: true });
-  await gear.focus();
+  const tab = (name: string) => panel(page).getByRole('tab', { name, exact: true });
+  const rows = panel(page).getByRole('tabpanel');
+  await expect(rows).toHaveAccessibleName('Garment');
+  await tab('Garment').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Fabric')).toBeFocused();
+  await expect(tab('Fabric')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('Garment')).toHaveAttribute('aria-selected', 'false');
+  await expect(rows).toHaveAccessibleName('Fabric');
+  await page.keyboard.press('End');
+  await expect(tab('Motion')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Garment')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab('Motion')).toBeFocused();
+  // The next stop is the tab's content, not another tab.
+  await page.keyboard.press('Tab');
+  await expect(panel(page).getByRole('button', { name: 'Still', exact: true })).toBeFocused();
+});
+
+test('the menu opens from the keyboard, and gives focus back when it or its dialog closes', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await expectEngineRunning(page, 'veil');
+  const menu = topBar(page).getByRole('button', { name: 'Menu', exact: true });
+  await menu.focus();
   await page.keyboard.press('Enter');
-  const back = panel(page).getByRole('button', { name: 'Back to the garment' });
-  await expect(back).toBeFocused();
-  await expect(panel(page).getByRole('radio', { name: /Veil/ })).toBeChecked();
-  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeHidden();
-  await page.keyboard.press('Enter');
-  await expect(gear).toBeFocused();
-  await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
+  await expect(card(page, 'menu').getByRole('radio', { name: /Veil/ })).toBeChecked();
+  // NeDO's license is next to it.
+  await expect(card(page, 'menu')).toContainText('non-commercial research use only');
+  await page.keyboard.press('Escape');
+  await expect(card(page, 'menu')).toBeHidden();
+  await expect(menu).toBeFocused();
+  await openMenu(page);
+  await card(page, 'menu').getByRole('button', { name: 'Credits and licenses' }).click();
+  const dialog = topBar(page).getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
+  // Opening one card closes the other; so does pressing the stage.
+  await openMenu(page);
+  await openShare(page);
+  await expect(card(page, 'menu')).toBeHidden();
+  await page.mouse.click(120, 700);
+  await expect(card(page, 'share')).toBeHidden();
 });

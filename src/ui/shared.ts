@@ -11,6 +11,81 @@ export const PHONE_MEDIA = unsafeCSS(`@media ${PHONE_QUERY}`);
 export const isPhone = (): boolean => window.matchMedia(PHONE_QUERY).matches;
 
 /**
+ * A row of choices: chips or swatches (`.line`) under their `.label`, wrapping. With the `row`
+ * attribute, on phones it is a single line with the label at its left that swipes sideways, and
+ * whichever ends hide more fade out (see `markMore`).
+ */
+export const rowStyles = css`
+  :host {
+    display: block;
+  }
+  .line {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  ${PHONE_MEDIA} {
+    :host([row]) {
+      display: grid;
+      grid-template-columns: var(--row-label) minmax(0, 1fr);
+      align-items: center;
+    }
+    :host([row]) .label {
+      margin: 0;
+    }
+    :host([row]) .line {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      /* Room for the focus and picked rings, which a scrolling box would cut. */
+      padding: var(--sp-1);
+      margin: calc(-1 * var(--sp-1));
+      /* A host whose rows reach the screen's edge says how far that is. */
+      margin-right: calc(-1 * max(var(--sp-1), var(--row-bleed, 0px)));
+      --before: 0px;
+      --after: 0px;
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--before),
+        #000 calc(100% - var(--after)),
+        transparent
+      );
+    }
+    :host([row]) .line[data-more-before] {
+      --before: var(--row-fade);
+    }
+    :host([row]) .line[data-more-after] {
+      --after: var(--row-fade);
+    }
+    /* A note under the row lines up with its choices. */
+    :host([row]) .note {
+      grid-column: 2;
+    }
+  }
+`;
+
+/**
+ * Marks which ends of a sideways-scrolling `line` hide more choices (`data-more-before`,
+ * `data-more-after`), for `rowStyles` to fade them. Call it when it scrolls, resizes or changes.
+ */
+export function markMore(line: HTMLElement): void {
+  const hidden = line.scrollWidth - line.clientWidth;
+  // A pixel of slack: scroll positions are fractional on some screens.
+  line.toggleAttribute('data-more-before', line.scrollLeft > 1);
+  line.toggleAttribute('data-more-after', hidden - line.scrollLeft > 1);
+}
+
+/** Scrolls a `line` that overflows so `item` sits in its middle; does nothing in one that wraps. */
+export function bringIntoView(line: HTMLElement, item: HTMLElement, smooth: boolean): void {
+  if (line.scrollWidth <= line.clientWidth) return;
+  const left = item.offsetLeft - (line.clientWidth - item.offsetWidth) / 2;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  line.scrollTo({ left, behavior: smooth && !reduced ? 'smooth' : 'instant' });
+}
+
+/**
  * Styles shared by the UI components (each has its own shadow DOM). They only use tokens from
  * src/tokens.css, so both themes and reduced motion apply without any component knowing.
  */
@@ -33,6 +108,12 @@ export const sharedStyles = css`
     width: var(--icon-size);
     height: var(--icon-size);
     flex: none;
+  }
+  /* The name of a row of choices (chips, swatches, engines). */
+  .label {
+    margin-bottom: var(--sp-1);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
   }
   /* Pill button: secondary actions (reset, spin). */
   .btn {
@@ -62,7 +143,11 @@ export const sharedStyles = css`
     border-color: var(--ink);
     color: var(--on-ink);
   }
-  /* Round icon-only button (theme, collapse, close). */
+  .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  /* Round icon-only button (share, menu, shuffle, fold, close). */
   .icon-btn {
     display: inline-grid;
     place-items: center;

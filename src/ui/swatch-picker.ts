@@ -1,4 +1,4 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, type PropertyValues } from 'lit';
 import { msg, updateWhenLocaleChanges } from '@lit/localize';
 import {
   colorHex,
@@ -8,13 +8,14 @@ import {
   type FabricColor,
 } from '../fabrics';
 import { colorLabel } from './labels';
-import { sharedStyles } from './shared';
+import { bringIntoView, markMore, rowStyles, sharedStyles } from './shared';
 
 /**
  * The color swatches, with the picked color's name next to the label. The last swatch is a color
  * wheel that opens the browser's color picker for any color; the garment follows while dragging.
  *
- * Properties: `label`, `colors`, `value` (a swatch id or a custom `#rrggbb`).
+ * Properties: `label`, `colors`, `value` (a swatch id or a custom `#rrggbb`). With the `row`
+ * attribute it is one swipeable line on phones (`rowStyles`).
  * Events: `pick` (`CustomEvent<ColorChoice>`; not fired for the current one).
  */
 export class SwatchPicker extends LitElement {
@@ -44,7 +45,12 @@ export class SwatchPicker extends LitElement {
     return html`<div class="label" id="label">
         ${this.label}<span class="picked">${picked}</span>
       </div>
-      <div class="swatches" role="group" aria-labelledby="label">
+      <div
+        class="line swatches"
+        role="group"
+        aria-labelledby="label"
+        @scroll=${(e: Event) => markMore(e.currentTarget as HTMLElement)}
+      >
         ${this.colors.map(
           (c) =>
             html`<button
@@ -74,6 +80,32 @@ export class SwatchPicker extends LitElement {
       </div>`;
   }
 
+  /** Follows the width, so the fading ends stay right. */
+  readonly #resize = new ResizeObserver(() => this.#reveal(false));
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#resize.observe(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#resize.disconnect();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('value') || changed.has('colors')) this.#reveal(true);
+  }
+
+  /** Brings the picked swatch into view in a row that scrolls. */
+  #reveal(smooth: boolean): void {
+    const row = this.renderRoot.querySelector<HTMLElement>('.swatches');
+    if (!row) return;
+    const picked = row.querySelector<HTMLElement>('[aria-pressed="true"], [data-picked]');
+    if (picked) bringIntoView(row, picked, smooth);
+    markMore(row);
+  }
+
   #pickCustom = (e: Event): void => {
     const color = parseCustomColor((e.target as HTMLInputElement).value);
     if (color) this.#pick(color);
@@ -86,32 +118,21 @@ export class SwatchPicker extends LitElement {
 
   static override styles = [
     sharedStyles,
+    rowStyles,
     css`
-      :host {
-        display: block;
-      }
       .label {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
-        margin-bottom: var(--sp-2);
-        color: var(--text-faint);
-        font-size: var(--fs-xs);
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
       }
       .picked {
-        color: var(--text-muted);
-        font-weight: 400;
-        letter-spacing: 0;
-        text-transform: none;
+        color: var(--text);
       }
       .swatches {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--sp-2);
+        gap: var(--sp-3);
       }
       .swatch {
+        flex: none;
         width: var(--swatch-size);
         height: var(--swatch-size);
         padding: 0;

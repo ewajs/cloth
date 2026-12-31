@@ -32,7 +32,7 @@ import { dropsIn, GUST_DELAY_S, HINT_DELAY_MS, playsOpening } from './opening';
 import { log, setDebugLogging } from './log';
 import { Breeze } from './scene/breeze';
 import { FormMotion, type MotionId } from './scene/formMotion';
-import { COMPARE_OFFSET, compareView } from './scene/compareView';
+import { COMPARE_OFFSET, compareView, viewWindow, type Framing } from './scene/compareView';
 import {
   createDisplays,
   DISPLAY_ORDER,
@@ -73,18 +73,34 @@ import {
   type AppState,
   type StateOptions,
 } from './state';
+import type { ClothPanel } from './ui/cloth-panel';
+import type { TopBar } from './ui/top-bar';
+import type { WindChoice } from './ui/wind-levels';
 import './ui/cloth-panel';
 import './ui/stage-overlay';
+import './ui/top-bar';
 import { tween } from './ui/motion';
 import { isPhone } from './ui/shared';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
+const topBar = document.querySelector('top-bar')!;
 const panel = document.querySelector('cloth-panel')!;
 const overlay = document.querySelector('stage-overlay')!;
 
+/** What to show a garment on when it is asked to move: the form it is on already, or the dress form. */
+function displayToMove(current: DisplayId): DisplayId {
+  return isForm(current) ? current : 'form';
+}
+
+/** What the top bar and the panel both show. */
+function tellBoth(patch: Partial<ClothPanel> & Partial<TopBar>): void {
+  Object.assign(topBar, patch);
+  Object.assign(panel, patch);
+}
+
 /**
- * One turn of the Spin button, seconds, at any frame rate (the speed it had on a 120 Hz display
+ * One turn of the orbiting camera, seconds, at any frame rate (the speed it had on a 120 Hz display
  * when OrbitControls still turned a fixed angle per frame).
  */
 const SPIN_SECONDS_PER_TURN = 20;
@@ -101,7 +117,7 @@ const MIN_DISTANCE = 0.45;
 const MAX_TARGET_RADIUS = 1.2;
 /** Height of each engine's name tag when comparing, meters: above the hanger and the form. */
 const TAG_HEIGHT = 1.9;
-/** How long the Copy link button says the link was copied, ms. */
+/** How long Copy link says the link was copied, ms. */
 const LINK_COPIED_MS = 1800;
 /** Least time between URL updates, ms (Safari throws after about 100 in 10 s). */
 const URL_WRITE_INTERVAL_MS = 150;
@@ -121,16 +137,16 @@ const FALLBACK = 'jolt';
  */
 const FRAME_DELAY_PARAM = 'frameDelay';
 
-/** Puts the page title, canvas label and panel in the current locale. */
+/** Puts the page title, canvas label and menu in the current locale. */
 function localizeDocument(): void {
   document.title = msg('Cloth: garments on switchable cloth engines');
   canvas.ariaLabel = msg('3D cloth showcase');
-  panel.locale = getLocale();
+  topBar.locale = getLocale();
 }
 
 async function main(): Promise<void> {
   const debug = isDebug(location.search);
-  /** Only the garment and its studio, for an iframe (see `embed.ts`): the page's CSS hides the panel. */
+  /** Only the garment and its studio, for an iframe (see `embed.ts`): the page's CSS hides the controls. */
   const embed = isEmbed(location.search);
   document.documentElement.toggleAttribute('data-embed', embed);
   overlay.quiet = embed;
@@ -149,7 +165,7 @@ async function main(): Promise<void> {
   const webglOnly = session.getItem(WEBGL_ONLY_KEY) === '1';
   // Before the renderer starts, so the page and panel never flash the other theme.
   const theme = new ThemeController();
-  panel.themePreference = theme.preference;
+  topBar.themePreference = theme.preference;
   await initLocale();
   localizeDocument();
 
@@ -279,8 +295,8 @@ async function main(): Promise<void> {
   showcase.setFit(state.fit);
   /** When comparing engines: the second stage, on the right, running the other engine. */
   let partner: Showcase | null = null;
-  /** How far the image is shifted left of center, as a fraction of the width (see `setViewShift`). */
-  let viewShift = 0;
+  /** How the image sits on the screen, beside the panel and above the phone's sheet. */
+  let framing: Framing = { shift: 0, sheet: 0 };
   const showcases = (): readonly Showcase[] => (partner ? [showcase, partner] : [showcase]);
   /**
    * The supported engine to compare `engine` with: `versus` (the state's) if it is another one that
@@ -318,7 +334,7 @@ async function main(): Promise<void> {
   const sideBySide = (): boolean => partner !== null || twinSize(state) !== null;
   /**
    * The clip being recorded: the camera turns once around the stage while it runs, so orbiting by
-   * hand is off. `wasSpinning` is what Spin goes back to afterwards (a press during the clip
+   * hand is off. `wasSpinning` is what the orbiting camera goes back to afterwards (a press during the clip
    * changes it).
    */
   /**
@@ -359,10 +375,10 @@ async function main(): Promise<void> {
     .addScaledVector(CAMERA_DIRECTION, firstDisplay.distance);
   controls.update();
 
-  panel.engines = ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) }));
-  panel.canCompare = ENGINES.filter((f) => f.isSupported(ctx)).length > 1;
+  tellBoth({ engines: ENGINES.map((f) => ({ info: f.info, supported: f.isSupported(ctx) })) });
+  topBar.canCompare = ENGINES.filter((f) => f.isSupported(ctx)).length > 1;
 
-  /** Mirrors the state in the panel and the URL (without adding history entries). */
+  /** Mirrors the state in the controls and the URL (without adding history entries). */
   function show(s: AppState): void {
     panel.garment = s.garment;
     const offered = garmentById(s.garment).displays;
@@ -378,9 +394,11 @@ async function main(): Promise<void> {
     panel.robe = s.robe;
     panel.print = s.print;
     panel.color = s.color;
-    panel.compare = s.compare;
-    panel.versusId =
-      s.compare === 'engines' ? (otherEngine(factoryOf(s), s.versus)?.info.id ?? null) : null;
+    tellBoth({
+      compare: s.compare,
+      versusId:
+        s.compare === 'engines' ? (otherEngine(factoryOf(s), s.versus)?.info.id ?? null) : null,
+    });
     panel.versusFabric = s.versusFabric;
     panel.breezing = s.breeze;
     panel.wind = s.wind;
@@ -467,7 +485,7 @@ async function main(): Promise<void> {
       easeView(displayOf(state));
     }
     const starting = partner;
-    panel.loading = true;
+    tellBoth({ loading: true });
     overlay.loading = other.info.name;
     overlay.tags = [];
     try {
@@ -478,7 +496,7 @@ async function main(): Promise<void> {
       status.textContent = msg(str`Could not start ${other.info.name} to compare.`);
       stopPartner();
     } finally {
-      panel.loading = false;
+      tellBoth({ loading: false });
       overlay.loading = null;
       showTags();
     }
@@ -539,8 +557,8 @@ async function main(): Promise<void> {
   async function load(factory: EngineFactory): Promise<boolean> {
     engineStarting = factory;
     grabber.cancel();
-    panel.engineId = factory.info.id;
-    panel.loading = true;
+    tellBoth({ engineId: factory.info.id });
+    tellBoth({ loading: true });
     overlay.loading = factory.info.name;
     resolution.reset();
     slowGuard.reset();
@@ -560,7 +578,7 @@ async function main(): Promise<void> {
       return false;
     } finally {
       engineStarting = null;
-      panel.loading = false;
+      tellBoth({ loading: false });
       overlay.loading = null;
       // Whichever engine runs now (the one asked for, or the one before it): an embed names its
       // license.
@@ -582,7 +600,7 @@ async function main(): Promise<void> {
       null;
     state = { ...state, engine: fallback?.info.id ?? null };
     show(state);
-    panel.engineId = fallback?.info.id ?? null;
+    tellBoth({ engineId: fallback?.info.id ?? null });
     if (!fallback) {
       status.textContent = msg(str`Could not start ${failed.info.name} on this device.`);
       return;
@@ -593,7 +611,7 @@ async function main(): Promise<void> {
     if (running) return;
     log.warn('engine', `falling back to ${fallback.info.name}`);
     if (!(await load(fallback))) {
-      panel.engineId = null;
+      tellBoth({ engineId: null });
       status.textContent = msg(
         str`Could not start ${failed.info.name} or ${fallback.info.name} on this device.`,
       );
@@ -614,7 +632,7 @@ async function main(): Promise<void> {
       toDistance = view.distance;
       toShift = view.shift;
     }
-    const fromShift = viewShift;
+    const fromShift = framing.shift;
     controls.maxDistance = Math.max(MAX_DISTANCE, toDistance * 1.3);
     const offset = studio.camera.position.clone().sub(from);
     const fromDistance = offset.length();
@@ -623,7 +641,7 @@ async function main(): Promise<void> {
       controls.target.lerpVectors(from, to, t);
       const distance = fromDistance + (toDistance - fromDistance) * t;
       studio.camera.position.copy(controls.target).addScaledVector(offset, distance);
-      setViewShift(fromShift + (toShift - fromShift) * t);
+      frame({ shift: fromShift + (toShift - fromShift) * t });
     });
   }
 
@@ -638,15 +656,13 @@ async function main(): Promise<void> {
     studio.camera.aspect = window.innerWidth / window.innerHeight;
     studio.camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    if (!sideBySide()) {
-      if (viewShift !== 0) setViewShift(viewShift);
-      return;
-    }
+    frame({ sheet: sheetCoverage() });
+    if (!sideBySide()) return;
     const view = comparedView(displayOf(state));
     controls.maxDistance = Math.max(MAX_DISTANCE, view.distance * 1.3);
     const offset = studio.camera.position.clone().sub(controls.target);
     studio.camera.position.copy(controls.target).addScaledVector(offset.normalize(), view.distance);
-    setViewShift(view.shift);
+    frame({ shift: view.shift });
   });
 
   /**
@@ -659,16 +675,42 @@ async function main(): Promise<void> {
   }
 
   /**
-   * Shifts the rendered image left by `shift` of the screen's width, without moving the camera,
-   * so what the camera looks at centers in the space beside the panel.
+   * Share of the screen's height the phone's open sheet covers, which the garment is framed above:
+   * none while it is folded, nor for a clip, which records the picture as it is without a sheet.
    */
-  function setViewShift(shift: number): void {
-    viewShift = shift;
+  function sheetCoverage(): number {
+    return embed || panel.recording !== null ? 0 : panel.sheetHeight / window.innerHeight;
+  }
+
+  /**
+   * Moves the rendered image to its place on the screen, through the lens: the camera, and so the
+   * visitor's own orbit and zoom, stay as they are (see `viewWindow`).
+   */
+  function frame(patch: Partial<Framing>): void {
+    framing = { ...framing, ...patch };
     const width = window.innerWidth;
     const height = window.innerHeight;
-    if (shift === 0) studio.camera.clearViewOffset();
-    else studio.camera.setViewOffset(width, height, shift * width, 0, width, height);
+    if (framing.shift === 0 && framing.sheet === 0) studio.camera.clearViewOffset();
+    else studio.camera.setViewOffset(width, height, ...viewWindow(width, height, framing));
   }
+
+  /** Counts the sheet's moves, so one that starts mid-way takes over from the one before. */
+  let sheetMoves = 0;
+  /** Moves the garment up as the phone's sheet opens under it, and back as it folds. */
+  function fitSheet(): void {
+    const from = framing.sheet;
+    const to = sheetCoverage();
+    if (from === to) return;
+    const move = ++sheetMoves;
+    if (panel.recording !== null) {
+      frame({ sheet: to }); // at once: a clip ends on the picture it starts on
+      return;
+    }
+    void tween(from, to, (sheet) => {
+      if (move === sheetMoves) frame({ sheet });
+    });
+  }
+  panel.addEventListener('fold', fitSheet);
 
   /**
    * Moves both stages to a new display (or size). If the new display's engine can't even be
@@ -677,12 +719,12 @@ async function main(): Promise<void> {
   async function setDisplay(display: Display, prev: AppState): Promise<void> {
     grabber.cancel();
     arrange(); // eases to `display` (the state's), and slides when a twin comes or goes
-    panel.loading = true;
+    tellBoth({ loading: true });
     const [mine, theirs] = await Promise.allSettled([
       showcase.setDisplay(display, twinOf(state), lookOf(state)),
       partner?.setDisplay(displayOf(state, partnerDisplaysFor), undefined, lookOf(state)),
     ]);
-    panel.loading = false;
+    tellBoth({ loading: false });
     if (theirs.status === 'rejected') {
       log.error('engine', 'could not set up the compared cloth on this display', theirs.reason);
       stopPartner();
@@ -817,7 +859,7 @@ async function main(): Promise<void> {
     void apply(next);
   };
   const detail = <T>(e: Event): T => (e as CustomEvent<T>).detail;
-  panel.addEventListener('engine-change', (e) => {
+  topBar.addEventListener('engine-change', (e) => {
     setSlowNotice(null);
     change({ engine: detail(e) });
   });
@@ -850,10 +892,13 @@ async function main(): Promise<void> {
   // Picking a print or a color asks to see it, and the fit map would hide it: it goes off.
   panel.addEventListener('print-change', (e) => change({ print: detail(e), fit: false }));
   panel.addEventListener('color-change', (e) => change({ color: detail(e), fit: false }));
-  panel.addEventListener('compare-toggle', () =>
-    change({ compare: state.compare === 'engines' ? null : 'engines' }),
-  );
-  panel.addEventListener('versus-change', (e) => change({ versus: detail(e) }));
+  // The menu compares engines; the phone's folded sheet changes the other one, or stops.
+  for (const from of [topBar, panel]) {
+    from.addEventListener('compare-toggle', () =>
+      change({ compare: state.compare === 'engines' ? null : 'engines' }),
+    );
+    from.addEventListener('versus-change', (e) => change({ versus: detail(e) }));
+  }
   panel.addEventListener('compare-sizes-toggle', () =>
     change({ compare: state.compare === 'sizes' ? null : 'sizes' }),
   );
@@ -867,21 +912,17 @@ async function main(): Promise<void> {
     change(state.fit ? { fit: false } : { fit: true, display: 'form', motion: null }),
   );
   // Only a form moves, so asking for it from the hanger brings the form (and the fit map goes off).
-  panel.addEventListener('motion-toggle', (e) => {
-    const motion = detail<MotionId>(e);
-    change(
-      state.motion === motion
-        ? { motion: null }
-        : { motion, fit: false, display: isForm(state.display) ? state.display : 'form' },
-    );
+  panel.addEventListener('motion-change', (e) => {
+    const motion = detail<MotionId | null>(e);
+    change(motion ? { motion, fit: false, display: displayToMove(state.display) } : { motion });
   });
-  /** Copies `text` and says how it went on the panel's `status` button for a moment. */
+  /** Copies `text` and says how it went on the Share card's `status` button for a moment. */
   const copyTimers = { linkStatus: 0, embedStatus: 0 };
   function copyAndSay(text: string, status: keyof typeof copyTimers): void {
     const said = (how: 'copied' | 'failed') => {
-      panel[status] = how;
+      topBar[status] = how;
       clearTimeout(copyTimers[status]);
-      copyTimers[status] = window.setTimeout(() => (panel[status] = 'idle'), LINK_COPIED_MS);
+      copyTimers[status] = window.setTimeout(() => (topBar[status] = 'idle'), LINK_COPIED_MS);
     };
     copyText(text).then(
       () => said('copied'),
@@ -897,10 +938,10 @@ async function main(): Promise<void> {
   }
   // From the state, not location.href: the URL may still be waiting for its turn (writeUrl).
   const here = `${location.origin}${location.pathname}`;
-  panel.addEventListener('copy-link', () =>
+  topBar.addEventListener('copy-link', () =>
     copyAndSay(`${here}${stateToSearch(state, options)}`, 'linkStatus'),
   );
-  panel.addEventListener('copy-embed', () =>
+  topBar.addEventListener('copy-embed', () =>
     copyAndSay(
       embedCode(
         `${here}${stateToSearch(embedState(state), options, false, true)}`,
@@ -912,27 +953,27 @@ async function main(): Promise<void> {
     ),
   );
   let photoRequested = false;
-  panel.addEventListener('save-photo', () => (photoRequested = true));
+  topBar.addEventListener('save-photo', () => (photoRequested = true));
   const clipType = clipMimeType();
-  panel.canRecord = clipType !== null;
+  topBar.canRecord = clipType !== null;
   let clipRequested = false;
-  panel.addEventListener('record-clip', () => (clipRequested = clip === null && clipLead === null));
+  topBar.addEventListener(
+    'record-clip',
+    () => (clipRequested = clip === null && clipLead === null),
+  );
   // A random look; the fit map would hide it, so it goes off.
   panel.addEventListener('shuffle', () => change({ ...shuffleLook(state), fit: false }));
   // The wind touches neither the garment nor the camera, so it never waits for a load or a clip,
   // and a held cloth stays held.
-  const blow = (patch: Partial<Pick<AppState, 'breeze' | 'wind'>>): void => {
-    state = { ...state, ...patch };
+  panel.addEventListener('wind-change', (e) => {
+    const { on, wind } = detail<WindChoice>(e);
+    state = { ...state, breeze: on, wind };
     show(state);
-  };
-  panel.addEventListener('wind-change', (e) => blow({ wind: detail(e) }));
-  panel.addEventListener('breeze-toggle', () => {
-    blow({ breeze: !state.breeze });
-    log.debug('state', `breeze: ${state.breeze ? 'on' : 'off'}`);
+    log.debug('state', `wind: ${on ? wind.strength : 'off'}`);
   });
   panel.addEventListener('spin-toggle', () => {
     if (clip) {
-      // The clip owns the camera; Spin takes effect when it ends.
+      // The clip owns the camera; Orbit takes effect when it ends.
       clip.wasSpinning = !clip.wasSpinning;
       panel.spinning = clip.wasSpinning;
       return;
@@ -941,11 +982,11 @@ async function main(): Promise<void> {
     controls.autoRotateSpeed = SPIN_SPEED;
     panel.spinning = controls.autoRotate;
   });
-  panel.addEventListener('theme-change', (e) => {
+  topBar.addEventListener('theme-change', (e) => {
     theme.setPreference(detail(e));
-    panel.themePreference = theme.preference;
+    topBar.themePreference = theme.preference;
   });
-  panel.addEventListener('locale-change', (e) => {
+  topBar.addEventListener('locale-change', (e) => {
     void setLocale(detail(e), true).then(() => {
       localizeDocument();
       showSlowNotice();
@@ -1067,11 +1108,13 @@ async function main(): Promise<void> {
   timer.connect(document);
   const fps = { frames: 0, elapsed: 0 };
   /**
-   * Renders one frame at photo resolution and downloads it, then puts the resolution back and
+   * Renders one frame at photo resolution and downloads it, then puts everything back and
    * renders again in the same task, so the visitor never sees a cleared canvas.
    */
   function takePhoto(): void {
     const ratio = renderer.getPixelRatio();
+    const { sheet } = framing;
+    frame({ sheet: 0 }); // the picture the sheet was in front of, not the one squeezed above it
     renderer.setPixelRatio(PHOTO_PIXEL_RATIO);
     renderer.render(studio.scene, studio.camera);
     const name = photoFileName(state);
@@ -1083,6 +1126,7 @@ async function main(): Promise<void> {
       (err: unknown) => log.error('share', 'could not save the photo', err),
     );
     renderer.setPixelRatio(ratio);
+    frame({ sheet });
     renderer.render(studio.scene, studio.camera);
   }
 
@@ -1108,14 +1152,15 @@ async function main(): Promise<void> {
       clip = { recorder, elapsed: -fade, fade, wasSpinning: controls.autoRotate };
     } catch (err) {
       log.error('share', 'could not start recording', err);
-      panel.recording = null;
+      tellBoth({ recording: null });
+      fitSheet();
       return;
     }
     // The clip drives the camera: no auto-rotate (its speed depends on the frame rate) and no
     // orbiting by hand until it is done. Pulling the cloth still works.
     controls.autoRotate = false;
     controls.enabled = false;
-    panel.recording = CLIP_SECONDS;
+    tellBoth({ recording: CLIP_SECONDS });
     log.debug('share', `recording a clip (${mimeType})`);
   }
 
@@ -1127,7 +1172,7 @@ async function main(): Promise<void> {
     orbitOffset.subVectors(studio.camera.position, controls.target);
     orbitOffset.applyAxisAngle(up, clipTurn(clip.elapsed) - before);
     studio.camera.position.copy(controls.target).add(orbitOffset);
-    panel.recording = Math.max(1, Math.ceil(CLIP_SECONDS - Math.max(0, clip.elapsed)));
+    tellBoth({ recording: Math.max(1, Math.ceil(CLIP_SECONDS - Math.max(0, clip.elapsed))) });
   }
 
   /** Records the frame just rendered; after a full turn, saves the clip. */
@@ -1143,7 +1188,8 @@ async function main(): Promise<void> {
     controls.enabled = !grabber.dragging;
     controls.autoRotate = wasSpinning;
     controls.autoRotateSpeed = SPIN_SPEED;
-    panel.recording = null;
+    tellBoth({ recording: null });
+    fitSheet();
     const name = photoFileName(state, clipExtension(mimeType));
     recorder.stop().then(
       (video) => {
@@ -1223,7 +1269,7 @@ async function main(): Promise<void> {
       s.step(dt, wind, air);
     }
     turnForClip(dt);
-    // With the frame time, auto-rotate (Spin) turns at the same speed whatever the frame rate.
+    // With the frame time, auto-rotate (the Orbit camera) turns at the same speed whatever the frame rate.
     controls.update(dt);
     faceCamera();
     if (overlay.tags.length > 0) overlay.placeTags(tagPoints());
@@ -1234,7 +1280,7 @@ async function main(): Promise<void> {
       // A standing form is recorded at once; one in motion first settles into the clip's pace.
       clipLead = formMotion.moving ? CLIP_LEAD_SECONDS : 0;
       clipFades = formMotion.moving;
-      panel.recording = CLIP_SECONDS;
+      tellBoth({ recording: CLIP_SECONDS });
     }
     if (clipLead !== null && clipType && formMotion.steady) {
       clipLead -= dt;
@@ -1251,8 +1297,8 @@ async function main(): Promise<void> {
     fps.frames++;
     fps.elapsed += dt;
     if (fps.elapsed >= READOUT_INTERVAL) {
-      panel.fps = Math.round(fps.frames / fps.elapsed);
-      diagnostics?.update(panel.fps, backend, resolution.ratio, showcase.snapshot());
+      topBar.fps = Math.round(fps.frames / fps.elapsed);
+      diagnostics?.update(topBar.fps, backend, resolution.ratio, showcase.snapshot());
       fps.frames = 0;
       fps.elapsed = 0;
     }
@@ -1262,7 +1308,7 @@ async function main(): Promise<void> {
 main().catch((err: unknown) => {
   log.error('app', 'could not start the 3D view', err);
   // Without a 3D view the controls do nothing (and their lists were never filled), so hide them.
-  panel.hidden = true;
+  tellBoth({ hidden: true });
   status.textContent = msg(
     'Could not start the 3D view on this device. Try a recent Chrome, Edge or Safari.',
   );
