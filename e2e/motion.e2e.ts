@@ -11,6 +11,7 @@ import {
   type FormPose,
 } from '../src/scene/formMotion';
 import { CLIP_SECONDS } from '../src/clip';
+import { garmentById } from '../src/garments/garments';
 import { crossingEdges } from '../test/selfIntersection';
 import { maxPenetration, sampleMotion, stretch } from './cloth';
 import {
@@ -340,6 +341,9 @@ for (const [garment, query] of [
   ['babydoll', 'style=babydoll&color=wine'],
   ['skirt', 'garment=skirt&fabric=satin'],
   ['jeans', 'garment=jeans'],
+  ['tee', 'garment=tee'],
+  ['hoodie', 'garment=hoodie'],
+  ['shirt', 'garment=shirt'],
 ] as const) {
   test(`veil: the mannequin stands, sways and walks in the ${garment}, the cloth clean on it`, async ({
     page,
@@ -353,7 +357,10 @@ for (const [garment, query] of [
     const shot = (view: string) => `${MANNEQUIN_SHOTS}/${garment}-${view}.png`;
     // Built around arms held out; once the cloth has settled they come down to its sides.
     const lowering = await measure(page, 3000, shape);
-    expect((await pose(page)).limbs.armsDown, 'the arms are down').toBe(1);
+    expect((await pose(page)).limbs.armsDown, 'the arms are down').toBe(
+      garmentById(garment === 'slip' || garment === 'babydoll' ? 'nightgown' : garment).armsDown ??
+        1,
+    );
     const still = await measure(page, 2000, shape);
     await page.screenshot({ path: shot('front') });
     await toTheSide(page);
@@ -437,9 +444,38 @@ test('the mannequin is a third choice for garments it wears, kept in the link, a
   await panel(page)
     .getByRole('button', { name: /^Compare with / })
     .click();
-  // A top doesn't go on it yet.
+  // A top goes on it too, and stays on it.
+  await pick(page, 'Garment', 'Skirt');
+  await mannequin(page).click();
   await pick(page, 'Garment', 'T-shirt');
-  await expect(mannequin(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/garment=tee.*display=mannequin/);
+  await expectEngineRunning(page, 'jolt');
+});
+
+test('veil: the mannequin wears the open robe over the slip, and sways in it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const shape = await open(page, 'veil', 'display=mannequin&color=wine&robe');
+  expect(await page.evaluate(() => window.cloth!.state().robe)).not.toBeNull();
+  const lowering = await measure(page, 3000, shape);
+  expect((await pose(page)).limbs.armsDown, 'the arms are part of the way down').toBeGreaterThan(0);
+  const still = await measure(page, 2000, shape);
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/robe-front.png` });
+  await toTheSide(page);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/robe-side.png` });
+  await openTab(page, 'Motion');
+  await sway(page).click();
+  const swaying = await measure(page, 4000, shape);
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/robe-sway.png` });
+  const swayFps = await undisturbedFps(page);
+  console.log(
+    `veil mannequin robe (the slip under it): arms coming down ${line(lowering)} | still ${line(still)} | sway ${line(swaying)} | fps undisturbed: sway ${swayFps}`,
+  );
+  for (const m of [lowering, still, swaying]) {
+    expect(m.depth, 'deepest in the mannequin (mm)').toBeLessThan(10);
+    expect(m.edge, 'worst edge').toBeLessThan(2.2);
+  }
+  expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
 });
 
 test('veil: the mannequin takes the fit map, Reset, a photo and an embed', async ({ page }) => {
@@ -601,14 +637,15 @@ test('a clip recorded while the form walks loops: the legs end where they began,
 test('Walk is offered where there are legs, one motion at a time, and a new garment starts standing', async ({
   page,
 }) => {
-  // A top has no legs under it: Walk is there, off, and says why.
+  // A top's dress form has no legs under it: Walk takes it to the mannequin, which has.
   await page.goto('./?engine=jolt&garment=tee&debug');
   await expectEngineRunning(page, 'jolt');
   await openTab(page, 'Motion');
-  await expect(walk(page)).toBeDisabled();
-  await expect(walk(page)).toHaveAccessibleDescription(/no legs to walk on/);
-  await expect(panel(page).getByText('no legs to walk on')).toBeVisible();
   await expect(sway(page)).toBeEnabled();
+  await walk(page).click();
+  await expect(page).toHaveURL(/garment=tee.*display=mannequin.*motion=walk/);
+  await expectEngineRunning(page, 'jolt');
+  await expect.poll(async () => bend(await pose(page))).toBeGreaterThan(0.05);
   await page.goto('./?engine=jolt&garment=skirt&motion=walk&debug');
   await expectEngineRunning(page, 'jolt');
   await openTab(page, 'Motion');

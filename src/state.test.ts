@@ -174,6 +174,26 @@ describe('the mannequin', () => {
     expect(readState(`?garment=${TOP}&display=mannequin`, options).display).toBe('form');
   });
 
+  it('walks in any garment it wears, a top included, which its own form cannot', () => {
+    const tops: StateOptions = {
+      ...options,
+      garments: options.garments.map((g) =>
+        g.id === TOP ? { ...g, displays: [...g.displays, 'mannequin'] } : g,
+      ),
+    };
+    expect(readState(`?garment=${TOP}&display=mannequin&motion=walk`, tops)).toMatchObject({
+      display: 'mannequin',
+      motion: 'walk',
+    });
+    expect(readState(`?garment=${TOP}&display=form&motion=walk`, tops).motion).toBeNull();
+  });
+
+  it('wears the robe, standing or swaying', () => {
+    expect(readState('?display=mannequin&robe=velvet', options).robe).toBe('velvet');
+    expect(readState('?display=mannequin&robe&motion=turn', options).robe).toBe('satin');
+    expect(readState('?display=mannequin&robe&motion=walk', options).robe).toBeNull();
+  });
+
   it('keeps the fit map and comparing engines, not two garments side by side', () => {
     expect(readState('?display=mannequin&fit', options).fit).toBe(true);
     expect(readState('?display=mannequin&compare', options).compare).toBe('engines');

@@ -33,7 +33,13 @@ import {
   walkerForm,
 } from './dressForm';
 import { TRUNK, type Rig } from './formRig';
-import { createMannequin, mannequinBones, mannequinForm, mannequinJoints } from './mannequin';
+import {
+  createMannequin,
+  mannequinBones,
+  mannequinForm,
+  mannequinJoints,
+  mannequinTopFrame,
+} from './mannequin';
 
 /**
  * What a garment is shown on: the hanger, the dress form (with or without arms), the legs form, or
@@ -392,7 +398,17 @@ function mannequinDisplay(girth: number, body?: Body): Display {
           pantsFrame(girth, body),
           gradePants({ ...DEFAULT_JEANS, hemY: MANNEQUIN_HEM_Y }, girth),
         );
-      throw new Error(`${garment} is not shown on the mannequin yet`);
+      return buildTop(mannequinTopFrame(girth, body), {
+        ...gradeTop(hints?.top ?? TOPS[garment], girth),
+        layerGap: flatLayerGap(garment),
+      });
+    },
+    buildRobe: () => {
+      const cut = robeCut(girth);
+      return {
+        ...buildTop(mannequinTopFrame(girth, body), gradeTop(cut, girth)),
+        contact: cut.layerGap,
+      };
     },
   };
 }

@@ -42,30 +42,33 @@ export const GARMENTS: readonly GarmentKind[] = [
   // or on the hanger.
   {
     id: 'tee',
-    displays: ['form', 'hanger'],
+    displays: ['form', 'hanger', 'mannequin'],
     fabrics: ['jersey', 'cotton'],
     prints: PRINTS,
     styleKey: 'teeStyle',
     form: 'arms',
+    armsDown: 0.67,
   },
   // A hoodie with long sleeves, its hood lying on the back, on the form with arms. Fleece or
   // cotton jersey; plain or striped, as hoodies are.
   {
     id: 'hoodie',
-    displays: ['form', 'hanger'],
+    displays: ['form', 'hanger', 'mannequin'],
     fabrics: ['fleece', 'jersey'],
     prints: ['none', 'stripes'],
     form: 'arms',
+    armsDown: 0.4,
   },
   // A button-up shirt: collar, placket, long sleeves with cuffs and a curved shirttail hem, on the
   // form with arms, or on the hanger. Woven: cotton poplin, satin or chiffon; plain, striped or
   // gingham, as shirts are.
   {
     id: 'shirt',
-    displays: ['form', 'hanger'],
+    displays: ['form', 'hanger', 'mannequin'],
     fabrics: ['cotton', 'satin', 'chiffon'],
     prints: ['none', 'stripes', 'gingham'],
     form: 'arms',
+    armsDown: 0.67,
   },
   // Straight-leg jeans on the legs form, held up by the waistband, sized by waist and hips. Denim
   // only, plain or with a stripe; raw indigo by default, or black, a light wash or white.
