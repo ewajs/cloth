@@ -567,8 +567,34 @@ before and after; one run each of 7 s, M1 Pro, Chrome, Veil `61d6d4e`:
 The median was 120 fps in every scene, before and after, and the frame-to-frame jitter of the skirt
 and the worst edges stayed about the same (Jolt's satin slip in the strongest breeze went from 1.53
 to 1.61). In the frames looked at on Veil and Jolt the skirt rests on the pole or slides off it.
-On NeDO the maxi's hem gets past the pole and stays caught there, so NeDO isn't given the pole and
-its skirts still blow through it, as before.
+On NeDO the maxi's hem got past the pole and stayed caught there, so NeDO went without it for a day.
+
+That collider, 25 mm in radius, was too narrow: the satin maxi still showed the pole on Veil (Dec 31,
+2026), because its front hem has vertices 55 mm apart and the pole went between them. Chiffon has a
+finer mesh on Veil, which is why the table above missed it. The collider is now 43 mm and every engine
+gets it. From page load on, with the opening, default breeze, one run each of 9 s: the share of frames
+with the pole's axis through the cloth, and in brackets those where any of the pole's surface shows.
+Satin / chiffon:
+
+| Style | Veil, 25 mm | Veil, now | NeDO, no pole | NeDO, now |
+| --- | --- | --- | --- | --- |
+| Slip | 0 / 0 | 0 / 0 | 24% (36%) / 17% (28%) | 0 / 0 |
+| Long V | 0 / 0 | 0 / 0 | 52% (63%) / 77% (79%) | 0 / 0 |
+| Babydoll | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Maxi | 32% (51%) / 0 | 0 / 0 | 73% (77%) / 34% (39%) | 0 / 0 |
+| Chemise | 0 / 0 | 0 / 0 | 2% (4%) / 0 | 0 / 0 |
+| Tank | 0 / 0 | 0 / 0 | 0 (12%) / 33% (43%) | 0 / 0 |
+| Maxi, size XL | 40% (49%) / - | 0 / - | - | - |
+
+Jolt is at 0 in every style and both fabrics, and so is the maxi in the strongest breeze, standing and
+turning, on every engine (Veil's chiffon maxi turning is the table above and `motion`). On the maxi,
+the skirt rests on the pole or slides past it in the frames looked at.
+
+The satin maxi showed it on phone and desktop alike, embedded or not, with and without the opening (25-44%
+of frames in seven of eight runs, 16% in the other). Veil stayed at 120 fps; NeDO's median was 102-120
+with the pole and 104-120 without. The skirt garment has no pole: it is on the legs form, and its hem
+stays 44 cm up, far above the 9 cm rods. The Veil column was measured at 42 mm, a hair under the final
+43; the unit test asked for the last millimeter.
 
 ## By hand, in a real browser
 

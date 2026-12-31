@@ -82,25 +82,28 @@ describe("the dress form's pole", () => {
   });
 
   it.each(SIZES)(
-    'is wide enough that a usual edge of a size $label skirt resting flat on it clears the pole',
+    'is wide enough that no edge of a size $label skirt lets it through, even stretched',
     ({ girth }) => {
       const sized = createDisplays(girth).find((d) => d.id === 'form')!;
       const stand = sized.object.children.find((o) => o.name === 'stand') as THREE.Mesh;
       const drawn = (stand.geometry as THREE.CylinderGeometry).parameters.radiusTop;
+      const stretch = 1.2;
       for (const style of STYLES) {
         const { positions: p, triangles: t } = sized.buildGarment('nightgown', style.params);
-        // How far each edge below the torso reaches across, seen from above.
-        const across: number[] = [];
+        // The widest any edge below the torso reaches across, seen from above.
+        let across = 0;
         for (let i = 0; i < t.length; i += 3)
           for (let j = 0; j < 3; j++) {
             const [a, b] = [3 * t[i + j], 3 * t[i + ((j + 1) % 3)]];
             if (Math.max(p[a + 1], p[b + 1]) > pole.b[1]) continue;
-            across.push(Math.hypot(p[a] - p[b], p[a + 2] - p[b + 2]));
+            across = Math.max(across, Math.hypot(p[a] - p[b], p[a + 2] - p[b + 2]));
           }
-        if (across.length === 0) continue; // the babydoll ends above the pole
-        const median = across.sort((x, y) => x - y)[across.length >> 1];
-        const nearest = Math.sqrt(pole.radius ** 2 - (median / 2) ** 2);
-        expect(nearest, style.id).toBeGreaterThan(drawn);
+        // With both its ends on the collider, how close the middle of that edge gets to the axis.
+        const half = (across * stretch) / 2;
+        expect(pole.radius, `${style.id}: the pole fits between two vertices`).toBeGreaterThan(
+          half,
+        );
+        expect(Math.sqrt(pole.radius ** 2 - half ** 2), style.id).toBeGreaterThan(drawn);
       }
     },
   );
