@@ -1,6 +1,6 @@
 import { crossingPairs } from '../test/selfIntersection';
 import { readCloth, sampleMotion, stretch } from './cloth';
-import { expect, expectEngineRunning, panel, test } from './fixtures';
+import { expect, expectEngineRunning, pick, test } from './fixtures';
 
 // What only Veil does. The shared physics checks run on it too (physics.e2e.ts), and as the
 // default engine it is in most other specs.
@@ -23,7 +23,7 @@ test('the breeze reaches Veil as moving air and sways the slip', async ({ page }
   await page.waitForTimeout(6000);
   const still = await sampleMotion(page, 1000);
   const [x0, z0] = still.centers.at(-1)!;
-  await panel(page).getByRole('button', { name: 'Breeze', exact: true }).click();
+  await pick(page, 'Motion', 'Light');
   const windy = await sampleMotion(page, 5000);
   const sway = Math.max(...windy.centers.map(([x, z]) => Math.hypot(x - x0, z - z0)));
   console.log(`veil hanger breeze: centroid moved ${(sway * 100).toFixed(1)} cm`);

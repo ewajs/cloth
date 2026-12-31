@@ -21,12 +21,12 @@ body {
   touch-action: none;
 }
 
-/* The embed view (`?embed`, src/embed.ts): no panel, so the stage is the whole page. */
+/* The embed view (`?embed`, src/embed.ts): no panel or top bar, so the stage is the whole page. */
 :root[data-embed] {
   --stage-free: 100vw;
 }
 
-:root[data-embed] cloth-panel {
+:root[data-embed] :is(cloth-panel, top-bar) {
   display: none;
 }
 
@@ -48,10 +48,10 @@ body {
   pointer-events: none;
 }
 
-/* On phones the bottom sheet takes the bottom edge, so messages go to the top. */
+/* On phones the bottom sheet takes the bottom edge, so messages go to the top, under the bar. */
 @media (max-width: 640px) {
   #status {
-    top: calc(var(--sp-4) + env(safe-area-inset-top));
+    top: calc(var(--bar-height) + env(safe-area-inset-top));
     bottom: auto;
     left: 50%;
     max-width: calc(100vw - 2 * var(--sp-4));

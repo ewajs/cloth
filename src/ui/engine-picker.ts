@@ -114,14 +114,6 @@ export class EnginePicker extends LitElement {
       :host {
         display: block;
       }
-      .label {
-        margin-bottom: var(--sp-2);
-        color: var(--text-faint);
-        font-size: var(--fs-xs);
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
       .cards {
         display: grid;
         gap: var(--sp-2);

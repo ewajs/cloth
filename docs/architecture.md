@@ -51,9 +51,10 @@ src/
                      (how they look and why: docs/design.md)
   interaction/       pointer picking and dragging of the cloth
   tokens.css         design tokens: every color, size and duration, per theme (docs/design.md)
-  ui/                Lit components, props down and events up: <cloth-panel> (the shell) holds
-                     <engine-picker>, <chip-group>, <swatch-picker>, <credits-dialog> and
-                     <about-dialog> (both on <modal-dialog>); <stage-overlay> (loading pill, drag
+  ui/                Lit components, props down and events up: <top-bar> (brand, Share, Menu)
+                     holds <engine-picker>, <credits-dialog> and <about-dialog>;
+                     <cloth-panel> (the garment, in tabs) holds <chip-group>, <swatch-picker>
+                     and <try-on-dialog> (dialogs are on <modal-dialog>); <stage-overlay> (loading pill, drag
                      hint); <debug-overlay>; the icon helper and motion helpers (tokens)
 xliff/               es-AR.xlf: the Spanish translations (edit here)
 test/                unit test helpers (read nedo-web-sim's packaged weights)
@@ -85,7 +86,7 @@ The UI is in English (the source strings) and Buenos Aires Spanish (`es-AR`, wit
 [`@lit/localize`](https://lit.dev/docs/localization/overview/) in runtime mode as in Lux Studio.
 It starts in the stored choice (`localStorage` `cloth.locale`), else in Spanish if any of the
 browser's languages is Spanish (not only the first: Spanish is the demo's first audience), else
-English. The language setting (behind the panel's gear) switches it live.
+English. The language setting (in the menu) switches it live.
 
 - Every visible string goes through `msg()` (with `str` for interpolations). Each component calls
   `updateWhenLocaleChanges(this)` in its constructor, because without decorators there is no
@@ -96,7 +97,7 @@ English. The language setting (behind the panel's gear) switches it live.
   `npm run check` runs `i18n:check`, which fails on any missing translation.
 - The Spanish strings load as their own small chunk, only for Spanish visitors.
 - The URL does not carry the language: a shared link opens in the reader's own language.
-- `?embed` (`src/embed.ts`) is a view, not state: the panel is hidden by CSS (`:root[data-embed]`), the
+- `?embed` (`src/embed.ts`) is a view, not state: the top bar and the panel are hidden by CSS (`:root[data-embed]`), the
   stage overlay shows only the loading pill (`quiet`), and the URL is left alone. The page around the
   iframe keeps its scroll: the canvas allows `touch-action: pan-y`, a touch that lands on the cloth
   cancels that, and the wheel only zooms with Ctrl (a trackpad pinch). If no engine starts, the
@@ -153,7 +154,7 @@ collider, and reports edge stretch.
 ### Engine selection
 
 - Default: first supported engine in `ENGINES` (Veil when WebGPU is available, Jolt otherwise),
-  unless this browser found it too slow before (see "Too slow to keep"). The settings list the
+  unless this browser found it too slow before (see "Too slow to keep"). The menu lists the
   engines in the same order: Veil, NeDO, Jolt.
 - **When an engine can't start** (its module or weights fail to load, a pipeline fails), the
   engine that was running stays; on the first load Jolt starts instead, since it runs on the CPU
@@ -193,7 +194,7 @@ the slip to it. The hanger has no colliders (the top of each strap is pinned to 
 collides as a set of capsules, which every engine supports, and is drawn as a smooth torso fitted
 just inside them; the
 slip is built rounder around it and the top of each strap is pinned on the shoulders so nothing
-slides off. Spin is the camera orbiting on its own (OrbitControls auto-rotate, given the frame time so
+slides off. Orbit is the camera circling on its own (OrbitControls auto-rotate, given the frame time so
 a turn takes 20 s at any frame rate), not a moving collider;
 every frame the studio rig (backdrop and lights) and the hanger's arm turn to face the camera
 (`faceCamera` in main.ts, `Studio.face`), so every angle gets the same studio shot.
@@ -299,7 +300,7 @@ What the rest does while the form moves, simplest first:
 | Comparing engines, sizes, fabrics | every form makes the same move; one on an engine that can't move stands still |
 | Reset | puts the cloth back at rest on the form where it stands (the garment is built again there) |
 | Save photo, Record clip | capture what is on stage; for a clip the motion runs a whole number of cycles in its 8 s (a little slower: five walk cycles instead of 5.7, one turn instead of 1.3), so the clip still loops. The pace eases there first (`FormMotion.loop`, `steady`), the cloth gets a second at it (`CLIP_LEAD_SECONDS`), then recording starts; afterwards the pace eases back. The cloth doesn't repeat as the form does, so the clip's last half second fades into frames kept from just before its start (`CLIP_FADE_SECONDS`, `ClipRecorder.keep`), the camera already on its turn. A standing form is recorded at once |
-| Spin | still orbits the camera, on top of the form's own turn |
+| Orbit | still orbits the camera, on top of the form's own turn |
 | Reduced motion | a `?motion=` link opens with the form still; pressing Sway starts it, as it was asked for |
 
 **Arms, for tops.** Tops go on the dress form with arms held out in an A-pose, 35 degrees from
@@ -558,14 +559,15 @@ physics e2e settles try-on bodies on both engines.
 `Showcase` keeps its display and garment in a group shifted sideways (±0.55 m, `compareView.ts`).
 Engines simulate in that group's space, so neither engine knows it is off center. The picked engine
 is on the left; the partner runs `versus` (`?compare=jolt`), picked under "Compare with" in the
-settings among the other engines this browser runs, or by default the next one in `ENGINES` (Veil
+menu among the other engines this browser runs, or by default the next one in `ENGINES` (Veil
 is compared with NeDO, NeDO and Jolt with Veil). Picking the right one's engine for the left keeps
 the pair apart: the right one moves to the next engine. Every
 choice (display, size, style, fabric, color, breeze, reset) goes to both. Each stage needs its own
 3D display objects, so `main.ts` keeps a second display cache. The grabber picks the nearest cloth
 among both, converting the ray into each one's space. The camera backs off until the pair fits
 across the screen. A view offset (`setViewOffset`) shifts the image left of the desktop panel
-instead of moving the orbit target, so Spin still turns around the pair. Both depend on the
+instead of moving the orbit target, so Orbit still turns around the pair. A phone's
+open sheet moves the image up and scales it the same way (`viewWindow`). Both depend on the
 screen's shape and the panel's share of it, so a resize (a phone turning) refits them at once. If the partner engine
 cannot start, comparing turns itself off and says so.
 
@@ -611,7 +613,7 @@ which NeDO cannot take as input and which we would have to add per vertex in Jol
 scales and turns that same breeze: strength multiplies the push and the air speed alike, 1 being the
 breeze as it always was, and heading is where it blows toward, in degrees from above (0 to the right
 of a viewer at the front, 90 away from them, 180 left, 270 toward them). The gusts and the wander
-stay. A new wind eases in over about 0.4 s, turning the short way, so dragging the dial never jerks
+stay. A new wind eases in over about 0.4 s, turning the short way, so changing it never jerks
 the cloth. The URL names it while it blows: `?breeze`, `?breeze=1.5&wind=90`. Strength runs from 0.4
 to 1.5 (`WIND_LIMITS`); the top was measured, see verification.md. Changing the wind skips `change()`
 in `main.ts`: it neither drops a held cloth nor waits for a load or a clip.

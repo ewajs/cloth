@@ -1,4 +1,4 @@
-import { expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
+import { card, expect, expectEngineRunning, openMenu, test, topBar } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -11,22 +11,23 @@ test('Chrome gets a WebGPU adapter (strict: no adapter fails this project)', asy
 
 test('starts on Veil and switches live to NeDO, Jolt and back', async ({ page }) => {
   await expectEngineRunning(page, 'veil');
-  await openSettings(page);
-  // The settings list the engines best first.
-  await expect(panel(page).getByRole('radio')).toHaveCount(3);
-  const names = await panel(page).locator('engine-picker .name').allTextContents();
+  await openMenu(page);
+  // The menu lists the engines best first.
+  await expect(card(page, 'menu').getByRole('radio')).toHaveCount(3);
+  const names = await card(page, 'menu').locator('engine-picker .name').allTextContents();
   expect(names).toEqual(['Veil', 'NeDO', 'Jolt']);
-  await panel(page).getByRole('radio', { name: /NeDO/ }).check();
+  await card(page, 'menu').getByRole('radio', { name: /NeDO/ }).check();
   await expectEngineRunning(page, 'nedo');
-  await panel(page).getByRole('radio', { name: /Jolt/ }).check();
+  await card(page, 'menu').getByRole('radio', { name: /Jolt/ }).check();
   await expectEngineRunning(page, 'jolt');
-  await panel(page).getByRole('radio', { name: /Veil/ }).check();
+  await card(page, 'menu').getByRole('radio', { name: /Veil/ }).check();
   await expectEngineRunning(page, 'veil');
 });
 
 test('the credits dialog opens and closes', async ({ page }) => {
-  await panel(page).getByRole('button', { name: 'Credits and licenses' }).click();
-  const dialog = panel(page).getByRole('dialog');
+  await openMenu(page);
+  await card(page, 'menu').getByRole('button', { name: 'Credits and licenses' }).click();
+  const dialog = topBar(page).getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('non-commercial');
   await expect(dialog.getByRole('link', { name: 'Veil' })).toHaveAttribute(

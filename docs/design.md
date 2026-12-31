@@ -283,7 +283,7 @@ two optional cuts:
   frames from farther away and lower, so the longest styles show whole, hem included.
   A top on the hanger is framed closer and higher (focus 1.42 m, 2.5 m away), as a 4:5 product
   shot of the hanger and the hem.
-- **Display row**: only the displays the garment is offered on, always Hanger before Dress form.
+- **Display row**: only the displays the garment is offered on, always in the same order: Hanger, Dress form (or Legs form), Mannequin.
   Tops start on the form with arms; picking a garment keeps a display the visitor chose when the
   new garment is offered on it.
 
@@ -303,14 +303,15 @@ them and never hard-codes a value. A new theme is one more `:root[data-theme='�
   focus rings and links. It is the only saturated color in the UI, so the garment stays the most
   colorful thing on screen.
 - **Type.** System UI sans for controls. A system serif (`--font-display`: New York on Apple,
-  Georgia elsewhere) for the title and dialog headings gives the boutique feel with no font files
-  to download or license. Group labels are small caps in `--text-faint`.
+  Georgia elsewhere) for the brand, the title and dialog headings gives the boutique feel with no
+  font files to download or license. Row labels are small, in `--text-muted`.
 - **Contrast.** Every text token passes WCAG AA (4.5:1) on the panel over the studio backdrop,
   including the sunken engine cards where NeDO's license note sits: light `--text-faint` #645d57,
   `--text-muted` #57504b; dark #9b948d and #aaa39c. Faint stays a step lighter than muted, so
   labels still recede.
 - **Shape.** Pills (`--r-pill`) for every control, 12 px cards, a 20 px panel radius.
-  `--control-h` (2 rem) is the height of every button.
+  `--control-h` (2.25 rem, and 2.75 rem on phones: a fingertip) is the height of every chip and
+  button.
 
 ### Themes (`src/theme.ts`)
 
@@ -319,29 +320,51 @@ them and never hard-codes a value. A new theme is one more `:root[data-theme='�
 attribute, and the 3D stage is told through `onChange`. A few lines inline in `index.html`'s
 `<head>` set the same attribute by the same rules before the first paint, long before the app's
 script arrives, so a dark-mode visitor never sees the light page fade to dark. The theme is picked
-in the panel's settings (System · Light · Dark).
+in the menu (System · Light · Dark).
 
-## The panel: play first, settings behind the gear
+## The screen: a bar on top and one tabbed panel
 
-The panel opens on what a visitor plays with: the garment (nightgown or T-shirt), display, style
-(nightgowns only), size and try-on, fabric, print,
-color, then the actions (Reset, Spin, Breeze with its wind controls, Shuffle, Link, Photo, Clip). The gear in the header
-swaps the body for the **settings**: the engine (NeDO's license note stays next to it), comparing
-engines, language (each named in itself: English · Español), theme and the frame rate. "Back to
-the garment" or the gear again swaps back. It is a view inside the panel, not a dialog, so the
-cloth stays in sight while the engine changes. The demo starts on the best engine the device runs
-(NeDO with WebGPU, else Jolt; if NeDO fails to start it falls back to Jolt and says so), so
-nobody needs the settings to see it at its best.
+The owner's choice of Dec 31, 2026, over the single long panel with its settings behind a gear: the
+panel had grown to 1164 px in a 900 px window, with Sway and Walk at the bottom of it.
 
-- The header reads **Cloth** (the demo's name, the same in Spanish) over the garment on show:
-  "Slip · Satin · NeDO" on the desktop, "Slip · Satin" in the phone's folded row. So the running
-  engine stays named without opening the gear; while one loads, the line says so ("NeDO ·
-  loading…").
-- Keyboard focus follows the swap: to "Back to the garment" when the settings open, back to the
-  gear when they close. The body crossfades with a 6 px rise (`--duration-base`; none under
-  reduced motion).
+**The bar on top (`<top-bar>`)** is what is the same whatever is on show. "Cloth", the brand, at the
+left; two buttons at the right, each with a card:
+
+- **Share:** copy link, save photo, record clip, copy embed code.
+- **Menu:** the engine (NeDO's license note stays next to it), comparing engines, language (each
+  named in itself: English · Español), theme, "What am I looking at?", the credits, how to handle
+  the stage, and the frame rate. The demo opens on the best engine the device runs, so nobody needs
+  the menu to see it at its best.
+
+The cards are native popovers: a press outside or Escape closes them, focus goes back to the button,
+and opening one closes the other. Only the buttons and the cards take the pointer, so the stage
+under the bar can still be dragged. What a closed card would hide, its button says: a tick for a
+moment after a copy, and the red light with the seconds left while a clip records.
+
+**The panel (`<cloth-panel>`)** is the garment. Its title is the garment's name ("Maxi nightgown",
+in Spanish "Camisón maxi"), over a line with what it is made in ("Satin, dots, wine, size S", or the
+engine and "loading…" while one loads) and next to Shuffle. Under it, five tabs, so nothing needs a
+scroll on a laptop:
+
+| Tab     | Rows                                                                              |
+| ------- | --------------------------------------------------------------------------------- |
+| Garment | Garment, Style, Robe, Shown on                                                    |
+| Fabric  | Fabric, Print, Compare fabrics (and with which)                                   |
+| Color   | The swatches and the color wheel                                                  |
+| Size    | Size, try it on, fit map with its legend, Compare with the next size              |
+| Motion  | Body (Still, Sway, Walk), Wind (Off, Light, Strong) and From, Camera, Reset cloth |
+
+- It folds to the title with the chevron, to clear the stage.
+- The tabs are a real tab list: one stop in the tab order, arrows, Home and End move between them,
+  and the content is named by its tab. A mark in ink slides under the picked one, and the content
+  crossfades with a 6 px rise (`--duration-base`; none under reduced motion).
+- **Every motion is always listed**, so it can be found. Picking one on the hanger brings the dress
+  form (`aForm` in `main.ts`, the one place that decides it). One that can't be done is off
+  with the reason in view: Walk under a top, whose form has no legs, or an engine that can't.
+- What the rows offer comes from the data (`displays`, `MOTIONS`, the engine's capabilities), so a
+  new display or motion is a new chip and nothing else here.
 - **When NeDO is too slow** on the device (see architecture.md, "Too slow to keep"), the switch to
-  Jolt is announced over the stage, not in the panel, so it is seen without opening the gear: a
+  Jolt is announced over the stage, so it is seen without opening the menu: a
   notice at the bottom center of the stage left of the panel (across the top on phones, where the
   sheet has the bottom edge), with
   one action ("Try NeDO anyway", or "Switch to Jolt" when NeDO was asked for) and a close button.
@@ -351,21 +374,22 @@ nobody needs the settings to see it at its best.
 - **Messages never run under the panel.** The status line and the notice center in the stage left
   free of the desktop panel (`--stage-free`, from `--panel-width` and `--panel-inset`) and wrap
   before they would reach it.
-- The frame rate moved into the settings ("Running at 85 frames per second"): it matters to whoever
+- The frame rate is at the end of the menu ("Running at 85 frames per second"): it matters to whoever
   compares engines, not to someone choosing a color. `?debug` still shows the full overlay.
 
 ## Components (`src/ui/`)
 
-Props go down from `main.ts` to `<cloth-panel>` and on to its parts. Each part reports a pick
-with a `pick` event, and the panel re-emits it as a named event (`style-change`, …). Only
-`main.ts` changes state.
+Props go down from `main.ts` to `<top-bar>` and `<cloth-panel>` and on to their parts. Each part
+reports a pick with a `pick` event, and its parent re-emits it as a named event (`style-change`, …).
+Only `main.ts` changes state.
 
 | Component          | What it is                                                                    |
 | ------------------ | ----------------------------------------------------------------------------- |
-| `<cloth-panel>`    | Floating shell: header (title, gear, fold), then the garment or the settings  |
+| `<top-bar>`        | The brand, and the Share and Menu cards                                       |
+| `<cloth-panel>`    | The garment: title, Shuffle, fold, and the five tabs; a sheet on phones       |
 | `<engine-picker>`  | Radio cards: where each engine runs, self-collision, license note, how to get |
-| `<chip-group>`     | A labelled row of toggle chips with a sliding pill (display, style, fabric)   |
-| `<swatch-picker>`  | Color swatches; the picked color's name sits next to the label                |
+| `<chip-group>`     | A labelled row of toggle chips with a sliding pill (style, fabric, wind)      |
+| `<swatch-picker>`  | Color swatches and a color wheel, with the picked color's name                |
 | `<modal-dialog>`   | Base for the dialogs: heading, close button, animated open and close          |
 | `<credits-dialog>` | Credits and licenses                                                          |
 | `<about-dialog>`   | "What am I looking at?": what the demo is, the two engines, what to try       |
@@ -376,27 +400,24 @@ with a `pick` event, and the panel re-emits it as a named event (`style-change`,
 Chips and swatches are `button`s with `aria-pressed`, and engines are real radio buttons, so
 screen readers and Playwright find every control by its visible label.
 
-Below the colors sit the actions: Reset · Spin · Breeze · Sway, then Shuffle, then Copy link · Save photo · Record
-clip (`src/share.ts`, `src/clip.ts`). The sharing row shows short words (Link · Photo · Clip, in
-Spanish Enlace · Foto · Clip) so it fits one row and the panel fits a 900 px tall window; each
-button's accessible name is the full phrase and contains its word (WCAG's label in name), so a voice
-command or a test can say either. "Link copied" is also read out from a hidden live region. **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
+The Share card (`src/share.ts`, `src/clip.ts`) has four rows. Copying keeps it open, to say how it
+went ("Link copied", also read out from a hidden live region); a photo or a clip closes it, since
+what follows happens on the stage. **Save photo** renders one frame at pixel ratio 2, whatever the adaptive
 resolution is running at, and downloads the centered 4:5 portrait of it (where the garment
 stands) as `nightgown-<style>-<fabric>-<color>.png`. The panel is HTML over the canvas, so it is
-never in the photo. **Copy link** copies the address, which already mirrors the whole setup; the
-button says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, or
+never in the photo, and with the phone's sheet open the photo is still the whole picture. **Copy link** copies the address, which already mirrors the whole setup; the
+row says "Link copied" for 1.8 s. Over plain http, where the Clipboard API does not exist, or
 when it refuses (a permissions policy, an unfocused page), it falls back to the legacy copy
-command, then gives focus back to the button. If both fail, the button says "Not copied".
+command, then gives focus back to the button. If both fail, the row says "Couldn't copy the link".
 
-**Embed** (accessible name "Copy embed code", "Insertar" in Spanish) is a fourth button in the
-same row, not a menu: one tap, the same "Copied" feedback as the link. It copies an `<iframe>` of
+**Copy embed code** gives the same feedback as the link. It copies an `<iframe>` of
 the embed view (`?embed`) with the garment on show: its style, size and try-on body, fabric, print,
 color, display, breeze and motion, at the page's own address, 100% wide and 560 px tall, with a
 title in the visitor's language. The engine is left out, so each device runs the best it can (and
 the copied code never runs NeDO); comparisons and the fit map are left out too, since an embed is one
-garment with no panel to explain them.
+garment with no controls to explain them.
 
-An embed that does run NeDO (`engine=nedo` added by hand) says so itself, since the panel's note
+An embed that does run NeDO (`engine=nedo` added by hand) says so itself, since the menu's note
 isn't there: "NeDO · Pretrained weights for non-commercial research use only." in one small muted
 line at the bottom left corner of the stage, on a wash of the surface color in light and dark. It
 takes no pointer events, so it never blocks pulling the cloth or scrolling the page, and it goes
@@ -404,7 +425,7 @@ when NeDO isn't the engine running (a fallback to Jolt). Veil and Jolt embeds sh
 
 **Record clip** saves an 8 s looping video in the same 4:5 crop, at most 1080 × 1350 and 30 fps: MP4
 (H.264) where the browser can encode it, since it plays everywhere, social apps included, and WebM
-otherwise. The button is hidden where a canvas can't be recorded. While it records, the camera turns
+otherwise. The row is left out where a canvas can't be recorded. While it records, the camera turns
 once around the garment at a steady speed, front, side, back and front again, so the last frame runs
 into the first and the clip loops seamlessly (the studio turns with it, see above). A form that
 sways or walks keeps moving in the clip, at a pace that fits whole cycles in the 8 s (the walk
@@ -414,20 +435,20 @@ into the frames from just before the clip's start, instead of the folds popping 
 that pace and the cloth to settle in it, before the count starts; the usual pace eases back after. The camera's
 angle follows elapsed time, not frames, so the turn takes the same 8 s at any frame rate. The clip
 owns the camera while it records: orbiting by hand is off, and so are the controls that would move
-the camera or swap the stage (engine, Compare, Display, Size), disabled as they are while an engine
+the camera or swap the stage (engine, the comparisons, Shown on, Size, Body), disabled as they are while an engine
 loads. Those lockouts use `aria-disabled` and ignore presses rather than `disabled`: a focused
 control that becomes disabled drops keyboard focus to the page, so pressing Enter on "Dress form"
-would lose your place. Only an engine this browser can't run is truly disabled. The cloth can still be pulled and the breeze still blows, so a visitor can perform in the
-clip; a grab held past the end gets orbiting back on release. Spin pressed during a clip only
+would lose your place. Only an engine this browser can't run is truly disabled. The cloth can still be pulled and the wind still blows, so a visitor can perform in the
+clip; a grab held past the end gets orbiting back on release. Orbit picked during a clip only
 changes what the camera does after it. A hidden tab pauses the recorder (rendering and the clip's
-clock pause too), so the video has no frozen stretch. The button counts down,
+clock pause too), so the video has no frozen stretch. The Share button counts down,
 with a pulsing red light (steady under reduced motion). Each rendered frame is copied into a 2D
 canvas right after it renders, in the same task (as the photo is), and that canvas's stream feeds a
 `MediaRecorder`.
 
 ## Comparing engines
 
-"Compare engines" sits under the engine cards. The picked engine stays where it was and
+"Compare engines" sits under the engine cards in the menu. The picked engine stays where it was and
 slides left, and the other one weaves in on the right, while the camera eases back to fit both. A
 name tag floats above each stage (`<stage-overlay>`, positioned every frame by projecting a point
 above the stage, never re-rendered for it). On a phone the camera backs off further, so both fit
@@ -435,14 +456,14 @@ the portrait screen. Without WebGPU there is nothing to compare, so the button i
 visible line under it saying why (also its accessible description, so keyboard, touch and screen
 reader visitors get it, not only a tooltip). Save photo and Record clip keep the whole frame while comparing, so both garments are in them.
 
-**Comparing sizes** ("Compare with M", in the try-on row under the sizes; `?compare=sizes`) puts
+**Comparing sizes** ("Compare with M", in the Size tab; `?compare=sizes`) puts
 the next size up beside the picked one, on the same body and engine (from XL, the size below, if
 it still fits the body). It looks and frames like comparing engines, with "Size S" and "Size M"
 tags, and the fit map colors both, so you can see where a size up eases off. Picking another size
 moves the pair along. Comparing engines, sizes and fabrics are one choice: starting one stops the
 others.
 
-**Comparing fabrics** ("Compare fabrics", in the settings under comparing engines) hangs the same
+**Comparing fabrics** ("Compare fabrics", in the Fabric tab) hangs the same
 garment in two fabrics, each named over it. It starts with the fabric that moves most differently
 from the picked one, so the contrast shows at once; "Compare with" picks another. The left one is
 still the garment's Fabric row. For a garment made in one fabric (jeans) the button is disabled and
@@ -453,20 +474,24 @@ says why in view.
 Below 640 px wide (`PHONE_QUERY` in `src/ui/shared.ts`, used by both the CSS and the JS), the panel
 becomes a **bottom sheet**:
 
-- **Comparing** (engines, sizes or fabrics) folds the sheet, so both garments show at once. A bar
-  over the folded row keeps "Compare with" at hand, its chips scrolling sideways, and "Stop
-  comparing". Opening the sheet puts them back in the settings.
-- **The breeze** keeps its strength and dial over the folded row too, for the same reason: the open
-  sheet covers the garment they move.
-- **Folded** (the default on phones, so the garment fills the screen), it is one row: the title
-  with the garment under it ("Slip · Satin"; the engine and "loading…" while one loads), the gear
-  and an open chevron. A drag handle on top says it moves. The gear also opens the sheet.
-- **Open**, it slides up to `--sheet-max-height` (72% of the dynamic viewport height) and scrolls
-  inside. Overscroll is contained, so scrolling the controls never pulls the page.
-- The whole header row is the handle: tap it to toggle, swipe up to open, swipe down to close.
-  The buttons in it keep their own actions. The chevron points where the sheet will go.
+- **Folded** (the default on phones, so the garment fills the screen), it is the handle, the title
+  and Shuffle, and nothing else.
+- **Open**, it is always as tall: the title, the tabs and four rows, so the tabs stay put under the
+  finger from one to the next. A tab with more than four rows scrolls inside.
+- **Each row is one line** with its label at the left, and swipes sideways. The picked option scrolls
+  into view, and an end that hides more options fades out (`rowStyles` and `markMore` in
+  `src/ui/shared.ts`).
+- **The garment is framed above the sheet**, moving with it as it opens and folds. It is done
+  in the lens (`viewWindow` in `src/scene/compareView.ts`): the camera doesn't move, so whatever the
+  visitor was looking at, from wherever, is still there, and photos and clips are the whole picture.
+- **Comparing** (engines, sizes or fabrics) and recording a clip fold the sheet: two garments need
+  the room, and a clip records what is on screen. While comparing, and only then, a row under the
+  folded title keeps "Compare with" and a cross to stop at hand, since what they change is only seen
+  with the sheet folded.
+- The whole header row is the handle: tap it to toggle, swipe up to open, swipe down to close. The
+  bar on top of it is a button, for screen readers and keyboards. Shuffle keeps its own action.
 - The sheet covers the bottom edge and respects the home indicator (`safe-area-inset-bottom`), so
-  status messages move to the top of the screen.
+  status messages move to the top of the screen, under the bar.
 
 **Touch on the stage.** One finger on the cloth pulls it, and one finger elsewhere orbits. Two
 fingers zoom (to where they pinch) and pan. A finger picks the nearest vertex within 5 cm of
@@ -505,7 +530,7 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
     landing. Cloth in free fall is weightless, so it wouldn't change shape anyway, and it works on
     every engine, whose pins can't move. Jeans don't drop, only weave in: raised, the form's hips
     showed through them.
-  - The gust is the breeze rising and dying down once, without turning the Breeze control on. Any
+  - The gust is the breeze rising and dying down once, without turning the Wind row on. Any
     press, key or scroll before it calls it off, and one already blowing dies down: from then on the
     cloth is the visitor's. The camera is never touched, so orbiting during the drop just works.
   - It plays once per visit, also on a shared look. It stays away under reduced motion, on links to a
@@ -522,23 +547,23 @@ All of them use one curve, `--ease-out` (a quick start that settles softly: `cub
   looks (most nightwear is plain). Colors come from the swatches, which suit every fabric. It keeps
   the display, size and engine, and turns the fit map off, as picking a print or color does. The
   link updates like any other pick, so a look worth keeping can be copied right away.
-- **Breeze.** A toggle next to Spin. The push rises and dies down over 1.5 s with a smoothstep, so
-  the cloth never jerks; the gusts themselves are slow (0.13 to 0.71 Hz). It stays available under
-  reduced motion, because it is something the visitor asks for, and it is off by default.
-- **Wind controls** (`<wind-controls>`). They show under the actions while the breeze is on: a
-  slider from gentle to strong, and a dial seen from above with the garment in the middle and its
-  front marked at the bottom. The arrow points where the wind goes, and the words under it say it
-  ("To the left"). The dial is a `slider` to keyboards and screen readers: arrows turn it 15
-  degrees, Page Up and Down 45. It is fixed to the garment, not the camera, so it doesn't spin with
-  Spin.
+- **Wind.** Off, Light or Strong, and which side it comes from while it blows. Light is the breeze
+  the demo was tuned with, Strong the most the garments take (`WIND_LIMITS`, docs/verification.md).
+  A link can still name any strength between those limits and any direction (`?breeze=0.6&wind=250`):
+  it blows as written and shows as the nearest options (`src/ui/wind-levels.ts`). The push rises and
+  dies down over 1.5 s with a smoothstep, so the cloth never jerks; the gusts themselves are slow
+  (0.13 to 0.71 Hz). It is fixed to the garment, not the camera, so it doesn't turn with Orbit. It
+  stays available under reduced motion, because it is something the visitor asks for, and it is off
+  by default.
+- **Camera.** Fixed, or Orbit: it circles the garment on its own, once every 20 s.
 - **No swipe for a gust.** Tried and left out: a quick swipe on the background is also how people
   flick the camera around. Waiting to tell them apart would make every orbit start late, and not
   waiting turns the garment away from the gust.
-- **Sway.** A toggle after Breeze: the form turns three quarters of the way round and back every
+- **Sway.** The form turns three quarters of the way round and back every
   6 s on Veil and NeDO (12 s on Jolt, which tangles faster), with a slight lean, and the garment follows (docs/architecture.md, "A form that moves"). It eases in
   and out over 1.5 s; turned off, the form stays where it stopped. From the hanger it brings the
   form, as the fit map does. On an engine that can't move the form (none today) it stays in the row,
-  off, with the reason on a line under the buttons ("The form can't move on … yet"). Like the breeze it
+  off, with the reason on a line under it ("The form can't move on … yet"). Like the wind it
   stays available under reduced motion, but never starts by itself there: a `?motion=turn` link
   opens with the form still. In Spanish: Vaivén.
 - **Walk.** Beside Sway, for nightgowns, the skirt and the jeans: the form walks on the spot at

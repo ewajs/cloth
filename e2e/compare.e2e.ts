@@ -1,10 +1,13 @@
 import {
-  closeSettings,
+  card,
+  closeCards,
   expect,
   expectEngineRunning,
-  openSettings,
+  openMenu,
+  openTab,
   panel,
   panelProp,
+  pick,
   test,
   type Page,
 } from './fixtures';
@@ -26,8 +29,8 @@ test('a compare link opens both engines side by side, each named', async ({ page
   await page.goto('./?display=form&compare&debug');
   await expectEngineRunning(page, 'veil');
   await expectComparing(page, 'veil', 'nedo');
-  await openSettings(page);
-  await expect(panel(page).getByRole('button', { name: 'Compare engines' })).toHaveAttribute(
+  await openMenu(page);
+  await expect(card(page, 'menu').getByRole('button', { name: 'Compare engines' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -43,23 +46,23 @@ test('a compare link can name the engine on the right', async ({ page }) => {
 test('picking engines on either side; turning it off leaves one', async ({ page }) => {
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
-  await openSettings(page);
-  const compare = panel(page).getByRole('button', { name: 'Compare engines' });
+  await openMenu(page);
+  const compare = card(page, 'menu').getByRole('button', { name: 'Compare engines' });
   await compare.click();
   await expectComparing(page, 'veil', 'nedo');
   await expect(page).toHaveURL(/[?&]compare(&|$)/);
 
   // "Compare with" picks the right one among the others.
-  await panel(page).getByRole('button', { name: 'Jolt', exact: true }).click();
+  await card(page, 'menu').getByRole('button', { name: 'Jolt', exact: true }).click();
   await expectComparing(page, 'veil', 'jolt');
   await expect(page).toHaveURL(/[?&]compare=jolt/);
 
   // The engine picked on the left keeps the right one unless they are the same.
-  await panel(page).getByRole('radio', { name: /NeDO/ }).click();
+  await card(page, 'menu').getByRole('radio', { name: /NeDO/ }).click();
   await expectComparing(page, 'nedo', 'jolt');
-  await panel(page).getByRole('radio', { name: /Jolt/ }).click();
+  await card(page, 'menu').getByRole('radio', { name: /Jolt/ }).click();
   await expectComparing(page, 'jolt', 'veil');
-  await closeSettings(page);
+  await closeCards(page);
 
   // Choices apply to both stages: a new style reaches the right one too.
   const before = await page.evaluate(() => window.cloth!.partnerPositions()!.length);
@@ -68,7 +71,7 @@ test('picking engines on either side; turning it off leaves one', async ({ page 
     .poll(() => page.evaluate(() => window.cloth!.partnerPositions()?.length ?? 0))
     .not.toBe(before);
 
-  await openSettings(page);
+  await openMenu(page);
   await compare.click();
   await expect.poll(() => engines(page)).toEqual(['jolt', null]);
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
@@ -141,29 +144,27 @@ test('Compare fabrics starts with the most different one, and follows what is pi
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
   const button = (name: string) => panel(page).getByRole('button', { name, exact: true });
-  await openSettings(page);
-  await button('Compare fabrics').click();
+  await pick(page, 'Fabric', 'Compare fabrics');
   await expectFabrics(page, 'veil', 'Satin', 'Denim');
   await expect(page).toHaveURL(/\?fabric=satin&compare=denim/);
 
   // "Compare with" offers the garment's other fabrics, never the one on the left.
-  await expect(button('Satin')).toHaveCount(0);
-  await button('Cotton').click();
+  const versus = panel(page).getByRole('group', { name: 'Compare with', exact: true });
+  await expect(versus.getByRole('button', { name: 'Satin', exact: true })).toHaveCount(0);
+  await versus.getByRole('button', { name: 'Cotton', exact: true }).click();
   await expectFabrics(page, 'veil', 'Satin', 'Cotton');
 
   // Picking the right one on the left moves the right one on. A print goes on both.
-  await closeSettings(page);
-  // The robe comes in cotton too: this is the garment's.
-  const fabrics = page.locator('cloth-panel').getByRole('group', { name: 'Fabric', exact: true });
+  const fabrics = panel(page).getByRole('group', { name: 'Fabric', exact: true });
   await fabrics.getByRole('button', { name: 'Cotton', exact: true }).click();
   await expectFabrics(page, 'veil', 'Cotton', 'Chiffon');
   await button('Dots').click();
   await expect(page).toHaveURL(/fabric=cotton&print=dots&compare=chiffon/);
 
   // A size keeps both; so does a garment made in other fabrics, with its own pair.
-  await button('XL').click();
+  await pick(page, 'Size', 'XL');
   await expectFabrics(page, 'veil', 'Cotton', 'Chiffon');
-  await button('Hoodie').click();
+  await pick(page, 'Garment', 'Hoodie');
   await expectFabrics(page, 'veil', 'Fleece', 'Jersey');
 
   // Jeans come in denim only: comparing goes off, and the button says why.
@@ -172,7 +173,7 @@ test('Compare fabrics starts with the most different one, and follows what is pi
   await expect.poll(() => panelProp(page, 'loading')).toBe(false);
   await expect(page).not.toHaveURL(/compare/);
   expect(await page.evaluate(() => window.cloth!.twinPositions())).toBeNull();
-  await openSettings(page);
+  await openTab(page, 'Fabric');
   await expect(button('Compare fabrics')).toBeDisabled();
   await expect(button('Compare fabrics')).toHaveAccessibleDescription(
     'This garment comes in one fabric only',
@@ -184,11 +185,10 @@ test('two fabrics stand on the same try-on body, and turning it off leaves one',
 }) => {
   await page.goto('./?display=form&size=l&body=95-76-100&fabric=satin&compare=cotton&debug');
   await expectFabrics(page, 'veil', 'Satin', 'Cotton');
-  await panel(page).getByRole('button', { name: 'Use the standard form' }).click();
+  await pick(page, 'Size', 'Use the standard form');
   await expect(page).not.toHaveURL(/body=/);
   await expectFabrics(page, 'veil', 'Satin', 'Cotton');
-  await openSettings(page);
-  await panel(page).getByRole('button', { name: 'Compare fabrics' }).click();
+  await pick(page, 'Fabric', 'Compare fabrics');
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
   await expect(page).not.toHaveURL(/compare/);
 });

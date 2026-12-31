@@ -1,10 +1,9 @@
 import { crossingEdges } from '../test/selfIntersection';
 import { maxPenetration, readCloth, stretch } from './cloth';
-import { expect, expectEngineRunning, panel, test, type Page } from './fixtures';
+import { expect, expectEngineRunning, openTab, panel, test, type Page } from './fixtures';
 
-const breeze = (page: Page) => panel(page).getByRole('button', { name: 'Breeze', exact: true });
-const strength = (page: Page) => panel(page).getByRole('slider', { name: 'Wind strength' });
-const dial = (page: Page) => panel(page).getByRole('slider', { name: 'Wind direction' });
+/** An option of the Motion tab. */
+const option = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
 
 /** How far the cloth's middle sits along +X from its rest shape, m: which way it leans. */
 const leanX = (page: Page) =>
@@ -16,47 +15,41 @@ const leanX = (page: Page) =>
     return sum / (now.length / 3);
   });
 
-test('the breeze brings its strength and direction, by mouse and keyboard, into the link', async ({
-  page,
-}) => {
+test('the wind blows light or strong, from a side, and the link says so', async ({ page }) => {
   await page.goto('./?debug');
   await expectEngineRunning(page, 'veil');
-  await expect(dial(page)).toHaveCount(0);
-  await breeze(page).click();
+  await openTab(page, 'Motion');
+  await expect(option(page, 'Off')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Left')).toHaveCount(0);
+
+  await option(page, 'Light').click();
   await expect(page).toHaveURL(/[?&]breeze(&|$)/);
-  await expect(dial(page)).toBeInViewport({ ratio: 1 }); // opened past the panel's edge
-  await expect(strength(page)).toHaveAttribute('aria-valuetext', '100%');
+  await expect(option(page, 'Left')).toHaveAttribute('aria-pressed', 'true');
+  await option(page, 'Strong').click();
+  await expect(page).toHaveURL(/breeze=1\.5(&|$)/);
+  await option(page, 'Right').click();
+  await expect(option(page, 'Right')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/breeze=1\.5&wind=180/);
 
-  await strength(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(strength(page)).toHaveAttribute('aria-valuetext', '110%');
-  await expect(page).toHaveURL(/breeze=1\.1/);
-  await page.keyboard.press('Home');
-  await expect(page).toHaveURL(/breeze=0\.4/);
-
-  // The default heading is 34 degrees: arrows go to whole steps from there.
-  await dial(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(dial(page)).toHaveAttribute('aria-valuenow', '45');
-  await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Back and right');
-  await page.keyboard.press('ArrowLeft');
-  await expect(dial(page)).toHaveAttribute('aria-valuenow', '30');
-  await expect(page).toHaveURL(/breeze=0\.4&wind=30/);
-
-  // Dragging on the dial points the wind at the pointer: here, to the left.
-  const box = (await dial(page).boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 2, box.y + box.height / 2, { steps: 6 });
-  await page.mouse.up();
-  await expect(dial(page)).toHaveAttribute('aria-valuetext', 'To the left');
-  await expect(page).toHaveURL(/wind=180/);
-
-  // Off, the link is back to calm; on again, the wind is as it was left.
-  await breeze(page).click();
+  // Off, the link is back to calm; on again, the wind comes from where it did.
+  await option(page, 'Off').click();
   await expect(page).not.toHaveURL(/breeze|wind/);
-  await breeze(page).click();
-  await expect(page).toHaveURL(/breeze=0\.4&wind=180/);
+  await option(page, 'Light').click();
+  await expect(page).toHaveURL(/breeze&wind=180/);
+});
+
+test('a link with any other wind keeps it, shown as the nearest options', async ({ page }) => {
+  await page.goto('./?breeze=0.6&wind=250&debug');
+  await expectEngineRunning(page, 'veil');
+  await expect(page).toHaveURL(/breeze=0\.6&wind=250/);
+  expect(await page.evaluate(() => window.cloth!.state().wind)).toEqual({
+    strength: 0.6,
+    heading: 250,
+  });
+  await openTab(page, 'Motion');
+  await expect(option(page, 'Light')).toHaveAttribute('aria-pressed', 'true');
+  await expect(option(page, 'Back')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/breeze=0\.6&wind=250/);
 });
 
 /** Edges allowed through the cloth itself beyond those in its cut, as in physics.e2e.ts. */
@@ -72,9 +65,9 @@ for (const engine of ['veil', 'nedo', 'jolt']) {
     await page.goto(`./?engine=${engine}&style=maxi&fabric=chiffon&breeze=99&wind=0&debug`);
     await expectEngineRunning(page, engine);
     await expect.poll(() => leanX(page)).toBeGreaterThan(0.05);
-    await dial(page).focus();
-    for (let i = 0; i < 4; i++) await page.keyboard.press('PageUp');
-    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'To the left');
+    await openTab(page, 'Motion');
+    await expect(option(page, 'Strong')).toHaveAttribute('aria-pressed', 'true');
+    await option(page, 'Right').click(); // from the right, so it blows to the left
     await expect.poll(() => leanX(page)).toBeLessThan(-0.05);
     for (let i = 0; i < 4; i++) {
       await page.waitForTimeout(800);

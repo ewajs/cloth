@@ -1,4 +1,13 @@
-import { expect, expectEngineRunning, openSettings, panel, test } from './fixtures';
+import {
+  card,
+  closeCards,
+  expect,
+  expectEngineRunning,
+  openMenu,
+  openTab,
+  panel,
+  test,
+} from './fixtures';
 
 test.describe('in a Spanish browser', () => {
   test.use({ locale: 'es-AR' });
@@ -7,7 +16,12 @@ test.describe('in a Spanish browser', () => {
     await page.goto('./');
     await expectEngineRunning(page, 'veil');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
-    await expect(panel(page)).toContainText('Arrastrá la tela');
+    await expect(panel(page).getByRole('heading')).toHaveText('Camisón slip');
+    await expect(panel(page).locator('.subtitle')).toHaveText(/^Satén, .+, talle S$/);
+    await openMenu(page);
+    await expect(card(page, 'menu')).toContainText('Arrastrá la tela');
+    await closeCards(page);
+    await panel(page).getByRole('tab', { name: 'Tela', exact: true }).click();
     await panel(page).getByRole('button', { name: 'Encaje', exact: true }).click();
     await expect(page).toHaveURL(/fabric=lace/);
     await expect(page).toHaveTitle(/prendas/);
@@ -16,13 +30,15 @@ test.describe('in a Spanish browser', () => {
   test('the language setting switches to English and the choice persists', async ({ page }) => {
     await page.goto('./');
     await expectEngineRunning(page, 'veil');
-    await openSettings(page);
-    await panel(page).getByRole('button', { name: 'English', exact: true }).click();
+    await openMenu(page);
+    await card(page, 'menu').getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await panel(page).getByRole('button', { name: 'Back to the garment' }).click();
+    await closeCards(page);
+    await openTab(page, 'Fabric');
     await expect(panel(page).getByRole('button', { name: 'Lace', exact: true })).toBeVisible();
     await page.reload();
     await expectEngineRunning(page, 'veil');
+    await openTab(page, 'Fabric');
     await expect(panel(page).getByRole('button', { name: 'Satin', exact: true })).toBeVisible();
   });
 });
@@ -34,5 +50,6 @@ test('an English-first browser that also lists Spanish starts in Spanish', async
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
+  await panel(page).getByRole('tab', { name: 'Tela', exact: true }).click();
   await expect(panel(page).getByRole('button', { name: 'Satén', exact: true })).toBeVisible();
 });

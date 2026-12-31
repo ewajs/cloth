@@ -1,10 +1,13 @@
 import { maxPenetration } from './cloth';
 import {
+  card,
   expect,
   expectEngineRunning,
-  openSettings,
+  openMenu,
+  openTab,
   panel,
   panelProp,
+  pick,
   test,
   type Page,
 } from './fixtures';
@@ -14,7 +17,7 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
 }) => {
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
-  await panel(page).getByRole('button', { name: 'Try it on your measurements' }).click();
+  await pick(page, 'Size', 'Try it on your measurements');
 
   const dialog = page.getByRole('dialog', { name: 'Try it on' });
   await expect(dialog).toBeVisible();
@@ -55,6 +58,7 @@ test('try it on: measurements shape the form, pick the size that fits, and can b
 test('a shared try-on link opens on that body, and the dialog starts from it', async ({ page }) => {
   await page.goto('./?display=form&size=m&body=88-70-96');
   await expectEngineRunning(page, 'veil');
+  await openTab(page, 'Size');
   await panel(page).getByRole('button', { name: 'Change' }).click();
   const dialog = page.getByRole('dialog', { name: 'Try it on' });
   await expect(dialog.getByRole('spinbutton', { name: /Waist/ })).toHaveValue('70');
@@ -93,6 +97,7 @@ test('the fit map colors the garment on the dress form, and goes off with it', a
   await page.goto('./');
   await expectEngineRunning(page, 'veil');
   const fit = panel(page).getByRole('button', { name: 'Fit map' });
+  await openTab(page, 'Size');
   await expect(fit).toHaveAttribute('aria-pressed', 'false');
   expect(await snugShare(page)).toBeLessThan(0.01);
 
@@ -105,21 +110,24 @@ test('the fit map colors the garment on the dress form, and goes off with it', a
   await expect.poll(() => snugShare(page), { timeout: 10_000 }).toBeGreaterThan(0.05);
 
   // Picking a print asks to see it, so the fit map makes way; it comes back with one click.
-  await panel(page).getByRole('button', { name: 'Dots', exact: true }).click();
+  await pick(page, 'Fabric', 'Dots');
+  await openTab(page, 'Size');
   await expect(fit).toHaveAttribute('aria-pressed', 'false');
   await expect(page).not.toHaveURL(/fit/);
   await fit.click();
   await expect(fit).toHaveAttribute('aria-pressed', 'true');
 
   // Back on the hanger there is no body to measure against.
-  await panel(page).getByRole('button', { name: 'Hanger', exact: true }).click();
+  await pick(page, 'Garment', 'Hanger');
   await expect(page).not.toHaveURL(/fit/);
+  await openTab(page, 'Size');
   await expect(fit).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a shared fit map link opens with the map on, on Jolt too', async ({ page }) => {
   await page.goto('./?engine=jolt&display=form&fit');
   await expectEngineRunning(page, 'jolt');
+  await openTab(page, 'Size');
   await expect(panel(page).getByRole('button', { name: 'Fit map' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -135,7 +143,7 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
 }) => {
   await page.goto('./?display=form&debug');
   await expectEngineRunning(page, 'veil');
-  await panel(page).getByRole('button', { name: 'Compare with M' }).click();
+  await pick(page, 'Size', 'Compare with M');
   await expect(page).toHaveURL(/[?&]compare=sizes/);
   await expect(page.locator('stage-overlay .tag')).toHaveText(['Size S', 'Size M'], {
     timeout: 20_000,
@@ -158,13 +166,13 @@ test('compare sizes: the next size stands beside the picked one, on the same eng
   });
 
   // Comparing engines instead takes the twin away; then off altogether.
-  await openSettings(page);
-  await panel(page).getByRole('button', { name: 'Compare engines' }).click();
+  await openMenu(page);
+  await card(page, 'menu').getByRole('button', { name: 'Compare engines' }).click();
   await expect(page.locator('stage-overlay .tag')).toHaveText(['Veil', 'NeDO'], {
     timeout: 20_000,
   });
   expect(await twinPositions(page)).toBeNull();
-  await panel(page).getByRole('button', { name: 'Compare engines' }).click();
+  await card(page, 'menu').getByRole('button', { name: 'Compare engines' }).click();
   await expect(page.locator('stage-overlay .tag')).toHaveCount(0);
   await expect(page).not.toHaveURL(/compare/);
 });
@@ -182,6 +190,7 @@ test('when no other size fits, Compare sizes says why in view', async ({ page })
   await page.goto('./?engine=jolt&display=form&size=xl&body=104-80-112');
   await expectEngineRunning(page, 'jolt');
   const compare = panel(page).getByRole('button', { name: 'Compare sizes' });
+  await openTab(page, 'Size');
   await expect(compare).toBeDisabled();
   await expect(compare).toHaveAccessibleDescription('No other size fits these measurements');
   await expect(panel(page).getByText('No other size fits these measurements')).toBeVisible();
