@@ -62,6 +62,10 @@ at Jolt's frame rate. It is MIT, so the possible commercial build can use it.
   thickness, never under 3 mm). An untangling pass pushes an edge that pierces a nearby triangle
   back out, except right at seams (an edge end within two edges of the triangle's corners), where
   parts are sewn together.
+- **Spinning colliders.** A capsule's ends don't show a turn about its own axis, and under a turning
+  form the neck, the legs, the arms and the stand's pole turn just so. Each posed capsule carries a point
+  on its surface (`mark`), from which `twistBetween` reads the turn of each frame; the adapter adds it up
+  per collider and passes it as Veil's `spin`, so friction takes sleeves and trouser legs along.
 - **Finer chiffon.** The bending floor (`bendComplianceFloor`, below) makes a coarse mesh stiffer than its
   fabric, chiffon most of all (55-98×). So Veil asks for chiffon nightgowns and skirts on a mesh 1.35 times finer
   along each side (`capabilities.meshDetail`), which cuts the extra stiffness by 1.35³, about 2.5
