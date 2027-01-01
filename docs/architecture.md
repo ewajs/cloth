@@ -280,7 +280,7 @@ nightgowns.
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
     trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.
-  - The drawn figure is the dress form's torso and the legs form's legs, with an egg for the head,
+  - The drawn figure is the dress form's torso and the legs form's legs, with a faceless head (a skull and a jaw),
     mittens for hands, a wedge for each foot and an egg around each ankle, all in the form's material
     and all moved on the CPU by `flexLegsForm` (each part names its bone).
   - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 96
