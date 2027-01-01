@@ -2,6 +2,26 @@ import type { FabricId } from './engines/types';
 import type { HemStitch, Weave } from './scene/weave';
 
 /**
+ * How satin shines. Its light is reflected inside dyed threads, so the highlight has the cloth's
+ * color, and what the threads mirror they don't scatter: folds turned away from the lamp go dark. A
+ * white highlight over evenly lit color is what vinyl does instead.
+ */
+export interface ThreadShine {
+  /**
+   * How much of the light a dark dye's threads mirror instead of scattering (0 to 1). Pale dyes
+   * mirror less (see `threadShare`), or ivory would look like silver.
+   */
+  readonly share: number;
+  /** How far the highlight stretches along the threads (0 round, 1 all the way). */
+  readonly stretch: number;
+  /**
+   * How much light the thread's surface mirrors whatever the dye's depth, face-on (0 to 1), in the
+   * dye's hue: what lets a near-black satin still glow.
+   */
+  readonly gloss: number;
+}
+
+/**
  * How each fabric looks. How it moves is up to each engine (see its own preset table), because
  * material parameters do not translate between solvers.
  */
@@ -35,6 +55,8 @@ export interface Fabric {
    * indigo warp, and faint slubby streaks down the cloth (see `twillShade`).
    */
   readonly twill?: boolean;
+  /** Smooth, long threads that shine in the cloth's own color: satin (see `ThreadShine`). */
+  readonly shine?: ThreadShine;
   /** What it is made of, drawn when the camera is close (see `closeUp`). Lace draws its own. */
   readonly weave?: Weave;
   /** How its hems are stitched, seen up close; none on lace, whose edge is scalloped. */
@@ -46,25 +68,20 @@ export interface Fabric {
 /** Satin's threads, also those of the satin above a lace trim. */
 const SATIN_WEAVE: Weave = { kind: 'satin', perTurn: 1900 };
 
+/** Satin's surface, also that of the satin above a lace trim. */
+const SATIN_LOOK = {
+  roughness: 0.42,
+  // Its shine lights the folds already; a sheen only greyed them, at a cost for every light.
+  sheen: 0,
+  sheenRoughness: 1,
+  shine: { share: 0.9, stretch: 0.6, gloss: 0.3 },
+  thickness: 0.002,
+  weave: SATIN_WEAVE,
+} as const;
+
 export const FABRICS: readonly Fabric[] = [
-  {
-    id: 'satin',
-    roughness: 0.32,
-    sheen: 1,
-    sheenRoughness: 0.22,
-    thickness: 0.002,
-    weave: SATIN_WEAVE,
-    hem: { height: 0.012, rows: 1 },
-  },
-  {
-    id: 'trim',
-    roughness: 0.32,
-    sheen: 1,
-    sheenRoughness: 0.22,
-    trim: 0.11,
-    thickness: 0.002,
-    weave: SATIN_WEAVE,
-  },
+  { id: 'satin', ...SATIN_LOOK, hem: { height: 0.012, rows: 1 } },
+  { id: 'trim', ...SATIN_LOOK, trim: 0.11 },
   {
     id: 'chiffon',
     roughness: 0.55,
