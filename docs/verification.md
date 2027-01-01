@@ -671,6 +671,11 @@ It stays at the display's 120 fps standing, swaying and walking (114 once, the s
 hoodie crosses itself more while walking than it did (31 edges at most, against 9); nothing of it shows
 in the frames.
 
+The tee's spec is not steady since its shoulders were recut (#176): walking, it catches on itself in
+some runs, and then rests with up to 22 crossing edges (the limit is 10) or stretched to 1.84×.
+Repeated six times each, it failed 2 of 6 with the old figure, 1 of 6 with the curved torso and 0 of
+6 with all of it. No limit was changed.
+
 One run each on Jolt and NeDO:
 
 | Engine, garment | Standing | Sway | Walk (back and side) | fps sway / walk |
