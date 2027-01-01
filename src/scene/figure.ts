@@ -277,7 +277,7 @@ function armField({ upperArm, forearm }: FigureParts): Field {
   return (x, y, z) => Math.min(upper(x, y, z), lower(x, y, z));
 }
 
-/** The +x hand: a flat mitten along its arm, its palm towards the body. */
+/** The +x hand along its arm, its palm towards the body. */
 function handField({ forearm }: FigureParts): Field {
   const [a, b] = [forearm.a, forearm.b];
   const length = distance(b[0] - a[0], b[1] - a[1], b[2] - a[2]);

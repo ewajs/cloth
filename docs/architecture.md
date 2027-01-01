@@ -281,8 +281,8 @@ nightgowns.
     trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.
   - The drawn figure is one skin (`src/scene/figure.ts`, a three.js `SkinnedMesh`; how it is made:
-    [design.md](design.md), "Mannequin"), with a faceless head (a skull and a jaw) and mittens for
-    hands. Each vertex follows up to four bones, easing from one to the next around a joint, and the
+    [design.md](design.md), "Mannequin"), with a faceless head (a skull and a jaw) and hands whose
+    fingers are one. Each vertex follows up to four bones, easing from one to the next around a joint, and the
     GPU bends it: posing it costs the page under 0.1 ms a frame, where moving the old parts on
     the CPU cost 8. A bone of a skin moves in one piece, so the trunk, which twists, is two of them
     (`pelvis` and `chest`, `SkinBone`). `bendFigure` reads each bone's move off `flexPoint`, the
