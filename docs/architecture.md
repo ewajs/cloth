@@ -262,6 +262,9 @@ nightgowns.
   sizes, so the room under the arm doesn't shrink), plus a head, two hands and two feet: 48
   capsules, of the 64 a Veil world holds. So sizes and the try-on body shape it as they shape the
   dress form, and garments are the ones built for the dress form and the legs form.
+  - Each height of its trunk and legs is then moved forward or back (`stood`, along `POSTURE`), for a
+    figure's line from the side. Girths don't change; `mannequinPantsFrame` hands the same line to
+    the waistbands (`PantsFrame.middle`), so they sit around the body where it now is.
   - It stands on its own feet on the floor: no pole, no base, no rod from above. Walking on the
     spot, each foot stays level about its ankle (a `foot` bone) and the whole figure comes down by
     what the lower ankle rose (`footDrop`), so one foot is always on the floor and it bobs about a

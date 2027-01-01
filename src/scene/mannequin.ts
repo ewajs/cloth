@@ -10,13 +10,16 @@ import {
   legsBones,
   legsJoints,
   LEG_CAPSULES,
+  pantsFrame,
   topFrame,
   bodyForm,
   type ArmPose,
   type FormArm,
 } from './dressForm';
+import type { PantsFrame } from '../garments/pants';
 import type { TopFrame } from '../garments/top';
 import { createFigure, type FigureParts } from './figure';
+import { smoothCurve } from './skinSurface';
 import { TRUNK, type Bone, type Joints } from './formRig';
 
 /*
@@ -50,6 +53,64 @@ const FOOT_RADIUS = 0.036;
  * degrees every garment is built around to about 20, a figure standing at ease.
  */
 export const ARMS_DOWN = (15 * Math.PI) / 180;
+/**
+ * How the figure stands, seen from the side: how far forward (+z) its middle is at each height,
+ * besides the forms' own lean, meters. Chest forward, waist forward of the seat (so the back curves
+ * in), calves behind the knees. It moves the capsules whole, so every girth stays what the size
+ * table says. The shoulders and the arms stay where they are, for the garments that hang from them.
+ */
+const POSTURE: readonly (readonly [y: number, forward: number])[] = [
+  [0.09, -0.012], // ankle
+  [0.24, -0.018],
+  [0.32, -0.018], // calf
+  [0.4, -0.01],
+  [0.47, 0], // knee
+  [0.62, 0.004],
+  [0.78, -0.004],
+  [0.86, -0.013],
+  [0.92, -0.015], // seat
+  [1, -0.006],
+  [1.08, 0.005],
+  [1.12, 0.007], // waist
+  [1.2, 0.004],
+  [1.32, 0.006], // bust
+  [1.4, 0],
+  [1.44, -0.003],
+  [1.5, 0], // shoulders
+];
+/** How far forward the figure's middle is at height `y` (see `POSTURE`). */
+const posture = smoothCurve(
+  POSTURE.map(([y]) => y),
+  POSTURE.map(([, forward]) => forward),
+);
+
+/** `p`, of a form standing straight, where it is on the mannequin. */
+function stood([x, y, z]: Vec3): Vec3 {
+  return [x, y, z + posture(y)];
+}
+
+/** The mannequin's trunk and legs: `bodyForm`, standing as a figure does (`POSTURE`). */
+function trunkAndLegs(girth: number, body?: Body): readonly Capsule[] {
+  return bodyForm(girth, body).map((c) => capsule(stood(c.a), stood(c.b), c.radius));
+}
+
+/** What trousers and the skirt are cut around on the mannequin: the legs form's, standing as it does. */
+export function mannequinPantsFrame(girth = 1, body?: Body): PantsFrame {
+  const frame = pantsFrame(girth, body);
+  const stand = (capsules: PantsFrame['shape']) =>
+    capsules.map((c) => capsule(stood(c.a), stood(c.b), c.radius));
+  return {
+    ...frame,
+    shape: stand(frame.shape),
+    colliders: stand(frame.colliders),
+    legAxis: (y) => {
+      const [x, z] = frame.legAxis(y);
+      return [x, z + posture(y)];
+    },
+    middle: posture,
+  };
+}
+
 /**
  * The mannequin's tone: a warm mid taupe, darker than the dress form's ivory jersey, so an ivory or
  * white top reads against it, and lighter than midnight and wine; it stands apart from the light
@@ -149,11 +210,11 @@ function footCollider(ankle: Vec3): Capsule {
 }
 
 /** Where each leg of a `bodyForm` ends: its ankles, `[+x, -x]`. */
-function ankles(trunkAndLegs: readonly Capsule[]): readonly [Vec3, Vec3] {
+function ankles(body: readonly Capsule[]): readonly [Vec3, Vec3] {
   // The last shin capsule of each leg: the +x leg's comes right before the -x leg's first capsule.
-  const bones = legsBones(trunkAndLegs.length);
+  const bones = legsBones(body.length);
   const secondLeg = bones.findIndex((bone) => bone.part !== 'trunk' && bone.side === 1) - 1;
-  return [trunkAndLegs[secondLeg - 1].b, trunkAndLegs[trunkAndLegs.length - 1].b];
+  return [body[secondLeg - 1].b, body[body.length - 1].b];
 }
 
 /**
@@ -162,14 +223,14 @@ function ankles(trunkAndLegs: readonly Capsule[]): readonly [Vec3, Vec3] {
  * each. 48 capsules in all.
  */
 export function mannequinForm(girth = 1, body?: Body): readonly Capsule[] {
-  const trunkAndLegs = bodyForm(girth, body);
+  const figure = trunkAndLegs(girth, body);
   const arms = mannequinArms(girth, body);
   return [
-    ...trunkAndLegs,
+    ...figure,
     ...arms.flatMap(armColliders),
     capsule(HEAD_FROM, HEAD_TO, HEAD_RADIUS),
     ...arms.map(handCollider),
-    ...ankles(trunkAndLegs).map(footCollider),
+    ...ankles(figure).map(footCollider),
   ];
 }
 
@@ -188,11 +249,15 @@ export function mannequinBones(capsules: number): Bone[] {
 /** The mannequin's joints (see `mannequinForm`, with the same `girth` or `body`). */
 export function mannequinJoints(girth = 1, body?: Body, armsDown = ARMS_DOWN): Joints {
   const [left, right] = mannequinArms(girth, body);
+  const joints = legsJoints(girth, body);
+  const both = ([a, b]: readonly [Vec3, Vec3]): [Vec3, Vec3] => [stood(a), stood(b)];
   return {
-    ...legsJoints(girth, body),
+    ...joints,
+    hips: both(joints.hips),
+    knees: both(joints.knees),
     shoulders: [left.shoulder, right.shoulder],
     armsDown,
-    ankles: ankles(bodyForm(girth, body)),
+    ankles: ankles(trunkAndLegs(girth, body)),
   };
 }
 

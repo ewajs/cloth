@@ -78,6 +78,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
     curling in, and a thumb; a foot is a heel, an arch, a ball and toes under a narrow ankle;
   - what comes within 1 mm of the capsules' surface is pressed back in, so cloth on it never looks
     sunk in (unit tests, every size).
+  From the side it **stands like a figure**, not like a post: the chest forward, the small of the
+  back curved in, the seat and the calves back (`POSTURE` in `src/scene/mannequin.ts`, a shift of
+  each height forward or back, 2 cm at most). Nothing gets wider or deeper, so every girth is still
+  the size table's. Trousers and the skirt are cut around the same line.
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
