@@ -20,6 +20,7 @@ import {
   normalize,
   closestOnSegment,
 } from './meshBuilder';
+import { buildHood, type HoodParams } from './hood';
 import type { GarmentMesh, GarmentPart } from './slip';
 
 /**
@@ -191,30 +192,6 @@ export interface RibParams {
 }
 
 /**
- * A hood: a bag sewn to the neckline, open along the face, closed at the crown. It starts arched
- * over the back of the neck (up `rise`, over a half turn of `bendRadius`) and lets gravity lay it
- * on the back, so it never starts inside the body or the back panel.
- */
-export interface HoodParams {
-  /** Half its width when flat, and half its depth (from the face opening to the back), meters. */
-  readonly halfWidth: number;
-  readonly halfDepth: number;
-  /** Neckline to crown along the hood, meters. */
-  readonly length: number;
-  /** How far it rises from the neckline before arching back, and the arch's radius, meters. */
-  readonly rise: number;
-  readonly bendRadius: number;
-  /**
-   * How far the hood already leans back where it leaves the neckline, radians from upright: the
-   * arch starts part way round, so the hood rises less around the neck before lying back. With
-   * `rise` it carries the hood's front edges over the shoulder seams' high points: lower or leaning
-   * further, they pass through them (with an 8 cm arch, rise 4.5-5 cm and tilt 0-0.2 clear them in
-   * every size).
-   */
-  readonly tilt: number;
-}
-
-/**
  * The oversized tee at size S (the tee's default style), for the dress form with arms: a relaxed,
  * boxy cut with dropped shoulders. The
  * shoulder seams end on the upper arm and the armholes sit low, so the roomy body falls from under
@@ -284,12 +261,15 @@ export const DEFAULT_HOODIE: TopParams = {
   sleeveLength: 0.33,
   sleeveRadius: 0.05,
   hood: {
-    halfWidth: 0.125,
-    halfDepth: 0.05,
-    length: 0.41,
-    rise: 0.045,
-    bendRadius: 0.08,
-    tilt: 0.1,
+    overShoulder: 0.06,
+    drop: 0.22,
+    stand: 0.045,
+    thickness: 0.06,
+    sideThickness: 0.05,
+    openSide: 0.015,
+    openBack: 0.035,
+    openHeight: 0.07,
+    openHeightBack: 0.05,
   },
   rib: { height: 0.06, gather: 0.85, cuffRadius: 0.04 },
   drape: undefined, // the rib waistband gathers it instead
@@ -627,7 +607,6 @@ export function buildTop(
 
   // 4. The hood, sewn to the neckline: the front panel's top from the seam on one side of the neck
   // to the other, then the back's (whose ends are the front's seam vertices).
-  let hoodRow = 0; // vertices in one row of the hood: the neckline's, the front one twice
   if (params.hood) {
     const neckFront = front.filter((j) => !topOf(j).seam);
     const [a, b] = [neckFront[0] - 1, neckFront[neckFront.length - 1] + 1];
@@ -636,8 +615,24 @@ export function buildTop(
     // Start at the front center, heading towards -x along the front.
     const start = n / 4 - a;
     parts.push({ name: 'hood', start: out.vertexCount });
-    buildHood(out, [...neck.slice(start), ...neck.slice(0, start)], params.hood, params.rowSpacing);
-    hoodRow = neck.length + 1;
+    // It is shaped on the garment as it starts, so that has to be clear of the form already.
+    out.pushOut(frame.colliders, clearance, new Set(pinned), (i) =>
+      i < parts[1].start ? (params.layerGap ?? 0) : 0,
+    );
+    const rowsOf = (columns: number[]): Vec3[][] => [
+      ...range(0, panelRows - 1).map((p) =>
+        columns.map((j) => out.position(panel.get(j)![panelRows - p])),
+      ),
+      ...body.map((row) => columns.map((j) => out.position(row[j]))),
+    ];
+    buildHood(
+      out,
+      [...neck.slice(start), ...neck.slice(0, start)],
+      foldGap > 0 ? hangingHood(params.hood) : params.hood,
+      { front: rowsOf(front), back: rowsOf(back) },
+      (params.layerGap ?? 0) * HOOD_GAP,
+      params.rowSpacing,
+    );
   }
   // 5. The collar, sewn to the same neckline.
   if (params.collar) {
@@ -674,21 +669,16 @@ export function buildTop(
   const bodyEnd = parts[1].start;
   const layer = params.layerGap ?? 0;
   out.pushOut(frame.colliders, clearance, new Set(pinned), (i) => (i < bodyEnd ? layer : 0));
-  // The hood lies on the outside of the back, from its second row on: the first leaves the neckline,
-  // whose seam it shares. Built inside the back panel, as its plain shape is, it stayed there: a
-  // solver can't tell which side of the panel it belongs on.
-  const hoodPart = parts.find((part) => part.name === 'hood');
-  if (hoodPart)
-    out.layBehind(hoodPart.start, hoodPart.start + hoodRow, params.layerGap ?? 0, HOOD_LAY_REACH);
   // A flat cut's sleeves, hood and collar start a layer gap clear of the body and the panels (the
   // underarm, the hood on the back, the collar on the shoulders): a solver exempts the cloth's own
   // pairs that start within its contact thickness, and those could pass through each other.
   // A little more than the gap: the hanger lifts the top onto its bar afterwards, by an amount
   // that varies with x, which closes a few of these gaps by a fraction of a millimetre.
+  const hoodPart = parts.find((part) => part.name === 'hood');
   if (foldGap > 0) {
     const gap = foldGap * HANGER_LIFT_MARGIN;
     keepSleevesOutside(out, body, sleeveRings, gap);
-    out.clearOf(parts[2].start, gap);
+    out.clearOf(parts[2].start, gap, hoodPart?.start);
   }
   // Heights for prints and trims: turns and meters up from the hem, the sleeves from their own.
   out.finishHeights(hemY, reference);
@@ -786,6 +776,28 @@ const NO_VERTEX = -1;
 
 /** How much more than the layer gap the parts after the panels are cleared by (see `clearOf`). */
 const HANGER_LIFT_MARGIN = 1.2;
+
+/**
+ * How much more than the layer gap the hood is laid over the garment by: its gap is measured along the
+ * bed's smoothed slope, which a flat cut's steep shoulders bring closer than that, and the farther off
+ * it starts, the less it swings into the back.
+ */
+const HOOD_GAP = 2.5;
+
+/**
+ * The hood of a flat cut (the hanger's). With no back under it the pouch swings in against the back
+ * panel, which has nothing behind it either: as big as on a body, on Jolt it goes through the panel
+ * and out of the chest. A smaller, flatter one is light enough to stay out.
+ */
+function hangingHood(hood: HoodParams): HoodParams {
+  return {
+    ...hood,
+    overShoulder: hood.overShoulder * 0.5,
+    drop: hood.drop * 0.78,
+    thickness: hood.thickness * 0.65,
+    sideThickness: hood.sideThickness * 0.6,
+  };
+}
 
 /** An offset this small (meters) is a vertex on the fold, not beside it. */
 const ON_FOLD = 1e-9;
@@ -914,109 +926,6 @@ function buildSleeve(
     }
   }
   return rings.slice(1);
-}
-
-/**
- * The hood on the neckline `loop` (closed, starting at the front center and heading towards -x).
- * Column u of the loop rises into the hood at angle phi = pi/2 + 2 pi u / L around its axis, on an
- * ellipse `halfWidth` across and `halfDepth` deep that flattens to a line at the crown, where each
- * column is welded to its mirror across the axis (u and L/2 - u): the crown seam. Columns 0 and L
- * are the two edges of the face opening, which meet at the neckline and at the crown and part in
- * between.
- */
-function buildHood(out: MeshBuilder, loop: number[], hood: HoodParams, rowSpacing: number): void {
-  const L = loop.length;
-  if (L % 4 !== 0) throw new Error(`hood: the neckline has ${L} vertices, not a multiple of 4`);
-  const neck = loop.map((i) => out.position(i));
-  const center = scale(
-    neck.reduce((sum, p) => add(sum, p), [0, 0, 0] as Vec3),
-    1 / L,
-  );
-  const neckWidth = Math.max(...neck.map((p) => Math.abs(p[0] - center[0])));
-  const neckDepth = Math.max(...neck.map((p) => Math.abs(p[2] - center[2])));
-  const { rise, bendRadius: R, tilt } = hood;
-  // The hood's axis: up `rise`, a half turn back over the neck, then down the back. `front` is
-  // where the face opening faces: forward at the neck, away from the back once laid back.
-  const axis = (s: number): { point: Vec3; front: Vec3 } => {
-    if (s <= rise) return { point: add(center, [0, s, 0]), front: [0, 0, 1] };
-    const angle = Math.min(Math.PI, tilt + (s - rise) / R);
-    const arcPoint = add(center, [
-      0,
-      rise + R * (Math.sin(angle) - Math.sin(tilt)),
-      R * (Math.cos(angle) - Math.cos(tilt)),
-    ]);
-    const front: Vec3 = [0, Math.sin(angle), Math.cos(angle)];
-    const past = s - rise - (Math.PI - tilt) * R;
-    return { point: past > 0 ? add(arcPoint, [0, -past, 0]) : arcPoint, front };
-  };
-  const rows = Math.max(4, Math.round(hood.length / rowSpacing));
-  const crown = (u: number) => (((L / 2 - u) % L) + L) % L;
-  const grid: number[][] = [[...loop, loop[0]]];
-  for (let v = 1; v <= rows; v++) {
-    const t = v / rows;
-    const { point, front } = axis(t * hood.length);
-    // Full width once open, narrowing again towards the crown so its corners are round.
-    const width =
-      lerp(neckWidth, hood.halfWidth, smooth(Math.min(1, t / HOOD_OPEN))) *
-      lerp(1, HOOD_CROWN_WIDTH, smooth(Math.max(0, (t - HOOD_CLOSE) / (1 - HOOD_CLOSE))));
-    const depth =
-      t < HOOD_OPEN
-        ? lerp(neckDepth, hood.halfDepth, smooth(t / HOOD_OPEN))
-        : hood.halfDepth *
-          Math.cos((Math.PI / 2) * smooth(Math.max(0, (t - HOOD_CLOSE) / (1 - HOOD_CLOSE))));
-    // The first rows keep the neckline's own shape, moved along the axis.
-    const keep = 1 - smooth(Math.min(1, v / HOOD_BLEND_ROWS));
-    const row: number[] = [];
-    for (let u = 0; u <= L; u++) {
-      // At the crown's two folds (the hood's sides) no vertex: the neighbors meet there.
-      if (v === rows && (u === L / 4 || u === (3 * L) / 4)) {
-        row.push(row[u - 1]);
-        continue;
-      }
-      if (v === rows && u > 0 && crown(u) < u) {
-        row.push(row[crown(u)] ?? row[0]);
-        continue;
-      }
-      if (v === rows && u === L) {
-        row.push(row[0]);
-        continue;
-      }
-      // The face opening parts right above the chin (a V around the neck), and closes again
-      // towards the crown (`HOOD_FACE`).
-      // Wide around the neck, narrower where the hood lies on the back: there its two side panels
-      // fold over the opening and show only a slit of the lining, as a hood pushed back does.
-      const gap =
-        lerp(
-          HOOD_FACE,
-          HOOD_FACE_LYING,
-          smooth(Math.min(1, Math.max(0, (t - HOOD_FACE_PART) / HOOD_FACE_NARROW))),
-        ) *
-        smooth(Math.min(1, t / HOOD_FACE_PART)) *
-        smooth(Math.min(1, (1 - t) / HOOD_FACE_CLOSE));
-      const phi = Math.PI / 2 + gap + ((2 * Math.PI - 2 * gap) * u) / L;
-      const shaped = add(
-        point,
-        add(scale([1, 0, 0], width * Math.cos(phi)), scale(front, depth * Math.sin(phi))),
-      );
-      const moved = add(neck[u % L], sub(point, center));
-      const p: Vec3 = v === rows ? shaped : add(scale(moved, keep), scale(shaped, 1 - keep));
-      const vertex = out.add(p, [-Math.cos(phi), -Math.sin(phi)], [u / L, 2 + t]);
-      out.setStiffness(vertex, lerp(1, HOOD_STIFFNESS, smooth(Math.min(1, t / HOOD_STIFF_RAMP))));
-      row.push(vertex);
-    }
-    grid.push(row);
-  }
-  const flip = out.hasEdge(loop[0], loop[1]);
-  for (let v = 0; v < rows; v++) {
-    for (let u = 0; u < L; u++) {
-      const [a, b] = [grid[v][u], grid[v][u + 1]];
-      const [c, d] = [grid[v + 1][u + 1], grid[v + 1][u]];
-      if (c === d && flip) out.triangle(b, a, c);
-      else if (c === d) out.triangle(a, b, c);
-      else if (flip) out.quad(b, a, d, c, v + u);
-      else out.quad(a, b, c, d, v + u);
-    }
-  }
 }
 
 /**
@@ -1171,41 +1080,6 @@ function ribBand(fromHem: number, params: TopParams): number {
     Math.min(1, Math.max(0, (params.rib.height + params.rowSpacing - fromHem) / params.rowSpacing)),
   );
 }
-
-/** Share of the hood's length over which it opens from the neckline to its full size. */
-const HOOD_OPEN = 0.3;
-/** Share of the hood's length after which it flattens towards the crown seam. */
-const HOOD_CLOSE = 0.6;
-/** The crown seam's width over the hood's: under 1 rounds the hood's far corners. */
-const HOOD_CROWN_WIDTH = 0.45;
-/**
- * How far the face opening's two edges part, as an angle around the hood's axis. Without it they
- * rose together from the chin, and the hood stood around the neck as a funnel; parted from just
- * above the chin, they frame the neck in a V and the hood lies back (with `HoodParams.tilt`).
- */
-const HOOD_FACE = 0.8;
-/**
- * The face opening's part where the hood lies on the back, and the share of its length over which
- * it narrows to that from `HOOD_FACE`. Opened as wide all along, the hood showed its whole lining
- * from behind, as a flat loop.
- */
-const HOOD_FACE_LYING = 0.3;
-const HOOD_FACE_NARROW = 0.25;
-/** Shares of the hood's length over which the face opening parts, and closes at the crown. */
-const HOOD_FACE_PART = 0.12;
-const HOOD_FACE_CLOSE = 0.4;
-/**
- * The hood's bending stiffness over the fabric's (`ClothSpec.stiffness`): a hood is a lined,
- * double-layered shell that holds its round shape. Without it, Jolt laid it flat on the back as an
- * open loop, like a cape collar. It ramps up over `HOOD_STIFF_RAMP` of the hood's length, so the
- * hood still folds back where it leaves the neckline.
- */
-const HOOD_STIFFNESS = 8;
-const HOOD_STIFF_RAMP = 0.25;
-/** Rows over which the hood leaves the neckline's own shape for its ellipse. */
-const HOOD_BLEND_ROWS = 3;
-/** How far to the sides a hood lying on the back feels for it, meters (see `layBehind`). */
-const HOOD_LAY_REACH = 0.02;
 
 /** A sleeve vertex's u: its place around the sleeve, 0 to 1. */
 function i0(angle: number): number {
