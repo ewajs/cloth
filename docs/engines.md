@@ -116,11 +116,8 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
   strongest breeze, a satin slip's by about 40 with none. Until Veil `61d6d4e` it lagged far more and
   the chiffon rode up around the neck: a capsule turning about the vertical looked still to Veil where
   its axis stood still, so friction there held the dress back (docs/verification.md, "Veil 61d6d4e").
-- **Held satin pokes through itself** at the hand in about a third of hard pulls: since Veil `92fe7dd` cloth
-  pinched onto itself stops untangling, so it lies still instead of shaking. It clears once let go
-  (docs/verification.md, "Veil 8da6d80").
-- **An XL cotton tee on the hanger** can tangle for a few seconds in the breeze after a drag, since Veil
-  `8da6d80` or the two versions before it (docs/verification.md, "Veil 8da6d80").
+- **Held while the mannequin sways, a top's sleeves can tear off.** Since Veil `c8fcd75` cloth near a still
+  hand falls asleep, and it doesn't follow a body that turns under it (docs/verification.md, "Veil c8fcd75").
 - **Pulled hard and held**, the slip bunches up and the solver takes 13–21 ms per frame (about 50
   fps; 36–42 ms and 24 fps before `b7d7254`). It recovers once let go.
 - **Heaps on the floor**: unpinned cloth crumpled on itself still doesn't come to rest in Veil's own
