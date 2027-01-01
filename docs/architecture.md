@@ -278,10 +278,15 @@ nightgowns.
     armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness). The tee and
     the shirt take the same 20 degrees, clean on Veil; under the thicker hoodie and the robe the
     arms come down less (`GarmentRules.armsDown`): to 29 and 27.5 degrees.
+  - **At ease** (`Limbs.stance`, 0 to 1, of `Joints.stance`, a `Stance`): the same easing that
+    lowers the arms bends the elbows and shifts the weight onto one leg, and walking takes the
+    stance away again (`1 - float`). The free knee's bend is not written down but solved
+    (`atEase`): whatever leaves both feet flat on the floor in that size. No capsule was added for
+    it: an arm already was an upper arm and a forearm.
   - **It walks in any garment.** A top's own form has no legs, so Walk on a top moves it to the
     mannequin (`motion-change` in main.ts); the robe comes off to walk, as on the dress form.
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
-    trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
+    trunk, each upper arm an arm bone, each forearm with its hand a `forearm` bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.
   - The drawn figure is one skin (`src/scene/figure.ts`, a three.js `SkinnedMesh`; how it is made:
     [design.md](design.md), "Mannequin"), with a faceless head (a skull and a jaw) and hands whose
