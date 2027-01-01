@@ -586,6 +586,26 @@ Chrome, size S.
 
 The Veil e2e on `8da6d80`: 103 tests passed (`physics`, `veil`, `motion`, `controls`, `wind`, `smoke`).
 
+### Colliders that turn about their own axis (Jan 1, 2027)
+
+A capsule's two ends don't show a turn about its own axis, so to Veil arms and legs on a turning form stood
+still at their surface. Now each posed capsule tells Veil how far it turned. How far the cloth lags the
+form over 7 s of Sway, in degrees, as root mean square and (most); three runs each on Cloth `6341042`, Veil
+`8da6d80`, M1 Pro, Chrome:
+
+| Sleeve or leg | Without | With |
+| --- | --- | --- |
+| Shirt's left sleeve, mannequin | 42.6-45.4 (99-104) | 6.5-7.1 (12) |
+| Shirt's right sleeve | 13.5-14.1 (23-25) | 3.6-3.9 (6-8) |
+| Hoodie's sleeves, mannequin | 7.4-8.1 (12-15) | 4.7-5.4 (10-11) |
+| T-shirt's left sleeve, mannequin | 7.6-7.9 (19-20) | 5.0-5.2 (11-12) |
+| T-shirt's right sleeve | 8.9-11.6 (18-21) | 11.5-12.1 (22-23) |
+| Jeans' shins, legs form | 3.8-5.3 (11-16) | 2.8-4.4 (9-12) |
+
+The T-shirt's loose sleeves never turn faster than without it (40-60 against 54-78 degrees a second), and
+its worst edge goes from 1.50-1.53 to 1.32-1.35. In the frames the shirt's placket and collar stay at the
+front through the turn, where they used to drift to one side. The fps are the same.
+
 ### The stand's pole (Dec 30, 2026)
 
 The pole was only drawn, so the breeze blew the front of a skirt back through it, at the default
