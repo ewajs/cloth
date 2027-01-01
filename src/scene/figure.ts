@@ -347,13 +347,17 @@ function smooth(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** How much each of `SKIN_BONES` moves the point `p` of the standing figure; sums to 1. */
-function boneWeights(p: Vec3, joints: Joints, trunk: Field, arm: Field): number[] {
+/**
+ * How much each of `SKIN_BONES` moves the point `p` of the standing figure, whose thighs part at
+ * `crotchY`; sums to 1.
+ */
+function boneWeights(p: Vec3, joints: Joints, crotchY: number, trunk: Field, arm: Field): number[] {
   const weights = SKIN_BONES.map(() => 0);
   const [x, y] = [Math.abs(p[0]), p[1]];
   const limbs = LIMBS_AT + (p[0] >= 0 ? 0 : LIMB.count);
   const below = (joint: number, half: number) => smooth((joint + half - y) / (2 * half));
-  const leg = below(joints.hips[0][1], JOINT_BLEND) * smooth(x / CROTCH_BLEND);
+  const inThigh = Math.max(smooth(x / CROTCH_BLEND), smooth((crotchY - y) / JOINT_BLEND));
+  const leg = below(joints.hips[0][1], JOINT_BLEND) * inThigh;
   const shin = below(joints.knees[0][1], JOINT_BLEND);
   const foot = joints.ankles ? below(joints.ankles[0][1], ANKLE_BLEND) : 0;
   // An arm hangs beside the hips, so what is an arm's is told by which surface is nearer.
@@ -402,11 +406,12 @@ export function createFigure(
     { min: [-side, -CELL, -deep - CELL], max: [side, top, deep + CELL] },
     CELL,
   );
+  const crotchY = Math.min(...parts.levels.map((c) => c.a[1] - c.radius));
   const skinIndex = new Uint16Array((positions.length / 3) * 4);
   const skinWeight = new Float32Array(skinIndex.length);
   for (let i = 0; i < positions.length / 3; i++) {
     const p: Vec3 = [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
-    largestFour(boneWeights(p, joints, trunk, arm)).forEach(({ index, weight }, k) => {
+    largestFour(boneWeights(p, joints, crotchY, trunk, arm)).forEach(({ index, weight }, k) => {
       skinIndex[4 * i + k] = index;
       skinWeight[4 * i + k] = weight;
     });
