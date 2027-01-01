@@ -652,8 +652,8 @@ were not measured on Jolt or NeDO.
 #### Its figure: one skin, a curved torso, a stance and sloping shoulders (Jan 1, 2027)
 
 The mannequin has 52 capsules since its shoulders slope, stands at ease and curves from the side.
-Every garment measured again on Veil `61d6d4e` with the same spec, three runs each (M1 Pro, Chrome
-159, size S); ranges are over the runs, crossings are the most in any. The tables above are from
+Every garment measured again on Veil `61d6d4e` with the same spec, three runs each (M1 Pro, Chrome,
+size S); ranges are over the runs, crossings are the most in any. The tables above are from
 before.
 
 | Garment | Arms coming down, standing | Sway | Walk (back and side) | At rest again |
@@ -668,8 +668,8 @@ before.
 | Robe over the slip (the slip's) | 0 mm, 1.11-1.13×, 0 | 0 mm, 1.16×, 0 | - | - |
 
 It stays at the display's 120 fps standing, swaying and walking (114 once, the shirt walking). The
-hoodie crosses itself more while walking than it did (31 edges at most, against 9), at its hood and
-under its arms, and nothing of it shows in the frames.
+hoodie crosses itself more while walking than it did (31 edges at most, against 9); nothing of it shows
+in the frames.
 
 One run each on Jolt and NeDO:
 
