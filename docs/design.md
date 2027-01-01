@@ -64,6 +64,18 @@ the subject, everything else is quiet. Values live in code as named constants (s
   `src/scene/mannequin.ts`, `#94867a`): darker than the dress form's ivory jersey, so ivory and
   white garments read against it, lighter than midnight and wine, and apart from both themes'
   backdrops. Garment colors are untouched.
+  It is drawn as **one skin** from the crown to the soles (`src/scene/figure.ts`), not as parts set
+  against each other, so the shoulders run down into the arms and the hips into the thighs with no
+  seam or step:
+  - a few soft solids are described by how far a point is from them (a loft through the torso's
+    capsule levels, limbs with a radius that changes along them, ellipsoids for the head and the
+    hands), sized from the mannequin's own capsules, so sizes and the try-on shape it;
+  - they are joined with fillets (`blend`), wide in the groin and under the arms, narrow where two
+    surfaces already run on, or they would swell there;
+  - the joined solid is meshed once, in about half a second (`surfaceOf` in
+    `src/scene/skinSurface.ts`: one vertex per 8 mm cell of a grid, moved onto the surface);
+  - what comes within 1 mm of the capsules' surface is pressed back in, so cloth on it never looks
+    sunk in (unit tests, every size).
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
