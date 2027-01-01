@@ -437,9 +437,8 @@ Going straight up, only two or three landed on each quarter of the neckline, up 
 showed as straight cuts. The panels' rows are spaced along their curve, closer where it turns in over
 the shoulder (`panelProfile`), and the quad at the neckline's corner is split the short way: the form
 showed through the long faces there as small specks. The collar starts 1.6 layer gaps farther out than
-the clearance (`COLLAR_CLEAR`), over the shirt. The robe keeps its seams and columns as they were (its front edges are where its columns
-are). Wherever
-the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
+the clearance (`COLLAR_CLEAR`), over the shirt. The robe keeps its seams and columns as they were (its
+front edges are where its columns are). Wherever the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
 out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
 sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
 the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each
