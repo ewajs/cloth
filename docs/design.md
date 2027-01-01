@@ -73,13 +73,29 @@ the subject, everything else is quiet. Values live in code as named constants (s
 
 - Physical material with sheen (the soft rim highlight of cloth); roughness and sheen per fabric.
   The sheen eases out where the cloth turns edge-on to the eye (N·V below 0.4), or every sharp fold
-  of satin gets a thin white line along its crest.
+  of a shiny fabric gets a thin white line along its crest.
   Nine fabrics: satin, lace trim, chiffon, modal, cotton, jersey, lace and velvet for the
   nightgown; jersey (matte, with a soft broad sheen, like a cotton knit) and cotton for the tee;
   fleece (fully matte with a broad fuzzy sheen) and jersey for the hoodie, plain or striped;
   cotton, satin and chiffon for the shirt, plain, striped or gingham; denim (matte, a dry low sheen)
   for the jeans, plain or striped; satin, chiffon, cotton, jersey and velvet for the skirt, in any
   print and swatch, wine first (ivory on the ivory form hid its folds).
+- **Satin's shine** (`src/scene/clothMaterial.ts`; `shine` in `fabrics.ts`). Satin used to look like
+  vinyl: a white, sharp-edged reflection of the lamps over evenly lit color. Real satin mirrors
+  light inside its dyed threads, so three things set it apart, for satin and for the satin above a
+  lace trim:
+  - **The highlight has the cloth's color.** `share` of the light is mirrored by the threads and
+    taken from what they scatter, which also makes folds turned away from the lamp go dark. Pale
+    dyes mirror less, or ivory would look like silver. It is worked out per pixel from the printed
+    color, so a print's dots shine in theirs.
+  - **It stretches along the threads** (`stretch`, three's anisotropy), so it runs down a slip and
+    along a fold instead of showing the lamp's shape. The direction comes from the weave, on the
+    skirt from its flat cut; three's own, from the uvs, jumps at the back seam.
+  - **A near-black dye still glows**: `gloss` is mirrored however deep the dye is, in its hue.
+
+  It needs no sheen: that only greyed the folds, and cost NeDO a few fps.
+
+  The fit map leaves the color part out, so its colors match the legend.
 - **Weaves up close** (`src/scene/weave.ts`; each fabric's `weave` and `hem` in `fabrics.ts`). Zoom
   in and every fabric shows what it is made of, computed in the shader like lace and prints:
 
@@ -99,8 +115,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
     at the closest zoom.
   - Each structure changes two things: the color a little (1 on average, so nothing darkens as the
     camera leaves) and the **normal**, which leans with the thread's round surface. The second is
-    what makes it read as thread: satin's threads lean only sideways, so its highlight spreads
-    across them, as real satin's does.
+    what makes it read as thread: satin's threads lean only sideways, a little and
+    smoothly: its highlight is narrow across them, so a sharp lean drew jagged lines.
   - They follow the cloth, on the coordinates prints use (`around`, `upTurns`), an even whole number
     per turn so the weave meets at the back. Pile and fuzz use noise on the rest pose instead.
     The skirt's threads run straight across the flat piece it is cut from, like its prints, so
