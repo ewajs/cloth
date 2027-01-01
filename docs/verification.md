@@ -610,20 +610,21 @@ The full Veil e2e passed: 104 tests.
 A capsule's two ends don't show a turn about its own axis, so to Veil arms and legs on a turning form stood
 still at their surface. Now each posed capsule tells Veil how far it turned. How far the cloth lags the
 form over 7 s of Sway, in degrees, as root mean square and (most); three runs each on Cloth `6341042`, Veil
-`8da6d80`, M1 Pro, Chrome:
+`6120c72`, M1 Pro, Chrome:
 
 | Sleeve or leg | Without | With |
 | --- | --- | --- |
-| Shirt's left sleeve, mannequin | 42.6-45.4 (99-104) | 6.5-7.1 (12) |
-| Shirt's right sleeve | 13.5-14.1 (23-25) | 3.6-3.9 (6-8) |
-| Hoodie's sleeves, mannequin | 7.4-8.1 (12-15) | 4.7-5.4 (10-11) |
-| T-shirt's left sleeve, mannequin | 7.6-7.9 (19-20) | 5.0-5.2 (11-12) |
-| T-shirt's right sleeve | 8.9-11.6 (18-21) | 11.5-12.1 (22-23) |
-| Jeans' shins, legs form | 3.8-5.3 (11-16) | 2.8-4.4 (9-12) |
+| Shirt's left sleeve, mannequin | 42.9-43.7 (95-100) | 5.5-7.3 (10-13) |
+| Shirt's right sleeve | 13.3-14.1 (23-26) | 3.5-3.8 (6-7) |
+| Hoodie's sleeves, mannequin | 7.4-8.1 (12-14) | 4.7-5.4 (10-12) |
+| T-shirt's left sleeve, mannequin | 6.6-7.8 (16-19) | 4.9-5.4 (11-12) |
+| T-shirt's right sleeve | 10.7-11.8 (19-21) | 11.2-12.0 (21-22) |
+| Jeans' shins, legs form | 3.8-5.2 (11-15) | 2.8-4.5 (9-12) |
 
-The T-shirt's loose sleeves never turn faster than without it (40-60 against 54-78 degrees a second), and
-its worst edge goes from 1.50-1.53 to 1.32-1.35. In the frames the shirt's placket and collar stay at the
-front through the turn, where they used to drift to one side. The fps are the same.
+The T-shirt's worst edge goes from 1.47-1.51 to 1.30-1.36. Its loose sleeves never turn faster than without it
+(40-60 against 54-78 degrees a second, on Veil `8da6d80`). In the frames the shirt's placket and collar stay at
+the front through the turn, where they used to drift to one side. The fps are the same. The hoodie, the
+T-shirt and the shirt keep their sleeves when held on Sway, as without it (one run of each pull).
 
 ### The stand's pole (Dec 30, 2026)
 
