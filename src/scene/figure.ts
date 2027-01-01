@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import { blend, smoothCurve, surfaceOf, type Field } from './skinSurface';
+import { SHOULDER_Y } from './dressForm';
 import { flexPoint, upTrunk, type SkinBone, type Joints, type Limbs } from './formRig';
 
 /*
@@ -16,7 +17,8 @@ type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
 /** The mannequin's capsules by part. It is mirrored, so only the +x limbs are given. */
 export interface FigureParts {
   readonly neck: Capsule;
-  readonly shoulders: Capsule;
+  /** The +x shoulder's slope: from the neck out to the shoulder, then over it into the arm. */
+  readonly shoulders: readonly [Capsule, Capsule];
   /** The torso's levels, top to bottom. */
   readonly levels: readonly Capsule[];
   /** The leg's capsules, top to bottom. */
@@ -49,11 +51,9 @@ const UNDER_SEAT: readonly (readonly [down: number, w: number, d: number, toLeg:
 ];
 /** Which of the leg's capsules ends just under the crotch. */
 const THIGH = 1;
-/** The torso above its top level: its half-depth at the shoulders' height, meters. */
+/** The torso above its top level: how much wider than the shoulders' turn, and its half-depth, meters. */
+const SHOULDER_WIDER = 0.02;
 const SHOULDER_DEPTH = 0.039;
-
-/** How far out along the shoulder capsule the drawn shoulder starts to slope down, 0 to 1. */
-const SLOPE_FROM = 0.65;
 
 /** Radius along the arm, meters: at the shoulder, mid upper arm, elbow, mid forearm and wrist. */
 const UPPER_ARM = [0.0385, 0.0365, 0.0305] as const;
@@ -179,7 +179,7 @@ function torsoField({ levels, shoulders, leg }: FigureParts): Field {
     ...[...levels]
       .reverse()
       .map((c) => ({ y: c.a[1], w: halfWidth(c), d: c.radius - INSET, z: c.a[2] })),
-    { y: shoulders.a[1], w: halfWidth(shoulders) - 0.02, d: SHOULDER_DEPTH, z: shoulders.a[2] },
+    { y: SHOULDER_Y, w: shoulders[0].b[0] + SHOULDER_WIDER, d: SHOULDER_DEPTH, z: 0 },
   ];
   const at = rows.map((row) => row.y);
   const width = smoothCurve(
@@ -230,14 +230,12 @@ function legField({ leg }: FigureParts): Field {
     ended(distance(x - out(y), z - middle(y), 0) - radius(y), y, at[0], at[at.length - 1]);
 }
 
-/** The +x shoulder: level where straps rest, then sloping down into the top of the arm. */
-function shoulderField({ shoulders, upperArm }: FigureParts): Field {
-  const radius = shoulders.radius - INSET;
-  const [, y, z] = shoulders.a;
-  const edge: Vec3 = [Math.abs(shoulders.a[0]) * SLOPE_FROM, y, z];
-  const level = cone([0, y, z], edge, radius);
-  const slope = cone(edge, upperArm.a, radius, UPPER_ARM[0]);
-  return (x, y, z) => Math.min(level(x, y, z), slope(x, y, z));
+/** The +x shoulder: one line from the neck down into the top of the arm. */
+function shoulderField({ shoulders: [slope, cap] }: FigureParts): Field {
+  const radius = slope.radius - INSET;
+  const out = cone(slope.a, slope.b, radius);
+  const over = cone(cap.a, cap.b, radius, UPPER_ARM[0]);
+  return (x, y, z) => Math.min(out(x, y, z), over(x, y, z));
 }
 
 /** The +x arm, shoulder to wrist, its radius changing smoothly along each half. */
