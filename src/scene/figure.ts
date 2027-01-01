@@ -351,16 +351,19 @@ const SKIN_BONES: readonly SkinBone[] = [
     { part: 'shin', side },
     { part: 'foot', side },
     { part: 'arm', side },
+    { part: 'forearm', side },
   ]),
 ];
 /** Where in `SKIN_BONES` each side's limbs start, and their order from there. */
 const LIMBS_AT = 2;
-const LIMB = { thigh: 0, shin: 1, foot: 2, arm: 3, count: 4 };
+const LIMB = { thigh: 0, shin: 1, foot: 2, arm: 3, forearm: 4, count: 5 };
 
 /** Half the height over which the skin goes from one bone to the next at a hip or a knee, meters. */
 const JOINT_BLEND = 0.05;
 /** The same at an ankle. */
 const ANKLE_BLEND = 0.02;
+/** The same at an elbow, along the arm. */
+const ELBOW_BLEND = 0.03;
 /** How far from the middle a thigh takes its side of the crotch with it in full, meters. */
 const CROTCH_BLEND = 0.06;
 /** How far apart an arm's and the trunk's surfaces are where the skin goes from one to the other. */
@@ -369,6 +372,15 @@ const SHOULDER_BLEND = 0.05;
 function smooth(t: number): number {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
+}
+
+/** How far along its arm `p` is past the elbow, meters (negative above it). */
+function pastElbow(p: Vec3, { shoulders, elbows }: Joints): number {
+  const side = p[0] >= 0 ? 0 : 1;
+  const [from, to] = [shoulders![side], elbows![side]];
+  const along = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const length = distance(along[0], along[1], along[2]);
+  return along.reduce((sum, d, k) => sum + (d * (p[k] - to[k])) / length, 0);
 }
 
 /**
@@ -388,7 +400,9 @@ function boneWeights(p: Vec3, joints: Joints, crotchY: number, trunk: Field, arm
   const nearer = trunk(x, y, p[2]) - arm(x, y, p[2]);
   const onArm = y > joints.hips[0][1] - JOINT_BLEND || nearer > SHOULDER_BLEND;
   const armed = onArm && y > joints.knees[0][1] + 0.2 ? smooth(0.5 + nearer / SHOULDER_BLEND) : 0;
-  weights[limbs + LIMB.arm] = armed;
+  const bent = joints.elbows ? smooth(0.5 + pastElbow(p, joints) / (2 * ELBOW_BLEND)) : 0;
+  weights[limbs + LIMB.arm] = armed * (1 - bent);
+  weights[limbs + LIMB.forearm] = armed * bent;
   const rest = 1 - armed;
   weights[limbs + LIMB.thigh] = rest * leg * (1 - shin);
   weights[limbs + LIMB.shin] = rest * leg * shin * (1 - foot);

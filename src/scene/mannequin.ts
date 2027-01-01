@@ -20,7 +20,7 @@ import type { PantsFrame } from '../garments/pants';
 import type { TopFrame } from '../garments/top';
 import { createFigure, type FigureParts } from './figure';
 import { smoothCurve } from './skinSurface';
-import { TRUNK, type Bone, type Joints } from './formRig';
+import { REST_LIMBS, TRUNK, flexPoint, type Bone, type Joints, type Stance } from './formRig';
 
 /*
  * The whole mannequin: the dress form's torso on the legs form's legs (`bodyForm`), with the
@@ -110,6 +110,27 @@ export function mannequinPantsFrame(girth = 1, body?: Body): PantsFrame {
     middle: posture,
   };
 }
+
+const DEGREES = Math.PI / 180;
+/** How far each forearm swings forward and in from its upper arm once the arms are down. */
+const ELBOW_BEND = { forward: 20 * DEGREES, inward: 5 * DEGREES };
+/**
+ * The stance at ease: the weight on the -x leg, its hip up and out over the foot; the other leg free,
+ * a little to the side and forward, its foot turned out; the chest level again over the hips. How
+ * far the free leg bends comes from the floor (`atEase`).
+ */
+const EASE: Omit<Stance, 'hip' | 'knee'> = {
+  pelvisTip: -3.5 * DEGREES,
+  chestTip: 1 * DEGREES,
+  sway: -0.02,
+  spread: [7.5 * DEGREES, -6 * DEGREES],
+  footTurn: [20 * DEGREES, 7 * DEGREES],
+};
+/** How far the free knee bends for each radian its thigh swings forward. */
+const EASE_KNEE = 1.4;
+/** The most the free thigh may swing forward, and how many times the range is halved to find it. */
+const EASE_MOST = 30 * DEGREES;
+const EASE_STEPS = 24;
 
 /**
  * The mannequin's tone: a warm mid taupe, darker than the dress form's ivory jersey, so an ivory or
@@ -239,26 +260,58 @@ export function mannequinBones(capsules: number): Bone[] {
   const side = (k: number): 0 | 1 => (k === 0 ? 0 : 1);
   return [
     ...legsBones(capsules - EXTRA_CAPSULES),
-    ...[0, 0, 1, 1].map((k): Bone => ({ part: 'arm', side: side(k) })),
+    ...[0, 1].flatMap((k): Bone[] => [
+      { part: 'arm', side: side(k) },
+      { part: 'forearm', side: side(k) },
+    ]),
     TRUNK,
-    ...[0, 1].map((k): Bone => ({ part: 'arm', side: side(k) })),
+    ...[0, 1].map((k): Bone => ({ part: 'forearm', side: side(k) })),
     ...[0, 1].map((k): Bone => ({ part: 'foot', side: side(k) })),
   ];
 }
 
-/** The mannequin's joints (see `mannequinForm`, with the same `girth` or `body`). */
+/**
+ * The mannequin's joints (see `mannequinForm`, with the same `girth` or `body`), and how it stands
+ * at ease: arms down, elbows a little bent, its weight on one leg.
+ */
 export function mannequinJoints(girth = 1, body?: Body, armsDown = ARMS_DOWN): Joints {
   const [left, right] = mannequinArms(girth, body);
   const joints = legsJoints(girth, body);
   const both = ([a, b]: readonly [Vec3, Vec3]): [Vec3, Vec3] => [stood(a), stood(b)];
-  return {
+  const standing: Joints = {
     ...joints,
     hips: both(joints.hips),
     knees: both(joints.knees),
     shoulders: [left.shoulder, right.shoulder],
     armsDown,
+    elbows: [left.elbow, right.elbow],
+    elbowBend: ELBOW_BEND,
     ankles: ankles(trunkAndLegs(girth, body)),
   };
+  return { ...standing, stance: atEase(standing) };
+}
+
+/**
+ * The stance at ease for a figure with these `joints`: `EASE`, with the free leg bent by just what
+ * puts both feet flat on the floor.
+ */
+function atEase(joints: Joints): Stance {
+  const bent = (by: number): Stance => ({ ...EASE, hip: [by, 0], knee: [EASE_KNEE * by, 0] });
+  /** How much higher the free foot is than the standing one, the free thigh swung forward `by`. */
+  const lift = (by: number): number => {
+    const posed = { ...joints, stance: bent(by) };
+    const limbs = { ...REST_LIMBS, stance: 1 };
+    const height = (side: 0 | 1) =>
+      flexPoint(joints.ankles![side], { part: 'foot', side }, limbs, posed)[1];
+    return height(0) - height(1);
+  };
+  let [low, high] = [0, EASE_MOST];
+  for (let i = 0; i < EASE_STEPS; i++) {
+    const middle = (low + high) / 2;
+    if (lift(middle) < 0) low = middle;
+    else high = middle;
+  }
+  return bent((low + high) / 2);
 }
 
 /** The mannequin's `capsules` (from `mannequinForm`) by part, its +x limbs (see `FigureParts`). */
@@ -276,7 +329,7 @@ function partsOf(capsules: readonly Capsule[]): FigureParts {
     leg: capsules.slice(legStart, legStart + LEG_CAPSULES),
     upperArm: capsules[arms],
     forearm: capsules[arms + 1],
-    hand: of('arm', arms + 4),
+    hand: of('forearm', arms + 4),
     foot: of('foot', arms),
   };
 }
