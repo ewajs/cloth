@@ -428,7 +428,14 @@ top row is the front's (welded, like a sewn seam), with the neckline dipping low
 sleeves. Each sleeve starts as the armhole loop (the armpit, up the front panel's edge, down the
 back's) and is lofted around the arm: every loop vertex slides along the arm's axis to the hem while
 its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
-and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
+and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. They run as
+a taut line from the neck to the sleeve (`tautOver`): following the form down into the dip between the
+shoulder and the arm, as they did until Dec 31, 2026, drew a square step there, with the sleeve
+starting higher than the seam ended. The columns that end at the top are spaced evenly along the
+neckline, one of them always at its corner with the seam, and then along the seam (`panelTops`).
+Going straight up, only two or three landed on each quarter of the neckline, up to 57 mm apart, which
+showed as straight cuts. The robe keeps both as they were (its front edges are where its columns
+are). Wherever
 the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
 out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
 sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
