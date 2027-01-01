@@ -33,6 +33,8 @@ export interface PantsFrame {
   readonly legAxis: (y: number) => readonly [x: number, z: number];
   /** The radius of the form's +x leg at height `y`, meters. */
   readonly legRadius: (y: number) => number;
+  /** How far forward the form's middle is at height `y`, where it curves (a figure's seat is back). */
+  readonly middle?: (y: number) => number;
   /** Heights of the natural waist and of the crotch (the pelvis's lowest point), meters. */
   readonly waistY: number;
   readonly crotchY: number;
@@ -139,12 +141,17 @@ export function buildPants(frame: PantsFrame, params: PantsParams = DEFAULT_JEAN
       params.seatEase,
       smooth(Math.min(1, Math.max(0, (bandBottom - y) / SEAT_EASE_RAMP))),
     );
-    const { halfWidth, halfDepth } = formSection(frame.shape, y);
+    const middle = frame.middle?.(y) ?? 0;
+    const { halfWidth, halfDepth } = formSection(frame.shape, y, middle);
     const [a, b] = [halfWidth + ease, halfDepth + ease];
     const points = Array.from({ length: n }, (_, j): Vec3 => {
       const [c, s] = [Math.cos(theta(j)), Math.sin(theta(j))];
       const power = 2 / SQUARENESS;
-      return [a * Math.sign(c) * Math.abs(c) ** power, y, b * Math.sign(s) * Math.abs(s) ** power];
+      return [
+        a * Math.sign(c) * Math.abs(c) ** power,
+        y,
+        middle + b * Math.sign(s) * Math.abs(s) ** power,
+      ];
     });
     const arc = arcFractions(points);
     seat.push(points.map((p, j) => out.add(p, aroundAt(arc[j]), [arc[j], y - hemY])));
@@ -309,12 +316,14 @@ function legRadius(frame: PantsFrame, params: PantsParams, y: number, seamY: num
 }
 
 /**
- * How wide and deep the form is at height `y`, from its middle: rays out from the vertical axis
- * every few degrees, each marched in from far outside until it meets a capsule.
+ * How wide and deep the form is at height `y`, from its middle (`middle` in front of the vertical
+ * axis): rays out from there every few degrees, each marched in from far outside until it meets a
+ * capsule.
  */
 export function formSection(
   capsules: readonly Capsule[],
   y: number,
+  middle = 0,
 ): { halfWidth: number; halfDepth: number } {
   let [halfWidth, halfDepth] = [0, 0];
   for (let k = 0; k < SECTION_RAYS; k++) {
@@ -322,12 +331,12 @@ export function formSection(
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
     let [inside, outside] = [0, SECTION_REACH];
     let t = SECTION_REACH;
-    while (t > 0 && !isInside([t * c, y, t * s], capsules)) t -= SECTION_STEP;
+    while (t > 0 && !isInside([t * c, y, middle + t * s], capsules)) t -= SECTION_STEP;
     if (t <= 0) continue;
     [inside, outside] = [t, t + SECTION_STEP];
     for (let i = 0; i < SECTION_REFINE; i++) {
       const mid = (inside + outside) / 2;
-      if (isInside([mid * c, y, mid * s], capsules)) inside = mid;
+      if (isInside([mid * c, y, middle + mid * s], capsules)) inside = mid;
       else outside = mid;
     }
     halfWidth = Math.max(halfWidth, Math.abs(inside * c));

@@ -88,6 +88,7 @@ export function walkLimbs(phase: number): Limbs {
     knee: [KNEE_BEND * lift, KNEE_BEND * liftOther],
     arm: [-ARM_SWING * swing, ARM_SWING * swing],
     armsDown: 0,
+    stance: 0,
     // Side 0 is at +x: turning it forward (+z) is a clockwise turn seen from above.
     pelvisTurn: -PELVIS_TURN * swing,
     chestTurn: CHEST_TURN * swing,

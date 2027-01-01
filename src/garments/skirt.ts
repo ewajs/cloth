@@ -85,8 +85,11 @@ export function buildSkirt(frame: PantsFrame, params: SkirtParams = DEFAULT_SKIR
   // The band's rings, evenly spaced around, each following the form at its height.
   const band = range(0, BAND_ROWS + 1).map((r) => {
     const y = lerp(bandTop, bandBottom, r / BAND_ROWS);
-    const { halfWidth, halfDepth } = formSection(frame.shape, y);
-    return evenRing(halfWidth + params.bandEase, halfDepth + params.bandEase, y, n);
+    const middle = frame.middle?.(y) ?? 0;
+    const { halfWidth, halfDepth } = formSection(frame.shape, y, middle);
+    return evenRing(halfWidth + params.bandEase, halfDepth + params.bandEase, y, n).map(
+      ([x, , z]): Vec3 => [x, y, middle + z],
+    );
   });
   const waist = band[BAND_ROWS];
   const waistLength = closedLength(waist);

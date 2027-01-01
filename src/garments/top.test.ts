@@ -110,7 +110,71 @@ describe.each(TOPS)('the $name', ({ garment, top, minVertices, maxVertices }) =>
   });
 });
 
+describe.each(TOPS)("the $name's shoulders", ({ garment, top }) => {
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'mannequin'] as const).map((on) => ({ label, girth, on })),
+    ),
+  )('run in one smooth line, and the neckline around, on the $on in size $label', (at) => {
+    const kind = at.on === 'mannequin' ? 'mannequin' : 'arms';
+    const display = createDisplays(at.girth, undefined, kind).find((d) => d.id === at.on)!;
+    const mesh = display.buildGarment(garment, undefined as never, { top });
+    const sleeves = mesh.parts!.find((part) => part.name === 'sleeve')!.start;
+    // The panels' top row (their pattern's v is 2 there): the seams lie at z = 0, the necklines off it.
+    const row = Array.from({ length: sleeves }, (_, i) => i)
+      .filter((i) => Math.abs(mesh.uvs[2 * i + 1] - 2) < 1e-6)
+      .map((i) => Array.from(mesh.positions.subarray(3 * i, 3 * i + 3)) as unknown as Vec3);
+    const seam = row.filter((p) => p[0] > 0 && Math.abs(p[2]) < 1e-6).sort((a, b) => a[0] - b[0]);
+    expect(seam.length).toBeGreaterThanOrEqual(4);
+    // No dip: every vertex is on or above the line between its neighbors.
+    for (let i = 1; i + 1 < seam.length; i++) {
+      const [a, p, b] = [seam[i - 1], seam[i], seam[i + 1]];
+      const chord = a[1] + ((b[1] - a[1]) * (p[0] - a[0])) / (b[0] - a[0]);
+      expect(p[1], `seam vertex at ${p[0]}`).toBeGreaterThan(chord - 0.001);
+    }
+    // Around the neck, from the front center (and the back) to the seam's inner end.
+    for (const side of [1, -1]) {
+      const line = row
+        .filter((p) => p[0] > -1e-6 && p[2] * side > 1e-6)
+        .sort((a, b) => a[0] - b[0]);
+      line.push(seam[0]);
+      const steps = line.slice(1).map((p, i) => length(sub(p, line[i])));
+      expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.5);
+    }
+    // The form doesn't show through the faces over the shoulders, between their vertices either.
+    // (The form is drawn a few millimeters inside its capsules.)
+    const points: number[] = [];
+    for (let t = 0; t < mesh.triangles.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => {
+        const v = 3 * mesh.triangles[t + k];
+        return mesh.positions.subarray(v, v + 3);
+      });
+      if (Math.max(mesh.triangles[t], mesh.triangles[t + 1], mesh.triangles[t + 2]) >= sleeves)
+        continue;
+      for (const [u, v] of [
+        [1 / 3, 1 / 3],
+        [1 / 2, 1 / 2],
+        [1 / 2, 0],
+        [0, 1 / 2],
+      ])
+        for (let k = 0; k < 3; k++) points.push(u * a[k] + v * b[k] + (1 - u - v) * c[k]);
+    }
+    const capsules = display.colliders.filter((c) => c.type === 'capsule');
+    expect(deepestPenetration(new Float32Array(points), capsules)).toBeLessThan(0.0025);
+  });
+});
+
 describe('the shirt', () => {
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'hanger'] as const).map((on) => ({ label, girth, on })),
+    ),
+  )('has a collar that starts through nothing on the $on in size $label', ({ girth, on }) => {
+    const display = createDisplays(girth, undefined, 'arms').find((d) => d.id === on)!;
+    const mesh = display.buildGarment('shirt', undefined as never);
+    expect(crossingPairs(mesh.positions, mesh.triangles)).toEqual([]);
+  });
+
   it.each(SIZES)(
     'lays its collar on the shirt, points on the chest, in size $label',
     ({ girth }) => {

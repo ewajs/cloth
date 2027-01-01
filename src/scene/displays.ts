@@ -32,12 +32,14 @@ import {
   topFrame,
   walkerForm,
 } from './dressForm';
+import { bendFigure } from './figure';
 import { TRUNK, type Rig } from './formRig';
 import {
   createMannequin,
   mannequinBones,
   mannequinForm,
   mannequinJoints,
+  mannequinPantsFrame,
   mannequinTopFrame,
 } from './mannequin';
 
@@ -385,17 +387,20 @@ function mannequinDisplay(girth: number, body?: Body): Display {
     rig: {
       joints,
       bones: mannequinBones(form.length),
-      draw: (limbs) => flexLegsForm(object, limbs, joints),
+      draw: (limbs) => bendFigure(object, limbs, joints),
     },
     focus: MANNEQUIN_FOCUS,
     distance: MANNEQUIN_DISTANCE,
     buildGarment: (garment, style, hints) => {
       if (garment === 'nightgown') return buildFormSlip(style, girth, hints);
       if (garment === 'skirt')
-        return buildSkirt(pantsFrame(girth, body), refineSkirt(DEFAULT_SKIRT, hints?.detail));
+        return buildSkirt(
+          mannequinPantsFrame(girth, body),
+          refineSkirt(DEFAULT_SKIRT, hints?.detail),
+        );
       if (garment === 'jeans')
         return buildPants(
-          pantsFrame(girth, body),
+          mannequinPantsFrame(girth, body),
           gradePants({ ...DEFAULT_JEANS, hemY: MANNEQUIN_HEM_Y }, girth),
         );
       return buildTop(mannequinTopFrame(girth, body), {
