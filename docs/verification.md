@@ -20,7 +20,7 @@ console error or warning, a page error, or an HTTP error.
 | `state`       | Shared links open that setup; picks update the URL; switching garments offers only what each is made in and comes back as it was; unknown values fall back; `?debug`; a custom color from the picker, in the URL and back |
 | `physics`     | All 24 engine × display × style combinations, sizes XS and XL, try-on bodies, chiffon, velvet, the tee, the hoodie and the shirt in their fabrics, sizes and a try-on body and on the hanger, the jeans and the skirt in theirs, and the breeze: no penetration, no stretch on average and no edge over twice its length; watched over time, the cloth stops bouncing and the breeze sways it, on all three engines |
 | `i18n`        | A Spanish browser starts in Spanish, and so does an English-first browser that also lists Spanish; switching to English persists |
-| `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap and handle swipe, one-finger cloth pull; rows of one swipeable line with the pick in view; the garment framed above the open sheet, which keeps its height across tabs; comparing from the folded sheet  |
+| `phone`       | Pixel 7 viewport and touch: folded sheet, open and pick, header tap and handle swipe, one-finger cloth pull; rows of one swipeable line with the pick in view, and the color row's label clear of its swatches; the garment framed above the open sheet, which keeps its height across tabs; comparing from the folded sheet  |
 | `recovery`    | Veil (and NeDO) failing at startup falls back to Jolt; NeDO failing on a switch keeps Jolt; Veil failing after its GPU buffers exist still falls back to Jolt; a lost GPU device reloads the same look on Jolt, and a second loss turns WebGPU off for the tab; `?debug` shows why |
 | `polish`      | Loading pill during a slow load; one-time drag hint; "What am I looking at?"                |
 | `share`       | Save photo downloads a real PNG named after the setup; Copy link puts the URL on the clipboard, or says it couldn't; Record clip downloads a video and locks the controls that would move the camera |
@@ -464,6 +464,34 @@ Ubuntu 24.04, NVIDIA RTX 3070 Ti (driver 580), Chrome 158, X11, 1400 × 900, pix
   3 frames a second (a 350 KB file instead of 10 MB), and the fit map hasn't settled in time
   (4.7 % snug against 5 %). The adapter there has no `shader-f16`, so NeDO runs in fp32.
 
+## The full run (Jan 1, 2027)
+
+Every spec on one commit, `main` at `a6623fc` (Veil `6120c72`), on the M1 Pro in Chrome, a chunk at a
+time: 305 passed, 1 failed, and the 20 speed sweeps skip unless asked for (326 tests). The build was
+served on another port; nothing else differed from `npm run test:e2e`.
+
+| Project | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `webgpu` | 302 | 1 | 20 |
+| `no-webgpu` | 3 | 0 | 0 |
+
+**The one that failed**: `motion`, the hoodie on the mannequin (Veil), by its crossings at rest after
+Sway and Walk: 13 edges, against a limit of 10 over what it had standing (0). Alone it passed 3 of 3, with
+0, 7 and 2. The crossings aren't new: in a shorter script of the same moves, eight runs on each side of the two last Veil merges
+(#181, #182; six readings a run and another 6 s later), the most in a run was
+
+| Cloth | Veil | Most crossing edges at rest, per run |
+| --- | --- | --- |
+| `6341042` (#180) | `61d6d4e` | 2, 2, 10, 0, 2, 4, 2, 4 |
+| `a6623fc` (#182) | `6120c72` | 0, 12, 2, 0, 2, 5, 14, 9 |
+
+It is the same few edges each time, on both: the hood's root beside the neck, mostly on one side. They
+cross and part from one reading to the next. Eight runs are too few to say whether `6120c72` has more
+of them. Nothing of it was seen in the frames. The limit was not changed.
+
+Near a limit, but passing: Jolt's jeans on the walking mannequin go 14.4 mm into a leg (limit 15; 11.0 mm
+before).
+
 ## The full run (Dec 30, 2026)
 
 Every spec, on the M1 Pro in Chrome, a chunk at a time. It was not one run on one commit: `main` and
@@ -702,7 +730,7 @@ Also checked on Veil: Reset puts the arms back out and the cloth as built, and t
 again (0 mm, under 1.6×); Save photo downloads; the fit map stays on the mannequin; an embed
 shows it walking. Frames from the front, the side and the back, standing, swaying and walking,
 were looked at (`test-report/mannequin/`): it reads as a shop mannequin standing at ease; walking,
-one foot is always flat on the floor and it bobs a little. A clip was not recorded on it. Seen: the babydoll's sides hang
+one foot is always flat on the floor and it bobs a little. Seen: the babydoll's sides hang
 behind the lowered arms; the jeans' hems stack on the feet while walking (1.46× at the worst
 edge).
 
@@ -768,6 +796,18 @@ One run each on Jolt and NeDO:
 
 Frames of every garment from the front, the side and the back, swaying and walking, were looked at:
 straps, necklines, the shirt's collar and the hood lie on the slope.
+
+By hand (Jan 1, 2027, `a6623fc`, Veil, M1 Pro):
+
+- **A clip of it walking**, in the T-shirt, the slip and the jeans: each downloads as an H.264 MP4 of 8.0 s,
+  241 frames at 720 x 900 (pixel ratio 1). In eight frames of each around the turn, the whole figure is in
+  the picture, head to feet. The first and last frames match at 39, 40 and 31 dB PSNR, against 17-18 dB
+  for frames half a clip apart.
+- **Dark theme**: the T-shirt, and the slip in ivory and in midnight, front and back. The figure stands out
+  from the backdrop; the midnight slip is nearly as dark as it.
+- **An emulated phone (Pixel 7) in Spanish**: the folded sheet, the five tabs and the walk. The figure is
+  framed whole above the open sheet, and nothing scrolls sideways. In the Color tab the picked color's name
+  ran under the first swatch; on phones the row now leaves it to the subtitle, which has it already.
 
 ## By hand, in a real browser
 
