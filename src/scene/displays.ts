@@ -32,6 +32,7 @@ import {
   topFrame,
   walkerForm,
 } from './dressForm';
+import { bendFigure } from './figure';
 import { TRUNK, type Rig } from './formRig';
 import {
   createMannequin,
@@ -385,7 +386,7 @@ function mannequinDisplay(girth: number, body?: Body): Display {
     rig: {
       joints,
       bones: mannequinBones(form.length),
-      draw: (limbs) => flexLegsForm(object, limbs, joints),
+      draw: (limbs) => bendFigure(object, limbs, joints),
     },
     focus: MANNEQUIN_FOCUS,
     distance: MANNEQUIN_DISTANCE,
