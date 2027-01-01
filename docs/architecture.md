@@ -434,7 +434,10 @@ shoulder and the arm, as they did until Dec 31, 2026, drew a square step there, 
 starting higher than the seam ended. The columns that end at the top are spaced evenly along the
 neckline, one of them always at its corner with the seam, and then along the seam (`panelTops`).
 Going straight up, only two or three landed on each quarter of the neckline, up to 57 mm apart, which
-showed as straight cuts. The robe keeps both as they were (its front edges are where its columns
+showed as straight cuts. The panels' rows are spaced along their curve, closer where it turns in over
+the shoulder (`panelProfile`), and the quad at the neckline's corner is split the short way: the form
+showed through the long faces there as small specks. The collar starts 1.6 layer gaps farther out than
+the clearance (`COLLAR_CLEAR`), over the shirt. The robe keeps its seams and columns as they were (its front edges are where its columns
 are). Wherever
 the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
 out, so the cloth never starts inside the form. The body is pushed a layer gap further than the

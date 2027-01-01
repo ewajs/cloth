@@ -141,10 +141,40 @@ describe.each(TOPS)("the $name's shoulders", ({ garment, top }) => {
       const steps = line.slice(1).map((p, i) => length(sub(p, line[i])));
       expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.5);
     }
+    // The form doesn't show through the faces over the shoulders, between their vertices either.
+    // (The form is drawn a few millimeters inside its capsules.)
+    const points: number[] = [];
+    for (let t = 0; t < mesh.triangles.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => {
+        const v = 3 * mesh.triangles[t + k];
+        return mesh.positions.subarray(v, v + 3);
+      });
+      if (Math.max(mesh.triangles[t], mesh.triangles[t + 1], mesh.triangles[t + 2]) >= sleeves)
+        continue;
+      for (const [u, v] of [
+        [1 / 3, 1 / 3],
+        [1 / 2, 1 / 2],
+        [1 / 2, 0],
+        [0, 1 / 2],
+      ])
+        for (let k = 0; k < 3; k++) points.push(u * a[k] + v * b[k] + (1 - u - v) * c[k]);
+    }
+    const capsules = display.colliders.filter((c) => c.type === 'capsule');
+    expect(deepestPenetration(new Float32Array(points), capsules)).toBeLessThan(0.0025);
   });
 });
 
 describe('the shirt', () => {
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'hanger'] as const).map((on) => ({ label, girth, on })),
+    ),
+  )('has a collar that starts through nothing on the $on in size $label', ({ girth, on }) => {
+    const display = createDisplays(girth, undefined, 'arms').find((d) => d.id === on)!;
+    const mesh = display.buildGarment('shirt', undefined as never);
+    expect(crossingPairs(mesh.positions, mesh.triangles)).toEqual([]);
+  });
+
   it.each(SIZES)(
     'lays its collar on the shirt, points on the chest, in size $label',
     ({ girth }) => {

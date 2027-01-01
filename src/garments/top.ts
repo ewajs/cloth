@@ -443,22 +443,32 @@ const PANEL_CURVE = 2.5;
  */
 type PanelProfile = readonly { readonly up: number; readonly inward: number }[];
 
-/** Rows evenly spaced in height, turning in as `PANEL_CURVE` says. */
-function easedProfile(rows: number): PanelProfile {
-  return range(0, rows).map((p) => ({ up: p / rows, inward: (p / rows) ** PANEL_CURVE }));
-}
+/** A panel's curve at `s`, from the armpits (0) to the seam (1), turning in as `PANEL_CURVE` says. */
+const easedCurve = (s: number): PanelProfile[number] => ({ up: s, inward: s ** PANEL_CURVE });
 
-/**
- * Rows along a superellipse of exponent `round`, about `spacing` apart on a panel `rise` high and
- * `depth` deep (meters). They are spaced along the curve: evenly in height, the last row would span
- * the whole top of the shoulder, 8-11 cm of the robe.
- */
-function squareProfile(round: number, rise: number, depth: number, spacing: number): PanelProfile {
-  const at = (s: number) => ({
+/** Its rows are this much farther apart than the body's: the tee's XL stays within its vertex budget. */
+const EASED_SPACING = 1.1;
+
+/** A panel's curve along a superellipse of exponent `round`. */
+const squareCurve =
+  (round: number) =>
+  (s: number): PanelProfile[number] => ({
     up: Math.sin((Math.PI / 2) * s) ** (2 / round),
     inward: 1 - Math.max(0, Math.cos((Math.PI / 2) * s)) ** (2 / round),
   });
-  const samples = range(0, PROFILE_SAMPLES).map((i) => at(i / PROFILE_SAMPLES));
+
+/**
+ * Rows along `curve`, about `spacing` apart on a panel `rise` high and `depth` deep (meters). They
+ * are spaced along the curve: evenly in height, the last row would span the whole top of the
+ * shoulder, and the form showed through it beside the neck.
+ */
+function panelProfile(
+  curve: (s: number) => PanelProfile[number],
+  rise: number,
+  depth: number,
+  spacing: number,
+): PanelProfile {
+  const samples = range(0, PROFILE_SAMPLES).map((i) => curve(i / PROFILE_SAMPLES));
   const along = [0];
   for (let i = 1; i < samples.length; i++) {
     const [a, b] = [samples[i - 1], samples[i]];
@@ -476,7 +486,7 @@ function squareProfile(round: number, rise: number, depth: number, spacing: numb
   });
 }
 
-/** Points `squareProfile` measures its curve with. */
+/** Points `panelProfile` measures its curve with. */
 const PROFILE_SAMPLES = 512;
 
 /**
@@ -592,9 +602,12 @@ export function buildTop(
   // 2. Panels, from the armpit ring (row 0) up to the shoulder seams (row `rows`).
   parts.push({ name: 'panels', start: out.vertexCount });
   const rise = shoulderLine - armpitY;
-  const profile = params.panelRound
-    ? squareProfile(params.panelRound, rise, params.chestHalfDepth, params.rowSpacing)
-    : easedProfile(Math.max(2, Math.round(rise / params.rowSpacing)));
+  const profile = panelProfile(
+    params.panelRound ? squareCurve(params.panelRound) : easedCurve,
+    rise,
+    params.chestHalfDepth,
+    params.rowSpacing * (params.panelRound ? 1 : EASED_SPACING),
+  );
   const panelRows = profile.length - 1;
   const front = range(h, n / 2 - h);
   const back = range(n / 2 + h, n - h);
@@ -617,6 +630,11 @@ export function buildTop(
     return { point: [side * point[0], point[1], point[2]], seam };
   };
   const panel = new Map<number, number[]>(); // column -> vertex per row
+  /** The parity that splits a quad along its shorter diagonal (see `MeshBuilder.quad`). */
+  const shortDiagonal = (quad: readonly number[]): number => {
+    const [a, b, c, d] = quad.map((i) => out.position(i));
+    return length(sub(a, c)) < length(sub(b, d)) ? 0 : 1;
+  };
   const cutColumns = [...front, ...back].filter((j) => !isOpen(j));
   for (const j of cutColumns) {
     const base = out.position(bodyIndex(0, j));
@@ -643,9 +661,13 @@ export function buildTop(
     for (let c = 0; c + 1 < columns.length; c++) {
       if (isOpen(columns[c]) || isOpen(columns[c + 1])) continue;
       const [left, right] = [panel.get(columns[c])!, panel.get(columns[c + 1])!];
+      // At the neckline's corner the top quad is long one way: folded that way, it would cut through
+      // the shoulder.
+      const isCorner = !params.openFront && topOf(columns[c]).seam !== topOf(columns[c + 1]).seam;
       for (let p = 0; p < panelRows; p++) {
         // Upward rows: the body's order (row index grows downward) runs top to bottom here.
-        out.quad(left[p + 1], right[p + 1], right[p], left[p], p + c);
+        const quad = [left[p + 1], right[p + 1], right[p], left[p]] as const;
+        out.quad(...quad, isCorner && p === panelRows - 1 ? shortDiagonal(quad) : p + c);
       }
     }
   }
@@ -755,7 +777,11 @@ export function buildTop(
   // they would land on one surface and pass through each other, so the body goes a layer further in.
   const bodyEnd = parts[1].start;
   const layer = params.layerGap ?? 0;
-  out.pushOut(frame.colliders, clearance, new Set(pinned), (i) => (i < bodyEnd ? layer : 0));
+  // The collar starts over the shirt on the shoulders, not in it.
+  const collar = parts.find((part) => part.name === 'collar')?.start ?? Infinity;
+  out.pushOut(frame.colliders, clearance, new Set(pinned), (i) =>
+    i < bodyEnd ? layer : i >= collar ? layer * COLLAR_CLEAR : 0,
+  );
   // A flat cut's sleeves, hood and collar start a layer gap clear of the body and the panels (the
   // underarm, the hood on the back, the collar on the shoulders): a solver exempts the cloth's own
   // pairs that start within its contact thickness, and those could pass through each other.
@@ -1141,6 +1167,12 @@ const COLLAR_NEAR = 0.2;
  * shirt, and the solvers push them out to stand off the chest.
  */
 const COLLAR_SETTLED = 0.03;
+
+/**
+ * How much farther off the form than the shirt the collar starts, in layer gaps: its faces span the
+ * shoulder's curve between their vertices, and cut into the shirt at 1. Much more, and it stands off the shirt.
+ */
+const COLLAR_CLEAR = 1.6;
 
 /** Rows up the collar's stand, and down its fall (after the roll's row). */
 const COLLAR_STAND_ROWS = 2;
