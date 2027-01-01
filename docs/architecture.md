@@ -259,9 +259,15 @@ nightgowns.
   that exist, joined: the dress form's capsules down to the pelvis (`bodyForm` leaves out its two
   lowest levels, so the crotch is the legs form's and jeans start outside it), the legs form's two
   legs, the A-pose arms from shoulders 45 mm broader (and moved apart with the bust in the larger
-  sizes, so the room under the arm doesn't shrink), plus a head, two hands and two feet: 48
+  sizes, so the room under the arm doesn't shrink), plus four capsules that
+  slope its shoulders, a head, two hands and two feet: 52
   capsules, of the 64 a Veil world holds. So sizes and the try-on body shape it as they shape the
   dress form, and garments are the ones built for the dress form and the legs form.
+  - Its shoulders slope (`shoulderSlopes`): on each side one capsule from the neck to the end of the
+    dress form's shoulders and one from there into the top of the arm, over the step and the notch
+    that were there. What lies on them follows: a nightgown's straps are as much longer
+    (`SlipParams.strapRise`), so the rest of it hangs where it does on the dress form, and a top's
+    shoulder seam runs over them (`TopFrame.shoulderSlopes`).
   - Each height of its trunk and legs is then moved forward or back (`stood`, along `POSTURE`), for a
     figure's line from the side. Girths don't change; `mannequinPantsFrame` hands the same line to
     the waistbands (`PantsFrame.middle`), so they sit around the body where it now is.
@@ -295,7 +301,7 @@ nightgowns.
     the CPU cost 8. A bone of a skin moves in one piece, so the trunk, which twists, is two of them
     (`pelvis` and `chest`, `SkinBone`). `bendFigure` reads each bone's move off `flexPoint`, the
     function that moves the capsules, so the two can't drift apart.
-  - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 96
+  - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 104
     capsules: those comparisons go to the garment's own form (`withGarment`, `forTwo` in
     main.ts). Comparing engines keeps it (a world each).
 - **The pole is a collider of the display, not of the form** (`STAND_POLE`, marked `stand`), so a

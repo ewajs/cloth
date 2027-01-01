@@ -40,6 +40,7 @@ import {
   mannequinForm,
   mannequinJoints,
   mannequinPantsFrame,
+  mannequinShoulderTop,
   mannequinTopFrame,
 } from './mannequin';
 
@@ -392,7 +393,8 @@ function mannequinDisplay(girth: number, body?: Body): Display {
     focus: MANNEQUIN_FOCUS,
     distance: MANNEQUIN_DISTANCE,
     buildGarment: (garment, style, hints) => {
-      if (garment === 'nightgown') return buildFormSlip(style, girth, hints);
+      if (garment === 'nightgown')
+        return buildFormSlip(style, girth, hints, (x) => mannequinShoulderTop(x, girth, body));
       if (garment === 'skirt')
         return buildSkirt(
           mannequinPantsFrame(girth, body),
@@ -418,14 +420,27 @@ function mannequinDisplay(girth: number, body?: Body): Display {
   };
 }
 
-/** A nightgown cut for the dress form: rounder around the body than on the hanger. */
-function buildFormSlip(style: SlipParams, girth: number, hints?: BuildHints): GarmentMesh {
+/** How far above sloping shoulders the top of a strap starts, meters. */
+const STRAP_CLEARANCE = 0.005;
+
+/**
+ * A nightgown cut for the dress form: rounder around the body than on the hanger. Where the
+ * shoulders are higher at the straps (`shoulderTop`), the straps are as much longer, so the rest
+ * hangs where it does on the dress form.
+ */
+function buildFormSlip(
+  style: SlipParams,
+  girth: number,
+  hints?: BuildHints,
+  shoulderTop?: (x: number) => number,
+): GarmentMesh {
   return buildSlip(
     FORM_ANCHOR,
     refineSlip(
       gradeStyle(
         {
           ...style,
+          strapRise: shoulderTop && ((x) => shoulderTop(x) + STRAP_CLEARANCE - FORM_ANCHOR[1]),
           topHalfWidth: FORM_TOP_HALF_WIDTH,
           topHalfDepth: FORM_TOP_HALF_DEPTH,
           hemHalfDepth: style.hemHalfDepth + 0.1,
