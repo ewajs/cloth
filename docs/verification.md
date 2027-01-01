@@ -551,6 +551,41 @@ folds. Left to watch: the satin skirt in the default breeze had 31 crossings for
 in the other; the satin slip shows a deep, narrow fold down the back by the stand in the breeze; and the
 neckline still lags 35-50 degrees.
 
+### Veil 8da6d80 (Jan 1, 2027)
+
+A pinch bunches the cloth against itself. Veil used to keep untangling it, so held cloth shook. Since
+`92fe7dd` cloth pinched onto itself stops untangling, and since `8da6d80` a grab that stays within 2 cm
+for 0.25 s also presses the cloth around it. `89cab9f` between them adds a capsule `spin`.
+
+Each run pulls the cloth up about 40 cm, holds it and lets go. Speed is the mean vertex speed within
+12 cm of the hand, 2-4.5 s into the hold, in mm/s, as mean (range). `61d6d4e` and `8da6d80` ran on the
+same Cloth (`d0599fa`), one after the other; `92fe7dd` was measured a day earlier on `6a602b1`. M1 Pro,
+Chrome, size S.
+
+| Pinch | `61d6d4e` | `92fe7dd` | `8da6d80` | Runs |
+| --- | --- | --- | --- | --- |
+| Chiffon slip, form | 101 (17-201) | 137 (103-170) | 11 (9-12) | 9 / 11 / 9 |
+| Chiffon slip, hanger | 68 (23-114) | 51 (13-92) | 19 (14-23) | 8 / 8 / 8 |
+| Satin maxi, form | 52 (19-117) | 8 (6-12) | 12 (9-14) | 6 / 6 / 6 |
+| Satin maxi, hanger | 32 (24-43) | 36 (25-48) | 16 (13-18) | 6 / 6 / 6 |
+| Satin slip, form | 28 (11-55) | 41 (23-70) | 12 (8-17) | 6 / 3 / 6 |
+| Satin slip, hanger | 51 (18-132) | 44 (13-64) | 19 (13-40) | 6 / 3 / 6 |
+
+- **Held cloth is calm**, also after a slow drag, in a 10 s hold and in three pulls of the same spot (3
+  runs each). Nothing pops when the press starts.
+- **Held satin shows cloth poking through itself.** Crossings while held go from 0-32 edges to 23-257. On
+  chiffon they don't show. On satin, in frames rated shuffled and without labels, a layer clearly pokes
+  through the front in 9 of 24 pulls, against 0 of 24 on `61d6d4e` (9 of 18 on `92fe7dd`, 1 of 18 on
+  `61d6d4e` in that session). The dress form is the worst: 7 of its 12 satin pulls.
+- **Release:** no crossing was left at the end of any of these runs (5.5 or 12.5 s after letting go). In
+  the fifth second the cloth still moved over 45 mm/s in 1 of 41 runs, against 4 of 41. In that run (a
+  satin maxi), and after one of the 10 s holds, it moved at about 290-340 mm/s in the third second.
+- **The hoodie's hood**, lifted by its edge: no difference, on the form or the mannequin.
+- **The mannequin**, standing and walking (slip, hoodie, jeans; 3 runs each): the same worst edges,
+  crossings and fps.
+
+The Veil e2e on `8da6d80`: 103 tests passed (`physics`, `veil`, `motion`, `controls`, `wind`, `smoke`).
+
 ### The stand's pole (Dec 30, 2026)
 
 The pole was only drawn, so the breeze blew the front of a skirt back through it, at the default
