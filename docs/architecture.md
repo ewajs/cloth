@@ -474,8 +474,10 @@ rows as they are long.
 The hood is laid on the garment as built (`HoodBed`): places on it are given as how far to the side
 and how far back over the shoulder line, and the surface there gives the height and the slope. Over
 the hanger's cut, whose shoulder line is a knife's edge, it goes as over a ball, and under the
-neckline, where the flat cut falls away, it hangs plumb. It keeps 1.4 layer gaps of air under it
-(`HOOD_GAP`), so `clearOf` leaves it alone. As built it crosses nothing, in every size, on the form, the
+neckline, where the flat cut falls away, it hangs plumb. It keeps 2.5 layer gaps of air under it
+(`HOOD_GAP`), so `clearOf` leaves it alone. The hanger's hood is cut smaller and flatter
+(`hangingHood`): with no back under it, it swings in against the back panel, and as big as on a body
+Jolt let it through the panel and out of the chest. As built it crosses nothing, in every size, on the form, the
 hanger and the mannequin, and from behind only its outside shows (both in `top.test.ts`).
 
 Until Dec 31, 2026 the hood was a tube bent back over the neck, closed at the crown. Bent back, its face
@@ -544,11 +546,11 @@ front edge falls from the side of the neck.
 About 2,900 vertices at size S and 3,400 at most.
 
 **Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
-per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
+per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 30
 (`HOOD_STIFFNESS`) over its first three rows from the neckline, so the pouch keeps its round shape, as a lined, double-layered hood does. Jolt divides each bend constraint's
 compliance by the mean of its four vertices and, where it is over 1, keeps the constraint's sewn
 angle instead of bending towards flat. NeDO sets bending per body, so it ignores the hint; its hood
-reads as a hood without it. The shirt's collar uses the same hint (8): on NeDO it holds its
+reads as a hood without it. The shirt's collar uses the same hint, at 8: on NeDO it holds its
 points anyway.
 
 **Rib bands** (`TopParams.rib`): the hoodie's last 6 cm at the hem and at the cuffs are cut 15%

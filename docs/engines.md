@@ -361,8 +361,10 @@ thighs apart: no edge crossed the cloth after settling in any size or a try-on b
 **The hood is stiffer than the fabric** (`ClothSpec.stiffness`, Dec 13): each bend constraint's
 compliance is divided by the mean stiffness of its four vertices, and where that is over 1 the
 constraint keeps its sewn angle instead of relaxing flat. The hood is built as the pouch it lies in
-(docs/architecture.md) and is 8× the fabric's stiffness from its third row on, so it keeps that shape. (The
-hood before it, built standing and left to fall, crumpled in jersey at 3 and 4.) The shirt's collar is 8× too, and keeps its roll and points in cotton, satin and chiffon.
+(docs/architecture.md) and is 30× the fabric's stiffness from its third row on, so it keeps that shape. On the hanger that
+stiffness also holds it off the back panel: at 8 it swung through the panel (200 crossing edges
+against 50 in node, whatever its size). (The
+hood before it, built standing and left to fall, crumpled in jersey at 3 and 4.) The shirt's collar is 8× the fabric, and keeps its roll and points in cotton, satin and chiffon.
 
 Shared by every fabric:
 
