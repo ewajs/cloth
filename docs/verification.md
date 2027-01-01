@@ -627,7 +627,7 @@ shows it walking. Frames from the front, the side and the back, standing, swayin
 were looked at (`test-report/mannequin/`): it reads as a shop mannequin standing at ease; walking,
 one foot is always flat on the floor and it bobs a little. A clip was not recorded on it. Seen: the babydoll's sides hang
 behind the lowered arms; the jeans' hems stack on the feet while walking (1.46× at the worst
-edge); the shoulder still reads as a ball joint.
+edge).
 
 On Jolt and NeDO, one garment of each cut (same spec, same machine, with other sessions using the
 GPU at the time, so the frame rates are a floor; fps is with nothing being read back):
@@ -648,6 +648,44 @@ and the tee cross themselves (its self-collision is an edge thick) and the jeans
 into a leg mid-stride; on NeDO the mannequin's shoulders show through the tee's shoulder seams
 and the skirt bunches at the front while walking. The babydoll, the hoodie, the shirt and the robe
 were not measured on Jolt or NeDO.
+
+#### Its figure: one skin, a curved torso, a stance and sloping shoulders (Jan 1, 2027)
+
+The mannequin has 52 capsules since its shoulders slope, stands at ease and curves from the side.
+Every garment measured again on Veil `61d6d4e` with the same spec, three runs each (M1 Pro, Chrome
+159, size S); ranges are over the runs, crossings are the most in any. The tables above are from
+before.
+
+| Garment | Arms coming down, standing | Sway | Walk (back and side) | At rest again |
+| --- | --- | --- | --- | --- |
+| Slip (satin) | 0 mm, 1.07-1.08×, 0 crossings | 0 mm, 1.17-1.18×, 0 | 0 mm, 1.10-1.11×, 0 | 0 mm, 1.07-1.08×, 0 |
+| Babydoll (satin) | 0 mm, 1.19×, 0 | 0 mm, 1.22-1.23×, 0 | 0 mm, 1.21-1.23×, 0 | 0 mm, 1.16-1.21×, 0 |
+| Skirt (satin) | 0 mm, 1.09-1.11×, 0 | 0 mm, 1.11×, 0 | 0 mm, 1.12-1.13×, 0 | 0 mm, 1.10×, 0 |
+| Jeans | 0 mm, 1.16-1.18×, 0 | 0 mm, 1.22×, 0 | 0 mm, 1.44-1.49×, 0 | 0 mm, 1.19-1.21×, 0 |
+| T-shirt (jersey) | 0 mm, 1.23-1.25×, 0 | 0 mm, 1.37-1.47×, 0 | 0 mm, 1.46-1.50×, 3 | 0 mm, 1.42-1.45×, 0 |
+| Hoodie (fleece) | 0 mm, 1.49-1.53×, 5 | 0 mm, 1.55-1.58×, 16 | 0 mm, 1.51-1.54×, 31 | 0 mm, 1.47-1.51×, 10 |
+| Shirt (cotton) | 0 mm, 1.21-1.22×, 0 | 0 mm, 1.23-1.24×, 2 | 0 mm, 1.45-1.46×, 19 | 0 mm, 1.37-1.42×, 0 |
+| Robe over the slip (the slip's) | 0 mm, 1.11-1.13×, 0 | 0 mm, 1.16×, 0 | - | - |
+
+It stays at the display's 120 fps standing, swaying and walking (114 once, the shirt walking). The
+hoodie crosses itself more while walking than it did (31 edges at most, against 9), at its hood and
+under its arms, and nothing of it shows in the frames.
+
+One run each on Jolt and NeDO:
+
+| Engine, garment | Standing | Sway | Walk (back and side) | fps sway / walk |
+| --- | --- | --- | --- | --- |
+| Jolt, slip | 0 mm, 1.14×, 0 crossings | 0 mm, 1.38×, 0 | 0 mm, 1.31×, 0 | 120 / 120 |
+| Jolt, skirt | 0 mm, 1.18×, 0 | 0 mm, 1.19×, 0 | 0 mm, 1.28×, 0 | 120 / 120 |
+| Jolt, jeans | 0 mm, 1.25×, 0 | 0 mm, 1.29×, 0 | 11.0 mm, 1.41×, 3 | 120 / 120 |
+| Jolt, T-shirt | 0 mm, 1.26×, 126 | 0 mm, 1.38×, 127 | 0 mm, 1.30×, 56 | 120 / 120 |
+| NeDO, slip | 0 mm, 1.11×, 0 | 0 mm, 1.24×, 0 | 0 mm, 1.21×, 0 | 98 / 107 |
+| NeDO, skirt | 0 mm, 1.03×, 0 | 0 mm, 1.10×, 0 | 0 mm, 1.09×, 0 | 43 / 80 |
+| NeDO, jeans | 0 mm, 1.03×, 0 | 0 mm, 1.06×, 0 | 0 mm, 1.37×, 0 | 79 / 54 |
+| NeDO, T-shirt | 0 mm, 1.06×, 0 | 0 mm, 1.13×, 0 | 0 mm, 1.09×, 0 | 39 / 94 |
+
+Frames of every garment from the front, the side and the back, swaying and walking, were looked at:
+straps, necklines, the shirt's collar and the hood lie on the slope.
 
 ## By hand, in a real browser
 
