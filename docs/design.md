@@ -82,6 +82,10 @@ the subject, everything else is quiet. Values live in code as named constants (s
   back curved in, the seat and the calves back (`POSTURE` in `src/scene/mannequin.ts`, a shift of
   each height forward or back, 2 cm at most). Nothing gets wider or deeper, so every girth is still
   the size table's. Trousers and the skirt are cut around the same line.
+  And it **stands at ease**: elbows a little bent, its weight on one leg with that hip up and out,
+  the other leg a step to the side with a soft knee, the feet turned out by different amounts. The
+  head stays over the standing foot and the chest stays level, so it reads as a person waiting, not
+  as a pose. It eases into it as its arms come down, and straightens to walk.
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
