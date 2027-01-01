@@ -27,6 +27,8 @@ export interface SlipParams {
   readonly strapOffsetX: number;
   /** Height of the strap apex above the neckline, meters. */
   readonly strapHeight: number;
+  /** How much higher than that a strap reaches `x` to the side, over shoulders that slope, meters. */
+  readonly strapRise?: (x: number) => number;
   /** Vertices around the tube (even). */
   readonly columns: number;
   /** Rings from neckline to hem. */
@@ -304,7 +306,8 @@ export function buildSlip(anchor: Vec3, params: SlipParams = DEFAULT_SLIP): Garm
       for (let s = 1; s < k; s++) {
         const phi = (Math.PI * s) / k;
         const idx = positions.length / 3;
-        const y = necklineY + params.strapHeight * Math.sin(phi);
+        const height = params.strapHeight + (params.strapRise?.(Math.abs(fx)) ?? 0);
+        const y = necklineY + height * Math.sin(phi);
         positions.push(fx, y, anchor[2] + fz * Math.cos(phi));
         fromHem.push(y - lerp(hemOf(jf), hemOf(jb), s / k));
         // Strap columns sit where the neckline doesn't dip, so the straps start at `necklineY`.
