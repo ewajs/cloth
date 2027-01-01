@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { FABRICS } from '../fabrics';
 import { buildSlip } from '../garments/slip';
+import type { ClothMaterial } from './clothMaterial';
 import { applyLook, createGarmentMesh, disposeMesh, setGarmentFade } from './garmentMesh';
 import { passesOf } from './sheer';
 
@@ -120,6 +121,35 @@ describe('garment mesh', () => {
     expect(material.colorNode).not.toBeNull();
     applyLook(mesh, 'velvet', '#6b2737');
     expect(material.userData.pile).toBe(true);
+  });
+
+  it.each(FABRICS)(
+    'shines $id in its own color, along its threads, only if it is satin',
+    ({ id }) => {
+      const satin = id === 'satin' || id === 'trim';
+      // From satin and from cotton: a fabric's shine must neither stay behind nor go missing.
+      for (const before of ['satin', 'cotton'] as const) {
+        const mesh = createGarmentMesh(garment, before, '#6e2a3a');
+        const material = mesh.material as ClothMaterial;
+        applyLook(mesh, id, '#6e2a3a');
+        expect(material.anisotropy > 0).toBe(satin);
+        expect(material.acrossThreadsNode !== null).toBe(satin);
+        expect(material.metalnessNode !== null).toBe(satin);
+        expect(material.specularColorNode !== null).toBe(satin);
+      }
+    },
+  );
+
+  it("leaves satin's colored shine off the fit map, whose colors must match its legend", () => {
+    const mesh = createGarmentMesh(garment, 'satin', '#6e2a3a');
+    const material = mesh.material as ClothMaterial;
+    applyLook(mesh, 'satin', '#6e2a3a', 'none', [
+      { type: 'capsule', a: [0, 1, 0], b: [0, 1.4, 0], radius: 0.12 },
+    ]);
+    expect(material.metalnessNode).toBeNull();
+    expect(material.specularColorNode).toBeNull();
+    applyLook(mesh, 'satin', '#6e2a3a');
+    expect(material.metalnessNode).not.toBeNull();
   });
 
   it.each(FABRICS)('gives $id its weave up close, but not under the fit map', ({ id, weave }) => {
