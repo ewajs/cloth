@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { deepestPenetration } from '../../test/geometry';
+import { deepestPenetration, distanceToSegment } from '../../test/geometry';
 import { SIZES } from '../garments/sizes';
 import { STYLES } from '../garments/styles';
 import { createDisplays } from './displays';
 import { bodyForm, dressForm, formArms, legsForm } from './dressForm';
 import type { ColliderSpec } from '../engines/types';
-import { REST_LIMBS, flexCollider, footDrop } from './formRig';
+import { bendFigure } from './figure';
+import { REST_LIMBS, flexCollider, flexPoint, footDrop, type Bone, type Limbs } from './formRig';
 import { walkLimbs } from './formMotion';
 import {
   createMannequin,
@@ -14,6 +15,7 @@ import {
   mannequinBones,
   mannequinForm,
   mannequinJoints,
+  mannequinPantsFrame,
 } from './mannequin';
 
 type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
@@ -21,15 +23,22 @@ type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
 /** The height under which an arm is clear of the body: above it, it grows out of the shoulder. */
 const ARMPIT_Y = 1.34;
 
+/** Whether a bone is of an arm: its upper arm, or the forearm with its hand. */
+const isArm = (bone: Bone) => bone.part === 'arm' || bone.part === 'forearm';
+
 const mannequinOf = (girth = 1) =>
   createDisplays(girth, undefined, 'mannequin').find((d) => d.id === 'mannequin')!;
+
+/** `capsules` as seen from the front: how wide and how high, not how far forward each is. */
+const fromTheFront = (capsules: readonly Capsule[]) =>
+  capsules.map(({ a, b, radius }) => ({ a: a.slice(0, 2), b: b.slice(0, 2), radius }));
 
 describe('the mannequin', () => {
   const form = mannequinForm();
 
   it('is a trunk on two legs with arms, a head, hands and feet: 48 capsules', () => {
     const trunkAndLegs = bodyForm();
-    expect(form.slice(0, trunkAndLegs.length)).toEqual(trunkAndLegs);
+    expect(fromTheFront(form.slice(0, trunkAndLegs.length))).toEqual(fromTheFront(trunkAndLegs));
     expect(form).toHaveLength(trunkAndLegs.length + 9);
     expect(form).toHaveLength(48);
   });
@@ -37,15 +46,30 @@ describe('the mannequin', () => {
   it('has the dress form from the neck to the seat and the legs form below the waist', () => {
     const torso = dressForm();
     const legs = legsForm();
-    // Every capsule of the legs form is one of its own: trousers cut for that form fit it.
-    for (const c of legs) expect(form).toContainEqual(c);
+    // Every capsule of the legs form is one of its own, standing as a figure does: the same girths.
+    for (const c of fromTheFront(legs)) expect(fromTheFront(form)).toContainEqual(c);
     // The dress form's, but for the two lowest levels, which hang below the legs form's crotch.
-    expect(form.slice(0, torso.length - 2)).toEqual(torso.slice(0, -2));
+    expect(fromTheFront(form.slice(0, torso.length - 2))).toEqual(fromTheFront(torso.slice(0, -2)));
     const crotch = (capsules: typeof form) =>
       Math.min(
         ...capsules.filter((c) => c.a[1] === c.b[1] && c.a[1] > 0.5).map((c) => c.a[1] - c.radius),
       );
     expect(crotch(form)).toBeCloseTo(crotch(legs), 9);
+  });
+
+  it('stands like a figure from the side: chest and waist forward, seat and calves back', () => {
+    const middle = (y: number) => {
+      const c = form.find((c) => Math.abs(c.a[1] - y) < 1e-6 && c.radius > 0.04)!;
+      return c.a[2];
+    };
+    const [bust, waist, seat] = [middle(1.32), middle(1.12), middle(0.92)];
+    expect(bust - seat).toBeGreaterThan(0.025);
+    expect(waist - seat).toBeGreaterThan(0.02);
+    // Its legs run on from there: no capsule starts away from where the one above ends.
+    const leg = form.slice(17, 28);
+    for (let i = 1; i < leg.length; i++) expect(leg[i].a).toEqual(leg[i - 1].b);
+    // Trousers are cut around the same legs.
+    expect(mannequinPantsFrame().shape.slice(-22)).toEqual(form.slice(17, 39));
   });
 
   it('stands on the floor: its feet touch it and nothing goes below', () => {
@@ -77,17 +101,17 @@ describe('the mannequin', () => {
     for (const c of mirrored) expect(keys.has(key(c))).toBe(true);
   });
 
-  it('has a bone for every capsule: arms and hands on the arms, feet on their own bones, the head on the trunk', () => {
+  it('has a bone for every capsule: upper arms, forearms with their hands, feet on their own bones, the head on the trunk', () => {
     const bones = mannequinBones(form.length);
     expect(bones).toHaveLength(form.length);
     expect(bones.slice(-9)).toEqual([
       { part: 'arm', side: 0 },
-      { part: 'arm', side: 0 },
+      { part: 'forearm', side: 0 },
       { part: 'arm', side: 1 },
-      { part: 'arm', side: 1 },
+      { part: 'forearm', side: 1 },
       { part: 'trunk' },
-      { part: 'arm', side: 0 },
-      { part: 'arm', side: 1 },
+      { part: 'forearm', side: 0 },
+      { part: 'forearm', side: 1 },
       { part: 'foot', side: 0 },
       { part: 'foot', side: 1 },
     ]);
@@ -116,14 +140,12 @@ describe('the mannequin', () => {
   it('brings its arms down to about 20 degrees at rest, in step with armsDown, and mirrored', () => {
     const joints = mannequinJoints();
     const bones = mannequinBones(form.length);
-    const forearm = (side: 0 | 1, armsDown: number) => {
-      const i = form.length - 9 + 1 + 2 * side;
-      const c = flexCollider(form[i], bones[i], { ...REST_LIMBS, armsDown }, joints);
-      if (c.type !== 'capsule') throw new Error('a capsule');
-      return c;
-    };
+    const posed = (i: number, armsDown: number) =>
+      flexCollider(form[i], bones[i], { ...REST_LIMBS, armsDown }, joints) as Capsule;
+    const upperArm = (side: 0 | 1, armsDown: number) => posed(form.length - 9 + 2 * side, armsDown);
+    const forearm = (side: 0 | 1, armsDown: number) => posed(form.length - 8 + 2 * side, armsDown);
     const lean = (side: 0 | 1, armsDown: number) => {
-      const c = forearm(side, armsDown);
+      const c = upperArm(side, armsDown);
       return (Math.atan2(Math.abs(c.b[0] - c.a[0]), c.a[1] - c.b[1]) * 180) / Math.PI;
     };
     expect(lean(0, 0)).toBeCloseTo(35, 6);
@@ -134,7 +156,52 @@ describe('the mannequin', () => {
     // Towards the body, not away from it, and never across it.
     expect(forearm(0, 1).b[0]).toBeLessThan(forearm(0, 0).b[0]);
     expect(forearm(0, 1).b[0]).toBeGreaterThan(0.2);
+    // Straight as built, and a little bent at the elbow once down, its hand forward; still joined.
+    const direction = (c: Capsule) =>
+      new THREE.Vector3(...c.b).sub(new THREE.Vector3(...c.a)).normalize();
+    const bend = (armsDown: number) =>
+      (direction(upperArm(0, armsDown)).angleTo(direction(forearm(0, armsDown))) * 180) / Math.PI;
+    expect(bend(0)).toBeCloseTo(0, 4);
+    expect(bend(1)).toBeGreaterThan(15);
+    expect(bend(1)).toBeLessThan(30);
+    expect(forearm(0, 1).b[2]).toBeGreaterThan(0.05);
+    for (const [k, v] of forearm(0, 1).a.entries()) expect(upperArm(0, 1).b[k]).toBeCloseTo(v, 9);
   });
+
+  it.each(SIZES)(
+    'stands at ease in size $label: its weight on one leg, both feet flat on the floor',
+    ({ girth }) => {
+      const capsules = mannequinForm(girth);
+      const bones = mannequinBones(capsules.length);
+      const joints = mannequinJoints(girth);
+      const at = (stance: number) =>
+        capsules.map(
+          (c, i) => flexCollider(c, bones[i], { ...REST_LIMBS, stance }, joints) as Capsule,
+        );
+      const sole = (c: Capsule) => Math.min(c.a[1], c.b[1]) - c.radius;
+      for (const stance of [0.25, 0.5, 0.75, 1]) {
+        const feet = at(stance).slice(-2);
+        // One foot carries it all the way there, the other never far off the floor.
+        expect(Math.min(...feet.map(sole))).toBeCloseTo(0, 9);
+        expect(Math.max(...feet.map(sole))).toBeLessThan(stance === 1 ? 1e-4 : 0.004);
+      }
+      const [free, standing] = at(1).slice(-2);
+      const head = at(1)[capsules.length - 5];
+      // The standing foot is nearer under the head than the free one, which is out and forward.
+      expect(Math.abs(standing.a[0] - head.a[0])).toBeLessThan(
+        Math.abs(free.a[0] - head.a[0]) - 0.03,
+      );
+      expect(free.a[2]).toBeGreaterThan(standing.a[2] + 0.02);
+      const turnedOut = (c: Capsule) =>
+        (Math.atan2(Math.abs(c.b[0] - c.a[0]), c.b[2] - c.a[2]) * 180) / Math.PI;
+      expect(turnedOut(free)).toBeGreaterThan(turnedOut(standing) + 8);
+      // Its legs stay in one piece, and apart.
+      const legs = at(1).slice(17, 39);
+      for (let i = 2; i < 11; i++)
+        for (const leg of [legs.slice(0, 11), legs.slice(11)])
+          for (const [k, v] of leg[i].a.entries()) expect(leg[i - 1].b[k]).toBeCloseTo(v, 9);
+    },
+  );
 
   it('keeps room for a layer of cloth between its lowered arms and its body, in every size', () => {
     // The least distance between two segments, sampled.
@@ -153,11 +220,12 @@ describe('the mannequin', () => {
       const bones = mannequinBones(capsules.length);
       const joints = mannequinJoints(size.girth);
       const posed = capsules.map(
-        (c, i) => flexCollider(c, bones[i], { ...REST_LIMBS, armsDown: 1 }, joints) as Capsule,
+        (c, i) =>
+          flexCollider(c, bones[i], { ...REST_LIMBS, armsDown: 1, stance: 1 }, joints) as Capsule,
       );
-      const arms = posed.filter((_, i) => bones[i].part === 'arm');
+      const arms = posed.filter((_, i) => isArm(bones[i]));
       // Below the armpit, where the arm grows out of the body (as on the dress form).
-      const body = posed.filter((c, i) => bones[i].part !== 'arm' && c.a[1] < ARMPIT_Y);
+      const body = posed.filter((c, i) => !isArm(bones[i]) && c.a[1] < ARMPIT_Y);
       const gap = Math.min(...arms.flatMap((arm) => body.map((c) => apart(arm, c))));
       // Twice a 3 mm cloth's contact thickness, the least Veil needs to not pinch one layer.
       expect(gap, size.id).toBeGreaterThan(0.006);
@@ -234,49 +302,85 @@ describe('the mannequin', () => {
       Math.max(...c.slice(2, 17).map((l) => Math.abs(l.a[0]) + l.radius));
     expect(hips(mannequinForm(1.2))).toBeGreaterThan(hips(form) * 1.15);
     const body = { bust: 100, waist: 80, hips: 110 };
-    expect(mannequinForm(1, body).slice(0, 39)).toEqual(bodyForm(1, body));
-  });
-
-  it('is drawn in one material, every part bending with a bone', () => {
-    const group = createMannequin(form);
-    const meshes = group.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh);
-    expect(meshes.map((m) => m.name).sort()).toEqual(
-      [
-        'ankle',
-        'ankle',
-        'arm',
-        'arm',
-        'foot',
-        'foot',
-        'hand',
-        'hand',
-        'head',
-        'leg',
-        'leg',
-        'torso',
-      ].sort(),
+    expect(fromTheFront(mannequinForm(1, body).slice(0, 39))).toEqual(
+      fromTheFront(bodyForm(1, body)),
     );
-    expect(new Set(meshes.map((m) => m.material)).size).toBe(1);
-    expect((group.userData.bendable as unknown[]).length).toBe(12);
   });
 
-  it('draws its head, hands and arms inside their capsules', () => {
-    const group = createMannequin(form);
-    for (const name of ['head', 'hand', 'arm']) {
-      for (const mesh of group.children.filter((o): o is THREE.Mesh => o.name === name)) {
-        const p = mesh.geometry.getAttribute('position').array as Float32Array;
-        // Every vertex is inside the union of the capsules: none sticks out by a millimeter.
-        let outside = 0;
-        for (let i = 0; i < p.length; i += 3) {
-          const inside = deepestPenetration(
-            p.subarray(i, i + 3),
-            form.map((c) => ({ ...c, radius: c.radius + 0.001 })),
-          );
-          if (inside === 0) outside++;
+  it('is drawn as one closed skin: no part of it ends at a seam', () => {
+    const { geometry } = createMannequin(form);
+    const index = geometry.getIndex()!.array;
+    const edges = new Set<number>();
+    const key = (a: number, b: number) => a * 1e6 + b;
+    for (let t = 0; t < index.length; t += 3)
+      for (let k = 0; k < 3; k++) edges.add(key(index[t + k], index[t + ((k + 1) % 3)]));
+    for (let t = 0; t < index.length; t += 3)
+      for (let k = 0; k < 3; k++)
+        expect(edges.has(key(index[t + ((k + 1) % 3)], index[t + k]))).toBe(true);
+    // Every vertex is moved by its bones in full.
+    const weights = geometry.getAttribute('skinWeight');
+    for (let i = 0; i < weights.count; i++)
+      expect(weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i)).toBeCloseTo(
+        1,
+        5,
+      );
+  });
+
+  it.each(SIZES)(
+    'is drawn inside its capsules in size $label, and still is standing at ease',
+    ({ girth }) => {
+      const capsules = mannequinForm(girth);
+      const bones = mannequinBones(capsules.length);
+      const joints = mannequinJoints(girth);
+      const figure = createMannequin(capsules, girth);
+      /** Between the thighs, where the skin spans what the legs leave open: no cloth gets there. */
+      const atGroin = (x: number, y: number) => Math.abs(x) < 0.07 && y > 0.7 && y < 0.82;
+      /**
+       * How far the drawn figure comes out of its capsules, both bent by `limbs`, meters; `groin`
+       * is that place alone, or all but it.
+       */
+      const outside = (limbs: Limbs, groin = false): number => {
+        bendFigure(figure, limbs, joints);
+        figure.updateMatrixWorld(true);
+        const posed = capsules.map((c, i) => flexCollider(c, bones[i], limbs, joints) as Capsule);
+        const p = new THREE.Vector3();
+        let most = -Infinity;
+        for (let i = 0; i < figure.geometry.getAttribute('position').count; i++) {
+          figure.getVertexPosition(i, p);
+          if (atGroin(p.x, p.y) !== groin) continue;
+          const at: [number, number, number] = [p.x, p.y, p.z];
+          let least = Infinity;
+          for (const c of posed)
+            least = Math.min(least, distanceToSegment(at, c.a, c.b) - c.radius);
+          most = Math.max(most, least);
         }
-        expect(outside, name).toBe(0);
-      }
-    }
+        return most;
+      };
+      expect(outside(REST_LIMBS)).toBeLessThan(0);
+      expect(outside(REST_LIMBS, true)).toBeLessThan(0);
+      expect(outside({ ...REST_LIMBS, armsDown: 1, stance: 1 }, true)).toBeLessThan(0.01);
+      // Where the shoulder gives way to the lowered arm it may come out by less than cloth stands off.
+      expect(outside({ ...REST_LIMBS, armsDown: 1, stance: 1 })).toBeLessThan(0.003);
+    },
+  );
+
+  it('bends with its capsules: a hand goes where the arm takes it, the head stays', () => {
+    const figure = createMannequin(form);
+    const joints = mannequinJoints();
+    const position = figure.geometry.getAttribute('position');
+    const at = (i: number) => new THREE.Vector3().fromBufferAttribute(position, i);
+    const all = [...Array(position.count).keys()];
+    const hand = all.reduce((a, b) => (at(b).x > at(a).x ? b : a));
+    const crown = all.reduce((a, b) => (at(b).y > at(a).y ? b : a));
+    const limbs: Limbs = { ...REST_LIMBS, armsDown: 1, arm: [0.2, 0] };
+    bendFigure(figure, limbs, joints);
+    figure.updateMatrixWorld(true);
+    const moved = figure.getVertexPosition(hand, new THREE.Vector3());
+    const want = flexPoint(at(hand).toArray(), { part: 'forearm', side: 0 }, limbs, joints);
+    expect(moved.distanceTo(new THREE.Vector3(...want))).toBeLessThan(1e-6);
+    expect(figure.getVertexPosition(crown, new THREE.Vector3()).distanceTo(at(crown))).toBeLessThan(
+      1e-6,
+    );
   });
 });
 
@@ -297,8 +401,8 @@ describe('garments on the mannequin', () => {
   const depths = (positions: Float32Array, girth: number) => {
     const all = mannequinForm(girth);
     const bones = mannequinBones(all.length);
-    const arms = all.filter((_, i) => bones[i].part === 'arm');
-    const rest = all.filter((_, i) => bones[i].part !== 'arm');
+    const arms = all.filter((_, i) => isArm(bones[i]));
+    const rest = all.filter((_, i) => !isArm(bones[i]));
     return { body: deepestPenetration(positions, rest), arms: deepestPenetration(positions, arms) };
   };
 

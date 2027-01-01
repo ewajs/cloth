@@ -139,7 +139,7 @@ const SUPPLE_SECONDS = 1;
  * A form whose arms come down at rest (`Joints.armsDown`, the mannequin) holds them out, as the
  * garment was built around them, for `ARMS_WAIT_SECONDS` after it is built, while the cloth
  * settles; then lowers them over `ARMS_LOWER_SECONDS`, slowly enough to push the cloth aside
- * rather than trap it.
+ * rather than trap it, and shifts its weight onto one leg (`Joints.stance`) as it does.
  */
 const ARMS_WAIT_SECONDS = 2.5;
 const ARMS_LOWER_SECONDS = 3;
@@ -466,18 +466,32 @@ export class Showcase {
     this.supple = Math.min(1, this.supple + Math.max(0, dt) / SUPPLE_SECONDS);
     this.settled += Math.max(0, dt);
     const walking = this.maxStrideSpeed > 0 ? scaleLimbs(pose.limbs, this.supple) : REST_LIMBS;
-    const armsDown = this.armsDown;
-    const limbs = armsDown > 0 ? { ...walking, armsDown } : walking;
+    const atEase = this.atEase;
+    const limbs =
+      atEase > 0
+        ? {
+            ...walking,
+            armsDown: this.mostArmsDown * atEase,
+            // Its weight on one leg only while it stands: a walk takes turns with both.
+            stance: atEase * (1 - walking.float),
+          }
+        : walking;
     this.moveTo({ ...pose, limbs });
   }
 
-  /** How far the form's arms have come down by now, 0 to 1 (see `ARMS_WAIT_SECONDS`). */
-  private get armsDown(): number {
+  /**
+   * How far the form has come to ease by now, 0 to 1 (see `ARMS_WAIT_SECONDS`): its arms down, its
+   * weight on one leg, if it is one that does.
+   */
+  private get atEase(): number {
     if (!this.display.rig?.joints.armsDown || this.maxStrideSpeed === 0) return 0;
     const t = Math.min(1, Math.max(0, (this.settled - ARMS_WAIT_SECONDS) / ARMS_LOWER_SECONDS));
-    // Less far under sleeves, a robe's included.
-    const far = Math.min(garmentById(this.garment).armsDown ?? 1, this.robe ? ROBE_ARMS_DOWN : 1);
-    return far * t * t * (3 - 2 * t);
+    return t * t * (3 - 2 * t);
+  }
+
+  /** How far this garment lets the arms come down, 0 to 1: less far under sleeves, a robe's included. */
+  private get mostArmsDown(): number {
+    return Math.min(garmentById(this.garment).armsDown ?? 1, this.robe ? ROBE_ARMS_DOWN : 1);
   }
 
   /** Puts the forms, the engine's colliders and the garments' pins in `pose`. */

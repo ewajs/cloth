@@ -328,7 +328,7 @@ function bedSurface(bed: HoodBed): (at: Flat) => { point: Vec3; normal: Vec3 } {
 }
 
 /** `line` without its first point, as `rows` evenly spaced points. */
-function evenly(line: readonly Vec3[], rows: number): Vec3[] {
+export function evenly(line: readonly Vec3[], rows: number): Vec3[] {
   const total = arcLengths(line);
   const all = total[total.length - 1];
   let i = 0;
@@ -339,7 +339,7 @@ function evenly(line: readonly Vec3[], rows: number): Vec3[] {
   });
 }
 
-const lineLength = (line: readonly Vec3[]): number => arcLengths(line)[line.length - 1];
+export const lineLength = (line: readonly Vec3[]): number => arcLengths(line)[line.length - 1];
 
 /** How far along a line of points each one is, meters. */
 function arcLengths(line: readonly Vec3[]): number[] {

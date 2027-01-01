@@ -262,6 +262,9 @@ nightgowns.
   sizes, so the room under the arm doesn't shrink), plus a head, two hands and two feet: 48
   capsules, of the 64 a Veil world holds. So sizes and the try-on body shape it as they shape the
   dress form, and garments are the ones built for the dress form and the legs form.
+  - Each height of its trunk and legs is then moved forward or back (`stood`, along `POSTURE`), for a
+    figure's line from the side. Girths don't change; `mannequinPantsFrame` hands the same line to
+    the waistbands (`PantsFrame.middle`), so they sit around the body where it now is.
   - It stands on its own feet on the floor: no pole, no base, no rod from above. Walking on the
     spot, each foot stays level about its ankle (a `foot` bone) and the whole figure comes down by
     what the lower ankle rose (`footDrop`), so one foot is always on the floor and it bobs about a
@@ -275,14 +278,23 @@ nightgowns.
     armpit in every size (a unit test holds 6, twice a 3 mm cloth's contact thickness). The tee and
     the shirt take the same 20 degrees, clean on Veil; under the thicker hoodie and the robe the
     arms come down less (`GarmentRules.armsDown`): to 29 and 27.5 degrees.
+  - **At ease** (`Limbs.stance`, 0 to 1, of `Joints.stance`, a `Stance`): the same easing that
+    lowers the arms bends the elbows and shifts the weight onto one leg, and walking takes the
+    stance away again (`1 - float`). The free knee's bend is not written down but solved
+    (`atEase`): whatever leaves both feet flat on the floor in that size. No capsule was added for
+    it: an arm already was an upper arm and a forearm.
   - **It walks in any garment.** A top's own form has no legs, so Walk on a top moves it to the
     mannequin (`motion-change` in main.ts); the robe comes off to walk, as on the dress form.
   - The same rig moves it (`mannequinBones`, `mannequinJoints`): head, neck and chest are the
-    trunk, each arm and hand an arm bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
+    trunk, each upper arm an arm bone, each forearm with its hand a `forearm` bone, each foot a bone of its own under its shin. Still, Sway and Walk are one
     display, so switching between them does not rebuild the garment.
-  - The drawn figure is the dress form's torso and the legs form's legs, with a faceless head (a skull and a jaw),
-    mittens for hands, a wedge for each foot and an egg around each ankle, all in the form's material
-    and all moved on the CPU by `flexLegsForm` (each part names its bone).
+  - The drawn figure is one skin (`src/scene/figure.ts`, a three.js `SkinnedMesh`; how it is made:
+    [design.md](design.md), "Mannequin"), with a faceless head (a skull and a jaw) and hands whose
+    fingers are one. Each vertex follows up to four bones, easing from one to the next around a joint, and the
+    GPU bends it: posing it costs the page under 0.1 ms a frame, where moving the old parts on
+    the CPU cost 8. A bone of a skin moves in one piece, so the trunk, which twists, is two of them
+    (`pelvis` and `chest`, `SkinBone`). `bendFigure` reads each bone's move off `flexPoint`, the
+    function that moves the capsules, so the two can't drift apart.
   - Comparing two sizes or two fabrics puts two garments in one world, and two mannequins are 96
     capsules: those comparisons go to the garment's own form (`withGarment`, `forTwo` in
     main.ts). Comparing engines keeps it (a world each).
@@ -428,8 +440,17 @@ top row is the front's (welded, like a sewn seam), with the neckline dipping low
 sleeves. Each sleeve starts as the armhole loop (the armpit, up the front panel's edge, down the
 back's) and is lofted around the arm: every loop vertex slides along the arm's axis to the hem while
 its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
-and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
-the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
+and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. They run as
+a taut line from the neck to the sleeve (`tautOver`): following the form down into the dip between the
+shoulder and the arm, as they did until Dec 31, 2026, drew a square step there, with the sleeve
+starting higher than the seam ended. The columns that end at the top are spaced evenly along the
+neckline, one of them always at its corner with the seam, and then along the seam (`panelTops`).
+Going straight up, only two or three landed on each quarter of the neckline, up to 57 mm apart, which
+showed as straight cuts. The panels' rows are spaced along their curve, closer where it turns in over
+the shoulder (`panelProfile`), and the quad at the neckline's corner is split the short way: the form
+showed through the long faces there as small specks. The collar starts 1.6 layer gaps farther out than
+the clearance (`COLLAR_CLEAR`), over the shirt. The robe keeps its seams and columns as they were (its
+front edges are where its columns are). Wherever the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
 out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
 sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
 the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each

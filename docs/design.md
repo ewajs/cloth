@@ -64,6 +64,28 @@ the subject, everything else is quiet. Values live in code as named constants (s
   `src/scene/mannequin.ts`, `#94867a`): darker than the dress form's ivory jersey, so ivory and
   white garments read against it, lighter than midnight and wine, and apart from both themes'
   backdrops. Garment colors are untouched.
+  It is drawn as **one skin** from the crown to the soles (`src/scene/figure.ts`), not as parts set
+  against each other, so the shoulders run down into the arms and the hips into the thighs with no
+  seam or step:
+  - a few soft solids are described by how far a point is from them (a loft through the torso's
+    capsule levels, limbs with a radius that changes along them, ellipsoids for the head and the
+    hands), sized from the mannequin's own capsules, so sizes and the try-on shape it;
+  - they are joined with fillets (`blend`), wide in the groin and under the arms, narrow where two
+    surfaces already run on, or they would swell there;
+  - the joined solid is meshed once, in about half a second (`surfaceOf` in
+    `src/scene/skinSurface.ts`: one vertex per 8 mm cell of a grid, moved onto the surface);
+  - no detail finer than the figure at normal size can show: a hand is a palm, the fingers as one
+    curling in, and a thumb; a foot is a heel, an arch, a ball and toes under a narrow ankle;
+  - what comes within 1 mm of the capsules' surface is pressed back in, so cloth on it never looks
+    sunk in (unit tests, every size).
+  From the side it **stands like a figure**, not like a post: the chest forward, the small of the
+  back curved in, the seat and the calves back (`POSTURE` in `src/scene/mannequin.ts`, a shift of
+  each height forward or back, 2 cm at most). Nothing gets wider or deeper, so every girth is still
+  the size table's. Trousers and the skirt are cut around the same line.
+  And it **stands at ease**: elbows a little bent, its weight on one leg with that hip up and out,
+  the other leg a step to the side with a soft knee, the feet turned out by different amounts. The
+  head stays over the standing foot and the chest stays level, so it reads as a person waiting, not
+  as a pose. It eases into it as its arms come down, and straightens to walk.
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a
   little apart, standing on two thin metal rods on a round base (like a shop's pants mannequin).
   The thighs start inside the pelvis with their outer side within the hip line, so the hip flows
