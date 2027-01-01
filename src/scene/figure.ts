@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ColliderSpec, Vec3 } from '../engines/types';
-import { blend, surfaceOf, type Field } from './skinSurface';
+import { blend, smoothCurve, surfaceOf, type Field } from './skinSurface';
 import { flexPoint, upTrunk, type SkinBone, type Joints, type Limbs } from './formRig';
 
 /*
@@ -39,13 +39,16 @@ const PRESSES = 4;
 /** How squarely the torso turns at its sides: 2 is an ellipse, more is boxier. */
 const TORSO_SQUARE = 2.3;
 /**
- * The torso under the seat, where it runs into the thighs: how far below the lowest level (m), and
- * its half-width and half-depth there, as fractions of that level's.
+ * The torso under the seat, where it runs into the thighs: how far below the lowest level (m), its
+ * half-width and half-depth there, as fractions of that level's, and how far it has come to the
+ * thighs' middle from the seat's, which is further back.
  */
-const UNDER_SEAT: readonly (readonly [down: number, width: number, depth: number])[] = [
-  [0.05, 0.96, 0.84],
-  [0.09, 0.9, 0.66],
+const UNDER_SEAT: readonly (readonly [down: number, w: number, d: number, toLeg: number])[] = [
+  [0.05, 0.95, 0.82, 0.5],
+  [0.1, 0.86, 0.6, 1],
 ];
+/** Which of the leg's capsules ends just under the crotch. */
+const THIGH = 1;
 /** The torso above its top level: its half-depth at the shoulders' height, meters. */
 const SHOULDER_DEPTH = 0.039;
 
@@ -155,30 +158,6 @@ function ellipsoid({ center, half }: { center: Vec3; half: Vec3 }): Field {
   };
 }
 
-/** A smooth curve through `values` at the rising heights `at`, level beyond its ends. */
-export function smoothCurve(at: readonly number[], values: readonly number[]) {
-  const last = at.length - 1;
-  const slopes = at.map((_, i) => {
-    const [a, b] = [Math.max(0, i - 1), Math.min(last, i + 1)];
-    return (values[b] - values[a]) / (at[b] - at[a]);
-  });
-  return (y: number): number => {
-    if (y <= at[0]) return values[0];
-    if (y >= at[last]) return values[last];
-    let i = 0;
-    while (at[i + 1] < y) i++;
-    const h = at[i + 1] - at[i];
-    const t = (y - at[i]) / h;
-    const [t2, t3] = [t * t, t * t * t];
-    return (
-      (2 * t3 - 3 * t2 + 1) * values[i] +
-      (t3 - 2 * t2 + t) * h * slopes[i] +
-      (3 * t2 - 2 * t3) * values[i + 1] +
-      (t3 - t2) * h * slopes[i + 1]
-    );
-  };
-}
-
 /** `across` (a distance within a level) for a solid that ends at heights `from` and `to`. */
 function ended(across: number, y: number, from: number, to: number): number {
   const over = Math.max(from - y, y - to);
@@ -187,15 +166,15 @@ function ended(across: number, y: number, from: number, to: number): number {
 }
 
 /** The torso: a smooth loft through its levels, from between the thighs up into the shoulders. */
-function torsoField({ levels, shoulders }: FigureParts): Field {
+function torsoField({ levels, shoulders, leg }: FigureParts): Field {
   const seat = levels[levels.length - 1];
   const halfWidth = (c: Capsule) => Math.abs(c.a[0]) + c.radius - INSET;
   const rows = [
-    ...UNDER_SEAT.map(([down, width, depth]) => ({
+    ...UNDER_SEAT.map(([down, width, depth, toLeg]) => ({
       y: seat.a[1] - down,
       w: halfWidth(seat) * width,
       d: (seat.radius - INSET) * depth,
-      z: seat.a[2],
+      z: seat.a[2] + (leg[THIGH].b[2] - seat.a[2]) * toLeg,
     })).reverse(),
     ...[...levels]
       .reverse()

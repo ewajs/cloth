@@ -15,6 +15,7 @@ import {
   mannequinBones,
   mannequinForm,
   mannequinJoints,
+  mannequinPantsFrame,
 } from './mannequin';
 
 type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
@@ -25,12 +26,16 @@ const ARMPIT_Y = 1.34;
 const mannequinOf = (girth = 1) =>
   createDisplays(girth, undefined, 'mannequin').find((d) => d.id === 'mannequin')!;
 
+/** `capsules` as seen from the front: how wide and how high, not how far forward each is. */
+const fromTheFront = (capsules: readonly Capsule[]) =>
+  capsules.map(({ a, b, radius }) => ({ a: a.slice(0, 2), b: b.slice(0, 2), radius }));
+
 describe('the mannequin', () => {
   const form = mannequinForm();
 
   it('is a trunk on two legs with arms, a head, hands and feet: 48 capsules', () => {
     const trunkAndLegs = bodyForm();
-    expect(form.slice(0, trunkAndLegs.length)).toEqual(trunkAndLegs);
+    expect(fromTheFront(form.slice(0, trunkAndLegs.length))).toEqual(fromTheFront(trunkAndLegs));
     expect(form).toHaveLength(trunkAndLegs.length + 9);
     expect(form).toHaveLength(48);
   });
@@ -38,15 +43,30 @@ describe('the mannequin', () => {
   it('has the dress form from the neck to the seat and the legs form below the waist', () => {
     const torso = dressForm();
     const legs = legsForm();
-    // Every capsule of the legs form is one of its own: trousers cut for that form fit it.
-    for (const c of legs) expect(form).toContainEqual(c);
+    // Every capsule of the legs form is one of its own, standing as a figure does: the same girths.
+    for (const c of fromTheFront(legs)) expect(fromTheFront(form)).toContainEqual(c);
     // The dress form's, but for the two lowest levels, which hang below the legs form's crotch.
-    expect(form.slice(0, torso.length - 2)).toEqual(torso.slice(0, -2));
+    expect(fromTheFront(form.slice(0, torso.length - 2))).toEqual(fromTheFront(torso.slice(0, -2)));
     const crotch = (capsules: typeof form) =>
       Math.min(
         ...capsules.filter((c) => c.a[1] === c.b[1] && c.a[1] > 0.5).map((c) => c.a[1] - c.radius),
       );
     expect(crotch(form)).toBeCloseTo(crotch(legs), 9);
+  });
+
+  it('stands like a figure from the side: chest and waist forward, seat and calves back', () => {
+    const middle = (y: number) => {
+      const c = form.find((c) => Math.abs(c.a[1] - y) < 1e-6 && c.radius > 0.04)!;
+      return c.a[2];
+    };
+    const [bust, waist, seat] = [middle(1.32), middle(1.12), middle(0.92)];
+    expect(bust - seat).toBeGreaterThan(0.025);
+    expect(waist - seat).toBeGreaterThan(0.02);
+    // Its legs run on from there: no capsule starts away from where the one above ends.
+    const leg = form.slice(17, 28);
+    for (let i = 1; i < leg.length; i++) expect(leg[i].a).toEqual(leg[i - 1].b);
+    // Trousers are cut around the same legs.
+    expect(mannequinPantsFrame().shape.slice(-22)).toEqual(form.slice(17, 39));
   });
 
   it('stands on the floor: its feet touch it and nothing goes below', () => {
@@ -235,7 +255,9 @@ describe('the mannequin', () => {
       Math.max(...c.slice(2, 17).map((l) => Math.abs(l.a[0]) + l.radius));
     expect(hips(mannequinForm(1.2))).toBeGreaterThan(hips(form) * 1.15);
     const body = { bust: 100, waist: 80, hips: 110 };
-    expect(mannequinForm(1, body).slice(0, 39)).toEqual(bodyForm(1, body));
+    expect(fromTheFront(mannequinForm(1, body).slice(0, 39))).toEqual(
+      fromTheFront(bodyForm(1, body)),
+    );
   });
 
   it('is drawn as one closed skin: no part of it ends at a seam', () => {

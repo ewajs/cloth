@@ -119,3 +119,27 @@ export function blend(a: number, b: number, k: number): number {
   const h = Math.max(0, k - Math.abs(a - b)) / k;
   return Math.min(a, b) - (h * h * k) / 4;
 }
+
+/** A smooth curve through `values` at the rising heights `at`, level beyond its ends. */
+export function smoothCurve(at: readonly number[], values: readonly number[]) {
+  const last = at.length - 1;
+  const slopes = at.map((_, i) => {
+    const [a, b] = [Math.max(0, i - 1), Math.min(last, i + 1)];
+    return (values[b] - values[a]) / (at[b] - at[a]);
+  });
+  return (y: number): number => {
+    if (y <= at[0]) return values[0];
+    if (y >= at[last]) return values[last];
+    let i = 0;
+    while (at[i + 1] < y) i++;
+    const h = at[i + 1] - at[i];
+    const t = (y - at[i]) / h;
+    const [t2, t3] = [t * t, t * t * t];
+    return (
+      (2 * t3 - 3 * t2 + 1) * values[i] +
+      (t3 - 2 * t2 + t) * h * slopes[i] +
+      (3 * t2 - 2 * t3) * values[i + 1] +
+      (t3 - t2) * h * slopes[i + 1]
+    );
+  };
+}
