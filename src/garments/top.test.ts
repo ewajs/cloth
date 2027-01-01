@@ -146,14 +146,15 @@ describe('the shirt', () => {
 describe('the hoodie', () => {
   it.each(
     SIZES.flatMap(({ label, girth }) =>
-      (['form', 'hanger'] as const).flatMap((on) =>
+      (['form', 'hanger', 'mannequin'] as const).flatMap((on) =>
         [true, false].map((evenEdges) => ({ label, girth, on, evenEdges })),
       ),
     ),
   )(
     'has a hood that passes through nothing, seam included, on the $on in size $label (even edges: $evenEdges)',
     ({ girth, on, evenEdges }) => {
-      const display = createDisplays(girth, undefined, 'arms').find((d) => d.id === on)!;
+      const kind = on === 'mannequin' ? 'mannequin' : 'arms';
+      const display = createDisplays(girth, undefined, kind).find((d) => d.id === on)!;
       const mesh = display.buildGarment('hoodie', undefined as never, { evenEdges });
       const hood = mesh.parts!.find((part) => part.name === 'hood')!.start;
       const t = mesh.triangles;
@@ -161,6 +162,49 @@ describe('the hoodie', () => {
         [a, b, t[i], t[i + 1], t[i + 2]].some((v) => v >= hood),
       );
       expect(crossings).toEqual([]);
+    },
+  );
+
+  it.each(
+    SIZES.flatMap(({ label, girth }) =>
+      (['form', 'hanger', 'mannequin'] as const).map((on) => ({ label, girth, on })),
+    ),
+  )(
+    'shows the outside of its hood from behind, not the lining, on the $on in size $label',
+    ({ girth, on }) => {
+      const kind = on === 'mannequin' ? 'mannequin' : 'arms';
+      const display = createDisplays(girth, undefined, kind).find((d) => d.id === on)!;
+      const mesh = display.buildGarment('hoodie', undefined as never);
+      const { positions: p, triangles: t } = mesh;
+      const hood = mesh.parts!.find((part) => part.name === 'hood')!.start;
+      /** The rearmost cloth at (x, y): whether it is the hood, and whether its outside faces back. */
+      const behind = (x: number, y: number) => {
+        let found = { z: Infinity, hood: false, outside: false };
+        for (let i = 0; i < t.length; i += 3) {
+          const [a, b, c] = [t[i], t[i + 1], t[i + 2]].map((v) => p.subarray(3 * v, 3 * v + 3));
+          const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+          const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area;
+          const v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area;
+          if (!(u >= 0 && v >= 0 && u + v <= 1)) continue;
+          const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+          // Triangles wind counterclockwise seen from outside: clockwise in (x, y) from behind.
+          if (z < found.z)
+            found = {
+              z,
+              hood: [t[i], t[i + 1], t[i + 2]].some((k) => k >= hood),
+              outside: area < 0,
+            };
+        }
+        return found;
+      };
+      const seam = Math.max(...Array.from(mesh.pinned, (i) => p[3 * i + 1]));
+      // The hanger's hood is cut smaller (`hangingHood`): it ends higher up the back.
+      const depths = on === 'hanger' ? [0.03, 0.06, 0.09, 0.12] : [0.03, 0.07, 0.11, 0.15];
+      for (const x of [-0.06, -0.03, 0.001, 0.03, 0.06])
+        for (const down of depths) {
+          const seen = behind(x, seam - down);
+          expect(seen, `at ${x}, ${down} m down`).toMatchObject({ hood: true, outside: true });
+        }
     },
   );
 
