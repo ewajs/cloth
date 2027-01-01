@@ -551,6 +551,60 @@ folds. Left to watch: the satin skirt in the default breeze had 31 crossings for
 in the other; the satin slip shows a deep, narrow fold down the back by the stand in the breeze; and the
 neckline still lags 35-50 degrees.
 
+### Veil 6120c72 (Jan 1, 2027)
+
+A pinch bunches the cloth against itself. Veil used to keep untangling it, so held cloth shook. Since
+`c8fcd75`, cloth within about 30 cm of a hand that stays still falls asleep: it moves only 2% of its way
+until the hand moves or lets go. Since `6120c72` it stays awake while a collider or a pin moves too, so held
+cloth follows a mannequin that sways or walks, and shakes there as before.
+
+Each run pulls the cloth up about 40 cm, holds it and lets go. Speed is the mean vertex speed within
+12 cm of the hand, in mm/s, averaged over the runs, as `61d6d4e` → `6120c72`. Both ran on Cloth `6341042`,
+M1 Pro, Chrome, size S.
+
+| Pinch, still form | Runs | 1-2 s | 2-4.5 s | 5-6.5 s |
+| --- | --- | --- | --- | --- |
+| Chiffon slip, form | 9 / 9 | 98 → 83 | 110 → 30 | 103 → 1 |
+| Chiffon slip, hanger | 8 / 3 | 80 → 0 | 43 → 0 | 41 → 0 |
+| Satin maxi, form | 6 / 3 | 119 → 175 | 92 → 33 | 70 → 1 |
+| Satin maxi, hanger | 6 / 3 | 93 → 1 | 55 → 1 | 44 → 1 |
+| Satin slip, form | 6 / 3 | 42 → 0 | 30 → 0 | 22 → 0 |
+| Satin slip, hanger | 6 / 3 | 100 → 47 | 59 → 0 | 50 → 0 |
+
+- **Held cloth goes still** (under 15 mm/s) within 2 s in 21 of 24 pulls, against 1 of 41 on `61d6d4e` and 37
+  of 41 on `c8fcd75`. Two more take 2.2 and 2.7 s, and one chiffon slip trembled until 5.1 s.
+- **Accepted:** a satin maxi on the form can shake harder than before in its second second.
+- **Accepted:** in the breeze, the cloth around the hand freezes within about 0.2 s, while it kept swaying on
+  `61d6d4e` (measured on `c8fcd75`).
+- **Satin doesn't clearly poke through itself.** In frames rated shuffled and without labels, it did
+  slightly in 2 of 12 pulls, against 0 of 12 on `61d6d4e` (on `c8fcd75`, 2 of 24 against 3 of 24).
+- **Held while the mannequin sways, sleeves stay on.** On `c8fcd75` the sleeping cloth stayed with the hand
+  while the body turned, and arms went through their sleeves. Each hold lasts 6.5 s; the worst edge is 3 s
+  after letting go:
+
+  | Pull, mannequin on Sway | Runs each | Runs that lose a sleeve: `61d6d4e`, `c8fcd75`, `6120c72` | Worst edge after: the same |
+  | --- | --- | --- | --- |
+  | Hoodie, by its hem | 3 | 0, 3, 0 | 1.5, 4.7-4.9, 1.5 |
+  | T-shirt, by its hem | 3 | 0, 3, 0 | 1.3-2.3, 2.8-4.6, 2.0-2.8 |
+  | Shirt, by its hem | 3 | 0, 1, 0 | 1.2, 5.5-5.7, 1.2-1.3 |
+  | Shirt, by its back | 4 | 0, 4, 0 | 4.0-4.8, 4.5-4.6, 3.1-3.6 |
+
+  The shirt's back pull takes off the sleeve next to the hand on every version; the count is the other
+  sleeve. The T-shirt is often still twisted 3 s after letting go, on `61d6d4e` too.
+- **Also held:** the skirt, the jeans and a satin maxi on Sway, and the T-shirt, hoodie and shirt on Walk, two
+  runs each, look and measure as on `61d6d4e`. The jeans, pulled at the thigh, stretch an edge to 11 times
+  its length while held, on both.
+- **The walking tee**, three runs on each version in turn: worst edge walking 1.47-1.49, against 1.37-1.48, and
+  no crossing, against at most 29 for a moment. Veil ran every substep each frame asked for: 5-6 at 120 fps,
+  and 15-19 in each run's one long frame (23-31 ms). The 1.81 measured earlier on `c8fcd75` didn't come back.
+- **Measured on `c8fcd75` only:** the XL cotton tee on the hanger (at most 20 crossings 4 s in, 15 runs), jeans
+  walking on the legs form (worst edge 1.43-1.47, against 1.42-1.52) and a shirt pulled three times.
+
+`motion` now holds a hoodie by its hem for a whole sway. It fails on `c8fcd75`, where an edge reaches 20-22
+times its length and stays above 3, and passes on `61d6d4e` and `6120c72` (at most 6.2, then 1.5).
+
+The full Veil e2e passed: 104 tests.
+
 ### The stand's pole (Dec 30, 2026)
 
 The pole was only drawn, so the breeze blew the front of a skirt back through it, at the default
