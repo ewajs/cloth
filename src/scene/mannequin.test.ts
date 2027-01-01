@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { deepestPenetration } from '../../test/geometry';
+import { deepestPenetration, distanceToSegment } from '../../test/geometry';
 import { SIZES } from '../garments/sizes';
 import { STYLES } from '../garments/styles';
 import { createDisplays } from './displays';
 import { bodyForm, dressForm, formArms, legsForm } from './dressForm';
 import type { ColliderSpec } from '../engines/types';
-import { REST_LIMBS, flexCollider, footDrop } from './formRig';
+import { bendFigure } from './figure';
+import { REST_LIMBS, flexCollider, flexPoint, footDrop, type Limbs } from './formRig';
 import { walkLimbs } from './formMotion';
 import {
   createMannequin,
@@ -237,46 +238,72 @@ describe('the mannequin', () => {
     expect(mannequinForm(1, body).slice(0, 39)).toEqual(bodyForm(1, body));
   });
 
-  it('is drawn in one material, every part bending with a bone', () => {
-    const group = createMannequin(form);
-    const meshes = group.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh);
-    expect(meshes.map((m) => m.name).sort()).toEqual(
-      [
-        'ankle',
-        'ankle',
-        'arm',
-        'arm',
-        'foot',
-        'foot',
-        'hand',
-        'hand',
-        'head',
-        'leg',
-        'leg',
-        'torso',
-      ].sort(),
-    );
-    expect(new Set(meshes.map((m) => m.material)).size).toBe(1);
-    expect((group.userData.bendable as unknown[]).length).toBe(12);
+  it('is drawn as one closed skin: no part of it ends at a seam', () => {
+    const { geometry } = createMannequin(form);
+    const index = geometry.getIndex()!.array;
+    const edges = new Set<number>();
+    const key = (a: number, b: number) => a * 1e6 + b;
+    for (let t = 0; t < index.length; t += 3)
+      for (let k = 0; k < 3; k++) edges.add(key(index[t + k], index[t + ((k + 1) % 3)]));
+    for (let t = 0; t < index.length; t += 3)
+      for (let k = 0; k < 3; k++)
+        expect(edges.has(key(index[t + ((k + 1) % 3)], index[t + k]))).toBe(true);
+    // Every vertex is moved by its bones in full.
+    const weights = geometry.getAttribute('skinWeight');
+    for (let i = 0; i < weights.count; i++)
+      expect(weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i)).toBeCloseTo(
+        1,
+        5,
+      );
   });
 
-  it('draws its head, hands and arms inside their capsules', () => {
-    const group = createMannequin(form);
-    for (const name of ['head', 'hand', 'arm']) {
-      for (const mesh of group.children.filter((o): o is THREE.Mesh => o.name === name)) {
-        const p = mesh.geometry.getAttribute('position').array as Float32Array;
-        // Every vertex is inside the union of the capsules: none sticks out by a millimeter.
-        let outside = 0;
-        for (let i = 0; i < p.length; i += 3) {
-          const inside = deepestPenetration(
-            p.subarray(i, i + 3),
-            form.map((c) => ({ ...c, radius: c.radius + 0.001 })),
-          );
-          if (inside === 0) outside++;
+  it.each(SIZES)(
+    'is drawn inside its capsules in size $label, and still is with its arms down',
+    ({ girth }) => {
+      const capsules = mannequinForm(girth);
+      const bones = mannequinBones(capsules.length);
+      const joints = mannequinJoints(girth);
+      const figure = createMannequin(capsules, girth);
+      /** How far the drawn figure comes out of its capsules, both bent by `limbs`, meters. */
+      const outside = (limbs: Limbs): number => {
+        bendFigure(figure, limbs, joints);
+        figure.updateMatrixWorld(true);
+        const posed = capsules.map((c, i) => flexCollider(c, bones[i], limbs, joints) as Capsule);
+        const p = new THREE.Vector3();
+        let most = -Infinity;
+        for (let i = 0; i < figure.geometry.getAttribute('position').count; i++) {
+          figure.getVertexPosition(i, p);
+          const at: [number, number, number] = [p.x, p.y, p.z];
+          let least = Infinity;
+          for (const c of posed)
+            least = Math.min(least, distanceToSegment(at, c.a, c.b) - c.radius);
+          most = Math.max(most, least);
         }
-        expect(outside, name).toBe(0);
-      }
-    }
+        return most;
+      };
+      expect(outside(REST_LIMBS)).toBeLessThan(0);
+      // Where the shoulder gives way to the lowered arm it may come out by less than cloth stands off.
+      expect(outside({ ...REST_LIMBS, armsDown: 1 })).toBeLessThan(0.003);
+    },
+  );
+
+  it('bends with its capsules: a hand goes where the arm takes it, the head stays', () => {
+    const figure = createMannequin(form);
+    const joints = mannequinJoints();
+    const position = figure.geometry.getAttribute('position');
+    const at = (i: number) => new THREE.Vector3().fromBufferAttribute(position, i);
+    const all = [...Array(position.count).keys()];
+    const hand = all.reduce((a, b) => (at(b).x > at(a).x ? b : a));
+    const crown = all.reduce((a, b) => (at(b).y > at(a).y ? b : a));
+    const limbs: Limbs = { ...REST_LIMBS, armsDown: 1, arm: [0.2, 0] };
+    bendFigure(figure, limbs, joints);
+    figure.updateMatrixWorld(true);
+    const moved = figure.getVertexPosition(hand, new THREE.Vector3());
+    const want = flexPoint(at(hand).toArray(), { part: 'arm', side: 0 }, limbs, joints);
+    expect(moved.distanceTo(new THREE.Vector3(...want))).toBeLessThan(1e-6);
+    expect(figure.getVertexPosition(crown, new THREE.Vector3()).distanceTo(at(crown))).toBeLessThan(
+      1e-6,
+    );
   });
 });
 

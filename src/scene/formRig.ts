@@ -80,6 +80,13 @@ export type Bone =
   | { readonly part: 'trunk' }
   | { readonly part: 'thigh' | 'shin' | 'foot' | 'arm'; readonly side: 0 | 1 };
 
+/**
+ * A bone that moves in one piece, as a skin needs: the trunk twists from one end to the other, so
+ * its two ends stand for it (`upTrunk` says how much of each).
+ */
+export type SkinBone =
+  Exclude<Bone, { readonly part: 'trunk' }> | { readonly part: 'pelvis' | 'chest' };
+
 /** The trunk: everything that isn't a limb. A garment's pins are on it. */
 export const TRUNK: Bone = { part: 'trunk' };
 
@@ -158,7 +165,7 @@ export function footDrop(limbs: Limbs, joints: Joints): number {
 }
 
 /** How far up the trunk `y` is, 0 at the hips (and below) to 1 at the chest (and above). */
-function upTrunk(y: number, joints: Joints): number {
+export function upTrunk(y: number, joints: Joints): number {
   return Math.min(1, Math.max(0, (y - joints.hipY) / (joints.chestY - joints.hipY)));
 }
 
@@ -176,12 +183,24 @@ function withTrunk(p: Vec3, at: number, limbs: Limbs): Vec3 {
  * joints never open: a point at a joint is in the same place for both bones that meet there.
  * `axisX` is where the form's axis stands along x (beside 0 for a twin).
  */
-export function flexPoint(p: Vec3, bone: Bone, limbs: Limbs, joints: Joints, axisX = 0): Vec3 {
+export function flexPoint(
+  p: Vec3,
+  bone: Bone | SkinBone,
+  limbs: Limbs,
+  joints: Joints,
+  axisX = 0,
+): Vec3 {
   if (limbs === REST_LIMBS) return p; // exactly, not within rounding
   let q: Vec3 = axisX === 0 ? p : [p[0] - axisX, p[1], p[2]];
   switch (bone.part) {
     case 'trunk':
       q = withTrunk(q, upTrunk(q[1], joints), limbs);
+      break;
+    case 'pelvis':
+      q = withTrunk(q, 0, limbs);
+      break;
+    case 'chest':
+      q = withTrunk(q, 1, limbs);
       break;
     case 'shin':
       // The shin bends at the knee, then goes where its thigh goes.
