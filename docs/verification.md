@@ -551,48 +551,52 @@ folds. Left to watch: the satin skirt in the default breeze had 31 crossings for
 in the other; the satin slip shows a deep, narrow fold down the back by the stand in the breeze; and the
 neckline still lags 35-50 degrees.
 
-### Veil 8da6d80 (Jan 1, 2027)
+### Veil c8fcd75 (Jan 1, 2027)
 
 A pinch bunches the cloth against itself. Veil used to keep untangling it, so held cloth shook. Since
-`92fe7dd` cloth pinched onto itself stops untangling, and since `8da6d80` a grab that stays within 2 cm
-for 0.25 s also presses the cloth around it. `89cab9f` between them adds a capsule `spin`.
+`c8fcd75`, cloth within about 30 cm of a hand that stays still falls asleep: it moves only 2% of its way
+until the hand moves or lets go. The versions between (`92fe7dd`, `8da6d80`) calmed it by not untangling
+it, and then held satin poked through itself in 9 of 24 pulls and a hanging XL tee tangled. Both are gone.
 
 Each run pulls the cloth up about 40 cm, holds it and lets go. Speed is the mean vertex speed within
-12 cm of the hand, 2-4.5 s into the hold, in mm/s, as mean (range). `61d6d4e` and `8da6d80` ran on the
-same Cloth (`d0599fa`), one after the other; `92fe7dd` was measured a day earlier on `6a602b1`. M1 Pro,
-Chrome, size S.
+12 cm of the hand, in mm/s, averaged over the runs, as `61d6d4e` → `c8fcd75`. Both ran on Cloth `6341042`,
+M1 Pro, Chrome, size S.
 
-| Pinch | `61d6d4e` | `92fe7dd` | `8da6d80` | Runs |
+| Pinch | Runs each | 1-2 s | 2-4.5 s | 5-6.5 s |
 | --- | --- | --- | --- | --- |
-| Chiffon slip, form | 101 (17-201) | 137 (103-170) | 11 (9-12) | 9 / 11 / 9 |
-| Chiffon slip, hanger | 68 (23-114) | 51 (13-92) | 19 (14-23) | 8 / 8 / 8 |
-| Satin maxi, form | 52 (19-117) | 8 (6-12) | 12 (9-14) | 6 / 6 / 6 |
-| Satin maxi, hanger | 32 (24-43) | 36 (25-48) | 16 (13-18) | 6 / 6 / 6 |
-| Satin slip, form | 28 (11-55) | 41 (23-70) | 12 (8-17) | 6 / 3 / 6 |
-| Satin slip, hanger | 51 (18-132) | 44 (13-64) | 19 (13-40) | 6 / 3 / 6 |
+| Chiffon slip, form | 9 | 98 → 38 | 110 → 0 | 103 → 0 |
+| Chiffon slip, hanger | 8 | 80 → 6 | 43 → 0 | 41 → 0 |
+| Satin maxi, form | 6 | 119 → 174 | 92 → 72 | 70 → 1 |
+| Satin maxi, hanger | 6 | 93 → 55 | 55 → 1 | 44 → 0 |
+| Satin slip, form | 6 | 42 → 0 | 30 → 0 | 22 → 0 |
+| Satin slip, hanger | 6 | 100 → 0 | 59 → 0 | 50 → 0 |
 
-- **Held cloth is calm**, also after a slow drag, in a 10 s hold and in three pulls of the same spot (3
-  runs each). Nothing pops when the press starts.
-- **Held satin shows cloth poking through itself.** Crossings while held go from 0-32 edges to 23-257. On
-  chiffon they don't show. On satin, in frames rated shuffled and without labels, a layer clearly pokes
-  through the front in 9 of 24 pulls, against 0 of 24 on `61d6d4e` (9 of 18 on `92fe7dd`, 1 of 18 on
-  `61d6d4e` in that session). The dress form is the worst: 7 of its 12 satin pulls.
-- **Release:** no crossing was left at the end of any of these runs (5.5 or 12.5 s after letting go). In
-  the fifth second the cloth still moved over 45 mm/s in 1 of 41 runs, against 4 of 41. In that run (a
-  satin maxi), and after one of the 10 s holds, it moved at about 290-340 mm/s in the third second.
-- **The hoodie's hood**, lifted by its edge: no difference, on the form or the mannequin.
-- **An XL cotton tee on the hanger tangles in the breeze**, after a drag (Cloth `6341042`). About 4 s in, it
-  crosses itself in 140-270 edges in 6 of 15 runs, against at most 87 in 14 on `61d6d4e`, and shows as a
-  bunched front. It clears by 8 s. At 16 s its left sleeve is out of sight in 8 of 8 runs; on `61d6d4e` it
-  shows in 8 of 8.
-- **The mannequin**, standing, swaying and walking: about the same worst edges, crossings and fps in seven
-  garments. The walking tee passed its `motion` test 6 times of 6 on each pin; its worst edge walking was
-  1.47-1.65 (25 crossings once), against 1.45-1.57 (none).
-- **Jeans walking on the legs form** stretch a little more: worst edge 1.53-1.58, against 1.43-1.46.
+- **Held cloth goes still** (under 15 mm/s) within 1 s in 26 of 41 pulls and within 2 s in 37; the other
+  four, all satin maxis, take 2.1-3.5 s. On `61d6d4e` one of 41 was still at 2 s.
+- **Satin doesn't poke through more than before:** in frames rated shuffled and without labels, slightly in
+  2 of 24 pulls, against 3 of 24 on `61d6d4e`, and never clearly on either.
+- **Held while the mannequin sways, sleeves tear off.** The hand stays and the body turns, but the sleeping
+  cloth stays with the hand, so an arm goes through its sleeve. Each hold lasts 6.5 s; crossings (edges) are
+  at its end, the worst edge is 3 s after letting go:
 
-The Veil e2e on `8da6d80` (`physics`, `veil`, `motion`, `controls`, `wind`, `smoke`): all 103 tests passed on
-Cloth `d0599fa`. On `6341042` with the spin below, 102 passed and the XL tee above failed its limit of 250
-crossings with 266.
+  | Pull, mannequin on Sway | Runs each | Runs that lose a sleeve | Crossings held | Worst edge after |
+  | --- | --- | --- | --- | --- |
+  | Hoodie, by its hem | 3 | 0 → 3 | 18-29 → 610-892 | 1.5 → 4.7-4.9 |
+  | Shirt, by its hem | 3 | 0 → 1 | 2-21 → 146-987 | 1.2 → 5.5-5.7 |
+  | Shirt, by its back | 4 | 0 → 4 | 3-101 → 707-828 | 4.0-4.8 → 4.5-4.6 |
+
+  The shirt's back pull also takes off the sleeve next to the hand, on both versions; the count is the other
+  sleeve. The T-shirt pulled by its hem tears in 3 of 3 runs (474-562 crossings against 0-5).
+- **In the breeze**, the cloth around the hand freezes within about 0.2 s while it kept swaying on `61d6d4e`.
+  Nothing breaks.
+- **Walking:** a chiffon slip held while the mannequin walks looks fine (2 runs; in one it trembled until 5 s).
+- **The XL cotton tee on the hanger** crosses itself in at most 20 edges 4 s in (15 runs). Its left sleeve
+  hangs behind or beside the body, as on `61d6d4e`.
+- **The same as before:** jeans walking on the legs form (worst edge 1.43-1.47, against 1.42-1.52) and a
+  shirt pulled three times. The walking tee passed its `motion` test 6 times of 6; its worst edge reached 1.81,
+  with up to 61 crossings for a moment in 3 runs, against 1.57 and none.
+
+The full Veil e2e passed: 103 tests.
 
 ### The stand's pole (Dec 30, 2026)
 
