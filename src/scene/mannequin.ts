@@ -25,8 +25,8 @@ import { REST_LIMBS, TRUNK, flexPoint, type Bone, type Joints, type Stance } fro
 
 /*
  * The whole mannequin: the dress form's torso on the legs form's legs (`bodyForm`), with the
- * form's A-pose arms, a head without a face (a skull and a jaw), hands with their fingers as one and a thumb, bare feet. It stands on its own feet, on
- * the floor, with no stand. Everything is generated here, in the dress form's jersey.
+ * form's A-pose arms, a head without a face (a skull and a jaw), hands with their fingers as one and
+ * a thumb, and bare feet. It stands on its own feet, on the floor, with no stand. Everything is generated here, in the dress form's jersey.
  */
 
 type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
@@ -278,8 +278,8 @@ function ankles(body: readonly Capsule[]): readonly [Vec3, Vec3] {
 
 /**
  * The mannequin's colliders, graded by `girth` or shaped to a try-on `body` like the other forms:
- * its trunk and legs (`bodyForm`), its shoulders' slope, then two capsules per arm, the head, a hand each and a foot
- * each. 52 capsules in all.
+ * its trunk and legs (`bodyForm`), its shoulders' slope, then two capsules per arm, the head, a hand
+ * each and a foot each. 52 capsules in all.
  */
 export function mannequinForm(girth = 1, body?: Body): readonly Capsule[] {
   const figure = trunkAndLegs(girth, body);

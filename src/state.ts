@@ -304,7 +304,7 @@ export function withGarment(state: AppState, options: StateOptions): AppState {
   const fit = state.fit && display !== 'hanger' && motion === null;
   const versusFabric = state.compare === 'fabrics' ? comparedFabric(state, fabric, rules) : null;
   // Two garments side by side share one world, and two whole mannequins have more colliders than
-  // Veil's world holds (48 each, 64 in all): the mannequin has the stage to itself. Comparing
+  // Veil's world holds (52 each, 64 in all): the mannequin has the stage to itself. Comparing
   // engines is two worlds, and stays.
   const twins = state.compare === 'sizes' || state.compare === 'fabrics';
   const compare =

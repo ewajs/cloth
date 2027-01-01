@@ -16,6 +16,7 @@ import {
   mannequinForm,
   mannequinJoints,
   mannequinPantsFrame,
+  mannequinShoulderTop,
 } from './mannequin';
 
 type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
@@ -71,6 +72,19 @@ describe('the mannequin', () => {
     for (let i = 1; i < leg.length; i++) expect(leg[i].a).toEqual(leg[i - 1].b);
     // Trousers are cut around the same legs.
     expect(mannequinPantsFrame().shape.slice(-22)).toEqual(form.slice(17, 39));
+  });
+
+  it('slopes from the neck down to the arms with no step, in every size', () => {
+    for (const { id, girth } of SIZES) {
+      const edge = mannequinArms(girth)[0].shoulder[0];
+      const tops: number[] = [];
+      for (let x = 0.05; x <= edge; x += 0.005) tops.push(mannequinShoulderTop(x, girth));
+      const drops = tops.slice(1).map((top, i) => tops[i] - top);
+      expect(Math.min(...drops), `${id}: never rises on the way out`).toBeGreaterThan(-1e-6);
+      // 45 degrees at most: the dress form's shoulders met the neck at a right angle.
+      expect(Math.max(...drops), `${id}: steepest per 5 mm`).toBeLessThan(0.005);
+      expect(tops[0] - tops[tops.length - 1], `${id}: its fall`).toBeGreaterThan(0.03);
+    }
   });
 
   it('stands on the floor: its feet touch it and nothing goes below', () => {

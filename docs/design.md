@@ -78,6 +78,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
     curling in, and a thumb; a foot is a heel, an arch, a ball and toes under a narrow ankle;
   - what comes within 1 mm of the capsules' surface is pressed back in, so cloth on it never looks
     sunk in (unit tests, every size).
+  One line runs from the neck down the shoulder into the upper arm, with no step or ball at the
+  joint. Straps, seams and necklines lie on it.
   From the side it **stands like a figure**, not like a post: the chest forward, the small of the
   back curved in, the seat and the calves back (`POSTURE` in `src/scene/mannequin.ts`, a shift of
   each height forward or back, 2 cm at most). Nothing gets wider or deeper, so every girth is still
