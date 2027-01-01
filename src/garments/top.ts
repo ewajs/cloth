@@ -20,7 +20,7 @@ import {
   normalize,
   closestOnSegment,
 } from './meshBuilder';
-import { buildHood, type HoodParams } from './hood';
+import { buildHood, evenly, lineLength, type HoodParams } from './hood';
 import type { GarmentMesh, GarmentPart } from './slip';
 
 /**
@@ -329,6 +329,80 @@ export interface TopFrame {
   readonly collarForm?: TopFrame['colliders'];
 }
 
+/** Where a panel's column ends at the top, on the side towards +x, and whether on the shoulder seam. */
+interface PanelTop {
+  readonly point: Vec3;
+  readonly seam: boolean;
+}
+
+/**
+ * Where the panels' columns end at the top, from the center (0) to the shoulder point (`columns`),
+ * at the front and at the back: evenly spaced along the neckline up to the side of the neck, where
+ * one of them always ends, then evenly along the shoulder seam. Left where the body's columns happen
+ * to reach, only two or three landed on each quarter of the neckline and none on its corner, which
+ * showed as straight cuts.
+ */
+function panelTops(
+  params: TopParams,
+  seamY: (x: number) => number,
+  shoulderPointX: number,
+  columns: number,
+): { readonly front: readonly PanelTop[]; readonly back: readonly PanelTop[] } {
+  const neck = params.neckHalfWidth;
+  const steps = range(0, TOP_LINE_STEPS).map((i) => i / TOP_LINE_STEPS);
+  const quarter = (drop: number, reach: number) =>
+    steps.map((f): Vec3 => {
+      const a = (Math.PI / 2) * f;
+      return [neck * Math.sin(a), seamY(neck) - drop * Math.cos(a), reach * Math.cos(a)];
+    });
+  const necklines = [
+    quarter(params.neckDropFront, params.neckReachFront),
+    quarter(params.neckDropBack, -params.neckReachBack),
+  ];
+  const seam = steps.map((f): Vec3 => {
+    const x = lerp(neck, shoulderPointX, f);
+    return [x, seamY(x), 0];
+  });
+  // Front and back share the seam's vertices, so they have as many columns on the neckline.
+  const around = (lineLength(necklines[0]) + lineLength(necklines[1])) / 2;
+  const share = around / (around + lineLength(seam));
+  const onNeck = Math.min(columns - 1, Math.max(2, Math.round(columns * share)));
+  const [front, back] = necklines.map((line): PanelTop[] => [
+    ...[line[0], ...evenly(line, onNeck)].slice(0, onNeck).map((point) => ({ point, seam: false })),
+    ...[seam[0], ...evenly(seam, columns - onNeck)].map((point) => ({ point, seam: true })),
+  ]);
+  return { front, back };
+}
+
+/** Points the neckline and the shoulder seam are measured with. */
+const TOP_LINE_STEPS = 64;
+
+/**
+ * `height` from 0 to `end` as a taut line over it: straight across its dips (its upper convex hull).
+ */
+function tautOver(height: (x: number) => number, end: number): (x: number) => number {
+  const hull: [x: number, y: number][] = [];
+  for (const i of range(0, TAUT_STEPS)) {
+    const x = (end * i) / TAUT_STEPS;
+    const y = height(x);
+    const below = () => {
+      const [[ax, ay], [bx, by]] = hull.slice(-2);
+      return (by - ay) * (x - ax) <= (y - ay) * (bx - ax);
+    };
+    while (hull.length > 1 && below()) hull.pop();
+    hull.push([x, y]);
+  }
+  return (x) => {
+    let i = 0;
+    while (i < hull.length - 2 && hull[i + 1][0] < x) i++;
+    const [[ax, ay], [bx, by]] = [hull[i], hull[i + 1]];
+    return lerp(ay, by, (x - ax) / (bx - ax));
+  };
+}
+
+/** Points `tautOver` measures its line with. */
+const TAUT_STEPS = 400;
+
 /** How far below `DrapeParams.from` the drape's waves reach full depth (armpits 0, hem 1). */
 const DRAPE_EASE = 0.25;
 /**
@@ -427,9 +501,8 @@ export function buildTop(
   const armpitY = shoulderLine - params.armpitDepth;
   const hemY = shoulderLine - params.length;
   const shoulderPointX = frame.armJoint[0] + params.shoulderPointOut;
-  /** The highest the cloth can rest at this |x| on the shoulders or the arm, plus clearance. */
-  const seamY = (x: number): number => {
-    const ax = Math.abs(x);
+  /** The highest the cloth can rest at this distance to the side, on the shoulders or the arm. */
+  const restY = (ax: number): number => {
     const past = Math.max(0, ax - frame.shoulderHalfSpan);
     const onShoulder =
       past < frame.shoulderRadius
@@ -440,6 +513,12 @@ export function buildTop(
     const onArm = along >= 0 ? frame.armJoint[1] + dy * along + frame.armRadius / dx : -Infinity;
     return Math.max(onShoulder, onArm, frame.shoulderY) + clearance;
   };
+  // The seam is taut: it spans the dip between the shoulder and the arm instead of following it in.
+  // A robe keeps the dip: its cut is measured against the layer underneath (`robe.test.ts`).
+  const taut = params.openFront
+    ? restY
+    : tautOver(restY, shoulderPointX + params.sleeveLength * frame.armDirection[0]);
+  const seamY = (x: number): number => taut(Math.abs(x));
 
   // Only a flat cut folds at its sides; a round one has no layers to keep apart.
   const foldGap = (params.sleeveDepth ?? 1) < 1 ? (params.layerGap ?? 0) : 0;
@@ -454,11 +533,12 @@ export function buildTop(
   const arcFractions = (a: number, b: number) =>
     angles ? arcFractionsAt(a, b, angles) : ringArcFractions(a, b, n);
   const edgeX = params.chestHalfWidth * Math.cos(theta(h));
-  /** Where column j's panel meets the shoulder line, along x. */
+  /** Where column j's panel would meet the shoulder line, along x, going straight up. */
   const topX = (j: number) => params.chestHalfWidth * Math.cos(theta(j)) * (shoulderPointX / edgeX);
   /** Whether column j is left out: the opening of an open front. */
   const isOpen = (j: number) =>
     params.openFront === true && Math.sin(theta(j)) > 0 && Math.abs(topX(j)) < params.neckHalfWidth;
+  const topLine = panelTops(params, seamY, shoulderPointX, n / 4 - h);
   const ringAt = (v: number) => {
     const shaping = params.waistShaping * Math.sin(Math.PI * v);
     const a = lerp(params.chestHalfWidth, params.hemHalfWidth, v) * (1 - shaping);
@@ -520,14 +600,21 @@ export function buildTop(
   const back = range(n / 2 + h, n - h);
   /** Where column j's panel ends at the top: on the shoulder seam, or on the neckline. */
   const topOf = (j: number): { point: Vec3; seam: boolean } => {
-    const x = topX(j);
     const isFront = Math.sin(theta(j)) > 0;
-    const neck = params.neckHalfWidth;
-    if (Math.abs(x) >= neck) return { point: [x, seamY(x), 0], seam: true };
-    const u = Math.sqrt(1 - (x / neck) ** 2); // 0 at the seam, 1 in the middle
-    const drop = isFront ? params.neckDropFront : params.neckDropBack;
-    const reach = isFront ? params.neckReachFront : -params.neckReachBack;
-    return { point: [x, seamY(neck) - drop * u, reach * u], seam: false };
+    if (params.openFront) {
+      // An open front's edges are where its columns are, so those go straight up.
+      const x = topX(j);
+      const neck = params.neckHalfWidth;
+      if (Math.abs(x) >= neck) return { point: [x, seamY(x), 0], seam: true };
+      const u = Math.sqrt(1 - (x / neck) ** 2); // 0 at the seam, 1 in the middle of the back
+      const y = seamY(neck) - params.neckDropBack * u;
+      return { point: [x, y, -params.neckReachBack * u], seam: false };
+    }
+    // Columns from the front (or back) center, and which side of it.
+    const from = j - (isFront ? n / 4 : (3 * n) / 4);
+    const side = Math.sign(isFront ? -from : from);
+    const { point, seam } = (isFront ? topLine.front : topLine.back)[Math.abs(from)];
+    return { point: [side * point[0], point[1], point[2]], seam };
   };
   const panel = new Map<number, number[]>(); // column -> vertex per row
   const cutColumns = [...front, ...back].filter((j) => !isOpen(j));
