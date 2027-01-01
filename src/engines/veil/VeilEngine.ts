@@ -9,6 +9,7 @@ import {
 import type * as THREE from 'three/webgpu';
 import { contactThickness, fabricById } from '../../fabrics';
 import { log } from '../../log';
+import { twistBetween } from '../colliderPose';
 import type {
   AirFlow,
   ClothEngine,
@@ -203,6 +204,18 @@ interface Backend {
   createAttribute(attribute: THREE.BufferAttribute): void;
 }
 
+interface BoundCollider {
+  readonly handle: VeilColliderHandle;
+  /** Where it was last put. */
+  spec: ColliderSpec;
+  /**
+   * How far it has turned about its own axis since it was added, radians. Veil rubs the cloth by
+   * its change from one update to the next, so it only ever grows by what the collider turned: it
+   * belongs to the collider, and a new garment or Reset leaves it alone.
+   */
+  spin: number;
+}
+
 interface Bound {
   readonly cloth: VeilCloth;
   readonly position: THREE.BufferAttribute;
@@ -228,7 +241,7 @@ class VeilEngine implements ClothEngine {
   readonly #world: GpuWorld;
   readonly #backend: Backend;
   readonly #cloths = new Map<number, Bound>();
-  readonly #colliders: VeilColliderHandle[] = [];
+  readonly #colliders: BoundCollider[] = [];
   #nextId = 0;
   #frame = 0;
 
@@ -294,7 +307,8 @@ class VeilEngine implements ClothEngine {
     // The legs form needs 32; say so plainly rather than let Veil drop one.
     if (this.#colliders.length >= MAX_COLLIDERS)
       throw new Error(`Veil holds at most ${MAX_COLLIDERS} colliders per world.`);
-    this.#colliders.push(this.#world.addCollider(toVeilCollider(spec, COLLIDER_FRICTION)));
+    const handle = this.#world.addCollider(toVeilCollider(spec, COLLIDER_FRICTION));
+    this.#colliders.push({ handle, spec, spin: 0 });
     return { id: this.#colliders.length - 1 };
   }
 
@@ -302,7 +316,13 @@ class VeilEngine implements ClothEngine {
   moveCollider(handle: ColliderHandle, spec: ColliderSpec): void {
     const collider = this.#colliders.at(handle.id);
     if (!collider || spec.type === 'plane') return; // the floor stays where it is
-    this.#world.updateCollider(collider, toVeilCollider(spec, COLLIDER_FRICTION));
+    if (spec.type === 'capsule' && collider.spec.type === 'capsule')
+      collider.spin += twistBetween(collider.spec, spec);
+    collider.spec = spec;
+    this.#world.updateCollider(
+      collider.handle,
+      toVeilCollider(spec, COLLIDER_FRICTION, collider.spin),
+    );
   }
 
   /** Veil's `updatePins` takes the same points in the same order, and blends them the same way. */

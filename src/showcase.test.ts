@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it, vi } from 'vitest';
+import { markOf } from './engines/colliderPose';
 import type { ClothEngine, ColliderSpec, EngineContext, EngineFactory } from './engines/types';
 import { styleById } from './garments/styles';
 import { createDisplays } from './scene/displays';
@@ -499,7 +500,10 @@ describe('Showcase, with a form that moves', () => {
     // The floor, then the display's colliders in order: each where its bone went.
     on.colliders.forEach((rest, i) => {
       const part = on.rig!.bones[i].part;
-      if (part === 'trunk') expect(moved[i + 1]).toEqual(rest);
+      if (part === 'trunk')
+        expect(moved[i + 1]).toEqual(
+          rest.type === 'capsule' ? { ...rest, mark: markOf(rest) } : rest,
+        );
       else expect(moved[i + 1]).not.toEqual(rest);
     });
     expect(Math.max(...moved.map(zOf))).toBeGreaterThan(0.1);

@@ -1,3 +1,4 @@
+import { markOf } from '../engines/colliderPose';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 
 /**
@@ -234,6 +235,7 @@ export function flexCollider(
         ...collider,
         a: flexPoint(collider.a, bone, limbs, joints, axisX),
         b: flexPoint(collider.b, bone, limbs, joints, axisX),
+        mark: flexPoint(markOf(collider), bone, limbs, joints, axisX),
       };
   }
 }

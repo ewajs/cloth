@@ -27,6 +27,13 @@ describe('toVeilCollider', () => {
   });
 });
 
+describe('a capsule that turned about its own axis', () => {
+  it('tells Veil how far', () => {
+    const capsule = { type: 'capsule', a: [0, 1, 0], b: [0, 2, 0], radius: 0.1 } as const;
+    expect(toVeilCollider(capsule, 0.5, 7)).toMatchObject({ spin: 7, friction: 0.5 });
+  });
+});
+
 describe('cornerUvs', () => {
   it('gives each triangle corner its vertex uv', () => {
     const uvs = new Float32Array([0.1, 0, 0.2, 0, 0.1, 1]);
