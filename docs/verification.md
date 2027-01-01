@@ -795,14 +795,14 @@ Why, and how the shoulder is built now: architecture.md, "The tee". Size S, each
 | Veil, tee, form | 0, 0, 0 → 0, 0, 0 | 1.15-1.17 → 1.16-1.18 |
 | Veil, tee, mannequin | 0, 0, 0 → 0, 0, 0 | 1.19-1.21 → 1.19-1.20 |
 | Veil, tee, hanger | 0 → 0 | 1.15 → 1.13 |
-| Veil, fitted tee, form | 0 → 0 | 1.11 → 1.35 |
+| Veil, fitted tee, form | 0, 0, 0 → 0, 0, 0 | 1.11-1.12 → 1.34-1.35 |
 | Veil, fitted tee, mannequin | 0 → 0 | 1.14 → 1.14 |
 | Veil, shirt, form | 6, 6, 6 → 0, 0, 0 | 1.20 → 1.15 |
 | Veil, shirt, hanger | 0 → 0 | 1.14 → 1.16 |
 | Veil, shirt, mannequin | 0 → 0 | 1.18 → 1.17 |
-| Veil, hoodie, form | 11 → 10 | 1.45 → 1.30 |
+| Veil, hoodie, form | 11, 13, 4 → 10, 8, 4 | 1.45-1.48 → 1.29-1.33 |
 | Veil, hoodie, hanger | 6 → 0 | 1.57 → 1.36 |
-| Veil, hoodie, mannequin | 2 → 6 | 1.28 → 1.38 |
+| Veil, hoodie, mannequin | 2, 0, 2 → 6, 6, 6 | 1.28 → 1.38-1.39 |
 | NeDO, tee, form | 0 → 0 | 1.06 → 1.07 |
 | NeDO, shirt, form | 8 → 0 | 1.05 → 1.06 |
 | Jolt, tee, form | 142-145 → 140-145 | 1.24 → 1.20 |
@@ -811,7 +811,9 @@ Why, and how the shoulder is built now: architecture.md, "The tee". Size S, each
 
 Frames stay at 120 fps or more, and at 110 with the mannequin walking in the tee (108-110 before).
 Looked at from the front, the side and the back in every row: the steps and the specks are gone, and
-the necklines run round. Flaws: the shoulder still ends in a visible corner on the form; on Jolt the
+the necklines run round. Two rows got worse: the
+fitted tee on the form, where the worst edge is a 9 mm one beside the neck, and the hoodie on the
+mannequin, at the hood's root. Neither shows. Flaws: the shoulder still ends in a visible corner on the form; on Jolt the
 back neckline dips to a point in the middle, as before; NeDO's shirt keeps a faint speck under the
 collar at the back; the shirt in size M still starts on the mannequin with about 20 collar crossings
 (18 before). Only size S was looked at; the other sizes are covered by the unit tests.
