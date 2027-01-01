@@ -51,3 +51,62 @@ export function multiply(a: Quat, b: Quat): Quat {
   const n = Math.hypot(x, y, z, w);
   return [x / n, y / n, z / n, w / n];
 }
+
+/** A capsule's spec. */
+export type Capsule = Extract<ColliderSpec, { type: 'capsule' }>;
+
+/**
+ * The point `capsule` carries on its surface (`ColliderSpec`'s `mark`), or the one it starts with:
+ * beside `a`, level with it, so where a form twists along its height the two turn alike.
+ */
+export function markOf(capsule: Capsule): Vec3 {
+  if (capsule.mark) return capsule.mark;
+  const { a, radius } = capsule;
+  const [x, , z] = colliderPose(capsule).direction;
+  const level = Math.hypot(x, z);
+  return level < 1e-6
+    ? [a[0] + radius, a[1], a[2]]
+    : [a[0] - (z / level) * radius, a[1], a[2] + (x / level) * radius];
+}
+
+/**
+ * How far a capsule turned about its own axis on its way from `from` to `to`, radians,
+ * right-handed about `a` to `b`: what is left of its turn after the smallest rotation that takes its
+ * axis from the old direction to the new one. Within half a turn, so call it every frame and add up.
+ */
+export function twistBetween(from: Capsule, to: Capsule): number {
+  const axis = colliderPose(to).direction;
+  const swing = rotationBetween(colliderPose(from).direction, axis);
+  const before = rotate(swing, minus(markOf(from), from.a));
+  const after = minus(markOf(to), to.a);
+  // The angle between them seen along the axis: what they have along it drops out.
+  const square = (v: Vec3) => dot(v, axis);
+  return Math.atan2(
+    dot(cross(before, after), axis),
+    dot(before, after) - square(before) * square(after),
+  );
+}
+
+/** `v` turned by the unit quaternion `q`. */
+function rotate(q: Quat, v: Vec3): Vec3 {
+  const axis: Vec3 = [q[0], q[1], q[2]];
+  const t = cross(axis, v);
+  const u = cross(axis, t);
+  return [
+    v[0] + 2 * (q[3] * t[0] + u[0]),
+    v[1] + 2 * (q[3] * t[1] + u[1]),
+    v[2] + 2 * (q[3] * t[2] + u[2]),
+  ];
+}
+
+function minus(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}

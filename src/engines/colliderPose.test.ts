@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { colliderPose, multiply, rotationBetween, type Quat } from './colliderPose';
+import { poseCollider } from '../scene/formMotion';
+import {
+  colliderPose,
+  multiply,
+  rotationBetween,
+  twistBetween,
+  type Capsule,
+  type Quat,
+} from './colliderPose';
 import type { Vec3 } from './types';
 
 function rotate(q: Quat, v: Vec3): Vec3 {
@@ -76,5 +84,51 @@ describe('multiply', () => {
     expectClose(rotate(rotation, [1, 0, 0]), [0, 0, 1]);
     // No tilt crept in: what pointed up still does.
     expectClose(rotate(rotation, [0, 1, 0]), [0, 1, 0]);
+  });
+});
+
+describe('twistBetween', () => {
+  const upright: Capsule = { type: 'capsule', a: [0.1, 0.5, 0], b: [0.1, 0.9, 0], radius: 0.07 };
+  const level: Capsule = { type: 'capsule', a: [-0.06, 1, 0], b: [0.06, 1, 0], radius: 0.1 };
+  const sloping: Capsule = { type: 'capsule', a: [0.2, 1.5, 0], b: [0.4, 1.2, 0], radius: 0.04 };
+  const turned = (capsule: Capsule, yaw: number, lean = 0) =>
+    poseCollider(capsule, { yaw, lean }) as Capsule;
+
+  it('is nothing for a capsule that stayed, or was only carried along', () => {
+    expect(twistBetween(upright, upright)).toBe(0);
+    const carried: Capsule = { ...upright, a: [0.5, 0.6, 0.2], b: [0.5, 1, 0.2] };
+    expect(twistBetween(upright, carried)).toBeCloseTo(0, 12);
+  });
+
+  it('is the whole turn of an upright capsule under a turning form, signed about a to b', () => {
+    expect(twistBetween(upright, turned(upright, 0.4))).toBeCloseTo(0.4, 12);
+    expect(twistBetween(turned(upright, 0.4), upright)).toBeCloseTo(-0.4, 12);
+    const down: Capsule = { ...upright, a: upright.b, b: upright.a };
+    expect(twistBetween(down, turned(down, 0.4))).toBeCloseTo(-0.4, 12);
+  });
+
+  it('leaves out a turn that the ends already show: a level capsule turned about the vertical', () => {
+    expect(twistBetween(level, turned(level, 0.4))).toBeCloseTo(0, 12);
+  });
+
+  it('is the part of a small turn along the axis of a sloping one (an arm)', () => {
+    const up = Math.abs(colliderPose(sloping).direction[1]);
+    expect(twistBetween(sloping, turned(sloping, -0.01))).toBeCloseTo(0.01 * up, 6);
+  });
+
+  it('adds up, frame by frame, past half a turn and back to nothing', () => {
+    let total = 0;
+    let last = upright;
+    const go = (yaw: number) => {
+      const next = turned(upright, yaw);
+      const step = twistBetween(last, next);
+      expect(Math.abs(step)).toBeLessThan(0.03);
+      total += step;
+      last = next;
+    };
+    for (let i = 1; i <= 240; i++) go(i * 0.02);
+    expect(total).toBeCloseTo(4.8, 9);
+    for (let i = 239; i >= 0; i--) go(i * 0.02);
+    expect(total).toBeCloseTo(0, 9);
   });
 });

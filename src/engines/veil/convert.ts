@@ -1,8 +1,11 @@
 import type { ColliderSpec as VeilCollider } from '@ewajs/veil';
 import type { ColliderSpec } from '../types';
 
-/** Our collider in Veil's terms. A plane's `offset` along its normal becomes a point on it. */
-export function toVeilCollider(spec: ColliderSpec, friction?: number): VeilCollider {
+/**
+ * Our collider in Veil's terms. A plane's `offset` along its normal becomes a point on it. `spin` is
+ * how far a capsule has turned about its own axis so far, radians (see Veil's `ColliderSpec`).
+ */
+export function toVeilCollider(spec: ColliderSpec, friction?: number, spin?: number): VeilCollider {
   const base = friction === undefined ? {} : { friction };
   switch (spec.type) {
     case 'plane': {
@@ -13,7 +16,14 @@ export function toVeilCollider(spec: ColliderSpec, friction?: number): VeilColli
     case 'sphere':
       return { kind: 'sphere', center: spec.center, radius: spec.radius, ...base };
     case 'capsule':
-      return { kind: 'capsule', a: spec.a, b: spec.b, radius: spec.radius, ...base };
+      return {
+        kind: 'capsule',
+        a: spec.a,
+        b: spec.b,
+        radius: spec.radius,
+        ...base,
+        ...(spin === undefined ? {} : { spin }),
+      };
   }
 }
 

@@ -1,3 +1,4 @@
+import { markOf } from '../engines/colliderPose';
 import type { ColliderSpec, Vec3 } from '../engines/types';
 import { REST_LIMBS, sameLimbs, scaleLimbs, type Limbs } from './formRig';
 
@@ -253,6 +254,7 @@ export function poseCollider(collider: ColliderSpec, pose: Stand, axisX = 0): Co
         ...collider,
         a: posePoint(collider.a, pose, axisX),
         b: posePoint(collider.b, pose, axisX),
+        mark: posePoint(markOf(collider), pose, axisX),
       };
   }
 }

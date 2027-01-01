@@ -57,6 +57,12 @@ export type ColliderSpec =
       readonly radius: number;
       /** Part of a form's stand, not of its body: the fit map leaves it out. Engines ignore this. */
       readonly stand?: true;
+      /**
+       * A point on the capsule's surface that moves with it. `a` and `b` don't show a turn about the
+       * capsule's own axis (a turning neck, a thigh under a turning form); this does (see
+       * `twistBetween`). Default: `markOf`. Veil drags the cloth by it; the others ignore it.
+       */
+      readonly mark?: Vec3;
     };
 
 export interface EngineInfo {
