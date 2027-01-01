@@ -435,8 +435,17 @@ top row is the front's (welded, like a sewn seam), with the neckline dipping low
 sleeves. Each sleeve starts as the armhole loop (the armpit, up the front panel's edge, down the
 back's) and is lofted around the arm: every loop vertex slides along the arm's axis to the hem while
 its distance from the axis eases to the sleeve's radius, so the sleeve follows the arm from the start
-and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. Wherever
-the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
+and ends square to it. The shoulder seams, over the form's shoulder capsule, are pinned. They run as
+a taut line from the neck to the sleeve (`tautOver`): following the form down into the dip between the
+shoulder and the arm, as they did until Dec 31, 2026, drew a square step there, with the sleeve
+starting higher than the seam ended. The columns that end at the top are spaced evenly along the
+neckline, one of them always at its corner with the seam, and then along the seam (`panelTops`).
+Going straight up, only two or three landed on each quarter of the neckline, up to 57 mm apart, which
+showed as straight cuts. The panels' rows are spaced along their curve, closer where it turns in over
+the shoulder (`panelProfile`), and the quad at the neckline's corner is split the short way: the form
+showed through the long faces there as small specks. The collar starts 1.6 layer gaps farther out than
+the clearance (`COLLAR_CLEAR`), over the shirt. The robe keeps its seams and columns as they were (its
+front edges are where its columns are). Wherever the shape starts closer than 6 mm to a capsule (the rounded shoulders, under the arms), it is pushed
 out, so the cloth never starts inside the form. The body is pushed a layer gap further than the
 sleeves: where it is as wide as the room beside the arm, both were pushed onto the same surface, and
 the hoodie, the shirt and the fitted tee started with 16 to 100 edges of body and sleeve through each
