@@ -128,6 +128,23 @@ test('folded, the sheet shows no wind controls', async ({ page }) => {
   expect(sheet.height).toBeLessThan(100);
 });
 
+test("the color row's label stays clear of the first swatch", async ({ page }) => {
+  await page.goto('./?engine=jolt');
+  await expectEngineRunning(page, 'jolt');
+  await panel(page).getByRole('button', { name: 'Show controls' }).tap();
+  await openTab(page, 'Color');
+  const ivory = panel(page).getByRole('button', { name: 'Ivory', exact: true });
+  await expect(ivory).toBeInViewport({ ratio: 1 });
+  // The text itself: its box is as wide as the column, filled or not.
+  const gap = await ivory.evaluate((swatch) => {
+    const text = document.createRange();
+    text.selectNodeContents((swatch.getRootNode() as ShadowRoot).querySelector('.label')!);
+    return swatch.getBoundingClientRect().left - text.getBoundingClientRect().right;
+  });
+  // The ring around the picked swatch takes 4.5 px of it.
+  expect(gap, 'from the label to the swatch (px)').toBeGreaterThan(8);
+});
+
 test('a row is one line that swipes, with the picked option in view', async ({ page }) => {
   await page.goto('./?style=tank');
   await expectEngineRunning(page, 'veil');

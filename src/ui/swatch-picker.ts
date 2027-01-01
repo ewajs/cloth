@@ -8,14 +8,15 @@ import {
   type FabricColor,
 } from '../fabrics';
 import { colorLabel } from './labels';
-import { bringIntoView, markMore, rowStyles, sharedStyles } from './shared';
+import { PHONE_MEDIA, bringIntoView, markMore, rowStyles, sharedStyles } from './shared';
 
 /**
  * The color swatches, with the picked color's name next to the label. The last swatch is a color
  * wheel that opens the browser's color picker for any color; the garment follows while dragging.
  *
  * Properties: `label`, `colors`, `value` (a swatch id or a custom `#rrggbb`). With the `row`
- * attribute it is one swipeable line on phones (`rowStyles`).
+ * attribute it is one swipeable line on phones (`rowStyles`), without the name: the label's column
+ * has no room for it, and the panel's subtitle says it just above.
  * Events: `pick` (`CustomEvent<ColorChoice>`; not fired for the current one).
  */
 export class SwatchPicker extends LitElement {
@@ -127,6 +128,11 @@ export class SwatchPicker extends LitElement {
       }
       .picked {
         color: var(--text);
+      }
+      ${PHONE_MEDIA} {
+        :host([row]) .picked {
+          display: none;
+        }
       }
       .swatches {
         gap: var(--sp-3);

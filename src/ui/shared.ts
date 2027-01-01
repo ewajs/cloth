@@ -38,12 +38,13 @@ export const rowStyles = css`
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scrollbar-width: none;
-      /* Room for the focus and picked rings, which a scrolling box would cut. */
-      padding: var(--sp-1);
-      margin: calc(-1 * var(--sp-1));
+      /* Room for the focus and picked rings (4.5px at most), which a scrolling box would cut. */
+      --ring: 5px;
+      padding: var(--ring);
+      margin: calc(-1 * var(--ring));
       /* A host whose rows reach the screen's edge says how far that is. */
-      margin-right: calc(-1 * max(var(--sp-1), var(--row-bleed, 0px)));
-      padding-right: max(var(--sp-1), var(--row-bleed, 0px));
+      margin-right: calc(-1 * max(var(--ring), var(--row-bleed, 0px)));
+      padding-right: max(var(--ring), var(--row-bleed, 0px));
       --before: 0px;
       --after: 0px;
       mask-image: linear-gradient(

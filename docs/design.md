@@ -433,7 +433,7 @@ Only `main.ts` changes state.
 | `<cloth-panel>`    | The garment: title, Shuffle, fold, and the five tabs; a sheet on phones       |
 | `<engine-picker>`  | Radio cards: where each engine runs, self-collision, license note, how to get |
 | `<chip-group>`     | A labelled row of toggle chips with a sliding pill (style, fabric, wind)      |
-| `<swatch-picker>`  | Color swatches and a color wheel, with the picked color's name                |
+| `<swatch-picker>`  | Color swatches and a color wheel, with the picked color's name (not on phones) |
 | `<modal-dialog>`   | Base for the dialogs: heading, close button, animated open and close          |
 | `<credits-dialog>` | Credits and licenses                                                          |
 | `<about-dialog>`   | "What am I looking at?": what the demo is, the two engines, what to try       |
