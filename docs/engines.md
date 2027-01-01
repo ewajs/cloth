@@ -109,9 +109,6 @@ strong as its weight and the maxi stood out like a sail; at 0.5 it is 10. Lace, 
 
 ### Gaps
 
-- **The hoodie's hood from behind:** since it is built outside the back panel (docs/verification.md),
-  it lies open with a square, winged bottom, and the hoodie runs slower (form 107 fps, hanger 77;
-  before 121 and 100). Its worst edge at rest is 1.41 (before 1.17).
 - **The satin shirt in the breeze** briefly crosses itself: up to 38-103 edges, none at the end of
   14 s. On Veil `1629991` (the code of `96c250e`) it runs at 120 fps with a lowest second of 107-120;
   on `b7d7254` it fell to 26 for moments (docs/verification.md, "Veil 96c250e").
@@ -367,12 +364,11 @@ thighs apart: no edge crossed the cloth after settling in any size or a try-on b
 
 **The hood is stiffer than the fabric** (`ClothSpec.stiffness`, Dec 13): each bend constraint's
 compliance is divided by the mean stiffness of its four vertices, and where that is over 1 the
-constraint keeps its sewn angle instead of relaxing flat. The hood ramps up to 8× the fabric's
-stiffness, so its shell keeps its shape while it still folds back at the neck. With that and a
-narrower opening where it lies, Jolt's hood reads as a hood from behind (two side panels folded
-over a slit of lining) instead of a flat open loop; in jersey it used to crumple, and now lies as a
-soft hood. At 3 and 4 the jersey hood still crumpled; at 6 with a deeper hood it stood out behind the
-neck. The shirt's collar is 8× too, and keeps its roll and points in cotton, satin and chiffon.
+constraint keeps its sewn angle instead of relaxing flat. The hood is built as the pouch it lies in
+(docs/architecture.md) and is 30× the fabric's stiffness from its third row on, so it keeps that shape. On the hanger that
+stiffness also holds it off the back panel: at 8 it swung through the panel (200 crossing edges
+against 50 in node, whatever its size). (The
+hood before it, built standing and left to fall, crumpled in jersey at 3 and 4.) The shirt's collar is 8× the fabric, and keeps its roll and points in cotton, satin and chiffon.
 
 Shared by every fabric:
 
