@@ -782,6 +782,28 @@ folds from the hips to the hem on all three. Veil flares the most, NeDO hangs na
 Jolt's fold edges are slightly scalloped. (Chiffon also showed stepped bands where its folds overlap;
 fixed the same day, below.)
 
+### The hood as a pouch (Dec 31)
+
+Before, seen from behind, the hood lay open with its lining showing, pointed corners and a square
+bottom. Now it is built as the pouch a pushed-back hood is (architecture.md, "The hoodie"). In fleece
+and size S, 8 s after load (M1 Pro, pixel ratio 2, other work on the machine), three runs each of
+`main` (`6a602b1`) and the new hood:
+
+| | Settled crossings, before → after | Worst edge, before → after | fps |
+| --- | --- | --- | --- |
+| Veil, form | 4, 12, 9 → 6, 2, 4 | 1.39-1.43 → 1.45-1.49 | 120 → 120 |
+| Veil, hanger | 5, 4, 12 → 15, 2, 6 | 1.26-1.36 → 1.35-1.47 | 120 → 120 |
+| Veil, mannequin | 0, 0, 0 → 2, 0, 0 | 1.48-1.53 → 1.27-1.35 | 120 → 120 |
+| Veil, mannequin walking | 0, 0, 0 → 0, 0, 0 | 1.45-1.53 → 1.27-1.32 | 108-109 → 104-109 |
+| Jolt, form | 22, 0, 24 → 88, 88, 77 | 1.16 → 1.15 | 120 → 120 |
+| Jolt, hanger | 61, 61, 61 → 60, 60, 60 | 1.26 → 1.20 | 120 → 120 |
+
+NeDO (one run each) has none on the form or the hanger, before and after. Looked at from the back, the
+side and the front on the form and the hanger with the three engines, and on the mannequin with Veil,
+in stripes too: from behind it reads as a hood everywhere, and from the front it frames the neck.
+Flaws: Jolt's form has more crossings, under the hood, where they don't show; on the hanger the
+hood's front corners stand up in points, and Veil's hangs a little to one side.
+
 ### The hood's seam (Dec 30)
 
 The hoodie was built passing through itself: 124-146 hood crossings on the form (the hood started

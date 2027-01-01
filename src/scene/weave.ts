@@ -37,8 +37,9 @@ import type { Node } from 'three/webgpu';
  *
  * Each structure gives a **tone** (a multiplier on the color, 1 on average, so nothing gets darker
  * as the camera leaves) and a **tilt** of the normal (how the thread's round surface leans across
- * and up the cloth), which is what makes threads catch the light one by one. Satin's sheen up close
- * is that tilt: its long threads lean only sideways, so highlights spread across them.
+ * and up the cloth), which is what makes threads catch the light one by one. Satin's
+ * long threads lean only sideways, and its highlight is stretched along them by the material (see
+ * `ClothMaterial`).
  *
  * Coordinates are the ones lace and prints use (`around`, `upTurns`), counted in cells: whole
  * numbers per turn, so a weave meets itself at the back and follows the cloth as it moves.
@@ -198,6 +199,11 @@ function tiltedNormal(
   return (sewing ? threads.sub(growth(slopeUpTheGarment()).mul(sewing.y)) : threads).normalize();
 }
 
+/** The direction across the threads that run up the cloth (view space, unit length). */
+export function acrossThreads(flatCut: boolean): Node<'vec3'> {
+  return growth((flatCut ? onTheCut() : aroundTheBody()).acrossSlope);
+}
+
 /** Plain weave: every thread goes over one and under one, like a tiny basket (cotton poplin). */
 function plainWeave(cells: Node<'vec2'>): Relief {
   const at = fract(cells).sub(0.5);
@@ -224,12 +230,22 @@ function satinWeave(cells: Node<'vec2'>): Relief {
   const row = fract(cells.y.mul(SATIN_ROWS).add(column.mul(0.4))).sub(0.5);
   const tie = smoothstep(0.12, 0.04, abs(row)).mul(smoothstep(0.5, 0.25, abs(x)));
   const groove = smoothstep(0.25, 0.5, abs(x));
-  const tone = float(1).sub(groove.mul(0.08)).sub(tie.mul(0.08)).div(0.965);
-  return { tone, tilt: vec2(x.mul(0.42), row.mul(tie).mul(0.9)) };
+  const tone = float(1).sub(groove.mul(0.08)).sub(tie.mul(SATIN_TIE_SHADE)).div(0.957);
+  // Level in the groove too: satin's highlight is narrow across the threads, and a lean that flips
+  // there from one thread to the next drew hard, jagged lines.
+  const lean = x
+    .mul(2 * Math.PI)
+    .sin()
+    .mul(SATIN_LEAN);
+  return { tone, tilt: vec2(lean, row.mul(tie).mul(0.9)) };
 }
 
 /** Ties up one satin thread per thread-width of height. */
 const SATIN_ROWS = 0.22;
+/** How far a satin thread's sides lean (0 is flat, 1 is 45 degrees). */
+const SATIN_LEAN = 0.07;
+/** How much darker a tie is than the thread it holds down. */
+const SATIN_TIE_SHADE = 0.16;
 
 /** Stockinette knit: columns of little Vs, as on a tee's right side. */
 function knit(cells: Node<'vec2'>): Relief {
