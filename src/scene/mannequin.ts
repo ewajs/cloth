@@ -22,7 +22,7 @@ import { TRUNK, type Bone, type Joints } from './formRig';
 
 /*
  * The whole mannequin: the dress form's torso on the legs form's legs (`bodyForm`), with the
- * form's A-pose arms, a head without a face, simple hands and feet. It stands on its own feet, on
+ * form's A-pose arms, a head without a face (a skull and a jaw), simple hands and feet. It stands on its own feet, on
  * the floor, with no stand. Everything is generated here, in the dress form's jersey.
  */
 
@@ -34,11 +34,27 @@ const capsule = (a: Vec3, b: Vec3, radius: number): Capsule => ({ type: 'capsule
 const HEAD_FROM: Vec3 = [0, 1.685, 0.01];
 const HEAD_TO: Vec3 = [0, 1.72, 0.01];
 const HEAD_RADIUS = 0.09;
-/** The drawn head, an egg just inside its collider: its center and half its width, height and depth. */
-const HEAD_CENTER: Vec3 = [0, 1.701, 0.01];
-const HEAD_HALF: Vec3 = [0.07, 0.105, 0.085];
-/** How much narrower the egg is at the chin than at the temples (0 is an ellipsoid). */
-const CHIN_TAPER = 0.24;
+/**
+ * The drawn head, just inside its collider, with no face: a skull (an ellipsoid, deep from the brow
+ * to the back of the head) and, under its front, a jaw (a smaller one, narrower, ending in the
+ * chin). Each has a center and half its width, height and depth, meters.
+ */
+const SKULL = { center: [0, 1.726, 0] as Vec3, half: [0.072, 0.078, 0.082] as Vec3 };
+const JAW = { center: [0, 1.688, 0.024] as Vec3, half: [0.063, 0.082, 0.058] as Vec3 };
+/** Where the head's surface is measured from: a point inside both the skull and the jaw. */
+const HEAD_CENTER: Vec3 = [0, 1.705, 0.012];
+/** How softly the skull runs into the jaw (larger is softer), 1/meters. */
+const HEAD_BLEND = 90;
+/** How far under its collider's surface the head stays at the least, meters. */
+const HEAD_INSET = 0.002;
+/**
+ * The drawn neck, from the shoulders up into the head: it narrows to `NECK_WAIST` of the form's
+ * neck halfway up and leans forward by `NECK_LEAN` meters at the top, under the skull.
+ */
+const NECK_FROM = 1.548;
+const NECK_TO = 1.64;
+const NECK_WAIST = 0.88;
+const NECK_LEAN = 0.004;
 
 /** The hand's collider, along the arm past the wrist: where it starts and ends, and its radius, meters. */
 const HAND_FROM = 0.025;
@@ -235,17 +251,63 @@ function shapedSphere(shape: (n: THREE.Vector3) => THREE.Vector3): THREE.BufferG
   return geometry;
 }
 
-/** The head: an egg, narrower at the chin, with no face. */
+/** How far from `from` the ray along unit `n` leaves the ellipsoid (0 if `from` is outside it). */
+function reach(from: Vec3, n: THREE.Vector3, { center, half }: typeof SKULL): number {
+  // |(from + t n - center) / half| = 1, the larger root.
+  const o = [0, 1, 2].map((k) => (from[k] - center[k]) / half[k]);
+  const d = [n.x / half[0], n.y / half[1], n.z / half[2]];
+  const a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+  const c = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - 1;
+  const root = b * b - a * c;
+  return root <= 0 ? 0 : Math.max(0, (-b + Math.sqrt(root)) / a);
+}
+
+/** The head: a skull running softly into a jaw and a chin, with no face. */
 function headGeometry(): THREE.BufferGeometry {
   return shapedSphere((n) => {
-    const down = Math.max(0, -n.y);
-    const taper = 1 - CHIN_TAPER * down * down;
-    return new THREE.Vector3(
-      HEAD_CENTER[0] + n.x * HEAD_HALF[0] * taper,
-      HEAD_CENTER[1] + n.y * HEAD_HALF[1],
-      HEAD_CENTER[2] + n.z * HEAD_HALF[2] * taper,
+    // The farther of the two surfaces, rounded where they meet.
+    const [skull, jaw] = [reach(HEAD_CENTER, n, SKULL), reach(HEAD_CENTER, n, JAW)];
+    const r = Math.log(Math.exp(HEAD_BLEND * skull) + Math.exp(HEAD_BLEND * jaw)) / HEAD_BLEND;
+    const p = new THREE.Vector3(...HEAD_CENTER).addScaledVector(n, r);
+    // Never outside its collider: the chin stops `HEAD_INSET` under the capsule's surface.
+    const on = new THREE.Vector3(
+      HEAD_FROM[0],
+      THREE.MathUtils.clamp(p.y, HEAD_FROM[1], HEAD_TO[1]),
+      HEAD_FROM[2],
     );
+    const most = HEAD_RADIUS - HEAD_INSET;
+    return p.distanceTo(on) > most ? on.add(p.sub(on).setLength(most)) : p;
   });
+}
+
+/**
+ * Shapes the form's neck (the top of `torso`, a plain cylinder) into one that narrows a little and
+ * leans forward into the head. It only ever moves the surface inwards or within what it gave up,
+ * so it stays inside the neck's collider.
+ */
+function shapeNeck(torso: THREE.Mesh, rest: Float32Array): void {
+  const position = torso.geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    if (y <= NECK_FROM) continue;
+    const up = THREE.MathUtils.clamp((y - NECK_FROM) / (NECK_TO - NECK_FROM), 0, 1);
+    // Narrowest halfway up; as wide as the form's neck at the shoulders, a little less under the skull.
+    const narrow = THREE.MathUtils.lerp(
+      1,
+      NECK_WAIST,
+      Math.sin(Math.PI * Math.min(up, 0.75) ** 0.8),
+    );
+    position.setXYZ(
+      i,
+      position.getX(i) * narrow,
+      y,
+      position.getZ(i) * narrow + NECK_LEAN * up * up,
+    );
+  }
+  position.needsUpdate = true;
+  torso.geometry.computeVertexNormals();
+  rest.set(position.array);
 }
 
 /** A hand: a flat mitten along its arm, its palm towards the body. */
@@ -312,6 +374,7 @@ export function createMannequin(
     group.add(mesh);
     bendable.push({ mesh, rest: restOf(mesh), side: null, bone });
   };
+  shapeNeck(torso, bendable[0].rest);
   add('head', headGeometry(), TRUNK);
   mannequinArms(girth, body).forEach((arm, k) => {
     const bone: Bone = { part: 'arm', side: k === 0 ? 0 : 1 };
