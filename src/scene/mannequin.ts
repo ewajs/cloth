@@ -21,7 +21,7 @@ import { TRUNK, type Bone, type Joints } from './formRig';
 
 /*
  * The whole mannequin: the dress form's torso on the legs form's legs (`bodyForm`), with the
- * form's A-pose arms, a head without a face (a skull and a jaw), simple hands and feet. It stands on its own feet, on
+ * form's A-pose arms, a head without a face (a skull and a jaw), hands with their fingers as one and a thumb, bare feet. It stands on its own feet, on
  * the floor, with no stand. Everything is generated here, in the dress form's jersey.
  */
 

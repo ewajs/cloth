@@ -74,6 +74,8 @@ the subject, everything else is quiet. Values live in code as named constants (s
     surfaces already run on, or they would swell there;
   - the joined solid is meshed once, in about half a second (`surfaceOf` in
     `src/scene/skinSurface.ts`: one vertex per 8 mm cell of a grid, moved onto the surface);
+  - no detail finer than the figure at normal size can show: a hand is a palm, the fingers as one
+    curling in, and a thumb; a foot is a heel, an arch, a ball and toes under a narrow ankle;
   - what comes within 1 mm of the capsules' surface is pressed back in, so cloth on it never looks
     sunk in (unit tests, every size).
 - **Legs form**, for trousers and the skirt: the same jersey from just above the waist to the ankles, the legs a

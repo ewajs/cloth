@@ -56,9 +56,44 @@ const SLOPE_FROM = 0.65;
 const UPPER_ARM = [0.0385, 0.0365, 0.0305] as const;
 const FOREARM = [0.0305, 0.0315, 0.022] as const;
 
-/** The hand, a mitten: its center past the wrist, half its length, width and thickness, meters. */
-const HAND_CENTER = 0.07;
-const HAND_HALF = { length: 0.08, width: 0.036, thickness: 0.023 };
+/**
+ * The hand, hanging at ease: a palm, the fingers as one, curling in, and a thumb in front. Places are
+ * (toward the body, past the wrist, forward) and half sizes the same way, meters.
+ */
+const PALM = { center: [0, 0.045, 0] as Vec3, half: [0.017, 0.052, 0.034] as Vec3 };
+const FINGERS = { center: [0.008, 0.108, -0.005] as Vec3, half: [0.0125, 0.052, 0.025] as Vec3 };
+const THUMB = {
+  from: [0.005, 0.022, 0.018] as Vec3,
+  to: [0.017, 0.082, 0.026] as Vec3,
+  radii: [0.013, 0.0085],
+};
+
+/**
+ * The foot: a heel, a ball and the toes, an outer edge that joins them on the floor (the arch is
+ * what it leaves open inside) and an instep coming down from the ankle. Places are (out, up, forward
+ * of the heel) and sizes, meters.
+ */
+const HEEL = { center: [0, 0.034, 0.001] as Vec3, half: [0.029, 0.033, 0.034] as Vec3 };
+const BALL = { center: [0, 0.021, 0.122] as Vec3, half: [0.034, 0.019, 0.042] as Vec3 };
+const TOES = { center: [0.001, 0.015, 0.157] as Vec3, half: [0.029, 0.0125, 0.034] as Vec3 };
+const OUTER_EDGE = {
+  from: [0.006, 0.024, 0.02] as Vec3,
+  to: [0.012, 0.02, 0.11] as Vec3,
+  radius: 0.02,
+};
+const INSTEP = {
+  from: [0, 0.074, 0.034] as Vec3,
+  to: [0, 0.03, 0.118] as Vec3,
+  radii: [0.027, 0.018],
+};
+/** From the ankle down to the back of the heel. */
+const TENDON = {
+  from: [0, 0.074, 0.027] as Vec3,
+  to: [0, 0.04, 0.008] as Vec3,
+  radii: [0.027, 0.026],
+};
+/** The leg's radius where it meets the foot, meters: an ankle is narrower than its capsule. */
+const ANKLE_RADIUS = 0.032;
 
 /**
  * The head: a skull (an ellipsoid, deep from the brow to the back) and, under its front, a jaw (a
@@ -82,6 +117,9 @@ const SOFT = {
   groin: 0.035,
   ankle: 0.014,
   wrist: 0.02,
+  hand: 0.012,
+  thumb: 0.006,
+  foot: 0.014,
   jaw: 0.02,
   head: 0.012,
 };
@@ -197,7 +235,9 @@ function torsoField({ levels, shoulders }: FigureParts): Field {
 function legField({ leg }: FigureParts): Field {
   const points = [...leg.map((c) => c.b)].reverse();
   const at = points.map((p) => p[1]);
-  const radii = leg.map((c, i) => (c.radius + (leg[i + 1]?.radius ?? c.radius)) / 2 - INSET);
+  const radii = leg.map((c, i) =>
+    i === leg.length - 1 ? ANKLE_RADIUS : (c.radius + leg[i + 1].radius) / 2 - INSET,
+  );
   const out = smoothCurve(
     at,
     points.map((p) => p[0]),
@@ -237,34 +277,39 @@ function armField({ upperArm, forearm }: FigureParts): Field {
   return (x, y, z) => Math.min(upper(x, y, z), lower(x, y, z));
 }
 
-/** The +x hand: a flat mitten along its arm, its palm towards the body. */
+/** The +x hand along its arm, its palm towards the body. */
 function handField({ forearm }: FigureParts): Field {
   const [a, b] = [forearm.a, forearm.b];
   const length = distance(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const along = [0, 1, 2].map((k) => (b[k] - a[k]) / length);
-  const center = b.map((v, k) => v + along[k] * HAND_CENTER);
-  const mitten = ellipsoid({
-    center: [0, 0, 0],
-    half: [HAND_HALF.thickness, HAND_HALF.length, HAND_HALF.width],
-  });
+  const [palm, fingers] = [ellipsoid(PALM), ellipsoid(FINGERS)];
+  const thumb = cone(THUMB.from, THUMB.to, THUMB.radii[0], THUMB.radii[1]);
   return (x, y, z) => {
-    const [px, py, pz] = [x - center[0], y - center[1], z - center[2]];
+    const [px, py, pz] = [x - b[0], y - b[1], z - b[2]];
     // Across the arm in its own plane, along it, and front to back (near enough: it hangs in x-y).
-    return mitten(px * along[1] - py * along[0], px * along[0] + py * along[1] + pz * along[2], pz);
+    const at = [
+      px * along[1] - py * along[0],
+      px * along[0] + py * along[1] + pz * along[2],
+      pz,
+    ] as const;
+    return blend(blend(palm(...at), fingers(...at), SOFT.hand), thumb(...at), SOFT.thumb);
   };
 }
 
-/** The +x foot, under its ankle: a heel, a ball, and an instep coming down from the leg. */
+/** The +x foot, under its ankle. */
 function footField({ foot, leg }: FigureParts): Field {
   const ankle = leg[leg.length - 1].b;
-  const at = (out: number, y: number, forward: number): Vec3 => [
-    ankle[0] + out,
-    y,
-    foot.a[2] + forward,
-  ];
-  const sole = cone(at(0, 0.032, 0), at(0.004, 0.022, 0.148), 0.032, 0.03);
-  const instep = cone(at(0, 0.085, 0.02), at(0.002, 0.036, 0.105), 0.03, 0.024);
-  return (x, y, z) => blend(sole(x, y, z), instep(x, y, z), SOFT.ankle);
+  const [heel, ball, toes] = [ellipsoid(HEEL), ellipsoid(BALL), ellipsoid(TOES)];
+  const edge = cone(OUTER_EDGE.from, OUTER_EDGE.to, OUTER_EDGE.radius);
+  const instep = cone(INSTEP.from, INSTEP.to, INSTEP.radii[0], INSTEP.radii[1]);
+  const tendon = cone(TENDON.from, TENDON.to, TENDON.radii[0], TENDON.radii[1]);
+  return (x, y, z) => {
+    const at = [x - ankle[0], y, z - foot.a[2]] as const;
+    return [ball, toes, edge, instep, tendon].reduce(
+      (d, part) => blend(d, part(...at), SOFT.foot),
+      heel(...at),
+    );
+  };
 }
 
 /** The whole figure: how far a point is outside it, and outside its trunk and its arm alone. */
