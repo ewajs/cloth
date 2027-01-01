@@ -461,20 +461,28 @@ rib band gathers it) and the shirt (woven, with its placket) keep smooth rings. 
 frame.
 
 **The hoodie** is the same builder with `DEFAULT_HOODIE`: longer and roomier, long sleeves narrowing
-to the cuff, and a hood (`TopParams.hood`, `buildHood`). The hood is a bag sewn to the neckline:
-each neckline vertex rises into a column of the hood, around an axis that arches back over the neck
-and would then go down the back. It first rises 4.5 cm (`rise`), so its front edges pass over the
-shoulder seams' high points; it used to lean back right away, and they passed through them. The cross-section opens from the neckline to an ellipse and flattens again
-towards the crown, where each column is welded to its mirror (the crown seam). The two columns at
-the front center are the edges of the face opening: they part right above the chin, framing the
-neck in a V, and close again towards the crown (`HOOD_FACE`). Without the parting they rose
-together from the chin and the hood stood around the neck like a funnel collar. Where the hood lies
-on the back the opening narrows again (`HOOD_FACE_LYING`): its two side panels fold over it and show
-only a slit of the lining from behind, as a hood pushed back does; opened as wide all along, the hood
-lay on the back as a flat loop showing its whole lining, like a cape collar. The hood starts
-outside the back panel (`MeshBuilder.layBehind`), and gravity lays it on the back. Its plain shape
-starts up to 3.4 cm inside the panel, and it stayed there: a solver can't tell which side it belongs on.
-As built, the hood crosses nothing, in every size, on the form and on the hanger (`top.test.ts`).
+to the cuff, and a hood (`TopParams.hood`, `buildHood` in `garments/hood.ts`). The hood is built as it
+lies when pushed back: a pouch around the neck, deepest between the shoulder blades, with the face
+opening on top. Each of its columns rises from a place on the neckline and is one cross-section of the
+pouch: up a little (`stand`), over, out along the garment to the pouch's fold (`overShoulder` past the
+neck at the sides, `drop` down the back), around it, and back up on the outside to the opening's
+edge. So its lining is inside and shows only from above. Towards the throat the section unfolds into a
+short edge standing up from the neckline, which frames the neck in a V. The neckline is
+coarser than the hood needs, so its edges are split for the hood's columns, and columns have as many
+rows as they are long.
+
+The hood is laid on the garment as built (`HoodBed`): places on it are given as how far to the side
+and how far back over the shoulder line, and the surface there gives the height and the slope. Over
+the hanger's cut, whose shoulder line is a knife's edge, it goes as over a ball, and under the
+neckline, where the flat cut falls away, it hangs plumb. It keeps 2.5 layer gaps of air under it
+(`HOOD_GAP`), so `clearOf` leaves it alone. The hanger's hood is cut smaller and flatter
+(`hangingHood`): with no back under it, it swings in against the back panel, and as big as on a body
+Jolt let it through the panel and out of the chest. As built it crosses nothing, in every size, on the form, the
+hanger and the mannequin, and from behind only its outside shows (both in `top.test.ts`).
+
+Until Dec 31, 2026 the hood was a tube bent back over the neck, closed at the crown. Bent back, its face
+opening ended on the outside: it lay open with its lining showing and a square bottom, whatever the
+opening's width or the crown's shape.
 
 **The shirt** is the same builder with `DEFAULT_SHIRT`: woven, so it has no rib (its cuffs are
 narrowed bands, `rib.ribbed: false`, and its hem is not gathered, `rib.hem: false`), long sleeves,
@@ -538,14 +546,12 @@ front edge falls from the side of the neck.
 About 2,900 vertices at size S and 3,400 at most.
 
 **Stiffer parts** (`GarmentMesh.stiffness`, passed to the engines as `ClothSpec.stiffness`): a
-per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 8
-(`HOOD_STIFFNESS`) a quarter of the way from the neckline, so it folds back at the neck but its shell
-keeps its round shape, as a lined, double-layered hood does. Jolt divides each bend constraint's
+per-vertex multiplier on the fabric's bending stiffness, 1 by default. The hood ramps up to 30
+(`HOOD_STIFFNESS`) over its first three rows from the neckline, so the pouch keeps its round shape, as a lined, double-layered hood does. Jolt divides each bend constraint's
 compliance by the mean of its four vertices and, where it is over 1, keeps the constraint's sewn
 angle instead of bending towards flat. NeDO sets bending per body, so it ignores the hint; its hood
-reads as a hood without it. The shirt's collar uses the same hint (8): on NeDO it holds its
-points anyway. The neckline needs a
-multiple of 4 vertices (two folds at the crown), which a unit test checks in every size.
+reads as a hood without it. The shirt's collar uses the same hint, at 8: on NeDO it holds its
+points anyway.
 
 **Rib bands** (`TopParams.rib`): the hoodie's last 6 cm at the hem and at the cuffs are cut 15%
 smaller than the cloth above (the cuffs to 4 cm around the arm), so they gather it: the body blouses
