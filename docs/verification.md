@@ -626,6 +626,8 @@ The T-shirt's worst edge goes from 1.47-1.51 to 1.30-1.36. Its loose sleeves nev
 the front through the turn, where they used to drift to one side. The fps are the same. The hoodie, the
 T-shirt and the shirt keep their sleeves when held on Sway, as without it (one run of each pull).
 
+The full Veil e2e passed: 104 tests.
+
 ### The stand's pole (Dec 30, 2026)
 
 The pole was only drawn, so the breeze blew the front of a skirt back through it, at the default
