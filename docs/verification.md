@@ -782,6 +782,42 @@ folds from the hips to the hem on all three. Veil flares the most, NeDO hangs na
 Jolt's fold edges are slightly scalloped. (Chiffon also showed stepped bands where its folds overlap;
 fixed the same day, below.)
 
+### The tops' shoulders (Dec 31)
+
+Before, the tee's shoulder had a square step where the sleeve began, the necklines of all three tops
+were jagged and broke beside the neck, and the form showed through the shoulder seams as small specks.
+Why, and how the shoulder is built now: architecture.md, "The tee". Size S, each garment's own fabric,
+7 s after load (M1 Pro, pixel ratio 2, other work on the machine). Three runs each of `main`
+(`1f78e58`) and the new shoulders where a range or three numbers are given, one run each elsewhere:
+
+| | Settled crossings, before → after | Worst edge, before → after |
+| --- | --- | --- |
+| Veil, tee, form | 0, 0, 0 → 0, 0, 0 | 1.15-1.17 → 1.16-1.18 |
+| Veil, tee, mannequin | 0, 0, 0 → 0, 0, 0 | 1.19-1.21 → 1.19-1.20 |
+| Veil, tee, hanger | 0 → 0 | 1.15 → 1.13 |
+| Veil, fitted tee, form | 0, 0, 0 → 0, 0, 0 | 1.11-1.12 → 1.34-1.35 |
+| Veil, fitted tee, mannequin | 0 → 0 | 1.14 → 1.14 |
+| Veil, shirt, form | 6, 6, 6 → 0, 0, 0 | 1.20 → 1.15 |
+| Veil, shirt, hanger | 0 → 0 | 1.14 → 1.16 |
+| Veil, shirt, mannequin | 0 → 0 | 1.18 → 1.17 |
+| Veil, hoodie, form | 11, 13, 4 → 10, 8, 4 | 1.45-1.48 → 1.29-1.33 |
+| Veil, hoodie, hanger | 6 → 0 | 1.57 → 1.36 |
+| Veil, hoodie, mannequin | 2, 0, 2 → 6, 6, 6 | 1.28 → 1.38-1.39 |
+| NeDO, tee, form | 0 → 0 | 1.06 → 1.07 |
+| NeDO, shirt, form | 8 → 0 | 1.05 → 1.06 |
+| Jolt, tee, form | 142-145 → 140-145 | 1.24 → 1.20 |
+| Jolt, tee, hanger | 19 → 0 | 1.15 → 1.16 |
+| Jolt, shirt, form | 12 → 7 | 1.12 → 1.18 |
+
+Frames stay at 120 fps or more, and at 110 with the mannequin walking in the tee (108-110 before).
+Looked at from the front, the side and the back in every row: the steps and the specks are gone, and
+the necklines run round. Two rows got worse: the
+fitted tee on the form, where the worst edge is a 9 mm one beside the neck, and the hoodie on the
+mannequin, at the hood's root. Neither shows. Flaws: the shoulder still ends in a visible corner on the form; on Jolt the
+back neckline dips to a point in the middle, as before; NeDO's shirt keeps a faint speck under the
+collar at the back; the shirt in size M still starts on the mannequin with about 20 collar crossings
+(18 before). Only size S was looked at; the other sizes are covered by the unit tests.
+
 ### The hood as a pouch (Dec 31)
 
 Before, seen from behind, the hood lay open with its lining showing, pointed corners and a square
