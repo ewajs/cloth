@@ -13,7 +13,7 @@ import {
 import { CLIP_SECONDS } from '../src/clip';
 import { garmentById } from '../src/garments/garments';
 import { crossingEdges } from '../test/selfIntersection';
-import { maxPenetration, sampleMotion, stretch } from './cloth';
+import { maxPenetration, readCloth, sampleMotion, stretch } from './cloth';
 import {
   card,
   closeCards,
@@ -487,6 +487,61 @@ test('veil: the mannequin wears the open robe over the slip, and sways in it', a
     expect(m.edge, 'worst edge').toBeLessThan(2.2);
   }
   expect(swayFps, 'frames per second swaying').toBeGreaterThanOrEqual(90);
+});
+
+/** Where the hem is pulled from and to, px of a 1000 x 1000 embed: about 20 cm up. */
+const HEM_PULL = { from: [500, 480], to: [525, 400] } as const;
+
+test('veil: a hoodie held by its hem keeps its sleeves while the mannequin sways', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1000, height: 1000 });
+  await page.goto(
+    './?embed&debug&engine=veil&garment=hoodie&color=wine&display=mannequin&motion=turn',
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.cloth?.pose()?.limbs.armsDown), { timeout: 30_000 })
+    .toBe(garmentById('hoodie').armsDown);
+  await page.waitForTimeout(SETTLE_MS);
+  const { rest, triangles } = await readCloth(page);
+  const low = Math.min(...rest!.filter((_, i) => i % 3 === 1));
+  const hem = [...Array(rest!.length / 3).keys()].filter((v) => rest![3 * v + 1] < low + 0.03);
+  const read = async () => {
+    const p = (await readCloth(page)).positions!;
+    return {
+      edge: stretch(p, rest!, triangles!).max,
+      crossings: crossingEdges(new Float32Array(p), new Uint32Array(triangles!)),
+      lift: Math.max(...hem.map((v) => p[3 * v + 1] - rest![3 * v + 1])),
+    };
+  };
+
+  const [x, y] = HEM_PULL.from;
+  const [toX, toY] = HEM_PULL.to;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(toX, toY, { steps: 25 });
+  // The hand stays still for a whole sway, then lets go.
+  const held: Awaited<ReturnType<typeof read>>[] = [];
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(1000);
+    held.push(await read());
+    await page.screenshot({ path: `${MANNEQUIN_SHOTS}/hoodie-held-${i + 1}s.png` });
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(3000);
+  const after = await read();
+  await page.screenshot({ path: `${MANNEQUIN_SHOTS}/hoodie-let-go.png` });
+  const list = (k: keyof typeof after) => held.map((h) => h[k].toFixed(2)).join(' ');
+  console.log(
+    `veil hoodie held swaying: worst edge ${list('edge')}, crossings ${list('crossings')}, hem up ${list('lift')} m | let go: worst edge ${after.edge.toFixed(2)}, crossings ${after.crossings}`,
+  );
+
+  expect(Math.min(...held.map((h) => h.lift)), 'the hand has the hem (m up)').toBeGreaterThan(0.12);
+  // A body that turns away from the hand stretches the cloth between them, to 5-6 times at the
+  // farthest. An arm through its sleeve takes it past 20, and 3 times its length stays for good.
+  expect(Math.max(...held.map((h) => h.edge)), 'worst edge while held').toBeLessThan(10);
+  expect(after.edge, 'worst edge after letting go').toBeLessThan(2.2);
 });
 
 test('veil: the mannequin takes the fit map, Reset, a photo and an embed', async ({ page }) => {
