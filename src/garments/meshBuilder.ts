@@ -97,50 +97,13 @@ export class MeshBuilder {
   }
 
   /**
-   * Lays every vertex from `from` on over the back of the parts before `first` (`from` ≥ `first`):
-   * one in front of their rearmost surface, looking along z, moves back to `clearance` behind it.
-   * The surface is felt `reach` to the sides too, so an edge between two vertices clears it as
-   * well. `clearOf` can't do this: it only finds vertices near the surface, not ones deep inside.
-   */
-  layBehind(first: number, from: number, clearance: number, reach: number): void {
-    const count = this.#positions.length / 3;
-    const t = this.#triangles;
-    const earlier: [Vec3, Vec3, Vec3][] = [];
-    for (let i = 0; i < t.length; i += 3) {
-      if (t[i] >= first || t[i + 1] >= first || t[i + 2] >= first) continue;
-      earlier.push([this.position(t[i]), this.position(t[i + 1]), this.position(t[i + 2])]);
-    }
-    /** The rearmost z of the earlier parts at (x, y), or infinity where there is none. */
-    const rearmost = (x: number, y: number): number => {
-      let z = Infinity;
-      for (const [a, b, c] of earlier) {
-        const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-        if (Math.abs(area) < 1e-12) continue;
-        const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area;
-        const v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area;
-        if (u < 0 || v < 0 || u + v > 1) continue;
-        z = Math.min(z, a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]));
-      }
-      return z;
-    };
-    for (let v = from; v < count; v++) {
-      const [x, y, z] = this.position(v);
-      if (rearmost(x, y) === Infinity) continue;
-      let limit = Infinity;
-      for (const dx of [-reach, 0, reach])
-        for (const dy of [-reach, 0, reach]) limit = Math.min(limit, rearmost(x + dx, y + dy));
-      if (z > limit - clearance) this.#positions[3 * v + 2] = limit - clearance;
-    }
-  }
-
-  /**
-   * Moves every vertex from `first` on (the parts built after the body and the panels) at least
+   * Moves every vertex from `first` to `end` (the parts built after the body and the panels) at least
    * `clearance` from the triangles made of earlier vertices only, along the line from the closest
    * point (or the triangle's normal, where it lies on it). A triangle touching one of the vertex's
    * own neighbors is skipped: it shares the vertex's seam. A few passes, for vertices near several.
    */
-  clearOf(first: number, clearance: number): void {
-    const count = this.#positions.length / 3;
+  clearOf(first: number, clearance: number, end = this.vertexCount): void {
+    const count = this.vertexCount;
     const t = this.#triangles;
     const neighbors = Array.from({ length: count }, () => new Set<number>());
     for (let i = 0; i < t.length; i += 3) {
@@ -163,7 +126,7 @@ export class MeshBuilder {
       panels.push({ corners, lo, hi });
     }
     for (let pass = 0; pass < PUSH_PASSES; pass++) {
-      for (let v = first; v < count; v++) {
+      for (let v = first; v < end; v++) {
         let p = this.position(v);
         for (const { corners, lo, hi } of panels) {
           if (p[0] < lo[0] || p[1] < lo[1] || p[2] < lo[2]) continue;
