@@ -582,7 +582,7 @@ Chrome, size S.
   satin maxi), and after one of the 10 s holds, it moved at about 290-340 mm/s in the third second.
 - **The hoodie's hood**, lifted by its edge: no difference, on the form or the mannequin.
 - **An XL cotton tee on the hanger tangles in the breeze**, after a drag (Cloth `6341042`). About 4 s in, it
-  crosses itself in 140-270 edges in 6 of 16 runs, against at most 87 in 14 on `61d6d4e`, and shows as a
+  crosses itself in 140-270 edges in 6 of 15 runs, against at most 87 in 14 on `61d6d4e`, and shows as a
   bunched front. It clears by 8 s. At 16 s its left sleeve is out of sight in 8 of 8 runs; on `61d6d4e` it
   shows in 8 of 8.
 - **The mannequin**, standing, swaying and walking: about the same worst edges, crossings and fps in seven
