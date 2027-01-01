@@ -17,6 +17,11 @@ export interface Limbs {
    * come down once it has settled.
    */
   readonly armsDown: number;
+  /**
+   * How far the form has settled into its stance, 0 (as built, straight and even) to 1 (at ease,
+   * `Joints.stance`): like the arms, once a garment has been built on it and has settled.
+   */
+  readonly stance: number;
   /** The pelvis turned about the vertical axis (counter-clockwise seen from above). */
   readonly pelvisTurn: number;
   /** The chest turned about the vertical axis; the trunk twists between it and the pelvis. */
@@ -36,6 +41,7 @@ export const REST_LIMBS: Limbs = {
   knee: [0, 0],
   arm: [0, 0],
   armsDown: 0,
+  stance: 0,
   pelvisTurn: 0,
   chestTurn: 0,
   sway: 0,
@@ -51,6 +57,7 @@ export function scaleLimbs(limbs: Limbs, k: number): Limbs {
     knee: [limbs.knee[0] * k, limbs.knee[1] * k],
     arm: [limbs.arm[0] * k, limbs.arm[1] * k],
     armsDown: limbs.armsDown * k,
+    stance: limbs.stance * k,
     pelvisTurn: limbs.pelvisTurn * k,
     chestTurn: limbs.chestTurn * k,
     sway: limbs.sway * k,
@@ -68,6 +75,7 @@ export function sameLimbs(a: Limbs, b: Limbs): boolean {
       a.arm[0] === b.arm[0] &&
       a.arm[1] === b.arm[1] &&
       a.armsDown === b.armsDown &&
+      a.stance === b.stance &&
       a.pelvisTurn === b.pelvisTurn &&
       a.chestTurn === b.chestTurn &&
       a.sway === b.sway &&
@@ -78,7 +86,7 @@ export function sameLimbs(a: Limbs, b: Limbs): boolean {
 /** The part of a form a collider or a point belongs to; limbs have a side (0 is +x, 1 is -x). */
 export type Bone =
   | { readonly part: 'trunk' }
-  | { readonly part: 'thigh' | 'shin' | 'foot' | 'arm'; readonly side: 0 | 1 };
+  | { readonly part: 'thigh' | 'shin' | 'foot' | 'arm' | 'forearm'; readonly side: 0 | 1 };
 
 /**
  * A bone that moves in one piece, as a skin needs: the trunk twists from one end to the other, so
@@ -90,6 +98,24 @@ export type SkinBone =
 /** The trunk: everything that isn't a limb. A garment's pins are on it. */
 export const TRUNK: Bone = { part: 'trunk' };
 
+/**
+ * How a form stands at ease, its weight on one leg: what each joint is bent by on top of `Limbs`
+ * once `Limbs.stance` is 1. Angles in radians, distances in meters, sides `[+x, -x]`.
+ */
+export interface Stance {
+  readonly hip: readonly [number, number];
+  readonly knee: readonly [number, number];
+  /** Each thigh swung out to its own side. */
+  readonly spread: readonly [number, number];
+  /** Each foot turned out. */
+  readonly footTurn: readonly [number, number];
+  /** The pelvis tipped up on the +x side, and the chest. */
+  readonly pelvisTip: number;
+  readonly chestTip: number;
+  /** The hips shifted sideways (+x), as `Limbs.sway`. */
+  readonly sway: number;
+}
+
 /** Where a form's joints are while it stands, with its axis at x = 0. */
 export interface Joints {
   /** Hip joints, `[+x, -x]`: where each thigh swings from. */
@@ -100,6 +126,14 @@ export interface Joints {
   readonly shoulders?: readonly [Vec3, Vec3];
   /** How far each arm comes down towards the body at rest (`Limbs.armsDown` of 1), radians. */
   readonly armsDown?: number;
+  /**
+   * Elbows, `[+x, -x]`, where the arms bend, and how far each forearm is swung forward and in
+   * towards the body at rest (`Limbs.armsDown` of 1), radians.
+   */
+  readonly elbows?: readonly [Vec3, Vec3];
+  readonly elbowBend?: { readonly forward: number; readonly inward: number };
+  /** How the form stands at ease, if it does (`Limbs.stance`). */
+  readonly stance?: Stance;
   /**
    * Ankles, `[+x, -x]`, where the form has feet: each foot stays level about its ankle, and the
    * whole form comes down until the lower foot is on the floor again.
@@ -135,15 +169,43 @@ function lowered(p: Vec3, pivot: Vec3, angle: number): Vec3 {
   return [pivot[0] + x * c - y * s, pivot[1] + x * s + y * c, p[2]];
 }
 
-/** How far forward a leg's shin leans: its thigh's swing less its knee's bend. */
-function shinLean(limbs: Limbs, side: 0 | 1): number {
-  return limbs.hip[side] - limbs.knee[side];
+/** `p` tipped up on the +x side by `angle`, about the front-to-back axis through the middle at `y`. */
+function tipped(p: Vec3, y: number, angle: number): Vec3 {
+  if (angle === 0) return p;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const up = p[1] - y;
+  return [p[0] * c - up * s, y + p[0] * s + up * c, p[2]];
 }
 
-/** Where the leg on `side` has its ankle, before the form comes down (see `footDrop`). */
-function ankleOf(limbs: Limbs, joints: Joints, ankle: Vec3, side: 0 | 1): Vec3 {
-  const bent = swung(ankle, joints.knees[side], -limbs.knee[side]);
-  return swung(bent, joints.hips[side], limbs.hip[side]);
+/** `angle` plus what the stance adds to it, `of` a stance. */
+function eased(angle: number, limbs: Limbs, joints: Joints, of: (stance: Stance) => number) {
+  return joints.stance && limbs.stance > 0 ? angle + limbs.stance * of(joints.stance) : angle;
+}
+
+/** A leg's point (its thigh's, or its shin's once the knee has bent it) where its hip takes it. */
+function withLeg(p: Vec3, side: 0 | 1, limbs: Limbs, joints: Joints): Vec3 {
+  const hip = joints.hips[side];
+  const q = swung(
+    p,
+    hip,
+    eased(limbs.hip[side], limbs, joints, (s) => s.hip[side]),
+  );
+  const out = eased(0, limbs, joints, (s) => s.spread[side]);
+  return withTrunk(out === 0 ? q : lowered(q, hip, -out), 0, limbs, joints);
+}
+
+/** A shin's point where its knee and its hip take it. */
+function withShin(p: Vec3, side: 0 | 1, limbs: Limbs, joints: Joints): Vec3 {
+  const knee = eased(limbs.knee[side], limbs, joints, (s) => s.knee[side]);
+  return withLeg(swung(p, joints.knees[side], -knee), side, limbs, joints);
+}
+
+/** An arm's point where its shoulder takes it: down towards the body, then forward from there. */
+function withArm(p: Vec3, side: 0 | 1, limbs: Limbs, joints: Joints): Vec3 {
+  const shoulder = joints.shoulders?.[side];
+  if (!shoulder) return withTrunk(p, 1, limbs, joints);
+  const down = lowered(p, shoulder, (joints.armsDown ?? 0) * limbs.armsDown);
+  return withTrunk(swung(down, shoulder, limbs.arm[side]), 1, limbs, joints);
 }
 
 let dropFor: { limbs: Limbs; joints: Joints; drop: number } | null = null;
@@ -158,8 +220,8 @@ export function footDrop(limbs: Limbs, joints: Joints): number {
   // Asked for every point of a form, with the same limbs: worked out once.
   if (dropFor?.limbs === limbs && dropFor.joints === joints) return dropFor.drop;
   const rise = (side: 0 | 1) =>
-    ankleOf(limbs, joints, joints.ankles![side], side)[1] - joints.ankles![side][1];
-  const drop = Math.max(0, Math.min(rise(0), rise(1)));
+    withShin(joints.ankles![side], side, limbs, joints)[1] - joints.ankles![side][1];
+  const drop = Math.min(rise(0), rise(1));
   dropFor = { limbs, joints, drop };
   return drop;
 }
@@ -169,17 +231,41 @@ export function upTrunk(y: number, joints: Joints): number {
   return Math.min(1, Math.max(0, (y - joints.hipY) / (joints.chestY - joints.hipY)));
 }
 
-/** A point of the trunk: turned and swayed as much as the trunk is at height `at` (0 to 1). */
-function withTrunk(p: Vec3, at: number, limbs: Limbs): Vec3 {
-  const angle = limbs.pelvisTurn + (limbs.chestTurn - limbs.pelvisTurn) * at;
-  const [x, z] = turned(p[0], p[2], angle);
-  return [x + limbs.sway * (1 - at), p[1], z];
+/**
+ * A point of the trunk, `at` of the way from the hips (0) to the chest (1). The two ends each move
+ * in one piece (turned, tipped and, at the hips, shifted), and the trunk between them bends from one
+ * to the other.
+ */
+function withTrunk(p: Vec3, at: number, limbs: Limbs, joints: Joints): Vec3 {
+  const end = (pivotY: number, tip: number, turn: number, shift: number): Vec3 => {
+    const q = tipped(p, pivotY, tip);
+    const [x, z] = turned(q[0], q[2], turn);
+    return [x + shift, q[1], z];
+  };
+  const pelvis = (): Vec3 =>
+    end(
+      joints.hipY,
+      eased(0, limbs, joints, (s) => s.pelvisTip),
+      limbs.pelvisTurn,
+      eased(limbs.sway, limbs, joints, (s) => s.sway),
+    );
+  const chest = (): Vec3 =>
+    end(
+      joints.chestY,
+      eased(0, limbs, joints, (s) => s.chestTip),
+      limbs.chestTurn,
+      0,
+    );
+  if (at === 0) return pelvis();
+  if (at === 1) return chest();
+  const [a, b] = [pelvis(), chest()];
+  return [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at, a[2] + (b[2] - a[2]) * at];
 }
 
 /**
  * Where `limbs` put the point `p` of `bone`, from where it is on the standing form. A shin bends at
- * the knee, then goes with its thigh; a thigh swings at the hip, then goes with the pelvis; an arm
- * swings at the shoulder, then goes with the chest; the trunk twists between pelvis and chest. So
+ * the knee, then goes with its thigh; a thigh swings at the hip, then goes with the pelvis; a forearm
+ * bends at the elbow, then goes with its arm, which swings at the shoulder, then goes with the chest; the trunk twists between pelvis and chest. So
  * joints never open: a point at a joint is in the same place for both bones that meet there.
  * `axisX` is where the form's axis stands along x (beside 0 for a twin).
  */
@@ -194,43 +280,53 @@ export function flexPoint(
   let q: Vec3 = axisX === 0 ? p : [p[0] - axisX, p[1], p[2]];
   switch (bone.part) {
     case 'trunk':
-      q = withTrunk(q, upTrunk(q[1], joints), limbs);
+      q = withTrunk(q, upTrunk(q[1], joints), limbs, joints);
       break;
     case 'pelvis':
-      q = withTrunk(q, 0, limbs);
+      q = withTrunk(q, 0, limbs, joints);
       break;
     case 'chest':
-      q = withTrunk(q, 1, limbs);
-      break;
-    case 'shin':
-      // The shin bends at the knee, then goes where its thigh goes.
-      q = swung(q, joints.knees[bone.side], -limbs.knee[bone.side]);
-      q = withTrunk(swung(q, joints.hips[bone.side], limbs.hip[bone.side]), 0, limbs);
+      q = withTrunk(q, 1, limbs, joints);
       break;
     case 'thigh':
-      q = withTrunk(swung(q, joints.hips[bone.side], limbs.hip[bone.side]), 0, limbs);
+      q = withLeg(q, bone.side, limbs, joints);
+      break;
+    case 'shin':
+      q = withShin(q, bone.side, limbs, joints);
       break;
     case 'foot': {
-      // The foot stays level about its ankle, then goes where its shin goes.
+      // The foot goes where its ankle goes, and stays level: it only turns, with the pelvis and out.
       const ankle = joints.ankles?.[bone.side];
-      if (ankle) q = swung(q, ankle, -shinLean(limbs, bone.side));
-      q = swung(q, joints.knees[bone.side], -limbs.knee[bone.side]);
-      q = withTrunk(swung(q, joints.hips[bone.side], limbs.hip[bone.side]), 0, limbs);
+      if (!ankle) {
+        q = withShin(q, bone.side, limbs, joints);
+        break;
+      }
+      const out = eased(0, limbs, joints, (s) => s.footTurn[bone.side]);
+      const [x, z] = turned(
+        q[0] - ankle[0],
+        q[2] - ankle[2],
+        limbs.pelvisTurn + (bone.side === 0 ? out : -out),
+      );
+      const at = withShin(ankle, bone.side, limbs, joints);
+      q = [at[0] + x, at[1] + q[1] - ankle[1], at[2] + z];
       break;
     }
-    case 'arm': {
-      const shoulder = joints.shoulders?.[bone.side];
-      if (shoulder) {
-        // The arm comes down towards the body, then swings forward from there.
-        q = lowered(q, shoulder, (joints.armsDown ?? 0) * limbs.armsDown);
-        q = swung(q, shoulder, limbs.arm[bone.side]);
+    case 'arm':
+      q = withArm(q, bone.side, limbs, joints);
+      break;
+    case 'forearm': {
+      const elbow = joints.elbows?.[bone.side];
+      const bend = joints.elbowBend;
+      if (elbow && bend && limbs.armsDown > 0) {
+        q = lowered(q, elbow, bend.inward * limbs.armsDown);
+        q = swung(q, elbow, bend.forward * limbs.armsDown);
       }
-      q = withTrunk(q, 1, limbs);
+      q = withArm(q, bone.side, limbs, joints);
       break;
     }
   }
   const drop = footDrop(limbs, joints);
-  if (drop > 0) q = [q[0], q[1] - drop, q[2]];
+  if (drop !== 0) q = [q[0], q[1] - drop, q[2]];
   return axisX === 0 ? q : [q[0] + axisX, q[1], q[2]];
 }
 
