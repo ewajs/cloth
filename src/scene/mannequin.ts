@@ -17,6 +17,7 @@ import {
   type FormArm,
 } from './dressForm';
 import type { PantsFrame } from '../garments/pants';
+import { heightOver } from '../garments/shoulders';
 import type { TopFrame } from '../garments/top';
 import { createFigure, type FigureParts } from './figure';
 import { smoothCurve } from './skinSurface';
@@ -111,6 +112,17 @@ export function mannequinPantsFrame(girth = 1, body?: Body): PantsFrame {
   };
 }
 
+/**
+ * The shoulders' slope (see `shoulderSlopes`): its height in the middle of the neck, and how far
+ * back of it; where it turns down towards the arm, past the end of the form's shoulder capsule; and
+ * its radius, meters.
+ */
+const SLOPE_NECK_Y = 1.545;
+const SLOPE_BACK = -0.008;
+const SLOPE_EDGE_OUT = 0.005;
+const SLOPE_EDGE_Y = 1.497;
+const SLOPE_RADIUS = 0.045;
+
 const DEGREES = Math.PI / 180;
 /** How far each forearm swings forward and in from its upper arm once the arms are down. */
 const ELBOW_BEND = { forward: 20 * DEGREES, inward: 5 * DEGREES };
@@ -139,8 +151,10 @@ const EASE_STEPS = 24;
  */
 export const MANNEQUIN_COLOR = 0x94867a;
 
-/** How many capsules the arms, the head, the hands and the feet add to `bodyForm`'s. */
-const EXTRA_CAPSULES = 4 + 1 + 2 + 2;
+/** How many capsules the slope of both shoulders is (`shoulderSlopes`). */
+const SLOPE_CAPSULES = 4;
+/** How many the shoulders' slope, the arms, the head, the hands and the feet add to `bodyForm`'s. */
+const EXTRA_CAPSULES = SLOPE_CAPSULES + 4 + 1 + 2 + 2;
 
 /** Which of the dress form's capsules is its bust level (after the neck and the shoulders). */
 const BUST_LEVEL = 2 + 3;
@@ -181,6 +195,29 @@ export function mannequinArms(girth = 1, body?: Body): readonly FormArm[] {
 }
 
 /**
+ * The slope of the shoulders, `[+x, -x]` each: from the neck out to the shoulder, and over the
+ * shoulder into the top of the arm. The dress form's shoulders are one level capsule, which met the
+ * neck at a step and the arms at a notch. They belong to the trunk; the arms come down under them.
+ */
+function shoulderSlopes(girth: number, body?: Body): readonly Capsule[] {
+  const shoulders = dressForm(girth, body)[1];
+  const [arm] = mannequinArms(girth, body);
+  const edge = Math.abs(shoulders.a[0]) + SLOPE_EDGE_OUT;
+  return ([1, -1] as const).flatMap((side) => {
+    const turn: Vec3 = [side * edge, SLOPE_EDGE_Y, 0];
+    return [
+      capsule([0, SLOPE_NECK_Y, SLOPE_BACK], turn, SLOPE_RADIUS),
+      capsule(turn, [side * arm.shoulder[0], arm.shoulder[1], arm.shoulder[2]], SLOPE_RADIUS),
+    ];
+  });
+}
+
+/** How high the mannequin's shoulders are `x` to the side: what a strap there rests on, meters. */
+export function mannequinShoulderTop(x: number, girth = 1, body?: Body): number {
+  return heightOver([dressForm(girth, body)[1], ...shoulderSlopes(girth, body)], Math.abs(x));
+}
+
+/**
  * What a top is built around on the mannequin (see `buildTop`): the dress form's shoulders, the
  * mannequin's own +x arm, and all of it to start clear of (hands and head included, for cuffs and
  * a hood).
@@ -189,6 +226,7 @@ export function mannequinTopFrame(girth = 1, body?: Body): TopFrame {
   const [arm] = mannequinArms(girth, body);
   return {
     ...topFrame(girth, body),
+    shoulderSlopes: shoulderSlopes(girth, body),
     armJoint: arm.shoulder,
     armDirection: towards(arm.shoulder, arm.elbow),
     colliders: mannequinForm(girth, body),
@@ -240,14 +278,15 @@ function ankles(body: readonly Capsule[]): readonly [Vec3, Vec3] {
 
 /**
  * The mannequin's colliders, graded by `girth` or shaped to a try-on `body` like the other forms:
- * its trunk and legs (`bodyForm`), then two capsules per arm, the head, a hand each and a foot
- * each. 48 capsules in all.
+ * its trunk and legs (`bodyForm`), its shoulders' slope, then two capsules per arm, the head, a hand each and a foot
+ * each. 52 capsules in all.
  */
 export function mannequinForm(girth = 1, body?: Body): readonly Capsule[] {
   const figure = trunkAndLegs(girth, body);
   const arms = mannequinArms(girth, body);
   return [
     ...figure,
+    ...shoulderSlopes(girth, body),
     ...arms.flatMap(armColliders),
     capsule(HEAD_FROM, HEAD_TO, HEAD_RADIUS),
     ...arms.map(handCollider),
@@ -260,6 +299,7 @@ export function mannequinBones(capsules: number): Bone[] {
   const side = (k: number): 0 | 1 => (k === 0 ? 0 : 1);
   return [
     ...legsBones(capsules - EXTRA_CAPSULES),
+    ...Array.from({ length: SLOPE_CAPSULES }, () => TRUNK),
     ...[0, 1].flatMap((k): Bone[] => [
       { part: 'arm', side: side(k) },
       { part: 'forearm', side: side(k) },
@@ -319,12 +359,12 @@ function partsOf(capsules: readonly Capsule[]): FigureParts {
   const bones = mannequinBones(capsules.length);
   const trunk = capsules.length - EXTRA_CAPSULES;
   const legStart = trunk - 2 * LEG_CAPSULES;
-  const arms = trunk;
+  const arms = trunk + SLOPE_CAPSULES;
   const of = (part: Bone['part'], from: number) =>
     capsules[bones.findIndex((bone, i) => i >= from && bone.part === part)];
   return {
     neck: capsules[0],
-    shoulders: capsules[1],
+    shoulders: [capsules[trunk], capsules[trunk + 1]],
     levels: capsules.slice(2, legStart),
     leg: capsules.slice(legStart, legStart + LEG_CAPSULES),
     upperArm: capsules[arms],

@@ -36,11 +36,12 @@ const fromTheFront = (capsules: readonly Capsule[]) =>
 describe('the mannequin', () => {
   const form = mannequinForm();
 
-  it('is a trunk on two legs with arms, a head, hands and feet: 48 capsules', () => {
+  it('is a trunk on two legs with arms, a head, hands and feet: 52 capsules', () => {
     const trunkAndLegs = bodyForm();
     expect(fromTheFront(form.slice(0, trunkAndLegs.length))).toEqual(fromTheFront(trunkAndLegs));
-    expect(form).toHaveLength(trunkAndLegs.length + 9);
-    expect(form).toHaveLength(48);
+    expect(form).toHaveLength(trunkAndLegs.length + 13);
+    // A Veil world holds 64.
+    expect(form).toHaveLength(52);
   });
 
   it('has the dress form from the neck to the seat and the legs form below the waist', () => {
@@ -359,8 +360,8 @@ describe('the mannequin', () => {
       expect(outside(REST_LIMBS)).toBeLessThan(0);
       expect(outside(REST_LIMBS, true)).toBeLessThan(0);
       expect(outside({ ...REST_LIMBS, armsDown: 1, stance: 1 }, true)).toBeLessThan(0.01);
-      // Where the shoulder gives way to the lowered arm it may come out by less than cloth stands off.
-      expect(outside({ ...REST_LIMBS, armsDown: 1, stance: 1 })).toBeLessThan(0.003);
+      // By less than half what a thin cloth stands off, where a shoulder gives way to its arm.
+      expect(outside({ ...REST_LIMBS, armsDown: 1, stance: 1 })).toBeLessThan(0.0015);
     },
   );
 
@@ -387,8 +388,8 @@ describe('the mannequin', () => {
 describe('garments on the mannequin', () => {
   it('is its own display, framed whole, with a rig', () => {
     const display = mannequinOf();
-    expect(display.colliders).toHaveLength(48);
-    expect(display.rig?.bones).toHaveLength(48);
+    expect(display.colliders).toHaveLength(52);
+    expect(display.rig?.bones).toHaveLength(52);
     expect(display.focus[1]).toBeGreaterThan(0.8);
     expect(display.distance).toBeGreaterThan(4);
     display.rig!.draw(walkLimbs(0.3));

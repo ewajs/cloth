@@ -22,6 +22,7 @@ import {
 } from './meshBuilder';
 import { buildHood, type HoodParams } from './hood';
 import type { GarmentMesh, GarmentPart } from './slip';
+import { heightOver } from './shoulders';
 
 /**
  * Parametric top with set-in sleeves: the template for the tee (and later the hoodie and the shirt).
@@ -312,6 +313,8 @@ export interface TopFrame {
   readonly shoulderY: number;
   readonly shoulderRadius: number;
   readonly shoulderHalfSpan: number;
+  /** What else the seam lies over, where the form's shoulders slope up to its neck and down to its arms. */
+  readonly shoulderSlopes?: TopFrame['colliders'];
   readonly armJoint: Vec3;
   /** Unit vector down the arm, from the joint. */
   readonly armDirection: Vec3;
@@ -438,7 +441,8 @@ export function buildTop(
     const [dx, dy] = [frame.armDirection[0], frame.armDirection[1]];
     const along = (ax - frame.armJoint[0]) / dx;
     const onArm = along >= 0 ? frame.armJoint[1] + dy * along + frame.armRadius / dx : -Infinity;
-    return Math.max(onShoulder, onArm, frame.shoulderY) + clearance;
+    const onSlope = heightOver(frame.shoulderSlopes ?? [], ax);
+    return Math.max(onShoulder, onArm, onSlope, frame.shoulderY) + clearance;
   };
 
   // Only a flat cut folds at its sides; a round one has no layers to keep apart.
