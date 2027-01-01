@@ -581,10 +581,18 @@ Chrome, size S.
   the fifth second the cloth still moved over 45 mm/s in 1 of 41 runs, against 4 of 41. In that run (a
   satin maxi), and after one of the 10 s holds, it moved at about 290-340 mm/s in the third second.
 - **The hoodie's hood**, lifted by its edge: no difference, on the form or the mannequin.
-- **The mannequin**, standing and walking (slip, hoodie, jeans; 3 runs each): the same worst edges,
-  crossings and fps.
+- **An XL cotton tee on the hanger tangles in the breeze**, after a drag (Cloth `6341042`). About 4 s in, it
+  crosses itself in 140-270 edges in 6 of 16 runs, against at most 87 in 14 on `61d6d4e`, and shows as a
+  bunched front. It clears by 8 s. At 16 s its left sleeve is out of sight in 8 of 8 runs; on `61d6d4e` it
+  shows in 8 of 8.
+- **The mannequin**, standing, swaying and walking: about the same worst edges, crossings and fps in seven
+  garments. The walking tee passed its `motion` test 6 times of 6 on each pin; its worst edge walking was
+  1.47-1.65 (25 crossings once), against 1.45-1.57 (none).
+- **Jeans walking on the legs form** stretch a little more: worst edge 1.53-1.58, against 1.43-1.46.
 
-The Veil e2e on `8da6d80`: 103 tests passed (`physics`, `veil`, `motion`, `controls`, `wind`, `smoke`).
+The Veil e2e on `8da6d80` (`physics`, `veil`, `motion`, `controls`, `wind`, `smoke`): all 103 tests passed on
+Cloth `d0599fa`. On `6341042` with the spin below, 102 passed and the XL tee above failed its limit of 250
+crossings with 266.
 
 ### Colliders that turn about their own axis (Jan 1, 2027)
 
